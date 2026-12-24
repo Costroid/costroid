@@ -80,6 +80,32 @@ func TestAChangeSetIsEstimatedAsAPlanIs(t *testing.T) {
 	}
 }
 
+// TestAStackWhoseResourcesASecretDecidesSaysSo prices a new stack of which AWS
+// does not tell one resource, because its condition reads a secret parameter.
+// The line names all three, in place of the one on what stays as it is, and the
+// estimate is not called whole.
+func TestAStackWhoseResourcesASecretDecidesSaysSo(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	t.Chdir(t.TempDir())
+	const set = `{"StackName": "shop", "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/1", "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/a/1",
+"Status": "CREATE_COMPLETE", "CreationTime": "2026-12-15T12:00:00Z", "Parameters": [{"ParameterKey": "Key", "ParameterValue": "****"}, {"ParameterKey": "Token", "ParameterValue": "****"}],
+"Changes": [{"Type": "Resource", "ResourceChange": {"Action": "Add", "LogicalResourceId": "Address", "ResourceType": "AWS::EC2::EIP", "AfterContext": "{\"Properties\":{\"Domain\":\"vpc\"}}"}}]}
+`
+	const address = `"Address": {"Type": "AWS::EC2::EIP"}, "Spare": {"Type": "AWS::EC2::EIP", "Condition": "Keyed"}`
+	for template, want := range map[string]string{
+		`{"Conditions": {"Keyed": {"Fn::Equals": [{"Ref": "Key"}, "a"]}}, "Resources": {` + address + `}}`:                                                                        "costroid: note: which resources stack shop has depends on Key, whose value AWS does not show. The estimate leaves out Spare, which the stack may have too\n",
+		`{"Conditions": {"Keyed": {"Fn::Equals": [{"Ref": "Key"}, {"Ref": "Token"}]}}, "Resources": {"Other": {"Type": "AWS::EC2::EIP", "Condition": "Keyed"}, ` + address + `}}`: "costroid: note: which resources stack shop has depends on Key and Token, whose values AWS does not show. The estimate leaves out Other and Spare, which the stack may have too\n",
+	} {
+		if err := os.WriteFile("change-set.json", []byte(set+template), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		code, stdout, stderr := execute(t, "infra", "estimate", "--plan", "change-set.json", "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+		if code != 0 || !strings.Contains(stderr, want) || strings.Contains(stderr, "the rest of the stack") || !strings.Contains(stdout, "for the resources that change") {
+			t.Errorf("exit %d, no %q in\n%s%s", code, want, stderr, stdout)
+		}
+	}
+}
+
 // TestCloudFormationsOwnTypesAreKeysOfTheUsageFile states a value by the type a
 // template names, one of a part of the resource, and mistakes one key.
 func TestCloudFormationsOwnTypesAreKeysOfTheUsageFile(t *testing.T) {

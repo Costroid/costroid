@@ -86,6 +86,28 @@ type useReader struct {
 	has map[string]bool
 	// costs holds what cost has answered, by the values.
 	costs map[string]sidesCost
+	// sides are the resource before the change and after it, once read, each
+	// without the side that costs nothing. They hear the values and note what
+	// they ask.
+	sides  []*useSide
+	values map[string]mapping.Value
+}
+
+// useSide is the resource on one side of the change.
+type useSide struct {
+	after    bool
+	provider string
+	in       mapping.Input
+	asked    map[string]mapping.Ask
+	memory   mapping.Memory
+	// costs holds what each answer of a component costs.
+	costs map[*mapping.Answered]componentCost
+}
+
+// componentCost is what a component costs, and whether that is not to be told.
+type componentCost struct {
+	cost   decimal.Decimal
+	untold bool
 }
 
 // sidesCost is a cost before the change and after it.
@@ -115,39 +137,98 @@ func (c sidesCost) alike(other sidesCost) bool {
 
 // cost prices the resource with the values beside the usage file's.
 func (u *useReader) cost(values map[string]mapping.Value) (sidesCost, error) {
-	of := textOf(values)
-	if costs, ok := u.costs[of]; ok {
+	if costs, ok := u.costs[textOf(values)]; ok {
 		return costs, nil
 	}
 	costs, _, err := u.price(values)
-	if err == nil {
-		u.costs[of] = costs
-	}
 	return costs, err
+}
+
+// readSides reads both sides of the change, for price to ask many times.
+func (u *useReader) readSides() {
+	u.sides = []*useSide{}
+	m, provider := u.o.readable(u.resource, &Resource{})
+	if m == nil {
+		return
+	}
+	for _, after := range []bool{false, true} {
+		if !u.o.costs(u.resource, after) {
+			continue
+		}
+		side := &useSide{after: after, provider: provider, in: u.r.reads(u.o, m, provider, u.resource, after), costs: map[*mapping.Answered]componentCost{}}
+		stated := side.in.Usage
+		side.in.Usage = func(key string) (mapping.Value, bool) {
+			if value, ok := u.values[key]; ok {
+				return value, true
+			}
+			return stated(key)
+		}
+		side.in.Asked = func(ask mapping.Ask) { hear(side.asked, ask) }
+		u.sides = append(u.sides, side)
+	}
 }
 
 // price is cost, with the keys that a side of the change asks for.
 func (u *useReader) price(values map[string]mapping.Value) (sidesCost, map[string]mapping.Ask, error) {
 	var costs sidesCost
-	o := u.o
-	o.probe = &probe{values: values, asked: map[string]mapping.Ask{}, both: true}
-	priced, err := u.r.sides(o, u.resource)
-	if err != nil {
-		return costs, nil, err
+	if u.sides == nil {
+		u.readSides()
 	}
-	u.untold = u.untold || o.probe.refused
-	for n, parts := range [][]Priced{priced.Before, priced.After} {
-		for _, part := range parts {
-			u.untold = u.untold || part.sensitive
-			costs[n] = costs[n].Add(part.Cost)
+	u.values = values
+	asked := map[string]mapping.Ask{}
+	for _, side := range u.sides {
+		side.asked = map[string]mapping.Ask{}
+		answers, err := u.m.EvaluateAgain(side.in, &side.memory)
+		if err != nil {
+			return costs, nil, err
 		}
-	}
-	for _, side := range o.probe.alone {
-		for key, ask := range side {
+		at := 0
+		if side.after {
+			at = 1
+		}
+		for _, answered := range answers {
+			of, known := side.costs[answered]
+			if !known {
+				of = u.costOf(side, answered.Parts)
+				side.costs[answered] = of
+			}
+			if of.cost.Sign() != 0 {
+				costs[at] = costs[at].Add(of.cost)
+			}
+			u.untold = u.untold || of.untold
+		}
+		for key, ask := range side.asked {
+			hear(asked, ask)
 			u.has[key] = u.has[key] || !ask.Needed
 		}
 	}
-	return costs, o.probe.asked, nil
+	u.costs[textOf(values)] = costs
+	return costs, asked, nil
+}
+
+// costOf prices the parts of one component. A part with no price is not to be
+// told of, but for one that waits for its use.
+func (u *useReader) costOf(side *useSide, parts []mapping.Part) (of componentCost) {
+	for _, part := range mapping.InTiers(parts, func(shares string) decimal.Decimal {
+		return u.r.past(u.o, shareKey{u.resource.Address, shares, side.after})
+	}) {
+		if part.Undecided {
+			of.untold = true
+			continue
+		}
+		if part.Gone {
+			continue
+		}
+		priced, left := u.r.lookup(u.o, side.provider, part.Location, part)
+		switch {
+		case left != nil:
+			of.untold = of.untold || !left.ByUse
+		case priced.Quantity.Sign() != 0:
+			of.cost = of.cost.Add(priced.Cost)
+			of.untold = of.untold || part.Sensitive
+		}
+	}
+	return of
 }
 
 // waiting finds the keys a part of the resource waits for on either side of
@@ -193,13 +274,16 @@ func (u *useReader) unit(name string, beside map[string]mapping.Value) (first si
 	if err != nil {
 		return first, false, err
 	}
-	if most, err := u.cost(plus(beside, name, standIn(u.m.Usage[name], 1_000_000))); err != nil || most.less(without).none() {
-		return first, true, err
-	}
 	for power, count := 0, int64(1); power <= maxPower; power, count = power+3, count*1000 {
 		once, err := u.cost(plus(beside, name, standIn(u.m.Usage[name], count)))
 		if err != nil {
 			return first, false, err
+		}
+		if count == 1 && once.less(without).none() {
+			// A use that costs nothing at the largest count costs nothing at all.
+			if most, err := u.cost(plus(beside, name, standIn(u.m.Usage[name], 1_000_000))); err != nil || most.less(without).none() {
+				return first, true, err
+			}
 		}
 		twice, err := u.cost(plus(beside, name, standIn(u.m.Usage[name], 2*count)))
 		if err != nil {

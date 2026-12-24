@@ -65,10 +65,26 @@ type Stacks struct {
 	// Untold are the stacks whose change set has no template beside it and
 	// resources that name another a price may read, which it does not tell.
 	Untold []string
-	// Whole says the change sets list every resource of their templates, as
-	// those of new stacks do, so that no resource of theirs is left out of
-	// the plan.
-	Whole bool
+	// Rest says a change set may leave out resources that stay as they are.
+	Rest bool
+	// Secret are the stacks whose change set leaves out nothing but resources
+	// that a secret parameter decides on.
+	Secret []Secret
+}
+
+// Whole says the change sets list every resource of their templates, as those
+// of new stacks do, so that no resource of theirs is left out of the plan.
+func (s *Stacks) Whole() bool {
+	return !s.Rest && len(s.Secret) == 0
+}
+
+// Secret is a stack of which the change set does not tell whether it has some
+// resources, because their conditions read parameters whose values it masks.
+type Secret struct {
+	Stack string
+	// Resources are the logical ids of those resources, and Parameters the
+	// names of the parameters.
+	Resources, Parameters []string
 }
 
 // ErrUnchanged is a file of change sets that hold no change: the templates
@@ -501,15 +517,17 @@ func (s *stacks) read() error {
 	return nil
 }
 
-// whole says the change set lists every resource its template states, but for
-// those a condition leaves out of the stack. One whose condition the change set
-// does not tell may be there and stay as it is, and so may what a transform or
-// a module makes, so those say no.
-func (c *changeSet) whole() bool {
+// leaves says what the change set leaves out of the resources its template
+// states, but for those a condition leaves out of the stack. One whose
+// condition the change set does not tell may be there and stay as it is, and so
+// may what a transform or a module makes. Where masked parameters decide on all
+// that is left out, it names them and it, and rest is false.
+func (c *changeSet) leaves() (secret Secret, rest bool) {
 	resources, _ := c.template["Resources"].(map[string]any)
 	if len(resources) == 0 || c.template["Transform"] != nil {
-		return false
+		return Secret{}, true
 	}
+	masked := map[string]bool{}
 	for name, resource := range resources {
 		stated, _ := resource.(map[string]any)
 		kind, _ := stated["Type"].(string)
@@ -517,11 +535,23 @@ func (c *changeSet) whole() bool {
 		if !listed && c.leavesOut(resource) {
 			continue
 		}
-		if !listed || kind == "" || strings.HasSuffix(kind, "::MODULE") || kind == nestedStack && c.nested[name] == nil {
-			return false
+		if kind == "" || strings.HasSuffix(kind, "::MODULE") || listed && kind == nestedStack && c.nested[name] == nil {
+			return Secret{}, true
+		}
+		if !listed {
+			behind, _ := stated["Condition"].(string)
+			reads := map[string]bool{}
+			c.maskedIn(member(c.template["Conditions"], behind), reads, map[string]bool{behind: true})
+			if len(reads) == 0 || !logicalID.MatchString(name) {
+				return Secret{}, true
+			}
+			maps.Copy(masked, reads)
+			secret.Resources = append(secret.Resources, name)
 		}
 	}
-	return true
+	slices.Sort(secret.Resources)
+	secret.Parameters = slices.Sorted(maps.Keys(masked))
+	return secret, false
 }
 
 // notName are the characters of a CloudFormation type that the address of a
@@ -985,7 +1015,16 @@ const unresolved = "local.unresolved"
 // Terraform plan has it.
 func (s *stacks) refer() {
 	p := s.plan
-	p.Stacks = &Stacks{Whole: !slices.ContainsFunc(s.sets, func(set *changeSet) bool { return !set.whole() })}
+	p.Stacks = &Stacks{}
+	for _, set := range s.sets {
+		secret, rest := set.leaves()
+		p.Stacks.Rest = p.Stacks.Rest || rest
+		if len(secret.Resources) > 0 {
+			// The address was read before, so it has no error.
+			secret.Stack, _ = set.address()
+			p.Stacks.Secret = append(p.Stacks.Secret, secret)
+		}
+	}
 	// A resource that stays as it is may refer to another, so the links grow.
 	for n := 0; n < len(s.links); n++ {
 		l := s.links[n]
@@ -1094,12 +1133,12 @@ func (s *stacks) refsOf(l link) []string {
 	if change, both := s.change[l.of]; both && l.path != "" && !sameAt(change[0], change[1], strings.TrimPrefix(l.path, propertiesOf+".")) {
 		// The template names what it is after the change. An id that is of no
 		// resource of the change sets may be of one they do not list.
-		stated := len(found) > 0 || len(l.to) > 0 && l.value.State == Known && !s.plan.Stacks.Whole
+		stated := len(found) > 0 || len(l.to) > 0 && l.value.State == Known && !s.plan.Stacks.Whole()
 		if found = s.byPhysical(l); len(found) == 0 && stated {
 			if s.unproven[l.of] == nil {
 				s.unproven[l.of] = map[string]bool{}
 			}
-			s.unproven[l.of][indexes.ReplaceAllString(l.name, "")] = l.value.State == Unknown || !s.plan.Stacks.Whole || s.mayName(l)
+			s.unproven[l.of][indexes.ReplaceAllString(l.name, "")] = l.value.State == Unknown || !s.plan.Stacks.Whole() || s.mayName(l)
 		}
 	} else if len(found) == 0 {
 		found = s.byPhysical(l)

@@ -426,7 +426,7 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 | `Import`, `SyncWithActual` | The month's cost. The change adds nothing |
 | A replacement that keeps the old resource | Both: the new one, and the old one as `shop/Data (kept)` |
 
-- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole. One that a condition of the template leaves out does not change that, unless the condition reads a value AWS hides, such as a parameter with `NoEcho`.
+- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole. One that a condition of the template leaves out does not change that, unless the condition reads a value AWS hides, such as a parameter with `NoEcho`. The estimate is not called whole then, and a line on standard error names the stack, the parameter and each resource it leaves out.
 - **A resource that changes can take its price from one that stays.** An ECS service costs what its task definition asks for, an Auto Scaling group what its launch template does, and an Aurora instance has another price in an I/O-Optimized cluster. Costroid reads the one that stays from the template after the change set, with the stack's parameters, mappings and conditions, and adds it to no figure. Without the template, or where another function sets the value, the part it decides is named or takes a stated default.
 - **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
 - **A property you take out of the template.** AWS does not say whether the resource keeps the value it had. The month after the change has the default, and its quality is `defaulted_attribute`, with the property in the reason: `the change takes out Properties.Iops, so a default stands in for it`. To be sure of the figure, state the value you want.
@@ -3121,7 +3121,7 @@ env:
 
 The step makes a change set of each, one after the other. One comment states the sum of them, and its table names the stack beside each resource. [The limits you set](#the-policy) hold that sum.
 
-- **A stack that AWS refuses.** The others keep their figures. The comment names the stack that has none, no limit counts as kept, and the `plan` job fails with AWS's reason in its log.
+- **A stack that AWS refuses.** The others keep their figures. The comment names the stack that has none, no limit counts as kept, and the `plan` job fails with AWS's reason in its log. A stack that the list holds twice has no price either, until you take one out.
 - **A stack that reads another's output** with `Fn::ImportValue`. AWS makes its change set only once the other stack exports the value. So a pull request that adds both sides gets no estimate of the second stack until the first is deployed.
 - **The key** needs each stack in its policy, as one more entry of the first statement's `Resource`.
 - **The usage file** in the repository's root holds for all of them. A resource's name starts with its stack, as `shop-prod/Worker`.
@@ -3214,7 +3214,7 @@ The CDK writes a template for each stack, so `init` adds a step that has it do s
 
 The lines before `cdk synth` follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python with a `requirements.txt`. The hosts they install from are in `allowed-endpoints`. For anything else, write the install there yourself, and `init` says so where it found no list of packages.
 
-`STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. It does not list those of a stage, which you add as `Prod/Shop`. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too.
+`STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. A stack of a stage has the stage's name before its own, as `Prod/Shop`. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too.
 
 A stack your code gives no Region goes to `AWS_REGION`. One of another account than the key's gets no change set, and the comment names it. So does a name the app has no stack of.
 

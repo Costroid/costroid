@@ -3,6 +3,7 @@ package estimate
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -256,6 +257,60 @@ func TestNoUseMovesACostPastWhatIsSaid(t *testing.T) {
 	})
 	if held.Load() < 100 && raceSlowdown == 1 {
 		t.Errorf("only %d costs were held to what is said", held.Load())
+	}
+}
+
+// TestAUsePricedAgainCostsWhatItDoesAfresh prices each resource of the goldens
+// at one use after another, which runs only the components that read a value
+// that moved. Each answer is that of a reader that priced nothing before.
+func TestAUsePricedAgainCostsWhatItDoesAfresh(t *testing.T) {
+	f := newFixture(t)
+	var held atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
+		data := changedInto(t, dir)
+		if data == nil {
+			return
+		}
+		p, err := plan.Parse(data)
+		if err != nil {
+			return
+		}
+		o := Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At}
+		r, err := Run(o)
+		if err != nil {
+			return
+		}
+		for n, resource := range p.Resources {
+			m, mapped := f.mappings.Lookup(resource.Provider, resource.Type)
+			if !mapped || resource.Creates() || resource.Deletes() || !r.Resources[n].waitsForUse() {
+				continue
+			}
+			again := r.again().reader(o, m, resource)
+			numbers, words, err := again.waiting()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for turn, count := range []int64{1000, 1, 70_000} {
+				for _, but := range append([]string{""}, numbers...) {
+					uses := again.beside(numbers, words, count, turn == 1, but)
+					got, asked, err := again.price(uses)
+					if err != nil {
+						t.Fatal(err)
+					}
+					want, wantAsked, err := r.again().reader(o, m, resource).price(uses)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got[0].Cmp(want[0]) != 0 || got[1].Cmp(want[1]) != 0 || !maps.Equal(asked, wantAsked) {
+						t.Errorf("%s at %v costs %s and %s, and afresh %s and %s", resource.Address, uses, got[0], got[1], want[0], want[1])
+					}
+					held.Add(1)
+				}
+			}
+		}
+	})
+	if held.Load() < 1000 && raceSlowdown == 1 {
+		t.Errorf("only %d costs were held to those afresh", held.Load())
 	}
 }
 

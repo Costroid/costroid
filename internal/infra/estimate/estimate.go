@@ -411,7 +411,7 @@ func covers(p *plan.Plan) string {
 	switch {
 	case p.Partial:
 		return focusfile.CoversPart
-	case p.Stacks != nil && !p.Stacks.Whole, p.Preview != nil && p.Preview.Unlisted > 0:
+	case p.Stacks != nil && !p.Stacks.Whole(), p.Preview != nil && p.Preview.Unlisted > 0:
 		return focusfile.CoversChanges
 	}
 	return ""
@@ -694,6 +694,18 @@ func sideOf(resource plan.Resource, after bool) (plan.Object, bool) {
 // asks is what the mapping reads of the resource on one side of the change. It
 // keeps in noted each quantity of a bill that the mapping asks for.
 func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource plan.Resource, after bool, noted *[]FromBill) mapping.Input {
+	in := r.reads(o, m, provider, resource, after)
+	if o.probe != nil && o.probe.before != after {
+		in.Usage, in.Asked = o.probe.usage(in.Usage), func(ask mapping.Ask) { hear(o.probe.asked, ask) }
+	}
+	if after && o.probe == nil {
+		in.Usage = noting(in.Usage, noted)
+	}
+	return in
+}
+
+// reads is asks with the usage as the file states it.
+func (r *Result) reads(o Options, m *mapping.Mapping, provider string, resource plan.Resource, after bool) mapping.Input {
 	p := o.Plan
 	if !after {
 		p, resource = p.Stood(resource)
@@ -712,12 +724,6 @@ func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource p
 	in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 	in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 		return skuAttr(o, provider, part, column)
-	}
-	if o.probe != nil && (o.probe.both || o.probe.before != after) {
-		in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.hears(after)
-	}
-	if after && o.probe == nil {
-		in.Usage = noting(in.Usage, noted)
 	}
 	return in
 }
@@ -768,9 +774,6 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			return r.past(o, shareKey{resource.Address, shares, side.after})
 		})
 		for _, part := range parts {
-			if o.probe != nil && part.Undecided {
-				o.probe.refused = true
-			}
 			if part.Undecided && side.after {
 				out.leaveUndecided(part.Component, part.Unsupported)
 				continue
@@ -780,9 +783,6 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				continue
 			}
 			priced, left := r.lookup(o, provider, part.Location, part)
-			if o.probe != nil && left != nil && !left.ByUse {
-				o.probe.refused = true
-			}
 			switch {
 			case left != nil && side.after:
 				out.LeftOut = append(out.LeftOut, *left)
@@ -812,10 +812,6 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 					out.noteSteps(provider, priced, r.unfilled)
 				}
 			}
-		}
-		if o.probe != nil && o.probe.both {
-			// Only what is priced is compared.
-			continue
 		}
 		// The parts the mapping names and does not price are left out too,
 		// each with its reason, so the person sees every one.
@@ -1311,8 +1307,11 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 // whose meter's name ends in Spot.
 func spot(provider string, row prices.Row) bool {
 	attributes, key := row.SkuAttributes, "meterName"
-	if provider == "google" {
+	switch provider {
+	case "google":
 		attributes, key = row.TermAttributes, "usageType"
+	case "aws":
+		return false
 	}
 	var stated map[string]any
 	if json.Unmarshal([]byte(attributes), &stated) != nil {

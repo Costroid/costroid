@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -308,8 +309,8 @@ func TestAResourceThatStaysTellsThoseThatReferToIt(t *testing.T) {
 				"Resources:\n  Web: {Type: 'AWS::ECS::Service', Properties: {TaskDefinition: !Ref Task}}\n  " +
 				fmt.Sprintf(c.resources, "{Type: 'AWS::ECS::TaskDefinition', Properties: "+c.task+"}") + "\n"
 			p := parsed(t, changeSetOf(t, "shop", parameters, web), templateJSON(t, template))
-			if len(p.Resources) != 1 || p.Stacks.Whole {
-				t.Errorf("the plan has %d resources, want the one that changes, and is whole %t", len(p.Resources), p.Stacks.Whole)
+			if len(p.Resources) != 1 || p.Stacks.Whole() {
+				t.Errorf("the plan has %d resources, want the one that changes, and is whole %t", len(p.Resources), p.Stacks.Whole())
 			}
 			got := "none"
 			if task, ok := p.Referenced(at(t, p, "shop/Web"), "task_definition", "aws_ecs_task_definition"); ok {
@@ -649,7 +650,7 @@ func TestAChangeSetIsWholeOnlyWhenItListsEveryResourceOfItsTemplate(t *testing.T
 		"beside one that is not":    {[]string{set, templateJSON(t, "Resources:\n  Server: {Type: AWS::EC2::Instance}"), changeSetOf(t, "site", nil, server)}, false},
 		"a template of no resource": {[]string{set, templateJSON(t, "Resources: {}")}, false},
 	} {
-		if p := parsed(t, c.parts...); p.Stacks == nil || p.Stacks.Whole != c.whole {
+		if p := parsed(t, c.parts...); p.Stacks == nil || p.Stacks.Whole() != c.whole {
 			t.Errorf("%s: %+v, want whole %t", name, p.Stacks, c.whole)
 		}
 	}
@@ -724,8 +725,54 @@ func TestAResourceThatAConditionLeavesOutIsNotMissed(t *testing.T) {
 		template := "Conditions:\n  Live: " + live + "\n  Data: " + condition + "\nMappings: {Kept: {test: {Data: 'no', Kept: yes, Port: 012}}}\n" +
 			"Parameters: {Unread: {Type: 'AWS::SSM::Parameter::Value<String>'}, Names: {Type: CommaDelimitedList}}\n" +
 			"Resources:\n  Server: {Type: AWS::EC2::Instance}\n  Files: {Type: AWS::S3::Bucket, Condition: Data}"
-		if p := parsed(t, set, templateJSON(t, template)); p.Stacks.Whole != fails {
-			t.Errorf("behind %s the change set is whole %t, want %t", condition, p.Stacks.Whole, fails)
+		if p := parsed(t, set, templateJSON(t, template)); p.Stacks.Whole() != fails {
+			t.Errorf("behind %s the change set is whole %t, want %t", condition, p.Stacks.Whole(), fails)
+		}
+	}
+}
+
+// TestASecretParameterIsNamedWhereItDecidesWhatAStackHas has a nested stack
+// whose template states resources that the change set does not list, behind
+// conditions on parameters of which AWS masks two. They are named only where
+// they decide on all that is left out: otherwise more than they do is unknown.
+func TestASecretParameterIsNamedWhereItDecidesWhatAStackHas(t *testing.T) {
+	jobs := added("Jobs", "AWS::CloudFormation::Stack", `{"TemplateURL":"https://example.com/jobs.yaml"}`)
+	jobs["ChangeSetId"] = fmt.Sprintf(aChangeSetID, "shop-Jobs-1")
+	around := []string{changeSetOf(t, "shop", nil, jobs), templateJSON(t, "Resources:\n  Jobs: {Type: AWS::CloudFormation::Stack}")}
+	set := changeSetOf(t, "shop-Jobs-1", map[string]any{"Parameters": []any{
+		map[string]any{"ParameterKey": "Key", "ParameterValue": "****"},
+		map[string]any{"ParameterKey": "Token", "ParameterValue": "****"},
+		map[string]any{"ParameterKey": "Stage", "ParameterValue": "live"},
+		map[string]any{"ParameterKey": "Unread", "ParameterValue": "/shop/stage"},
+	}}, added("Server", "AWS::EC2::Instance", anInstance))
+	const conditions = `Conditions:
+  Keyed: !Not [!Equals [!Ref Key, '']]
+  Both: !And [!Condition Keyed, !Condition Both, !Equals [!Ref Token, !Ref Stage]]
+  Live: !Equals [!Ref Stage, live]
+  Test: !Not [!Condition Live]
+  Stored: !Equals [!Ref Unread, live]
+Parameters: {Unread: {Type: 'AWS::SSM::Parameter::Value<String>'}}
+Resources:
+  Server: {Type: AWS::EC2::Instance}
+`
+	secret := func(resources []string, parameters ...string) []Secret {
+		return []Secret{{Stack: "shop/Jobs", Resources: resources, Parameters: parameters}}
+	}
+	for name, c := range map[string]struct {
+		resources string
+		want      Stacks
+	}{
+		"one":                      {"  Spare: {Type: AWS::EC2::Instance, Condition: Keyed}", Stacks{Secret: secret([]string{"Spare"}, "Key")}},
+		"two":                      {"  Spare: {Type: AWS::EC2::Instance, Condition: Keyed}\n  Files: {Type: AWS::S3::Bucket, Condition: Both}", Stacks{Secret: secret([]string{"Files", "Spare"}, "Key", "Token")}},
+		"beside one that is out":   {"  Spare: {Type: AWS::EC2::Instance, Condition: Keyed}\n  Files: {Type: AWS::S3::Bucket, Condition: Test}", Stacks{Secret: secret([]string{"Spare"}, "Key")}},
+		"only what is out":         {"  Files: {Type: AWS::S3::Bucket, Condition: Test}", Stacks{}},
+		"beside one that stays":    {"  Spare: {Type: AWS::EC2::Instance, Condition: Keyed}\n  Files: {Type: AWS::S3::Bucket}", Stacks{Rest: true}},
+		"beside another unknown":   {"  Spare: {Type: AWS::EC2::Instance, Condition: Keyed}\n  Files: {Type: AWS::S3::Bucket, Condition: Stored}", Stacks{Rest: true}},
+		"a condition not in there": {"  Spare: {Type: AWS::EC2::Instance, Condition: Gone}", Stacks{Rest: true}},
+	} {
+		p := parsed(t, append(around, set, templateJSON(t, conditions+c.resources))...)
+		if !reflect.DeepEqual(*p.Stacks, c.want) || p.Stacks.Whole() != (name == "only what is out") {
+			t.Errorf("%s: %+v, want %+v", name, *p.Stacks, c.want)
 		}
 	}
 }
