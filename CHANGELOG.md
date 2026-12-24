@@ -10,7 +10,6 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **The month after the change can be another one where a group stays on an old version of its launch template.** Earlier releases read that month from the new template. The same goes for an ECS service that stays on an old revision of its task definition. A `policy.infrastructure_budget` can pass or fail because of it.
 - The month after the change is higher where a `removed` block forgets a resource with `destroy = false`. That resource goes on running, and `policy.infrastructure_budget` now counts it too.
 - Costroid's comment on GitHub can end with one more hidden line, which names the opportunities of Costroid Platform that the change acts on. It holds their ids and the commit, and no amount. If you do not use Costroid Platform, nothing changes here.
-
 - The month after the change is higher where a `dynamic` block of Terraform or OpenTofu makes something that costs. No release before this one priced it or named it, so `policy.infrastructure_budget` and `policy.infrastructure_increase` can both fail a change that passed.
 
 ### What is new
@@ -37,10 +36,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - An ECS service or task set that stands with a launch type and names none in its configuration is priced by the one it has, on both sides. It had no cost.
 - **A resource that the plan forgets stays in the month after.** It read as deleted. Where the same change makes it again, the old one is listed beside the new one, as `aws_instance.web (kept)`.
 - Where the state does not tell which resource another one used before the change, the part has no price before it. The comment names it, and no figure is guessed.
-
 - **What a `dynamic` block makes has its price.** Every release before this one left it out and said nothing. An `m7i.large` with a volume of 1,000 GB from `dynamic "ebs_block_device"` read USD 75.04 a month at our test prices, and is USD 155.04. A table's index and the rules of a web ACL were left out in the same way, and the estimate still called their figures complete. The estimate now reads these blocks where the plan states them, in modules and inside other blocks too. When `for_each` waits for the apply, some of these blocks can still not be told from none. [`docs/infrastructure.md`](docs/infrastructure.md#a-plan-made-of-modules) says which.
 - A volume, a table's index or a web ACL's rule that a resource of its own makes counts once. When a server with an attached volume was deleted, the volume counted twice in the month before.
 - An Auto Scaling group that moves from a launch template to a mixed instances policy, or back, is priced from the template it moves to. The plan goes on stating the one it leaves, and that one was read.
+- A resource that a change removes says so where the plan does not tell what it cost, such as a group on a version of its launch template that the plan does not hold. It had no line and no word, and the change read as one that saves nothing.
 
 ### How we checked it
 

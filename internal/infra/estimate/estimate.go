@@ -699,6 +699,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	// refused says a part after the change has no price for a reason other
 	// than a quantity no one gave.
 	refused, byUse, noRegion := false, false, ""
+	// untold are the parts of a resource the change removes that cost something
+	// no price tells.
+	var untold []string
 	sides := []struct {
 		into  *[]Priced
 		after bool
@@ -737,6 +740,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				}
 			case left != nil:
 				out.unpricedBefore = append(out.unpricedBefore, left.Component)
+				if out.Deleted && !left.ByUse && !slices.Contains(untold, left.Component) {
+					untold = append(untold, left.Component)
+				}
 				if o.probe != nil {
 					o.probe.left = append(o.probe.left, *left)
 				}
@@ -782,6 +788,10 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		out.readBody(of)
 	}
 	out.note(resource.Notes)
+	if len(untold) > 0 && len(out.Before) == 0 {
+		out.LeftOut = append(out.LeftOut, LeftOut{Component: "what it cost", Note: true, Reason: fmt.Sprintf(
+			"The change removes it, and what it cost before is not known for %s. The month before the change leaves that out.", partsInWords(untold))})
+	}
 	// A resource whose cost another resource prices, as a node template
 	// whose nodes its node group prices, is not unsupported though it has
 	// no row of its own.
