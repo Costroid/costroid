@@ -3214,7 +3214,7 @@ The CDK writes a template for each stack, so `init` adds a step that has it do s
 
 The lines before `cdk synth` follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python with a `requirements.txt`. The hosts they install from are in `allowed-endpoints`. For anything else, write the install there yourself, and `init` says so where it found no list of packages.
 
-`STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. It does not list those of a stage, which you add as `Prod/Shop`. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too.
+`STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. A stack of a stage has the stage's name before its own, as `Prod/Shop`. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too.
 
 A stack your code gives no Region goes to `AWS_REGION`. One of another account than the key's gets no change set, and the comment names it. So does a name the app has no stack of.
 
