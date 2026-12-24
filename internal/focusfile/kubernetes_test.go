@@ -358,7 +358,7 @@ func TestWhatAnOperatorRefusesIsSaid(t *testing.T) {
 func TestTheNoteSaysWhatTheChangeDoesNotReach(t *testing.T) {
 	for want, left := range map[string]Unchanged{
 		"This month leaves out the Kubernetes deployments that the pull request does not change.":                            {Kubernetes: true},
-		"This month leaves out the Terraform plan that the pull request does not change.":                                    {Plans: 1},
+		"This month leaves out 1 Terraform plan that the pull request does not change.":                                      {Plans: 1},
 		"This month leaves out the 13 Terraform plans and the Kubernetes deployments that the pull request does not change.": {Plans: 13, Kubernetes: true},
 	} {
 		if got := left.Sentence("pull request"); got != want {
