@@ -36,6 +36,18 @@ func TestAnEndpointCountsTheSubnetsOnlyItsFilesTell(t *testing.T) {
 		object{"address": "aws_vpc_endpoint.logs", "mode": "managed", "type": "aws_vpc_endpoint", "name": "logs",
 			"expressions": object{"subnet_ids": object{"references": []any{"var.subnet_ids"}}}}},
 		"variables": object{"subnet_ids": object{}}}}}}
+	// given is a module that takes one subnet of the plan and more by their ids,
+	// in a list, in a text and by default. The plan tells these by itself.
+	given := func(refs ...any) object {
+		return object{"module_calls": object{"net": object{"expressions": object{
+			"own":  object{"references": []any{"aws_subnet.a.id", "aws_subnet.a"}},
+			"ids":  object{"constant_value": []any{"subnet-b", "subnet-c"}},
+			"last": object{"constant_value": "subnet-b"}, "gone": object{"constant_value": "subnet-9"}, "zone": object{"constant_value": "a"}},
+			"module": object{"resources": []any{
+				object{"address": "aws_vpc_endpoint.logs", "mode": "managed", "type": "aws_vpc_endpoint", "name": "logs",
+					"expressions": object{"subnet_ids": object{"references": append([]any{"var.own"}, refs...)}}}},
+				"variables": object{"own": object{}, "ids": object{}, "last": object{}, "gone": object{}, "zone": object{}, "usual": object{"default": []any{"subnet-c"}}}}}}}
+	}
 	const module = `variable "subnet_ids" {}` + "\n" + `resource "aws_vpc_endpoint" "logs" { subnet_ids = var.subnet_ids }`
 
 	f := newFixture(t)
@@ -59,6 +71,15 @@ func TestAnEndpointCountsTheSubnetsOnlyItsFilesTell(t *testing.T) {
 			"main.tf": subnet + `resource "aws_vpc_endpoint" "logs" { subnet_ids = [aws_subnet.a.id] }`}, "9.672"},
 		{"files of another version", "aws_vpc_endpoint.logs", inRoot, map[string]string{
 			"main.tf": subnet + `resource "aws_vpc_endpoint" "logs" { subnet_ids = [aws_subnet.z.id, "subnet-9"] }`}, "9.672"},
+		{"ids that a module is given", "module.net.aws_vpc_endpoint.logs", given("var.ids"), nil, "29.016"},
+		{"one id that a module is given", "module.net.aws_vpc_endpoint.logs", given("var.last"), nil, "19.344"},
+		{"ids that a module takes by default", "module.net.aws_vpc_endpoint.logs", given("var.usual"), nil, "19.344"},
+		{"the first of a list that a module is given", "module.net.aws_vpc_endpoint.logs", given("var.ids[0]", "var.ids"), nil, "19.344"},
+		{"a given id that the plan does not hold", "module.net.aws_vpc_endpoint.logs", given("var.gone"), nil, ""},
+		{"an input that is no id", "module.net.aws_vpc_endpoint.logs", given("var.zone"), nil, "9.672"},
+		{"an id given and another written out", "module.net.aws_vpc_endpoint.logs", given("var.last"), map[string]string{
+			"main.tf":     subnet + `module "net" {` + "\n" + `source = "./net"` + "\n" + `own = aws_subnet.a.id` + "\n" + `last = "subnet-b"` + "\n}",
+			"net/main.tf": `resource "aws_vpc_endpoint" "logs" { subnet_ids = [var.own, var.last, "subnet-c"] }`}, "29.016"},
 		{"no files", "aws_vpc_endpoint.logs", inRoot, nil, "9.672"},
 	} {
 		directory := t.TempDir()

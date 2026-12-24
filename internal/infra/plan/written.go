@@ -3,6 +3,7 @@ package plan
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"github.com/Costroid/costroid/internal/infra/tffiles"
 )
@@ -10,17 +11,21 @@ import (
 // literals answers the texts that the list at path of r writes out beside what
 // it refers to, through the inputs and outputs of modules. A plan leaves them
 // out while the list waits for the apply, so they are read from the .tf files.
-// It answers none where the files are not beside the plan, and where they refer
-// to something else than the plan does: they are then of another version.
+// Where the files are not beside the plan, or refer to something else than the
+// plan does and so are of another version, it answers the ids that the plan
+// itself tells: those that a module is given or takes by default.
 func (p *Plan) literals(r Resource, path string) []string {
-	files := p.inFiles()
-	if files == nil {
+	list, planned := p.arguments[r.configAddress][path]
+	if !planned {
 		return nil
 	}
-	list, inFiles := files.arguments[r.configAddress][path]
-	inPlan, planned := p.arguments[r.configAddress][path]
-	if !inFiles || !planned || !sameTexts(list.refs, inPlan.refs) {
-		return nil
+	files := p.inFiles()
+	if files == nil {
+		files = p
+	} else if written, ok := files.arguments[r.configAddress][path]; ok && sameTexts(written.refs, list.refs) {
+		list = written
+	} else {
+		files = p
 	}
 	prefix := r.configAddress[:len(r.configAddress)-len(configName(r.configAddress))]
 	return files.literalsOf(list, prefix, 0)
@@ -53,7 +58,9 @@ func (p *Plan) literalsOf(list stated, prefix string, depth int) []string {
 		if i > 0 && within(list.refs[i-1], ref) {
 			continue
 		}
-		if call, output, rest, is := outputOf(ref); is && rest == "" {
+		if t := p.traceRef(ref, prefix, "", depth); t.told && t.exact {
+			texts = append(texts, subnetIDsIn(t.value)...)
+		} else if call, output, rest, is := outputOf(ref); is && rest == "" {
 			inner := prefix + call.name + "."
 			if s, ok := p.output(inner, output); ok {
 				texts = append(texts, p.literalsOf(s, inner, depth+1)...)
@@ -63,6 +70,23 @@ func (p *Plan) literalsOf(list stated, prefix string, depth int) []string {
 		}
 	}
 	return texts
+}
+
+// subnetIDsIn answers the ids of subnets in a value that a reference comes to. A
+// reference can also pick a subnet by a key, as aws_subnet.all[var.zone] does,
+// and what it comes to is then no id.
+func subnetIDsIn(value any) (ids []string) {
+	switch v := value.(type) {
+	case string:
+		if strings.HasPrefix(v, "subnet-") {
+			ids = append(ids, v)
+		}
+	case []any:
+		for _, item := range v {
+			ids = append(ids, subnetIDsIn(item)...)
+		}
+	}
+	return ids
 }
 
 func sameTexts(a, b []string) bool {
