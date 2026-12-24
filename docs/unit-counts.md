@@ -63,7 +63,35 @@ The recipe asks PostgreSQL through `psql`. Any other client that writes CSV serv
 
 A run sends the last seven days, not yesterday alone. A night that GitHub left out is filled by the next, and an order that was written late is counted. A day whose counts are the same changes nothing.
 
-An environment with secrets and a branch rule needs a public repository, or GitHub Pro, Team or Enterprise ([Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), retrieved 2026-12-24). A database that the runner cannot reach needs a scheduler of your own.
+An environment with secrets and a branch rule needs a public repository, or GitHub Pro, Team or Enterprise ([Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), retrieved 2026-12-24). A database that the runner cannot reach needs a runner or [a scheduler of your own](#with-a-scheduler-of-your-own).
+
+## As a pipeline on GitLab
+
+1. On Costroid Platform, make the unit metric, as above.
+2. Issue an integration token that holds `unit_counts:write` alone.
+3. In the project, open **Settings**, **Repository**, **Branch rules** and see that your default branch is protected. GitLab protects it unless someone changed that. A protected variable reaches a pipeline of a protected branch alone, and a merge request's pipeline is not one.
+4. Open **Settings**, **CI/CD**, **Variables** and add two variables: `COSTROID_UNIT_COUNTS_TOKEN` with the token, and `DATABASE_URL` with the address of your database. Use a user that can only read. For each, choose **Masked** under **Visibility**, tick **Protect variable**, clear **Expand variable reference** and enter `costroid-units` under **Environments**.
+5. Copy [`recipes/gitlab-units.yml`](../recipes/gitlab-units.yml) to `.gitlab/costroid-units.yml` on the default branch, and include it in `.gitlab-ci.yml`. Set the query, the metric's id and the names. For the first run, set `DAYS` to as many days as last month and this one have.
+6. Open **Build**, **Pipeline schedules**, choose **New schedule**, and set the default branch and one run a night, after midnight UTC. Then start it once with the button **Run scheduled pipeline**, and set `DAYS` back to 7.
+
+The first job counts, in an image that holds `psql`. The second sends, and does not run when the first fails. The counts go between them as an artifact that nobody can download and that ends after a day.
+
+A schedule starts every job of a pipeline that does not leave schedules out. So a project that holds this file alone, as its `.gitlab-ci.yml`, is the simplest place, and it keeps small the number of people who can merge to its default branch.
+
+No GitLab runner has run this recipe yet. Its commands ran in the images it names on 2026-12-24, against a Costroid Platform on the same machine and PostgreSQL 16. The install was left out, and it is the one of [the GitLab template](gitlab.md).
+
+## As a pipeline on Azure DevOps
+
+1. On Costroid Platform, make the unit metric, as above.
+2. Issue an integration token that holds `unit_counts:write` alone.
+3. In the project, open **Pipelines**, **Library** and make the variable group `costroid-units`. Under **Approvals and checks** add the check **Branch control** and allow `refs/heads/main`, or your default branch in the same form. Without that check, a build of any branch can read the group, a pull request's among them.
+4. Add two variables to the group and close the lock beside each: `COSTROID_UNIT_COUNTS_TOKEN` with the token, and `DATABASE_URL` with the address of your database. Use a user that can only read.
+5. Copy [`recipes/azure-units.yml`](../recipes/azure-units.yml) to `.azuredevops/costroid-units.yml` on the default branch. Set the query, the metric's id and the names. Where your default branch is not `main`, change it in the schedule and in the job's condition.
+6. Under **Pipelines**, make a pipeline from that file and choose **Run pipeline**. For the first run, enter as many days as last month and this one have. Azure asks the first time whether this pipeline may use the group. Allow this pipeline alone, not every one.
+
+Give `main` a branch policy, so that a change to it needs a pull request, and never add this pipeline as a build validation. For a database that Microsoft's agents cannot reach, name [an agent of your own](azure-devops.md#an-agent-that-reaches-only-your-network) under `pool`. It must hold `psql`.
+
+No Azure agent has run this recipe yet. Its commands ran on Ubuntu 24.04 on 2026-12-24, against a Costroid Platform on the same machine and PostgreSQL 16. The install was left out, and it is the one of [the Azure pipeline](azure-devops.md).
 
 ## With a scheduler of your own
 
@@ -107,4 +135,4 @@ The log says why in one sentence. Each day is sent by itself, the oldest first. 
 
 [The list of every line](troubleshooting.md#sending-the-counts-of-a-day) has the rest. From 14 days before the token ends, each run warns of it in the log.
 
-The token can change what a unit cost says. Give it to no job that a pull request starts. `costroid lint-recipes` holds a workflow to that by its rule `units-job`.
+The token can change what a unit cost says. Give it to no job that a pull request starts. `costroid lint-recipes` holds a workflow or a pipeline to that by its rule `units-job`.

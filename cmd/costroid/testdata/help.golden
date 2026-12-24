@@ -1,0 +1,29 @@
+Costroid is the cost check for pull requests.
+
+Start here
+  costroid demo    print an example comment, with nothing set up
+  costroid init    write the workflow that posts one on your pull requests
+  costroid doctor  check the repository before its first pull request
+
+On your machine                       In a workflow job
+  lint      judge agent workflows       report        post the check and comment
+  run       run an agent under a cap    infra         estimate a Terraform plan
+  policy    give the verdict offline    ingest-run    write rows after a run
+  receipt   count your own sessions     follow-up     post a fork's check
+  validate  check costroid.yml          approve       post an approved check
+  version   print the release           review        post the agent's answer
+                                        result        print a check's result
+                                        mcp           answer an agent over MCP
+                                        lint-recipes  check Costroid's recipes
+
+To a platform or a provider           For a ledger of your own
+  export     send or convert rows       reconcile  compare with a provider
+  merged     send merge facts           serve      run the ingest service
+  connect    bind an owner              keys       issue and revoke keys
+  emit-otlp  send rows as OTLP spans    egress     report outbound calls
+  prices     build price shards         gateway    give a run its own key
+  bill       bring a provider's bill    app        register the GitHub App
+  units      send a day's counts
+
+Help for one command:  costroid help <command>
+Documentation:         https://docs.costroid.com

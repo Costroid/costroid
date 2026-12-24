@@ -22,9 +22,9 @@ import (
 // function and help, and one line here.
 type command struct {
 	name string
-	// where is the group the bare call lists the command under.
+	// where is the group costroid help lists the command under.
 	where group
-	// does is the command's line in the bare call.
+	// does is the command's line there.
 	does string
 	// help is what costroid help <name> prints.
 	help string
@@ -38,15 +38,16 @@ type command struct {
 type group int
 
 const (
-	onYourMachine group = iota
+	startHere group = iota
+	onYourMachine
 	inAWorkflowJob
 	toAPlatform
 	forALedger
 )
 
-// groupNames head the groups of the bare call. It sets them two abreast, in
-// this order.
-var groupNames = []string{"On your machine", "In a workflow job", "To a platform or a provider", "For a ledger of your own"}
+// groupNames head the groups. costroid help sets those after the first two
+// abreast, in this order.
+var groupNames = []string{"Start here", "On your machine", "In a workflow job", "To a platform or a provider", "For a ledger of your own"}
 
 type runner func(ctx context.Context, args []string, std stdio) int
 
@@ -55,14 +56,14 @@ type stdio struct {
 	stdout, stderr io.Writer
 }
 
-// commands lists each group's commands in the order the bare call prints
-// them. The first group opens with what a first reader meets: what costs
-// nothing, what adds the check to a repository, then a run of one's own.
+// commands lists each group's commands in the order they are printed. The
+// first group holds the three that take a new user to a first pull request, in
+// the order to run them.
 var commands = []command{
-	{name: "demo", where: onYourMachine, does: "print an example comment", help: demoHelp, run: withOutputs(demoCommand)},
+	{name: "demo", where: startHere, does: "print an example comment, with nothing set up", help: demoHelp, run: withOutputs(demoCommand)},
+	{name: "init", where: startHere, does: "write the workflow that posts one on your pull requests", help: initHelp, run: withoutContext(initCommand)},
+	{name: "doctor", where: startHere, does: "check the repository before its first pull request", help: doctorHelp, run: withOutputs(doctorCommand)},
 	{name: "lint", where: onYourMachine, does: "judge agent workflows", help: lintHelp, run: withoutContext(lintCommand)},
-	{name: "init", where: onYourMachine, does: "write the workflow", help: initHelp, run: withoutContext(initCommand)},
-	{name: "doctor", where: onYourMachine, does: "check a repository", help: doctorHelp, run: withOutputs(doctorCommand)},
 	{name: "run", where: onYourMachine, does: "run an agent under a cap", help: runHelp, run: runCommand},
 	{name: "policy", where: onYourMachine, does: "give the verdict offline", help: policyHelp, run: policyCommand},
 	{name: "receipt", where: onYourMachine, does: "count your own sessions", help: receiptHelp, run: withoutContext(receiptCommand)},
@@ -151,23 +152,45 @@ func lookup(name string) (command, bool) {
 	return command{}, false
 }
 
-// usage prints as the bare call, which its String method builds from the
-// table.
-var usage bareCall
+// usage prints as the bare call and everyCommand as costroid help. The String
+// method of each builds it from the table.
+var (
+	usage        bareCall
+	everyCommand commandList
+)
 
-type bareCall struct{}
+type (
+	bareCall    struct{}
+	commandList struct{}
+)
+
+const purpose = "Costroid is the cost check for pull requests.\n"
+
+// String gives one line of purpose, the commands to start with, those that a
+// person runs on their own machine, and where the rest are listed. A command
+// that runs elsewhere takes no line here, so the bare call stays one screen
+// however many of those there are.
+func (bareCall) String() string {
+	return purpose + firstCommands() +
+		"\n" + strings.Join(groupLines(onYourMachine), "\n") + "\n" +
+		"\nEvery command:         costroid help\n" +
+		"Help for one command:  costroid help <command>\n" +
+		"Documentation:         " + cli.Documentation + "\n"
+}
 
 // String gives one line of purpose, every command once under its group with
-// what it does, a command that needs nothing set up, how to read a command's
-// help, and where the documentation is.
-func (bareCall) String() string {
+// what it does, how to read a command's help, and where the documentation is.
+func (commandList) String() string {
 	var text strings.Builder
-	text.WriteString("Costroid is the cost check for pull requests.\n")
-	// blocks holds one more than the groups when their count is odd, so the
-	// last group has an empty block beside it.
-	blocks := make([][]string, len(groupNames)+len(groupNames)%2)
-	for where, name := range groupNames {
-		blocks[where] = groupLines(group(where), name)
+	text.WriteString(purpose + firstCommands())
+	// blocks holds one more than the groups that stand abreast when their
+	// count is odd, so the last group has an empty block beside it.
+	var blocks [][]string
+	for where := onYourMachine; int(where) < len(groupNames); where++ {
+		blocks = append(blocks, groupLines(where))
+	}
+	if len(blocks)%2 == 1 {
+		blocks = append(blocks, nil)
 	}
 	left := 0
 	for where := 0; where < len(blocks); where += 2 {
@@ -181,22 +204,31 @@ func (bareCall) String() string {
 			text.WriteString(strings.TrimRight(fmt.Sprintf("%-*s  %s", left, line(blocks[where], i), line(blocks[where+1], i)), " ") + "\n")
 		}
 	}
-	text.WriteString("Example, with nothing set up:  costroid demo\n")
-	text.WriteString("Help for one command:          costroid help <command>\n")
-	text.WriteString("Documentation:                 " + cli.Documentation + "\n")
+	text.WriteString("\nHelp for one command:  costroid help <command>\n")
+	text.WriteString("Documentation:         " + cli.Documentation + "\n")
 	return text.String()
+}
+
+// firstCommands is the block that opens both. It names each command as it is
+// typed.
+func firstCommands() string {
+	lines := groupLines(startHere)
+	for i := range lines[1:] {
+		lines[i+1] = "  costroid " + strings.TrimPrefix(lines[i+1], "  ")
+	}
+	return "\n" + strings.Join(lines, "\n") + "\n"
 }
 
 // groupLines gives a group's heading, then each of its commands beside what
 // it does.
-func groupLines(where group, heading string) []string {
+func groupLines(where group) []string {
 	widest := 0
 	for _, entry := range commands {
 		if entry.where == where {
 			widest = max(widest, len(entry.name))
 		}
 	}
-	lines := []string{heading}
+	lines := []string{groupNames[where]}
 	for _, entry := range commands {
 		if entry.where == where {
 			lines = append(lines, fmt.Sprintf("  %-*s  %s", widest, entry.name, entry.does))
@@ -400,7 +432,7 @@ func helpOnStdout(err error, help string, stdout io.Writer) error {
 // the command has no such subcommand.
 func helpCommand(ctx context.Context, args []string, std stdio) int {
 	if len(args) == 0 {
-		fmt.Fprint(std.stdout, usage)
+		fmt.Fprint(std.stdout, everyCommand)
 		return 0
 	}
 	entry, ok := lookup(args[0])

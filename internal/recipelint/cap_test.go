@@ -135,10 +135,12 @@ func TestReportStepNeedsNoBudget(t *testing.T) {
 					t.Errorf("%s: the report states a cap: %s", name, line)
 				}
 			}
-			if !recorded.MatchString(source) {
+			switch {
+			case recorded.MatchString(source):
+				capped++
+			case strings.Contains(source, "costroid run "):
 				t.Errorf("%s: no costroid run records the cap", name)
 			}
-			capped++
 			continue
 		}
 		records, stated := false, 0

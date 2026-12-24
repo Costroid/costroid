@@ -32,6 +32,36 @@ An environment with secrets and a branch rule needs a public repository, or GitH
 
 GitHub can start a scheduled run late, or leave one out when it is busy. In a public repository it stops a schedule after 60 days with no activity ([Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), retrieved 2026-11-08). Costroid Platform says so when no run came for more than a day.
 
+## As a pipeline on GitLab
+
+1. Make the provider's admin key, as above.
+2. On Costroid Platform, issue a token that holds `bills:write`.
+3. In the project, open **Settings**, **Repository**, **Branch rules** and see that your default branch is protected. GitLab protects it unless someone changed that. A protected variable reaches a pipeline of a protected branch alone, and a merge request's pipeline is not one.
+4. Open **Settings**, **CI/CD**, **Variables** and add two variables: `ANTHROPIC_ADMIN_KEY` or `OPENAI_ADMIN_KEY`, and `COSTROID_BILLS_TOKEN` with the token. For each, choose **Masked** under **Visibility**, tick **Protect variable**, clear **Expand variable reference** and enter `costroid-bills` under **Environments**.
+5. Copy [`recipes/gitlab-bills.yml`](../recipes/gitlab-bills.yml) to `.gitlab/costroid-bills.yml` on the default branch, and include it in `.gitlab-ci.yml`. Take out the job of a provider you do not use, and fill in the id and the name of your organization.
+6. Open **Build**, **Pipeline schedules**, choose **New schedule**, and set the default branch and one run a day. Then start it once with the button **Run scheduled pipeline**.
+
+A schedule starts every job of a pipeline that does not leave schedules out. So a project that holds this file alone, as its `.gitlab-ci.yml`, is the simplest place, and it keeps small the number of people who can merge to its default branch.
+
+A schedule runs with the rights of the person who made it. When that person leaves the project it stops, until another maintainer chooses **Take ownership** ([Scheduled pipelines](https://docs.gitlab.com/ci/pipelines/schedules/), read 2026-12-24).
+
+No GitLab runner has run this recipe yet. Its commands ran in the images it names on 2026-12-24, against a Costroid Platform on the same machine and a stand-in for the provider. The install was left out, and it is the one of [the GitLab template](gitlab.md).
+
+## As a pipeline on Azure DevOps
+
+1. Make the provider's admin key, as above.
+2. On Costroid Platform, issue a token that holds `bills:write`.
+3. In the project, open **Pipelines**, **Library** and make the variable group `costroid-bills`. Under **Approvals and checks** add the check **Branch control** and allow `refs/heads/main`, or your default branch in the same form. Without that check, a build of any branch can read the group, a pull request's among them.
+4. Add two variables to the group and close the lock beside each: `ANTHROPIC_ADMIN_KEY` or `OPENAI_ADMIN_KEY`, and `COSTROID_BILLS_TOKEN` with the token.
+5. Copy [`recipes/azure-bills.yml`](../recipes/azure-bills.yml) to `.azuredevops/costroid-bills.yml` on the default branch. Take out the job of a provider you do not use, and fill in the id and the name of your organization. Where your default branch is not `main`, change it in the schedule and in the condition of each job.
+6. Under **Pipelines**, make a pipeline from that file and run it once. Azure asks the first time whether this pipeline may use the group. Allow this pipeline alone, not every one.
+
+The branch control check is worth as much as the branch: give `main` a branch policy, so that a change to it needs a pull request. Never add this pipeline as a build validation. Its jobs would not run there, and its secrets have no place in one.
+
+The file holds its own schedule, at 06:23 UTC. A schedule that someone sets in the pipeline's settings takes its place ([Configure schedules](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/scheduled-triggers?view=azure-devops), read 2026-12-24).
+
+No Azure agent has run this recipe yet. Its commands ran on Ubuntu 24.04 on 2026-12-24, against a Costroid Platform on the same machine and a stand-in for the provider. The install was left out, and it is the one of [the Azure pipeline](azure-devops.md).
+
 ## As a container
 
 1. Make the provider's admin key, as above.

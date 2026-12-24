@@ -4,7 +4,7 @@ A default install of Costroid reaches the internet from the machine it runs on. 
 
 ## What a default install reaches
 
-Read from the files that install Costroid, `scripts/install.sh`, `action/install.sh`, `recipes/gitlab-ci.yml`, `recipes/azure-pipelines.yml` and `recipes/Jenkinsfile`:
+Read from the files that install Costroid, `scripts/install.sh`, `action/install.sh`, `recipes/gitlab-ci.yml`, `recipes/azure-pipelines.yml` and `recipes/Jenkinsfile`. The pipelines that bring [a bill](bill.md) or send [counts](unit-counts.md) install it with the same lines:
 
 | Host | What reaches it | Why |
 | ---- | --------------- | --- |
