@@ -191,6 +191,9 @@ not_priced:
   - name: extended support of an unknown version
     when: 'attr("engine") in table("operations") && !stands("engine_version") && ref_state("cluster_identifier", "aws_rds_cluster", "engine_version") == "unresolved" && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
     reason: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support, and at which price, is not known.
+  - name: storage type of an unknown cluster
+    when: 'attr("engine") in table("operations") && ref_state("cluster_identifier", "aws_rds_cluster", "storage_type") == "unresolved"'
+    reason: The cluster the instance belongs to is not in the plan, so its storage type is not known. The instance is priced as on Standard storage, and costs more on I/O-Optimized.
   - name: enhanced monitoring storage
     when: attr("monitoring_interval", 0) > 0 && usage_stated("enhanced_monitoring_gb")
     reason: The log data Enhanced Monitoring sends is also billed for as long as CloudWatch Logs keeps it. It is not priced here.

@@ -60,6 +60,9 @@ not_priced:
   - name: extended support of an unknown version
     when: '!serverless && ref_state("cluster_identifier", "aws_docdb_cluster", "engine_version") == "unresolved"'
     reason: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support is not known.
+  - name: storage type of an unknown cluster
+    when: 'ref_state("cluster_identifier", "aws_docdb_cluster", "storage_type") == "unresolved"'
+    reason: The cluster the instance belongs to is not in the plan, so its storage type is not known. The instance is priced as on Standard storage, and costs more on I/O-Optimized.
   - name: support after extended support
     when: 'old && ends > 0'
     reason: Extended Support of version 3.6 has ended, and AWS moves such a cluster to a version it supports, whose price the plan does not state.

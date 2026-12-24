@@ -15,6 +15,7 @@ aws_docdb_cluster.world
 aws_docdb_cluster_instance.elsewhere
   after instance hours: 744 Hours x 2.036 USD = 1514.784 USD, DOCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_docdb_cluster that cluster_identifier refers to, so storage_type defaulted to standard
   left out extended support of an unknown version: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support is not known.
+  left out storage type of an unknown cluster: The cluster the instance belongs to is not in the plan, so its storage type is not known. The instance is priced as on Standard storage, and costs more on I/O-Optimized.
   left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
 aws_docdb_cluster_instance.later
   after instance hours: 744 Hours x 2.675 USD = 1990.2 USD, DOCSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
@@ -42,6 +43,7 @@ aws_neptune_cluster.world
   left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
 aws_neptune_cluster_instance.elsewhere
   after instance hours: 744 Hours x 1.287 USD = 957.528 USD, NEPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_neptune_cluster that cluster_identifier refers to, so storage_type defaulted to standard
+  left out storage type of an unknown cluster: The cluster the instance belongs to is not in the plan, so its storage type is not known. The instance is priced as on Standard storage, and costs more on I/O-Optimized.
   left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
 aws_neptune_cluster_instance.later
   after instance hours: 744 Hours x 2.425 USD = 1804.2 USD, NEPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_neptune_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to standard

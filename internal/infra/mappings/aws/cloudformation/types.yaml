@@ -2229,6 +2229,8 @@ types:
     settings:
       cluster_identifier: {from: DBClusterIdentifier, to: [aws_neptune_cluster]}
       instance_class: DBInstanceClass
+    ignores:
+      storage_type: "The template names no such value: the instance has its cluster's."
   AWS::Neptune::DBParameterGroup:
     as: aws_neptune_parameter_group
   AWS::Neptune::DBSubnetGroup:

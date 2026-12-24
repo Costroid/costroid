@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 16564.384
+month 2026-12, 744 hours; before 0, after 19367.776
 aws_db_cluster_snapshot.engine
   after snapshot storage: 10 GB-Months x 0.021 USD = 0.21 USD, RDSSKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine of the aws_rds_cluster that db_cluster_identifier refers to is not known until apply, so engine defaulted to aurora-mysql, storage_gb is 10, from the usage file's aws_db_cluster_snapshot.engine
   note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
@@ -57,9 +57,9 @@ aws_db_proxy_endpoint.later
   left out endpoint hours: availability_zones is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit Hours
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
 aws_db_proxy_target.app
-  unsupported: proxy: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier; proxy of serverless instances: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier
-  left out proxy: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier
-  left out proxy of serverless instances: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier
+  unsupported: proxy: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply; proxy of serverless instances: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply
+  left out proxy: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply
+  left out proxy of serverless instances: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply
 aws_db_proxy_target.class
   unsupported: instance: instance_class of the aws_db_instance that db_instance_identifier refers to decides, and is not known until apply; proxy: vcpus is not set in the usage file, so the quantity is not known; the price is USD 0.859 per unit Hours
   left out instance: instance_class of the aws_db_instance that db_instance_identifier refers to decides, and is not known until apply
@@ -72,9 +72,7 @@ aws_db_proxy_target.engine
 aws_db_proxy_target.family
   after proxy: 5952 Hours x 0.859 USD = 5112.768 USD, PRXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_family of the aws_db_proxy that db_proxy_name refers to is not known until apply, so engine_family defaulted to MYSQL, the plan does not tell the aws_db_instance that db_instance_identifier refers to, so engine defaulted to mysql, vcpus is 8, from the usage file's aws_db_proxy_target.family
 aws_db_proxy_target.split
-  unsupported: proxy: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier; proxy of serverless instances: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier
-  left out proxy: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier
-  left out proxy of serverless instances: the plan does not tell each aws_rds_cluster_instance that refers through cluster_identifier to the aws_rds_cluster of db_cluster_identifier
+  after proxy: 1488 Hours x 1.884 USD = 2803.392 USD, PRXSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_db_snapshot.unstated
   no fixed monthly charge
   left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0731 per unit GB-Months
@@ -139,6 +137,7 @@ aws_rds_cluster_instance.alone
   after insights retention first month: 1488 vCPU-Hours x 0.1569 USD = 233.4672 USD, DBISKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so database_insights_mode defaulted to standard
   after insights retention later months: 1488 vCPU-Hours x 0.1273 USD = 189.4224 USD, DBISKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so database_insights_mode defaulted to standard
   left out extended support of an unknown version: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support, and at which price, is not known.
+  left out storage type of an unknown cluster: The cluster the instance belongs to is not in the plan, so its storage type is not known. The instance is priced as on Standard storage, and costs more on I/O-Optimized.
   left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.days
   after instance hours: 744 Hours x 0.29 USD = 215.76 USD, RDSSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
@@ -165,8 +164,7 @@ aws_rds_cluster_instance.reader
   left out serverless extended support: Extended Support of a Serverless v2 instance is billed for each capacity unit hour, which the plan does not state. It is not priced yet.
   left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.split
-  after instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so storage_type defaulted to aurora
-  left out extended support of an unknown version: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support, and at which price, is not known.
+  after instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
   left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.writer
   after instance hours: 744 Hours x 0.29 USD = 215.76 USD, RDSSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora

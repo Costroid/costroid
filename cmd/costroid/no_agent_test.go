@@ -171,7 +171,7 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 // TestAMissingEstimateIsNotForgottenBesideAnother prices two plans into one
 // rows file, one of which fails, in both orders. The plan that is there stands
 // within the limit, and the report never says that the whole does. The guide
-// shows the title.
+// shows the title, and costroid policy ends on it.
 func TestAMissingEstimateIsNotForgottenBesideAnother(t *testing.T) {
 	guide := readFile(t, "../../docs/infrastructure.md")
 	bundle := estimatetest.Bundle(t)
@@ -226,8 +226,18 @@ func TestAMissingEstimateIsNotForgottenBesideAnother(t *testing.T) {
 				if code != c.exit || !strings.HasPrefix(people, "<!-- costroid:comment -->\n"+c.opens) || !strings.Contains(people, c.because) || !strings.Contains(people, "\nAnother infrastructure estimate: ") {
 					t.Errorf("exit %d, want %d, and the note reads\n%s", code, c.exit, people)
 				}
-				if title, _, _ := strings.Cut(strings.TrimPrefix(people, "<!-- costroid:comment -->\n**"), "**"); c.name == "a plan that failed" && !strings.Contains(guide, "\n"+title+"\n") {
+				title, _, _ := strings.Cut(strings.TrimPrefix(people, "<!-- costroid:comment -->\n**"), "**")
+				if c.name == "a plan that failed" && !strings.Contains(guide, "\n"+title+"\n") {
 					t.Errorf("the guide does not show the title %q", title)
+				}
+				held := []string{"policy", "--rows", rows, "--config", writeBaseConfig(t, stub.Files[baseCommit][configFile])}
+				if _, stdout, _ := execute(t, held...); lastLine(stdout) != title {
+					t.Errorf("costroid policy ends on\n%s\nand the check's title is\n%s", lastLine(stdout), title)
+				}
+				// The verdict alone holds no word of an estimate that is missing.
+				_, _, warned := execute(t, append(held, "--json")...)
+				if want := !strings.HasPrefix(c.name, "no change"); strings.Contains(warned, "costroid: warning: an estimate for "+rows+" is not available: ") != want {
+					t.Errorf("costroid policy --json warns of the estimate %t, want %t: %s", !want, want, warned)
 				}
 			})
 		}
