@@ -117,6 +117,12 @@ func (n *Node) room(c RequestChange) room {
 // two are then never one range, which would read as one cost or one saving.
 func (r room) apart() bool { return r.cpu.Sign()*r.memory.Sign() < 0 }
 
+// ranges says that said states the two as a range, which does not tell which end
+// is which.
+func (n *Node) ranges(r room) bool {
+	return !r.apart() && r.cpu.Sign() != 0 && r.memory.Sign() != 0 && n.money(r.cpu) != n.money(r.memory)
+}
+
 // said is the room's worth for a sentence, after what the change asks for. The
 // word room is its basis: it tells the amount from a cost.
 func (n *Node) said(c RequestChange) string {
@@ -176,8 +182,12 @@ func (d Deployment) roomLine(code func(string) string) string {
 	month, _ := time.Parse(nodeMonth, n.Month)
 	whole := Requests{CPU: n.CPU, Memory: n.Memory}.amounts()
 	said := fmt.Sprintf("The room is priced on %s, %s: %s and %s for %s in %s.", n.name(code), from, whole[0], whole[1], n.money(decimal.MustParse(n.Cost)), month.Format("January 2006"))
-	if of := n.room(d.Least); !of.apart() && of.cpu.Sign() != 0 && of.memory.Sign() != 0 && n.money(of.cpu) != n.money(of.memory) {
-		said += fmt.Sprintf(" The room is worth %s where nodes run out of CPU first, and %s where they run out of memory first.", n.money(of.cpu), n.money(of.memory))
+	least, most := n.room(d.Least), n.room(d.Most)
+	if n.ranges(least) {
+		said += fmt.Sprintf(" The room is worth %s where nodes run out of CPU first, and %s where they run out of memory first.", n.money(least.cpu), n.money(least.memory))
+	}
+	if n.ranges(most) && (!n.ranges(least) || most.cpu.Cmp(most.memory) != least.cpu.Cmp(least.memory)) {
+		said += fmt.Sprintf(" Scaled out, it is worth %s where nodes run out of CPU first, and %s where they run out of memory first.", n.money(most.cpu), n.money(most.memory))
 	}
 	if d.EachNode.Said() != "" {
 		said += " What it asks for on each node is not in this price."

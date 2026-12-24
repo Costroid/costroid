@@ -3407,7 +3407,8 @@ kubernetes:
 - **`price_per_hour`** and `currency` replace the list price, as for a Savings Plan, Spot or a machine you own. Nothing is converted.
 - **`vcpu`** and `memory_gib` replace the size of the type. Every node keeps some of both for the system. To count what is left for pods, state what `kubectl describe node` shows under Allocatable.
 - **The size of an Azure type** is not in Azure's price list. Costroid knows the D sizes from version 3 on up to 96 vCPUs, the E sizes from version 5 on up to 64 vCPUs, the F sizes from version 2 on, and the B sizes of version 2. For another one, state `vcpu` and `memory_gib` beside `type`.
-- **A node with GPUs** has no price here, because what a pod asks for in CPU and memory says little of what it takes of such a node.
+- **An E2 shared-core type** of Google Cloud shows two vCPUs, and [GKE keeps 1.06 of them](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/plan-node-sizes). So the comment prices `e2-micro`, `e2-small` and `e2-medium` with the 0.94 vCPU that is left for pods.
+- **A node with GPUs** or other accelerators has no price here, because what a pod asks for in CPU and memory says little of what it takes of such a node. To price one all the same, state `vcpu`, `memory_gib` and `price_per_hour`.
 - **What a DaemonSet asks of each node** is not in the price. The comment states it beside the sum.
 - **A node pool of several types** has one price here, so name the type that most pods run on.
 

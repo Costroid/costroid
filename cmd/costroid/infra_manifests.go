@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -159,7 +160,12 @@ func readDeployment(ctx context.Context, of deploymentPaths, pricing pricing) (f
 	}
 	d := manifests.Compare(of.name, before, after)
 	d.Priced, err = pricing.write(of.name, before, after)
-	if cluster, _ := pricing.clusters.Of(of.name); cluster.Node != nil && d.AsksCluster() {
+	cluster, stated := pricing.clusters.Of(of.name)
+	if !stated && len(pricing.clusters) > 0 {
+		cli.Say(pricing.nodes.stderr, "costroid: note: costroid.yml states a cluster for %s and none for %s, so nothing of it is priced\n",
+			strings.Join(slices.Sorted(maps.Keys(pricing.clusters)), ", "), cmp.Or(of.name, "a deployment with no name, which --project gives it"))
+	}
+	if cluster.Node != nil && d.AsksCluster() {
 		d.Node = pricing.nodes.of(ctx, *cluster.Node)
 	}
 	return d, err

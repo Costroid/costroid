@@ -49,7 +49,7 @@ func (n Named) Check() error {
 		return errors.New("a node needs its type, or all of vcpu, memory_gib and price_per_hour")
 	case (n.CPU == 0) != (n.Memory == 0):
 		return errors.New("a node states vcpu and memory_gib together, or neither")
-	case n.Type != "" && !focusfile.IsNodeType(n.Type):
+	case n.Type != "" && (!focusfile.IsNodeType(n.Type) || n.provider() != azure.Provider && !lowerType.MatchString(n.Type)):
 		return fmt.Errorf("%q is not a node's type, such as m7g.xlarge, Standard_D4s_v5 or e2-standard-4", n.Type)
 	case n.whole():
 		return nil
@@ -79,6 +79,10 @@ func (n Named) provider() string {
 var clouds = map[string]string{aws.Provider: "AWS", azure.Provider: "Azure", google.Provider: "Google Cloud"}
 
 const azurePrefix = "Standard_"
+
+// lowerType is the form of the types of AWS and Google Cloud. An Azure size
+// without its prefix, or with another case, is neither.
+var lowerType = regexp.MustCompile(`^[a-z0-9.-]+$`)
 
 // Options is the estimate of a plan that makes the node alone, to be priced
 // from the bundle the caller gives it. It is nil where no price list is needed.
@@ -144,7 +148,7 @@ func (n Named) Read(o *estimate.Options, at time.Time) (*focusfile.Node, error) 
 			return nil, err
 		case size.unsold:
 			return refused(focusfile.NodeNoPrice)
-		case size.devices && n.PricePerHour == "":
+		case size.devices:
 			return refused(focusfile.NodeDevices)
 		case node.CPU == 0 && size.cpu == 0:
 			return refused(focusfile.NodeUnknown)
@@ -194,8 +198,8 @@ func machineCost(of estimate.Resource) (decimal.Decimal, bool) {
 // size is what a machine holds, all zero where nobody states it.
 type size struct {
 	cpu, memory int64
-	// devices says that it holds GPUs, and unsold that the price list does not
-	// name it.
+	// devices says that it holds GPUs or other accelerators, and unsold that the
+	// price list does not name it.
 	devices, unsold bool
 }
 
@@ -211,8 +215,8 @@ func (n Named) size(o *estimate.Options) (size, error) {
 
 // awsSize reads the size beside the price, where AWS states both.
 func awsSize(bundle *prices.Bundle, n Named) (size, error) {
-	var found [3]string
-	for i, key := range []string{"vCPU", "Memory", "GPU"} {
+	var found [4]string
+	for i, key := range []string{"vCPU", "Memory", "GPU", "Instance Family"} {
 		values, err := bundle.ValuesWhere(aws.Provider, "AmazonEC2", n.Region, key, map[string]string{"Instance Type": n.Type})
 		var refusal *prices.Refusal
 		if errors.As(err, &refusal) {
@@ -233,7 +237,14 @@ func awsSize(bundle *prices.Bundle, n Named) (size, error) {
 	if !inGiB || cpu == 0 || memory == 0 {
 		return size{}, nil
 	}
-	return size{cpu: cpu, memory: memory, devices: found[2] != "" && found[2] != "0" && found[2] != "NA"}, nil
+	return size{cpu: cpu, memory: memory, devices: accelerated(found[2], found[3])}, nil
+}
+
+// accelerated says whether a type of AWS holds devices. The price list counts
+// some of them as GPUs, and tells the others by the family of the type alone.
+func accelerated(gpus, family string) bool {
+	return gpus != "" && gpus != "0" && gpus != "NA" ||
+		slices.Contains([]string{"GPU instance", "Machine Learning ASIC Instances", "FPGA Instances", "Media Accelerator Instances"}, family)
 }
 
 // scaled is a decimal text as so many whole parts, zero where it is no number.
@@ -269,10 +280,17 @@ var azureTable = sync.OnceValues(func() (of azureSizes, err error) {
 	return of, err
 })
 
+// azureDevices starts the name of each size that holds GPUs or FPGAs: the N
+// family is Azure's sizes with accelerators.
+const azureDevices = azurePrefix + "N"
+
 func azureSize(name string) (size, error) {
 	table, err := azureTable()
 	if err != nil {
 		return size{}, err
+	}
+	if strings.HasPrefix(name, azureDevices) {
+		return size{devices: true}, nil
 	}
 	if of, stated := table.Sizes[name]; stated {
 		return size{cpu: of.CPU * 1000, memory: of.GiB << 30}, nil
@@ -317,6 +335,13 @@ var googleTables = sync.OnceValues(func() (map[string]map[string]string, error) 
 	return tables, nil
 })
 
+// sharedCoreCPU is what an E2 shared-core type holds for pods, in thousandths
+// of a vCPU. Its price is of a fraction of a vCPU, and a node of it shows two, of
+// which GKE keeps 1.06: "For shared-core E2 machine types, GKE still reserves a
+// total of 1060 millicores."
+// https://docs.cloud.google.com/kubernetes-engine/docs/concepts/plan-node-sizes
+const sharedCoreCPU = 2000 - 1060
+
 func googleSize(name string) (size, error) {
 	if match := customType.FindStringSubmatch(name); match != nil {
 		return size{cpu: scaled(match[1], 1000), memory: scaled(match[2], 1<<20)}, nil
@@ -328,5 +353,9 @@ func googleSize(name string) (size, error) {
 	// A shape is in hundredths of a vCPU and of a GiB.
 	cpu, memory, _ := strings.Cut(tables["shapes"][name], " ")
 	_, devices := tables["machine_gpus"][name]
-	return size{cpu: scaled(cpu, 10), memory: scaled(memory, 1<<30) / 100, devices: devices}, nil
+	of := size{cpu: scaled(cpu, 10), memory: scaled(memory, 1<<30) / 100, devices: devices}
+	if tables["shared_vcpus"][name] != "" && of.cpu > 0 {
+		of.cpu = sharedCoreCPU
+	}
+	return of, nil
 }
