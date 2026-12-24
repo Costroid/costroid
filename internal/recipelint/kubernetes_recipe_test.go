@@ -121,7 +121,10 @@ var clusterRuns = map[string]func(t *testing.T, s *shell, repository, deployment
 		}
 		run := clusterRun{failed: code != 0, log: output, note: filepath.Join(repository, "costroid-rows.infrastructure.json")}
 		for _, path := range sequence(field(field(job, "artifacts"), "paths")) {
-			run.kept = append(run.kept, filepath.Join(repository, path.Value))
+			// A path that the job did not write is a line in GitLab's log.
+			if _, err := os.Stat(filepath.Join(repository, path.Value)); err == nil {
+				run.kept = append(run.kept, filepath.Join(repository, path.Value))
+			}
 		}
 		return run
 	},
