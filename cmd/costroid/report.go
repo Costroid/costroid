@@ -553,7 +553,7 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 	stated, note := readRunReason(flags.rows, stderr), readEstimateNote(flags.rows, stderr)
 	if note != nil && note.Reason == focusfile.ReasonNoProject && len(rows.ledger.Infrastructure.Figures) > 0 {
 		// A project was priced, so the word that there is none is of no use.
-		note = nil
+		note = note.OfClusters()
 	}
 	input := comment.Input{
 		Ledger:         rows.ledger,
@@ -678,7 +678,7 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 // alone, with no word of a run beside them.
 func onlyEstimates(input comment.Input) bool {
 	return input.State == comment.NoRows && input.RunReason == "" && input.AgentError == "" && input.ReaderLine == "" && input.Refused == nil &&
-		len(input.Ledger.Infrastructure.Figures) > 0
+		(len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateNote.OfClusters() != nil)
 }
 
 // heldCommentSettings are the comment settings of the costroid.yml in the

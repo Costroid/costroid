@@ -51,7 +51,8 @@ func (b Block) estimateMissing(rule string) string {
 
 // noAgent is the sentence for a workflow that runs no agent, when no rule is
 // broken: the infrastructure rule the estimate stands within, else the
-// estimate itself with what the change moves, else why there is none.
+// estimate itself with what the change moves, else what the change asks of a
+// Kubernetes cluster, else why there is no estimate.
 func (b telling) noAgent(said cut) string {
 	withheld := b.Amounts != amountsShown
 	if decided, ruled := infrastructureDeciding(b.Policy); ruled && standsWithin(decided) {
@@ -65,6 +66,9 @@ func (b telling) noAgent(said cut) string {
 		} else {
 			missing = focusfile.EstimateNote{Reason: estimate.Reason}.Sentence()
 		}
+	}
+	if len(b.Estimates) == 0 && b.cluster != "" {
+		return b.cluster
 	}
 	if len(figures) == 0 {
 		return "No infrastructure estimate: " + missing + "."

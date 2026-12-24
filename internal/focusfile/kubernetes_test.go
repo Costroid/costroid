@@ -24,11 +24,12 @@ func TestADeploymentSaysWhatItsChangeAsksFor(t *testing.T) {
 		"the change asks the cluster for 1 nvidia.com/gpu more.":                                                                                  {Least: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}}), Most: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}})},
 		"the change asks each node for 0.05 vCPU and 100 MiB more.":                                                                               {EachNode: change(Requests{}, asks(50, 100))},
 		"the change asks the cluster for 1.5 vCPU and 3 GiB more. It asks each node for 0.05 vCPU less.":                                          {Least: up, Most: up, EachNode: change(asks(50, 0), Requests{})},
-		"the change moves only what pods ask for that do not run all the time.":                                                                   {Workloads: moved},
-		"the change does not move what the pods ask the cluster for.":                                                                             {},
+		"the change moves only pods that do not run all the time.":                                                                                {Workloads: moved},
+		"the change does not move what the pods ask for.":                                                                                         {},
 		"the manifests of this commit could not be read, as the job log says.":                                                                    {Unread: true},
+		"the change does not move what the pods ask for, and moves what is listed below.":                                                         {LoadBalancers: CountChange{After: 1}},
 		"the change asks the cluster for under 0.001 MiB more.":                                                                                   {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
-		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Least: up, Most: up},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Least: up, Most: up, More: 1},
 	} {
 		if got := d.Sentence(); got != want {
 			t.Errorf("the deployment says %q, want %q", got, want)
@@ -48,7 +49,6 @@ func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
 		"<web/shop> states no number of pods and is counted as one. Something outside these manifests may scale it.",
 		"The change also moves Database <orders> and Queue <mail>. An operator makes the pods of such a resource, so what they ask for is not in this count.",
 		"The change also asks for 200 GiB less of volumes and 2 load balancers fewer. Costroid does not price these yet.",
-		nodesLine,
 	}
 	if got := d.Lines(func(name string) string { return "<" + name + ">" }); !reflect.DeepEqual(got, want) {
 		t.Errorf("the lines are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

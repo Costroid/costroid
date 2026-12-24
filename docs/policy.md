@@ -300,6 +300,7 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | `No agent run`                                         | The workflow skipped the agent's job                                                         | `neutral`  |
 | `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. | `neutral`  |
 | `No infrastructure estimate`                           | The workflow runs no agent, and its plan could not be priced. | `neutral`  |
+| `Kubernetes`                                           | The workflow runs no agent and [reads Kubernetes manifests](infrastructure.md#say-what-a-kubernetes-change-asks-for), and the sentence says what the change asks of the cluster. No rule reads that. | `neutral`  |
 
 `Over limit` and `Within limit` name `run_cost_threshold`, the two increase rules and `run_p95`, whose amounts are limits. A budget is `run_budget`, `pr_budget` or `monthly_budget`.
 

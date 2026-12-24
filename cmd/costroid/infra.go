@@ -44,6 +44,7 @@ var infraGroup = cli.Group{
 		{"usage", "write a usage file with each key the plan's resources ask for"},
 		{"changed", "name the plans of a list that a change reaches"},
 		{"savings", "name the cheaper settings for what a Terraform state already runs"},
+		{"manifests", "say what a change to Kubernetes manifests asks of the cluster"},
 	},
 	Example: []string{"costroid infra estimate --plan plan.json"},
 }
@@ -65,6 +66,8 @@ var infraUsage = cli.Page{
 		"                       [--at TIME] [--trust-key FILE] STATE...",
 		"costroid infra changed --plans FILE --files FILE [--out rows.jsonl]",
 		"                       [--variables DIR]",
+		"costroid infra manifests --before PATH --after PATH [--project NAME]",
+		"                         [--out rows.jsonl]",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json",
@@ -74,6 +77,7 @@ var infraUsage = cli.Page{
 		"terraform show -json | costroid infra savings -",
 		"git diff --name-only -z HEAD^1 HEAD | \\",
 		"    costroid infra changed --plans plans.yml --files -",
+		"costroid infra manifests --before before.yaml --after after.yaml",
 	},
 	Flags: slices.Concat([]cli.Row{
 		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's; or a directory of plans, each a project named after its path, as terragrunt run --all --json-out-dir writes it"},
@@ -94,6 +98,8 @@ var infraUsage = cli.Page{
 		{"--plans FILE", "with changed, the list of plans, or - for stdin"},
 		{"--files FILE", "with changed, the files of the change as git diff --name-only prints them, with -z or without, or - for stdin"},
 		{"--variables DIR", "with changed, write a file for each plan it names, DIR/1.sh and on, that exports what the list gives the plan"},
+		{"--before PATH", "with manifests, those of the base commit: a file, or a directory with one file for each deployment, such as production.yaml"},
+		{"--after PATH", "with manifests, those of the change, in the same form"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
 		{Heading: "estimate", Body: []cli.Block{
@@ -175,6 +181,22 @@ Terraform and makes no network call.`),
 				"  - directory: network",
 			},
 		}},
+		{Heading: "manifests", Body: []cli.Block{
+			cli.Text(`manifests reads Kubernetes manifests before a change and after it, as helm
+template or kustomize build prints them, and says what the change asks of the
+cluster: how much more or less CPU, memory and devices its pods request, with
+each autoscaler at its least and at its most. A pod counts as the scheduler
+counts it, with its init containers and sidecars.
+
+It states no price. Where a cluster has nodes of its own, the bill moves when a
+node is added or removed. The volumes and load balancers the change asks for
+are named as not priced, and so is a resource whose pods an operator makes.
+
+With --out, it leaves the answer in the note beside the rows file, which the
+comment reads, and adds no row. Rendered manifests can hold Secrets. They are
+read on your machine, and only sizes, counts and names are kept. manifests
+needs no cluster and makes no network call.`),
+		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
 instance's operating system, a volume's I/O requests. Each key under resources
@@ -205,7 +227,7 @@ OIDC token. Azure Pipelines' variables are read too.`)}},
 		{priceListVariable, "without --prices, a mirror of AWS's price list, or provider=URL items, comma-separated, read in place of the providers' own"},
 	}},
 	Exits: []cli.Row{
-		{"0", "the rows are added, or the table or the savings printed, the usage file holds every key the plan asks for, no resource of the plan needs a price, or, with --optional, the plan's file was not there"},
+		{"0", "the rows are added, or the table or the savings printed, the usage file holds every key the plan asks for, no resource of the plan needs a price, or, with --optional, the plan's file was not there; or what the manifests ask for is said"},
 		cli.UsageExit,
 		{"125", "not done, and the line on stderr says why"},
 	},
@@ -224,6 +246,8 @@ func infraCommand(ctx context.Context, args []string, std stdio) int {
 		err = infraEstimate(ctx, args[1:], time.Now, stdout, stderr)
 	case "usage":
 		err = infraUsageFile(ctx, args[1:], time.Now, stdout, stderr)
+	case "manifests":
+		err = infraManifests(args[1:], stdout, stderr)
 	case "changed":
 		err = infraChanged(args[1:], std.stdin, stdout, stderr)
 	case "savings":

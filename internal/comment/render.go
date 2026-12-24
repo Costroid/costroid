@@ -654,6 +654,10 @@ type view struct {
 	// InfrastructureLines state the infrastructure figures in the open, a
 	// paragraph each, with what the change moves.
 	InfrastructureLines []string
+	// Clusters are what the change asks of each deployment's cluster, folded, and
+	// Nodes the line on when that moves the bill.
+	Clusters []clusterView
+	Nodes    string
 	// Infrastructure states the figures that are not an agent's, nil when the
 	// rows hold none. It opens the section Beside folds.
 	Infrastructure *infrastructureView
@@ -733,6 +737,8 @@ func (i Input) view() view {
 	if last := i.lastEstimate(shown); last != "" {
 		result.InfrastructureLines = append(result.InfrastructureLines, last)
 	}
+	result.InfrastructureLines = append(result.InfrastructureLines, i.clusterLines(sentence)...)
+	result.Clusters, result.Nodes = i.clusterViews()
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects)
 	result.Infrastructure.withMissing(i.EstimateNote, shown, projects)
 	// An estimate that was not there is named in the label only when no

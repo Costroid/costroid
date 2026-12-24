@@ -157,7 +157,7 @@ func (i Input) WithEarlier(earlier Earlier) Input {
 	}
 	verdict := *i.Verdict
 	if earlier.Estimated != 0 {
-		i.EstimateNote = nil
+		i.EstimateNote = i.EstimateNote.OfClusters()
 		verdict.Results = slices.Clone(verdict.Results)
 		for index, result := range verdict.Results {
 			at := slices.IndexFunc(earlier.Limits, func(limit policy.Result) bool { return limit.Rule == result.Rule })

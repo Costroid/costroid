@@ -1,0 +1,211 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/manifests"
+)
+
+// maxManifests bounds the manifests of one deployment, in bytes.
+const maxManifests = 64 << 20
+
+// infraManifests says what a change to Kubernetes manifests asks of the
+// cluster, from the manifests as they are rendered before it and after it.
+func infraManifests(args []string, stdout, stderr io.Writer) (failed error) {
+	set := flag.NewFlagSet("infra manifests", flag.ContinueOnError)
+	before := set.String("before", "", "")
+	after := set.String("after", "", "")
+	out := set.String("out", "", "")
+	project := set.String("project", "", "")
+	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
+		return err
+	}
+	mistaken := func(err error) error { return cli.Mistaken("infra", err) }
+	switch {
+	case set.NArg() > 0:
+		return mistaken(fmt.Errorf("infra manifests takes no arguments, and was given %q: name the manifests with --before and --after", set.Arg(0)))
+	case *before == "" || *after == "":
+		return mistaken(errors.New("infra manifests needs --before and --after, each a file of manifests or a directory with one for each deployment"))
+	}
+	paths, err := deploymentFiles(*before, *after, focusfile.ProjectName(*project))
+	if errors.Is(err, errNamedDirectory) || errors.Is(err, errOneDirectory) {
+		return mistaken(err)
+	}
+	var deployments []focusfile.Deployment
+	if err != nil {
+		deployments = []focusfile.Deployment{{Name: focusfile.ProjectName(*project), Unread: true}}
+	}
+	for _, path := range paths {
+		d, unread := readDeployment(path)
+		if unread != nil {
+			err = errors.Join(err, unread)
+		}
+		deployments = append(deployments, d)
+	}
+	if *out == "" {
+		if err != nil {
+			return err
+		}
+		return printDeployments(stdout, deployments)
+	}
+	for _, d := range deployments {
+		cli.Say(stderr, "costroid: Kubernetes%s: %s\n", inDeployment(d.Name), d.Sentence())
+	}
+	note := focusfile.ForDeployments(focusfile.DefaultSource, deployments)
+	if earlier := readEstimateNote(rowsFile{path: *out}, stderr); earlier != nil {
+		note = earlier.With(note)
+	}
+	// The report reads the note of a rows file that is there, an empty one too.
+	return errors.Join(err, putEstimateNote(*out, note), appendRows(*out, nil))
+}
+
+// deploymentPaths are the files of one deployment.
+type deploymentPaths struct{ name, before, after string }
+
+// errNamedDirectory says that a name was given to a directory of deployments.
+var errNamedDirectory = errors.New("--project names one deployment, and --after is a directory, where each file's own name does")
+
+// errOneDirectory says that the two sides cannot be paired.
+var errOneDirectory = errors.New("--before and --after are a file and a directory: give two files, or two directories with one file for each deployment")
+
+// deploymentFiles pairs the files of each deployment: the two that were named,
+// or those of one name in two directories. One that only the directory before
+// the change holds is of a deployment that this commit does not render.
+func deploymentFiles(before, after, name string) ([]deploymentPaths, error) {
+	old, err := os.Stat(before)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	of, err := os.Stat(after)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	directory := of != nil && of.IsDir()
+	switch {
+	case old != nil && of != nil && old.IsDir() != directory:
+		return nil, errOneDirectory
+	case !directory:
+		return []deploymentPaths{{name, before, after}}, nil
+	case name != "":
+		return nil, errNamedDirectory
+	}
+	for file, prints := range map[string]string{"Chart.yaml": "helm template ", "kustomization.yaml": "kustomize build ", "kustomization.yml": "kustomize build "} {
+		if _, err := os.Stat(filepath.Join(after, file)); err == nil {
+			return nil, fmt.Errorf("the directory %s holds %s, and not the manifests it stands for: save what %s%s prints, and name that file", after, file, prints, after)
+		}
+	}
+	files := map[string]bool{}
+	for _, directory := range []string{before, after} {
+		entries, err := os.ReadDir(directory)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+		for _, entry := range entries {
+			if slices.Contains([]string{".yaml", ".yml", ".json"}, filepath.Ext(entry.Name())) {
+				files[entry.Name()] = true
+			}
+		}
+	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("the directory %s holds no manifests: each deployment is a file such as production.yaml", after)
+	}
+	var paths []deploymentPaths
+	for file := range files {
+		paths = append(paths, deploymentPaths{
+			focusfile.ProjectName(strings.TrimSuffix(file, filepath.Ext(file))), filepath.Join(before, file), filepath.Join(after, file),
+		})
+	}
+	slices.SortFunc(paths, func(a, b deploymentPaths) int { return strings.Compare(a.name, b.name) })
+	return paths, nil
+}
+
+// readDeployment reads the manifests on both sides of the change. A deployment
+// with none before it is a new one.
+func readDeployment(of deploymentPaths) (focusfile.Deployment, error) {
+	after, err := readManifests(of.after)
+	if after == nil && err == nil {
+		err = fmt.Errorf("the manifests %s are not there: the step that renders them failed or did not run", of.after)
+	}
+	if err != nil {
+		return focusfile.Deployment{Name: of.name, Unread: true}, err
+	}
+	before, err := readManifests(of.before)
+	if err != nil {
+		return focusfile.Deployment{Name: of.name, Unread: true}, err
+	}
+	return manifests.Compare(of.name, before, after), nil
+}
+
+// readManifests reads one file, and gives nothing where there is none.
+func readManifests(path string) (*manifests.Set, error) {
+	file, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxManifests+1))
+	if err == nil && len(data) > maxManifests {
+		err = fmt.Errorf("they are over %d MiB", maxManifests>>20)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("the manifests %s could not be read: %w", path, err)
+	}
+	set, err := manifests.Read(data)
+	if err != nil {
+		return nil, fmt.Errorf("the manifests %s could not be read: %w", path, err)
+	}
+	return set, nil
+}
+
+func inDeployment(name string) string {
+	if name == "" {
+		return ""
+	}
+	return ", " + name
+}
+
+// printDeployments prints what each deployment asks for as a person reads it at
+// a terminal.
+func printDeployments(stdout io.Writer, deployments []focusfile.Deployment) error {
+	nodes := false
+	for n, d := range deployments {
+		if n > 0 {
+			fmt.Fprintln(stdout)
+		}
+		fmt.Fprintf(stdout, "Kubernetes%s: %s\n", inDeployment(d.Name), d.Sentence())
+		if len(d.Workloads) > 0 {
+			fmt.Fprintln(stdout)
+			w := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
+			fmt.Fprintln(w, "WORKLOAD\tPODS\tONE POD BEFORE\tONE POD AFTER\tALL BEFORE\tALL AFTER")
+			for _, each := range d.Workloads {
+				cells := each.Cells()
+				fmt.Fprintf(w, "%s %s\t%s\n", each.Kind, each.Path(), strings.Join(cells[:], "\t"))
+			}
+			if err := w.Flush(); err != nil {
+				return err
+			}
+		}
+		for _, line := range d.Lines(func(name string) string { return name }) {
+			fmt.Fprintf(stdout, "\n%s\n", line)
+		}
+		nodes = nodes || d.MovesNodes()
+	}
+	if nodes {
+		fmt.Fprintf(stdout, "\n%s\n", focusfile.NodesLine)
+	}
+	return nil
+}
