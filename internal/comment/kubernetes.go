@@ -120,7 +120,7 @@ func (i Input) clusterViews() ([]clusterView, string) {
 	nodes, all := "", i.clusters()
 	for _, d := range all {
 		if d.MovesNodes() {
-			nodes = focusfile.NodesLine
+			nodes = focusfile.NodesLine(span)
 		}
 		view := clusterView{Lines: d.Lines(span)}
 		for _, w := range d.Workloads {

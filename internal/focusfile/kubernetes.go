@@ -328,7 +328,7 @@ func (d Deployment) asksCluster() bool { return d.Least.Said()+d.Most.Said() != 
 // Moves says that there is more to say of the deployment than that the change
 // leaves it alone.
 func (d Deployment) Moves() bool {
-	return d.Unread || len(d.Workloads)+d.More+len(d.Custom) > 0 || d.billed() != ""
+	return d.Unread || len(d.Workloads)+d.More+len(d.Custom) > 0 || d.billed(noCode) != ""
 }
 
 // MovesNodes says that the change moves what the nodes have to hold.
@@ -337,8 +337,10 @@ func (d Deployment) MovesNodes() bool {
 }
 
 // NodesLine says when the requests move the bill. It is true of a cluster with
-// nodes of its own.
-const NodesLine = "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. For that price, state billed_by: requests in costroid.yml."
+// nodes of its own. code writes a name as code.
+func NodesLine(code func(string) string) string {
+	return "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. For that price, state " + code("billed_by: requests") + " in " + code("costroid.yml") + "."
+}
 
 // Lines are what a reader has to know beside the table of a deployment. code
 // writes a name as code.
@@ -362,7 +364,7 @@ func (d Deployment) Lines(code func(string) string) []string {
 		}
 		lines = append(lines, "The change also moves "+series(named)+". An operator makes the pods of such a resource, so what they ask for is not in this count.")
 	}
-	if billed := d.billed(); billed != "" {
+	if billed := d.billed(code); billed != "" {
 		lines = append(lines, billed)
 	}
 	if d.Priced == PricedPods && d.asksCluster() {
@@ -371,9 +373,12 @@ func (d Deployment) Lines(code func(string) string) []string {
 	return lines
 }
 
+// noCode writes a name as it stands.
+func noCode(name string) string { return name }
+
 // billed says what the change moves that is billed apart from the nodes, and
 // where its price is. It is empty when there is nothing.
-func (d Deployment) billed() string {
+func (d Deployment) billed(code func(string) string) string {
 	var said []string
 	if moved := d.Volumes.After - d.Volumes.Before; moved != 0 {
 		said = append(said, RequestChange{Before: Requests{Memory: d.Volumes.Before}, After: Requests{Memory: d.Volumes.After}}.Said()+" of volumes")
@@ -394,7 +399,7 @@ func (d Deployment) billed() string {
 	}
 	where := " The estimate prices them."
 	if d.Priced == "" {
-		where = " For their price, state the cluster's region under kubernetes in costroid.yml."
+		where = " For their price, state the cluster's region under " + code("kubernetes") + " in " + code("costroid.yml") + "."
 	}
 	return "The change also asks for " + series(said) + "." + where
 }

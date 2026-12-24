@@ -48,7 +48,7 @@ func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
 		"The change moves 2 more, which this table leaves out.",
 		"<web/shop> states no number of pods and is counted as one. Something outside these manifests may scale it.",
 		"The change also moves Database <orders> and Queue <mail>. An operator makes the pods of such a resource, so what they ask for is not in this count.",
-		"The change also asks for 200 GiB less of volumes and 2 load balancers fewer. For their price, state the cluster's region under kubernetes in costroid.yml.",
+		"The change also asks for 200 GiB less of volumes and 2 load balancers fewer. For their price, state the cluster's region under <kubernetes> in <costroid.yml>.",
 	}
 	if got := d.Lines(func(name string) string { return "<" + name + ">" }); !reflect.DeepEqual(got, want) {
 		t.Errorf("the lines are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

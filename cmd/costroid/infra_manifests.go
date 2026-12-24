@@ -261,6 +261,7 @@ func inDeployment(name string) string {
 // printDeployments prints what each deployment asks for as a person reads it at
 // a terminal.
 func printDeployments(stdout io.Writer, deployments []focusfile.Deployment) error {
+	asItStands := func(name string) string { return name }
 	nodes := false
 	for n, d := range deployments {
 		if n > 0 {
@@ -279,13 +280,13 @@ func printDeployments(stdout io.Writer, deployments []focusfile.Deployment) erro
 				return err
 			}
 		}
-		for _, line := range d.Lines(func(name string) string { return name }) {
+		for _, line := range d.Lines(asItStands) {
 			fmt.Fprintf(stdout, "\n%s\n", line)
 		}
 		nodes = nodes || d.MovesNodes()
 	}
 	if nodes {
-		fmt.Fprintf(stdout, "\n%s\n", focusfile.NodesLine)
+		fmt.Fprintf(stdout, "\n%s\n", focusfile.NodesLine(asItStands))
 	}
 	return nil
 }

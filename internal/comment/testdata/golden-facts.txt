@@ -4475,7 +4475,10 @@ kubernetes	](https://docs.costroid.com/export)
 kubernetes	](https://docs.costroid.com/policy)
 kubernetes	](https://github.com/example/widgets/actions/runs/19203384756)
 kubernetes	`9f2c6e1`
+kubernetes	`billed_by: requests`
+kubernetes	`costroid.yml`
 kubernetes	`db`
+kubernetes	`kubernetes`
 kubernetes	`shop`
 kubernetes-beside-a-failed	0.25
 kubernetes-beside-a-failed	0.5
@@ -4500,7 +4503,10 @@ kubernetes-beside-a-failed	](https://docs.costroid.com/export)
 kubernetes-beside-a-failed	](https://docs.costroid.com/policy)
 kubernetes-beside-a-failed	](https://github.com/example/widgets/actions/runs/19203384756)
 kubernetes-beside-a-failed	`9f2c6e1`
+kubernetes-beside-a-failed	`billed_by: requests`
+kubernetes-beside-a-failed	`costroid.yml`
 kubernetes-beside-a-failed	`db`
+kubernetes-beside-a-failed	`kubernetes`
 kubernetes-beside-a-failed	`production`
 kubernetes-beside-a-failed	`shop`
 kubernetes-beside-a-plan	0.25
@@ -4536,8 +4542,11 @@ kubernetes-beside-a-plan	](https://docs.costroid.com/policy)
 kubernetes-beside-a-plan	](https://github.com/example/widgets/actions/runs/19203384756)
 kubernetes-beside-a-plan	`9f2c6e1`
 kubernetes-beside-a-plan	`HCP Terraform cost estimation`
+kubernetes-beside-a-plan	`billed_by: requests`
 kubernetes-beside-a-plan	`ce-W4qN7rTzK2pXv8Lc`
+kubernetes-beside-a-plan	`costroid.yml`
 kubernetes-beside-a-plan	`db`
+kubernetes-beside-a-plan	`kubernetes`
 kubernetes-beside-a-plan	`production`
 kubernetes-beside-a-plan	`shop`
 kubernetes-new	0.05
@@ -4562,7 +4571,10 @@ kubernetes-new	](https://docs.costroid.com/export)
 kubernetes-new	](https://docs.costroid.com/policy)
 kubernetes-new	](https://github.com/example/widgets/actions/runs/19203384756)
 kubernetes-new	`9f2c6e1`
+kubernetes-new	`billed_by: requests`
+kubernetes-new	`costroid.yml`
 kubernetes-new	`db`
+kubernetes-new	`kubernetes`
 kubernetes-new	`logs`
 kubernetes-new	`production`
 kubernetes-new	`shop`
@@ -4589,7 +4601,10 @@ kubernetes-several	](https://docs.costroid.com/export)
 kubernetes-several	](https://docs.costroid.com/policy)
 kubernetes-several	](https://github.com/example/widgets/actions/runs/19203384756)
 kubernetes-several	`9f2c6e1`
+kubernetes-several	`billed_by: requests`
+kubernetes-several	`costroid.yml`
 kubernetes-several	`db`
+kubernetes-several	`kubernetes`
 kubernetes-several	`preview`
 kubernetes-several	`production`
 kubernetes-several	`sandbox`
