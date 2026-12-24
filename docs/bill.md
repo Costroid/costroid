@@ -123,4 +123,4 @@ The log says why in one sentence, and Costroid Platform says it under **When eac
 ANTHROPIC_ADMIN_KEY=... costroid bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc" --out bills
 ```
 
-It writes one file a month, such as `bills/anthropic-2027-01-focus-1.5.csv`. A row is one cost of one UTC day: a workspace or project, an API key, a model and a kind of token. `BilledCost` is what the provider bills after discounts, and `ListCost` its list price. OpenAI states no list price for a day before 2026-12-17, and `ListCost` then repeats the billed amount, as FOCUS asks.
+It writes one file a month, such as `bills/anthropic-2027-01-focus-1.5.csv`. A row is one cost of one UTC day: a workspace or project, an API key, a model and a kind of token. `SkuPriceDetails` names the model as `ModelId`, and the kind of token as `TokenDirection` and `TokenCacheAction`, so a cache rate can be read from the file. `BilledCost` is what the provider bills after discounts, and `ListCost` its list price. OpenAI states no list price for a day before 2026-12-17, and `ListCost` then repeats the billed amount, as FOCUS asks.

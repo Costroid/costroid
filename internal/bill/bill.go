@@ -105,6 +105,9 @@ type Provider struct {
 	service   string
 	authorize func(string) adminapi.Authorizer
 	columns   []column
+	// detailsWhereStated adds the details of the price as a last column to a
+	// file of which a charge states them.
+	detailsWhereStated bool
 	// first is the earliest month its API answers for, and reach how long
 	// before now a month may begin. Zero values bound nothing.
 	first Month

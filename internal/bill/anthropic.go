@@ -26,7 +26,7 @@ var anthropic = &Provider{
 	service:   "Claude API",
 	authorize: adminapi.Anthropic,
 	columns: withColumns(
-		column{"SkuPriceDetails", func(_ *page, c *charge) string { return c.skuDetails }},
+		skuPriceDetails,
 		column{"x_CostType", func(_ *page, c *charge) string { return c.costType }},
 	),
 	first: Month{time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)},
@@ -337,6 +337,11 @@ func skuDetails(model string, properties [][2]string, tier, speed stated[string]
 	if speed.has() {
 		named = append(named, [2]string{"x_Speed", *speed.value})
 	}
+	return objectOf(named)
+}
+
+// objectOf is one JSON object of texts, whose names stand in the order given.
+func objectOf(named [][2]string) string {
 	object := []byte{'{'}
 	for i, property := range named {
 		if i > 0 {

@@ -78,6 +78,8 @@ var columns = []column{
 	{"SubAccountName", func(_ *page, c *charge) string { return c.subAccountName }},
 }
 
+var skuPriceDetails = column{"SkuPriceDetails", func(_ *page, c *charge) string { return c.skuDetails }}
+
 // withColumns adds a provider's own columns, in the order of their names.
 func withColumns(own ...column) []column {
 	all := slices.Concat(columns, own)
@@ -94,10 +96,14 @@ func (r *Reader) write(month Month, charges []charge) []byte {
 		*charge
 		text string
 	}
+	held := r.Provider.columns
+	if r.Provider.detailsWhereStated && slices.ContainsFunc(charges, func(c charge) bool { return c.skuDetails != "" }) {
+		held = append(slices.Clip(held), skuPriceDetails)
+	}
 	lines := make([]line, len(charges))
 	for i := range charges {
-		cells := make([]string, len(r.Provider.columns))
-		for at, column := range r.Provider.columns {
+		cells := make([]string, len(held))
+		for at, column := range held {
 			cells[at] = csvCell(column.cell(&of, &charges[i]))
 		}
 		lines[i] = line{&charges[i], strings.Join(cells, ",")}
@@ -118,8 +124,8 @@ func (r *Reader) write(month Month, charges []charge) []byte {
 		}
 		return 0
 	})
-	names := make([]string, len(r.Provider.columns))
-	for at, column := range r.Provider.columns {
+	names := make([]string, len(held))
+	for at, column := range held {
 		names[at] = column.name
 	}
 	var file bytes.Buffer
