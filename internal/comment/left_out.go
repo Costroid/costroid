@@ -19,8 +19,43 @@ type BlockLeftOut struct {
 	PartsOmitted           int                      `json:"parts_omitted,omitempty"`
 	UnpricedChanges        []focusfile.UnpricedPart `json:"unpriced_changes,omitempty"`
 	UnpricedChangesOmitted int                      `json:"unpriced_changes_omitted,omitempty"`
+	// NoPrice is what no price matched, nil where the job does not say.
+	NoPrice *BlockNoPrice `json:"no_price,omitempty"`
 	// Unchanged is what the month leaves out because the change does not reach it.
 	Unchanged *focusfile.Unchanged `json:"unchanged,omitempty"`
+}
+
+// BlockNoPrice counts the parts of a plan after the change that no price matched,
+// those of them that are a whole resource and those that had a price before the
+// change, and names the first of them. Parts is 0 where a figure leaves resources
+// out and each of them is charged for a use that nobody stated.
+type BlockNoPrice struct {
+	Parts     int                     `json:"parts"`
+	Resources int                     `json:"resources,omitempty"`
+	HadPrice  int                     `json:"had_price,omitempty"`
+	Named     []focusfile.NoPricePart `json:"named,omitempty"`
+}
+
+// note is the same as the note of the job that priced the plans holds it.
+func (n BlockNoPrice) note() focusfile.NoteParts {
+	return focusfile.NoteParts{NoPrice: n.Named, NoPriceMore: n.Parts - len(n.Named), HadPrice: n.HadPrice, NoPriceWhole: n.Resources}
+}
+
+// blockNoPrice is what no price matched, by this run's note. It is nil where
+// nothing lacks a price, unless a figure of Costroid's leaves resources out: a
+// reader would take those for resources with none.
+func (i Input) blockNoPrice() *BlockNoPrice {
+	note := i.EstimateNote
+	left := BlockNoPrice{Parts: len(note.NoPrice) + note.NoPriceMore, Resources: note.NoPriceWhole, HadPrice: note.HadPrice, Named: slices.Clone(note.NoPrice)}
+	if left.Parts == 0 && !slices.ContainsFunc(i.Ledger.Infrastructure.Figures, func(figure InfrastructureFigure) bool {
+		return figure.Stated.Qualities != nil && figure.Stated.Unmatched > 0
+	}) {
+		return nil
+	}
+	for n := range left.Named {
+		left.Named[n].Resource = string(cleanAddress(left.Named[n].Resource))
+	}
+	return &left
 }
 
 // BlockEstimateLeftOut counts what one estimate leaves out, as its rows state
@@ -75,8 +110,8 @@ func orNil[T comparable](left T) *T {
 // nothing.
 func (i Input) blockLeftOut(shown bool) *BlockLeftOut {
 	left := i.earlier.LeftOut
-	if note := i.EstimateNote; note != nil && (note.Unchanged != nil || note.ByUse+len(note.Missing)+len(note.UnpricedChanges)+note.UnpricedChangesMore > 0) {
-		left = &BlockLeftOut{ByUse: note.ByUse, Parts: slices.Clone(note.Missing), PartsOmitted: note.More, UnpricedChanges: slices.Clone(note.UnpricedChanges), UnpricedChangesOmitted: note.UnpricedChangesMore, Unchanged: note.Unchanged}
+	if note := i.EstimateNote; note != nil && (note.Unchanged != nil || i.blockNoPrice() != nil || note.ByUse+len(note.Missing)+len(note.UnpricedChanges)+note.UnpricedChangesMore > 0) {
+		left = &BlockLeftOut{ByUse: note.ByUse, Parts: slices.Clone(note.Missing), PartsOmitted: note.More, UnpricedChanges: slices.Clone(note.UnpricedChanges), UnpricedChangesOmitted: note.UnpricedChangesMore, NoPrice: i.blockNoPrice(), Unchanged: note.Unchanged}
 		for n := range left.Parts {
 			left.Parts[n].Resource = string(cleanAddress(left.Parts[n].Resource))
 		}
@@ -120,7 +155,13 @@ func (l *BlockLeftOut) check() error {
 		if err := l.Unchanged.Check(); err != nil {
 			return err
 		}
-	} else if l.ByUse+len(l.Parts)+len(l.UnpricedChanges)+l.UnpricedChangesOmitted == 0 {
+	}
+	if l.NoPrice != nil {
+		if err := l.NoPrice.note().Check(); err != nil {
+			return err
+		}
+	}
+	if l.Unchanged == nil && l.NoPrice == nil && l.ByUse+len(l.Parts)+len(l.UnpricedChanges)+l.UnpricedChangesOmitted == 0 {
 		return errors.New("comment: what the estimates leave out names nothing")
 	}
 	if len(l.Parts) == 0 && l.PartsOmitted != 0 {
@@ -203,8 +244,8 @@ func (l *BlockReceiptLeftOut) withoutAmounts() *BlockReceiptLeftOut {
 	return orNil(withheld)
 }
 
-// leftOutValues are the values of an object that result/0.29, 0.30 and 0.31 added
-// below its top level.
+// leftOutValues are the values of an object that result/0.29 to 0.32 added below
+// its top level.
 func leftOutValues(block Block) []addedValue {
 	var found []addedValue
 	for _, field := range []struct {
@@ -234,6 +275,9 @@ func leftOutValues(block Block) []addedValue {
 	}
 	if block.LeftOut != nil && block.LeftOut.Unchanged != nil {
 		found = append(found, addedValue{"the field left_out.unchanged", schemaV031})
+	}
+	if block.LeftOut != nil && block.LeftOut.NoPrice != nil {
+		found = append(found, addedValue{"the field left_out.no_price", schemaV032})
 	}
 	return found
 }

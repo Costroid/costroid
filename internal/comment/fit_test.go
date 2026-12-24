@@ -104,7 +104,7 @@ func widestInput(t *testing.T) Input {
 			Project: Data(project(n)), Resource: Data(address(n)), Service: name("s", n), Currency: currency(n), Basis: focusfile.Basis, Period: month, Cost: most, SpotRead: "2026-12-20", Change: &most,
 		})
 	}
-	note := &focusfile.EstimateNote{More: 99999, ByUse: 999999, Free: 999999, PartOf: 999999, UnpricedChangesMore: 99999,
+	note := &focusfile.EstimateNote{More: 99999, ByUse: 999999, Free: 999999, PartOf: 999999, UnpricedChangesMore: 99999, NoPriceMore: 99999, HadPrice: 99999, NoPriceWhole: 99999,
 		Unchanged: &focusfile.Unchanged{Plans: 999999, Kubernetes: true}}
 	for n := range focusfile.MaxMissing {
 		note.Missing = append(note.Missing, focusfile.MissingPart{Project: project(n), Resource: address(n), Part: strings.Repeat("w", 64), Key: strings.Repeat("k", 64), Currency: "USD", UnitPrice: "999999999999.999999999999", Unit: strings.Repeat("u", 64)})
@@ -199,7 +199,7 @@ func blockOf(t *testing.T, text string) Block {
 // What is cut is counted. The verdict and the money are what they would be with
 // room for all of it.
 func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
-	schema := compileSchemaFile(t, resultV031SchemaPath)
+	schema := compileSchemaFile(t, resultV032SchemaPath)
 	widest := widestInput(t)
 	for _, host := range []string{AccountGitHub, AccountGitLab, AccountAzure} {
 		for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
@@ -262,7 +262,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 				}
 			}
 			if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-				t.Errorf("%s, amounts %v: the object breaks result/v0.31: %v", host, amounts, err)
+				t.Errorf("%s, amounts %v: the object breaks result/v0.32: %v", host, amounts, err)
 			}
 			apart := "has no room in this comment. `costroid report --json` prints it."
 			if host == AccountGitHub {
@@ -279,14 +279,15 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 // earlier one said its estimates leave out to the limit, with every list of both
 // at its longest. What the earlier one names gives way to its count.
 func TestAReportThatKeepsAnEarlierOneFits(t *testing.T) {
-	schema := compileSchemaFile(t, resultV031SchemaPath)
+	schema := compileSchemaFile(t, resultV032SchemaPath)
 	note := widestInput(t).EstimateNote
 	for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
 		planned := noAgentStates(t)["no-agent-no-estimate"]
 		planned.Ledger.Infrastructure, planned.EstimateNote = widestInput(t).Ledger.Infrastructure, note
 		earlier := saidBefore(t, planned)
 		earlier.Use = note.Use
-		earlier.LeftOut = &BlockLeftOut{ByUse: note.ByUse, Parts: note.Missing, PartsOmitted: note.More, UnpricedChanges: note.UnpricedChanges, UnpricedChangesOmitted: note.UnpricedChangesMore, Unchanged: note.Unchanged}
+		earlier.LeftOut = &BlockLeftOut{ByUse: note.ByUse, Parts: note.Missing, PartsOmitted: note.More, UnpricedChanges: note.UnpricedChanges, UnpricedChangesOmitted: note.UnpricedChangesMore, Unchanged: note.Unchanged,
+			NoPrice: &BlockNoPrice{Parts: len(note.NoPrice) + note.NoPriceMore, Resources: note.NoPriceWhole, HadPrice: note.HadPrice, Named: note.NoPrice}}
 		input := widestInput(t)
 		input.Amounts, input.EstimateNote = amounts, nil
 		input.Ledger.Infrastructure = Infrastructure{}
@@ -305,13 +306,16 @@ func TestAReportThatKeepsAnEarlierOneFits(t *testing.T) {
 		if left == nil || len(left.Parts) == 0 || len(left.Parts)+left.PartsOmitted != len(note.Missing)+note.More || len(left.UnpricedChanges)+left.UnpricedChangesOmitted != len(note.UnpricedChanges)+note.UnpricedChangesMore {
 			t.Errorf("amounts %v: the object leaves out %+v", amounts, left)
 		}
+		if left != nil && (left.NoPrice == nil || left.NoPrice.Parts != len(note.NoPrice)+note.NoPriceMore || left.NoPrice.HadPrice != note.HadPrice) {
+			t.Errorf("amounts %v: the object counts %+v with no price", amounts, left.NoPrice)
+		}
 		if use := block.PriceOfUse; use == nil || len(use.Moves) == 0 || len(use.Moves)+use.More != len(note.Use.Moves)+note.Use.More {
 			t.Errorf("amounts %v: the object reads of the price of use %+v", amounts, use)
 		}
 		if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-			t.Errorf("amounts %v: the object breaks result/v0.31: %v", amounts, err)
+			t.Errorf("amounts %v: the object breaks result/v0.32: %v", amounts, err)
 		}
-		if len(earlier.LeftOut.Parts) != focusfile.MaxMissing || len(earlier.Use.Moves) != focusfile.MaxUseMoves {
+		if len(earlier.LeftOut.Parts) != focusfile.MaxMissing || len(earlier.LeftOut.NoPrice.Named) != focusfile.MaxUnpriced || len(earlier.Use.Moves) != focusfile.MaxUseMoves {
 			t.Error("the cut wrote to the input it was given")
 		}
 	}

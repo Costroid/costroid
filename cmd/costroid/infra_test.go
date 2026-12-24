@@ -322,7 +322,7 @@ func TestTheInfrastructureIncreaseHoldsWhatAPlanAdds(t *testing.T) {
 // TestTheInfrastructureBudgetSaysWhatHasNoPrice reports the rows of a plan that
 // moves an instance to a type the prices do not hold, under a budget the rest is
 // within. The title no longer says that the budget is kept, the line under it
-// names the part, and costroid policy prints both.
+// names the part, costroid policy prints both, and the result object holds the part.
 func TestTheInfrastructureBudgetSaysWhatHasNoPrice(t *testing.T) {
 	inPullRequest(t)
 	bundle := estimatetest.Bundle(t)
@@ -351,6 +351,10 @@ func TestTheInfrastructureBudgetSaysWhatHasNoPrice(t *testing.T) {
 	code, stdout, stderr = execute(t, "report", "--rows", rows, "--preview")
 	if want := "**" + title + "**\n\n" + line + "`aws_instance.app`, compute.\n"; code != 0 || !strings.Contains(stdout, want) {
 		t.Errorf("report: exit %d, no %q in\n%s%s", code, want, stdout, stderr)
+	}
+	object := strings.Join(strings.Fields(stdout), "")
+	if want := `"no_price":{"parts":1,"had_price":1,"named":[{"resource":"aws_instance.app","part":"compute","had_price":true}]}`; !strings.Contains(object, want) {
+		t.Errorf("report: the result object holds no %s in\n%s", want, stdout)
 	}
 }
 
