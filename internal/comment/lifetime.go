@@ -16,6 +16,9 @@ type Lifetime struct {
 	// Unread counts the check runs left out because their result object
 	// could not be read or added up.
 	Unread int
+	// ReplacedShort says that reports on the commits a force push took out of
+	// the pull request can be missing from the figures.
+	ReplacedShort bool
 }
 
 // LifetimeFigure is the sum of one currency and basis over the reports that
@@ -57,6 +60,10 @@ func FigureCost(figure BlockFigure) (decimal.Decimal, error) {
 // in GitHub's words on every host.
 const commitCap = "GitHub lists at most 250 commits of a pull request, so these totals can leave out later commits."
 
+// replacedShort says why the totals of a branch that was force-pushed can be
+// short.
+const replacedShort = "Reports on commits that a force push replaced can be missing from these totals."
+
 // sentences states each figure, then what the figures leave out. request is
 // the host's word for a change, and partial are the bases of this run's
 // figures that leave web searches out, so a total that adds one does too.
@@ -76,6 +83,9 @@ func (l Lifetime) sentences(request string, partial map[spendKey]string) []strin
 	}
 	if l.Capped {
 		lines = append(lines, commitCap)
+	}
+	if l.ReplacedShort {
+		lines = append(lines, replacedShort)
 	}
 	if l.Unread > 0 {
 		lines = append(lines, fmt.Sprintf("%d %s left out of these totals: this release cannot read or add up %s result %s.",

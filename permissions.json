@@ -67,7 +67,7 @@
         "checks": "read"
       },
       "what": "a commit's `costroid` check runs",
-      "why": "Reads the results earlier reports posted, for the pull request's total, a baseline and an approval.",
+      "why": "Reads the results earlier reports posted, for the pull request's total, a baseline, an approval and a failure that stands on the commit.",
       "by": [
         "scm.GitHub.CheckRuns",
         "scm.GitHub.HeadCheckRuns"
@@ -312,10 +312,11 @@
       "permissions": {
         "pull-requests": "read"
       },
-      "what": "who last edited the author's receipt",
-      "why": "Where receipts are on, reads a receipt's comment that was edited: its text, when it was last edited and by whom, so an edit by anyone but its author is refused. It is a GraphQL query, which is posted and changes nothing.",
+      "what": "the heads that force pushes replaced, and who last edited the author's receipt",
+      "why": "Reads which commits a force push took out of the pull request, so its total holds the runs reported on them. Where receipts are on, reads a receipt's comment that was edited: its text, when it was last edited and by whom, so an edit by anyone but its author is refused. It is a GraphQL query, which is posted and changes nothing.",
       "by": [
-        "scm.GitHub.LastEdit"
+        "scm.GitHub.LastEdit",
+        "scm.GitHub.ReplacedCommits"
       ],
       "commands": [
         "costroid report"
@@ -324,7 +325,7 @@
         "kind": "run",
         "run": "51433854108",
         "read": "2026-12-23",
-        "says": "On a public repository, the job's token read a comment's last editor and the time of its last edit with pull-requests: read alone, with checks: write, contents: read and pull-requests: write, and with no permission at all. A private repository was not asked."
+        "says": "On a public repository, the job's token read a comment's last editor and the time of its last edit with pull-requests: read alone, with checks: write, contents: read and pull-requests: write, and with no permission at all. A recorded GitHub Actions run 51604455420, on 2026-12-24, read the head before each force push with checks, contents and pull-requests: read. A private repository was not asked."
       }
     },
     {
@@ -441,10 +442,11 @@
       "permissions": {
         "contents": "read"
       },
-      "what": "how far one commit is ahead of another",
-      "why": "Refuses a check on the branch an issue's run made when the default branch holds its head.",
+      "what": "how far one commit is ahead of another, and by which commits",
+      "why": "Refuses a check on the branch an issue's run made when the default branch holds its head. Lists the commits of a branch that a force push replaced, so the pull request's total holds the runs reported on them.",
       "by": [
-        "scm.GitHub.Holds"
+        "scm.GitHub.Holds",
+        "scm.GitHub.ReplacedCommits"
       ],
       "commands": [
         "costroid report"

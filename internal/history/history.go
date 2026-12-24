@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/policy"
@@ -238,11 +240,74 @@ func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier,
 	return before, nil
 }
 
+// Standing reads the failures that earlier reports on the commit posted and no
+// later one cleared, the newest first, for a report that no person's words
+// started. A check run is the last word on a commit, so a report that says
+// nothing of an earlier failure would hide it. run is the CI run that asks: only
+// a later attempt of the run that failed can clear its failure. A check run
+// whose object cannot be read is passed over.
+func Standing(ctx context.Context, host scm.History, sha string, run *comment.BlockCIRun) ([]comment.Failed, error) {
+	checks, err := host.CheckRuns(ctx, sha, comment.CheckName)
+	if err != nil {
+		return nil, fmt.Errorf("history: read the check runs on %s: %w", sha, err)
+	}
+	checks = slices.SortedFunc(slices.Values(checks), func(a, b scm.ListedCheck) int { return cmp.Compare(b.ID, a.ID) })
+	var standing []comment.Failed
+	var later []comment.Block
+	for _, check := range checks {
+		block, err := comment.ParseResult(check.Text)
+		if err != nil || block.HeadSHA != sha || block.Recorded != nil {
+			continue
+		}
+		if failed, rules := block.Failure(check.ID); failed == check.ID {
+			cleared := slices.ContainsFunc(later, func(after comment.Block) bool {
+				return after.CIRun.Repeats(block.CIRun) && comment.Judges(after.Policy, rules)
+			})
+			if !cleared {
+				standing = append(standing, comment.Failed{Check: failed, Rules: rules, Repeated: run.Repeats(block.CIRun)})
+			}
+		}
+		later = append(later, block)
+	}
+	return standing, nil
+}
+
 // errUnread marks a newest check run whose object cannot be read.
 var errUnread = errors.New("its object cannot be read")
 
+// replacedCommits are the commits that force pushes took out of the pull
+// request, none on a host that does not say.
+func replacedCommits(ctx context.Context, host scm.History, number int) (commits []string, capped bool, err error) {
+	replaced, ok := host.(scm.Replaced)
+	if !ok {
+		return nil, false, nil
+	}
+	return replaced.ReplacedCommits(ctx, number)
+}
+
+// inOrder lists the commits the pull request holds and those a force push
+// replaced, the oldest first: what both hold, then what was replaced, then what
+// came after.
+func inOrder(commits, replaced []string) []string {
+	var kept, gone, added []string
+	for _, sha := range commits {
+		if slices.Contains(replaced, sha) {
+			kept = append(kept, sha)
+		} else {
+			added = append(added, sha)
+		}
+	}
+	for _, sha := range replaced {
+		if !slices.Contains(commits, sha) {
+			gone = append(gone, sha)
+		}
+	}
+	return slices.Concat(kept, gone, added)
+}
+
 // LastEstimate reads the newest infrastructure estimate that a report gave a
-// commit of the pull request other than head, and nil when head has one of its
+// commit of the pull request other than head, one that a force push replaced
+// included, and nil when head has one of its
 // own or no commit has. A commit whose newest check cannot be read is passed
 // over, so an older failure stands and is never lost.
 func LastEstimate(ctx context.Context, host scm.History, number int, head string) (*comment.LastEstimate, error) {
@@ -250,6 +315,11 @@ func LastEstimate(ctx context.Context, host scm.History, number int, head string
 	if err != nil {
 		return nil, err
 	}
+	replaced, _, err := replacedCommits(ctx, host, number)
+	if err != nil {
+		return nil, err
+	}
+	commits = inOrder(commits, replaced)
 	judged := false
 	commits = append(slices.DeleteFunc(slices.Clone(commits), func(sha string) bool { return sha == head }), head)
 	for _, sha := range slices.Backward(commits) {
@@ -270,9 +340,11 @@ func LastEstimate(ctx context.Context, host scm.History, number int, head string
 	return nil, nil
 }
 
-// Read adds up the reports on every commit of the pull request and own, this
-// run's report, whose check run is not posted yet. The head is read even when
-// the host's list of commits leaves it out.
+// Read adds up the reports on every commit of the pull request, on those that a
+// force push took out of it, and own, this run's report, whose check run is not
+// posted yet. The head is read even when the host's list of commits leaves it
+// out. A replaced commit that cannot be read leaves the total short, which it
+// says.
 func Read(ctx context.Context, host scm.History, number int, head string, own Report) (Totals, error) {
 	commits, capped, err := host.PullCommits(ctx, number)
 	if err != nil {
@@ -281,10 +353,14 @@ func Read(ctx context.Context, host scm.History, number int, head string, own Re
 	if !slices.Contains(commits, head) {
 		commits = append(commits, head)
 	}
+	before := make(chan replacedRead, 1)
+	go func() { before <- readReplaced(ctx, host, number, commits) }()
 	reports, unread, err := readCommits(ctx, host, commits)
 	if err != nil {
 		return Totals{}, err
 	}
+	replaced := <-before
+	reports, unread = append(replaced.reports, reports...), unread+replaced.unread
 	figures, err := Total(append(reports, own))
 	if err != nil {
 		return Totals{}, err
@@ -293,7 +369,40 @@ func Read(ctx context.Context, host scm.History, number int, head string, own Re
 	if err != nil {
 		return Totals{}, err
 	}
-	return Totals{Lifetime: comment.Lifetime{Figures: figures, Capped: capped, Unread: unread}, Earlier: earlier}, nil
+	return Totals{Lifetime: comment.Lifetime{Figures: figures, Capped: capped, Unread: unread, ReplacedShort: replaced.short}, Earlier: earlier}, nil
+}
+
+// replacedTimeout bounds the reading of the commits that force pushes took out,
+// so the ones the pull request holds are added up whatever the others do.
+const replacedTimeout = 4 * time.Second
+
+// replacedRead is what the reports on the commits that force pushes took out
+// say. short says that some of them can be missing.
+type replacedRead struct {
+	reports []Report
+	unread  int
+	short   bool
+}
+
+// readReplaced reads the reports on the commits that force pushes took out of
+// the pull request, but for those among held.
+func readReplaced(ctx context.Context, host scm.History, number int, held []string) replacedRead {
+	ctx, cancel := context.WithTimeout(ctx, replacedTimeout)
+	defer cancel()
+	commits, short, err := replacedCommits(ctx, host, number)
+	if err != nil {
+		return replacedRead{short: true}
+	}
+	commits = slices.DeleteFunc(slices.Clone(commits), func(sha string) bool { return slices.Contains(held, sha) })
+	var lost atomic.Bool
+	reports, unread, _ := readEach(ctx, commits, func(ctx context.Context, sha string) ([]Report, int, error) {
+		reports, unread, err := CheckRunBlocks(ctx, host, sha)
+		if err != nil {
+			lost.Store(true)
+		}
+		return reports, unread, nil
+	})
+	return replacedRead{reports: reports, unread: unread, short: short || lost.Load()}
 }
 
 // Earlier adds up the reports before own, this run's, in USD over every

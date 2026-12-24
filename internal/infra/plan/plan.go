@@ -1695,7 +1695,8 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (i
 // meant answers the one resource of resourceType the attribute at path of r
 // refers to, as it stands in p. A reference to the same attribute of another resource is
 // that resource's own: a function_name of aws_lambda_alias.live.function_name
-// is the name of the function the alias is for. With ownKey, an instance
+// is the name of the function the alias is for. One that the configuration writes
+// out is read as called says. With ownKey, an instance
 // each.key or count.index picks is read as resolve says, and byKey tells of
 // it.
 func (p *Plan) meant(r Resource, path, resourceType string, ownKey bool) (found Resource, byKey, ok bool) {
@@ -1716,7 +1717,10 @@ func (p *Plan) meant(r Resource, path, resourceType string, ownKey bool) (found 
 		}
 		r, byKey = between, byKey || picked
 	}
-	if found, _, ok = p.onlyOne(of, path, resourceType); !ok {
+	if found, _, ok = p.onlyOne(of, path, resourceType); !ok && !p.links[of.n].told(name) {
+		found, ok = p.called(of, path, resourceType)
+	}
+	if !ok {
 		p.unproven(of, name, false)
 	}
 	return found, false, ok

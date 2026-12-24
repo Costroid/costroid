@@ -200,6 +200,7 @@ func estimatePlans(ctx context.Context, ask estimateAsk, flags ingestRunFlags, s
 		}
 	}
 	var failed []error
+	ask.severalRead = len(found.projects) > 1
 	for n, project := range found.projects {
 		flags.estimate.project = focusfile.ProjectName(project.name)
 		// The first takes the place of what the file held, and the others join it.
@@ -224,7 +225,9 @@ func estimatePlans(ctx context.Context, ask estimateAsk, flags ingestRunFlags, s
 // it has none.
 func estimateProject(ctx context.Context, ask estimateAsk, project plannedProject, flags ingestRunFlags, stdout, stderr io.Writer) error {
 	if project.file != "" {
-		ask.planPath, ask.usagePath = project.file, project.usage(ask.usagePath)
+		own := project.usage(ask.usagePath)
+		ask.severalRead = ask.severalRead && own == ask.usagePath
+		ask.planPath, ask.usagePath = project.file, own
 		return estimatePlan(ctx, ask, flags, stdout, stderr)
 	}
 	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonPlanFailed)

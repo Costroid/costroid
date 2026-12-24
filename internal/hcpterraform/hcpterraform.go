@@ -81,6 +81,12 @@ type Estimate struct {
 	FinishedAt time.Time
 }
 
+// MatchesNothing says that no resource of the estimate has a price, so its
+// zero is no cost that anything was held to.
+func (e Estimate) MatchesNothing() bool {
+	return e.Resources > 0 && e.Unmatched == e.Resources && e.Prior.Sign() == 0 && e.Proposed.Sign() == 0
+}
+
 // Read reads the body of GET /cost-estimates/:id and returns the estimate
 // and its row. The row's ListCost is the proposed monthly cost: the row
 // contract holds no negative amount, and the change can be one. The prior
@@ -197,6 +203,9 @@ func (a attributes) estimate(id string) (Estimate, error) {
 	if estimate.Change, err = readAmount("delta-monthly-cost", a.Change, true); err != nil {
 		return Estimate{}, err
 	}
+	if !a.addsUp(estimate) {
+		return Estimate{}, &Refusal{Field: field("delta-monthly-cost"), Value: estimate.Change.String(), Err: ErrChange}
+	}
 	if estimate.Resources, err = readCount("resources-count", a.Resources); err != nil {
 		return Estimate{}, err
 	}
@@ -210,6 +219,24 @@ func (a attributes) estimate(id string) (Estimate, error) {
 		return Estimate{}, err
 	}
 	return estimate, nil
+}
+
+// addsUp says that the change stated is the proposed cost less the prior one.
+// Each of the three may have been rounded by itself, so they may be apart by
+// one unit of the last digit any of them states.
+func (a attributes) addsUp(e Estimate) bool {
+	digits := 0
+	for _, raw := range []json.RawMessage{a.Prior, a.Proposed, a.Change} {
+		// Each was read as the text of a decimal.
+		_, fraction, _ := strings.Cut(strings.Trim(string(raw), `"`), ".")
+		digits = max(digits, len(fraction))
+	}
+	unit := decimal.MustParse("1")
+	if digits > 0 {
+		unit = decimal.MustParse("0." + strings.Repeat("0", digits-1) + "1")
+	}
+	apart := e.Proposed.Sub(e.Prior).Sub(e.Change)
+	return apart.Cmp(unit) <= 0 && apart.Cmp(decimal.Decimal{}.Sub(unit)) >= 0
 }
 
 func field(name string) string {
@@ -308,6 +335,7 @@ var (
 	ErrNotString   = errors.New("the amount is not a JSON string, as the API states it")
 	ErrNotDecimal  = errors.New("not a plain decimal, such as 25.488")
 	ErrNegative    = errors.New("negative, and only the change between two monthly costs can be")
+	ErrChange      = errors.New("not the proposed monthly cost less the prior one, so the three contradict each other: save the answer of GET /cost-estimates/:id as the API gave it")
 	ErrNoCount     = errors.New("the estimate states no resource count here")
 	ErrCounts      = errors.New("the resource counts do not add up: no count is negative, and the unmatched resources are some of all the resources")
 	ErrNoFinish    = errors.New("the estimate states no time it finished, in RFC 3339, which sets the month its figure is for")

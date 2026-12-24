@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/infra/usage"
 )
 
@@ -280,5 +281,51 @@ func TestAWholeResourceIsLeft(t *testing.T) {
 		if got := costs(result); got != c.want {
 			t.Errorf("%s with %s:\n%s\nwant\n%s", c.of, c.features, got, c.want)
 		}
+	}
+}
+
+// TestALogGroupThatStaysKeepsItsUse replaces a log group whose destroy leaves
+// the old one. The use stated for its address is of what stands there today, so
+// the month before the change holds it, and the old group goes on with it.
+func TestALogGroupThatStaysKeepsItsUse(t *testing.T) {
+	f, doc := newFixture(t), readDocument(t, filepath.Join("testdata", "plans", "cloudwatch-minimal"))
+	const address = "aws_cloudwatch_log_group.app"
+	changes := doc.changes()
+	for _, change := range changes {
+		if change["address"] == address {
+			body := change["change"].(map[string]any)
+			body["after"].(map[string]any)["skip_destroy"] = true
+			body["actions"], body["before"] = []any{"delete", "create"}, body["after"]
+		}
+	}
+	total := func(parts []Priced) string {
+		var sum decimal.Decimal
+		for _, part := range parts {
+			sum = sum.Add(part.Cost)
+		}
+		return sum.String()
+	}
+	costs := func(text string) map[string][2]string {
+		t.Helper()
+		file, err := usage.Parse([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string][2]string{}
+		for _, r := range estimateOf(t, f, doc.with(changes), file).Resources {
+			if strings.HasPrefix(r.Address, address) {
+				got[strings.TrimPrefix(r.Address, address)] = [2]string{total(r.Before), total(r.After)}
+			}
+		}
+		return got
+	}
+	stated := "version: 1\nresources:\n  " + address + ":\n    stored_gb: 500\n"
+	one := costs(stated)
+	if use := one[""][1]; use == "0" || one[""][0] != "0" || one[" (kept)"] != [2]string{use, use} {
+		t.Errorf("one entry: %v", one)
+	}
+	own := costs(stated + "  " + address + " (kept):\n    stored_gb: 0\n")
+	if own[""] != one[""] || own[" (kept)"] != [2]string{"0", "0"} {
+		t.Errorf("an entry of its own: %v", own)
 	}
 }

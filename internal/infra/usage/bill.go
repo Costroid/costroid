@@ -55,6 +55,16 @@ func (b Bill) lookup(address, key string) (Value, bool) {
 	return Value{}, false
 }
 
+// of is lookup for a resource, which goes on with the bill of the address it
+// had where nothing is billed under its own.
+func (b Bill) of(of Of, key string) (Value, bool) {
+	value, ok := b.lookup(of.Address, key)
+	if !ok && of.Replaced != "" {
+		return b.lookup(of.Replaced, key)
+	}
+	return value, ok
+}
+
 type billedSection struct {
 	Month     string                          `yaml:"month"`
 	Resources map[string]map[string]yaml.Node `yaml:"resources"`

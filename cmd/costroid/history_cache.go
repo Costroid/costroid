@@ -15,7 +15,9 @@ type historyCache struct {
 
 	mu      sync.Mutex
 	commits map[int]pullCommits
-	checks  map[string][]scm.ListedCheck
+	// replaced are the commits that force pushes took out.
+	replaced map[int]pullCommits
+	checks   map[string][]scm.ListedCheck
 }
 
 type pullCommits struct {
@@ -24,22 +26,36 @@ type pullCommits struct {
 }
 
 func newHistoryCache(host scm.History) *historyCache {
-	return &historyCache{host: host, commits: map[int]pullCommits{}, checks: map[string][]scm.ListedCheck{}}
+	return &historyCache{host: host, commits: map[int]pullCommits{}, replaced: map[int]pullCommits{}, checks: map[string][]scm.ListedCheck{}}
 }
 
 func (c *historyCache) PullCommits(ctx context.Context, number int) ([]string, bool, error) {
+	return c.once(ctx, c.commits, number, c.host.PullCommits)
+}
+
+// ReplacedCommits gives nothing on a host that does not say what a force push
+// replaced.
+func (c *historyCache) ReplacedCommits(ctx context.Context, number int) ([]string, bool, error) {
+	host, ok := c.host.(scm.Replaced)
+	if !ok {
+		return nil, false, nil
+	}
+	return c.once(ctx, c.replaced, number, host.ReplacedCommits)
+}
+
+func (c *historyCache) once(ctx context.Context, lists map[int]pullCommits, number int, read func(context.Context, int) ([]string, bool, error)) ([]string, bool, error) {
 	c.mu.Lock()
-	kept, found := c.commits[number]
+	kept, found := lists[number]
 	c.mu.Unlock()
 	if found {
 		return kept.commits, kept.capped, nil
 	}
-	commits, capped, err := c.host.PullCommits(ctx, number)
+	commits, capped, err := read(ctx, number)
 	if err != nil {
 		return nil, false, err
 	}
 	c.mu.Lock()
-	c.commits[number] = pullCommits{commits, capped}
+	lists[number] = pullCommits{commits, capped}
 	c.mu.Unlock()
 	return commits, capped, nil
 }

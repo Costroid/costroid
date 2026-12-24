@@ -63,3 +63,33 @@ func TestTheUsageFileBesideThePlanIsReadAndNamed(t *testing.T) {
 		})
 	}
 }
+
+// TestAnAddressOfNoResourceIsNamed misspells an address and writes an instance
+// key that the plan has not. Their use is read by nothing, and the log says so.
+func TestAnAddressOfNoResourceIsNamed(t *testing.T) {
+	bundle, stated := estimatetest.Bundle(t), filepath.Join(t.TempDir(), "usage.yaml")
+	estimate := func(entries string) string {
+		t.Helper()
+		writeFile(t, stated, "version: 1\nresources:\n"+entries)
+		code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "update"), "--prices", bundle, "--usage", stated)
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		return stderr
+	}
+	entry := func(key string) string { return "  " + key + ":\n    data_processed_gb: 5\n" }
+	good := entry("aws_nat_gateway.main") + entry("google_compute_router_nat")
+	if stderr := estimate(good); strings.Contains(stderr, "no resource of plan") {
+		t.Errorf("every address is one of the plan:\n%s", stderr)
+	}
+	const says = " no resource of plan update, so nothing here reads the use stated there: "
+	for entries, want := range map[string]string{
+		good + entry("aws_nat_gateway.mian"): "costroid: 1 address in the usage file names" + says + "aws_nat_gateway.mian\n",
+		entry("aws_nat_gateway.main[0]") + entry("module.old.*"): "costroid: 2 addresses in the usage file name" + says +
+			"aws_nat_gateway.main[0] (the plan has aws_nat_gateway.main) and module.old.*\n",
+	} {
+		if stderr := strings.ReplaceAll(estimate(entries), goldenPlan(t, "update"), "update"); !strings.Contains(stderr, want) {
+			t.Errorf("no %q in:\n%s", want, stderr)
+		}
+	}
+}

@@ -1799,7 +1799,7 @@ estimate-of-some-projects	`shop (eu)`
 estimate-waits	0.0224
 estimate-waits	1
 estimate-waits	11.70
-estimate-waits	No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says.
+estimate-waits	No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says.
 estimate-waits	USD 0.0224
 estimate-waits	USD 11.70
 estimate-waits	](https://app.costroid.com/?installation=github%3A58120394)
@@ -1814,7 +1814,7 @@ estimate-waits	`backup_gb`
 estimate-waits	`costroid infra usage --plan plan.json`
 estimate-waits	`protected_gb`
 estimate-waits-withheld	1
-estimate-waits-withheld	No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says.
+estimate-waits-withheld	No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says.
 estimate-waits-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 estimate-waits-withheld	](https://docs.costroid.com/export)
 estimate-waits-withheld	](https://docs.costroid.com/policy)

@@ -22,7 +22,7 @@ Definition adapted from "AI Tokenomics Terminology and KPIs", Tokenomics Foundat
 
 > Total cost divided by every attempt at a real task, successes and failures alike, so retries are priced in rather than averaged away.
 
-Costroid's task is the pull request. Its total counts every run of the agent on the pull request: the run each push starts, and each re-run of the agent's job. A pull request that took three runs costs three runs. The comment states the total under the run's figures, per currency and basis, and the `pr_budget` rule holds it to a budget ([`docs/policy.md`](policy.md#the-rules)).
+Costroid's task is the pull request. Its total counts every run of the agent on the pull request: the run each push starts, and each re-run of the agent's job. A run on a commit that a force push has replaced since counts too. A pull request that took three runs costs three runs. The comment states the total under the run's figures, per currency and basis, and the `pr_budget` rule holds it to a budget ([`docs/policy.md`](policy.md#the-rules)).
 
 Definition adapted from "AI Tokenomics Terminology and KPIs", Tokenomics Foundation, CC BY 4.0, https://www.tokeneconomics.com/projects/terminology-kpis/. Changed: Costroid states the total for one pull request, not an average over tasks.
 

@@ -108,7 +108,7 @@ resource "aws_db_proxy_target" "app" {
   db_cluster_identifier = aws_rds_cluster.app.cluster_identifier
 }
 
-# An instance names its cluster in a way the plan does not resolve.
+# A variable holds the name of an instance's cluster.
 resource "aws_rds_cluster" "split" {
   cluster_identifier  = "split"
   engine              = "aurora-postgresql"

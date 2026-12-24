@@ -32,6 +32,9 @@ type earlierRuns struct {
 	lifetime *comment.Lifetime
 	earlier  *policy.Lifetime
 	baseline *policy.Baseline
+	// standing are the failures that earlier reports on the head posted and
+	// no later one cleared, for a report that no person's words started.
+	standing []comment.Failed
 	// estimate is the last infrastructure estimate of an earlier commit, for a
 	// report that has none.
 	estimate *comment.LastEstimate
@@ -50,8 +53,9 @@ func limitsInfrastructure(verdict *policy.Verdict) bool {
 // that reads a baseline is set, the agent's baseline from the pull requests
 // merged into the base branch. The two are read at once, in the same time.
 // Off a pull request and on a host that keeps no check runs it gives nothing,
-// and a part that cannot be read whole is left out, which a warning says.
-func readLifetime(ctx context.Context, host scm.Reporter, pull pullContext, input comment.Input, stderr io.Writer) earlierRuns {
+// and a part that cannot be read whole is left out, which a warning says. A run
+// that a person's words started read the head's failures before.
+func readLifetime(ctx context.Context, host scm.Reporter, pull pullContext, input comment.Input, started bool, stderr io.Writer) earlierRuns {
 	checks, ok := host.(scm.History)
 	if !ok || pull.pullRequest == 0 {
 		return earlierRuns{}
@@ -70,6 +74,11 @@ func readLifetime(ctx context.Context, host scm.Reporter, pull pullContext, inpu
 	)
 	group.Go(func() { runs.baseline, baselineErr = mergedBaseline(ctx, host, pull, own) })
 	cached := newHistoryCache(checks)
+	if !started {
+		if runs.standing, err = history.Standing(ctx, cached, pull.head, own.Block.CIRun); err != nil {
+			fmt.Fprintf(stderr, "costroid: warning: whether an earlier report failed this commit could not be read, so the check says nothing of it: %v\n", err)
+		}
+	}
 	lifetime, earlier, err := pullRunsOf(ctx, cached, pull.pullRequest, pull.head, own)
 	group.Wait()
 	if runs.unread = err; err == nil && len(input.Ledger.Infrastructure.Figures) == 0 {

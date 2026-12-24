@@ -819,7 +819,7 @@ func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
 			}
 		}
 	}
-	if usages != 9 || lines == 0 {
+	if usages != 10 || lines == 0 {
 		t.Errorf("docs/infrastructure.md shows %d usage files and %d infra estimate lines", usages, lines)
 	}
 }

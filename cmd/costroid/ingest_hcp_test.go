@@ -101,3 +101,31 @@ func TestARefusedHCPTerraformEstimateAddsNoRow(t *testing.T) {
 		t.Errorf("an optional estimate that is not there: exit %d: %s", code, stderr)
 	}
 }
+
+// TestAnHCPTerraformEstimateThatPricedNothingIsNoEstimate: a zero that no
+// resource had a part in keeps no limit.
+func TestAnHCPTerraformEstimateThatPricedNothingIsNoEstimate(t *testing.T) {
+	clearCI(t)
+	none := readFile(t, hcpEstimate(t))
+	for attribute, to := range map[string]string{
+		`"unmatched-resources-count": 1`: `"unmatched-resources-count": 9`, `"prior-monthly-cost": "118.42"`: `"prior-monthly-cost": "0.0"`,
+		`"proposed-monthly-cost": "164.27"`: `"proposed-monthly-cost": "0.0"`, `"delta-monthly-cost": "45.85"`: `"delta-monthly-cost": "0.0"`,
+	} {
+		if !strings.Contains(none, attribute) {
+			t.Fatalf("the sample holds no %s", attribute)
+		}
+		none = strings.Replace(none, attribute, to, 1)
+	}
+	out := filepath.Join(t.TempDir(), "rows.jsonl")
+	code, _, stderr := execute(t, "ingest-run", "--from", "hcp-terraform="+writeTemp(t, "cost-estimate.json", none), "--currency", "USD", "--out", out)
+	if code != 0 || !strings.Contains(stderr, "9 of 9 resources are unmatched") || !strings.Contains(stderr, "the infrastructure estimate is not available: each resource of the plan is free, ") {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	stub := gitLabEnvironment(t)
+	stub.Files[baseCommit] = map[string]string{configFile: "policy:\n  infrastructure_increase:\n    amount: 10\n    currency: USD\n"}
+	t.Setenv(agentResultVariable, noAgentRuns)
+	code, _, stderr = execute(t, "report", "--rows", out, "--exit-on-verdict")
+	if len(stub.Notes) != 1 || code != exitVerdictNeutral || !strings.Contains(stub.Notes[0].Body, "**No infrastructure estimate: each resource of the plan is free, ") {
+		t.Errorf("exit %d, %d notes: %s", code, len(stub.Notes), stderr)
+	}
+}

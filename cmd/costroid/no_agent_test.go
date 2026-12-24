@@ -99,7 +99,7 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 		{"part of the resources", plan(part), limit("infrastructure_increase", "200"), 3, "", "could not be judged"},
 		{"the plan failed", []string{"--unavailable", "plan_failed"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**", ""},
 		{"no price list answered", []string{"--unavailable", "prices_not_built"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the prices the plan needs could not be built, as the job log says", ""},
-		{"nothing priced", plan(unknown), limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says", ""},
+		{"nothing priced", plan(unknown), limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says", ""},
 		{"nothing costs anything", plan(free), limit("infrastructure_budget", "200"), 0, "**Within budget, by the job's own figures: an infrastructure estimate is USD 0.00 for 2026-12, within the USD 200.00 infrastructure budget.", "1 resource is known and has no charge of its own: it is free."},
 		{"a change set of free resources, with a limit on the increase", plan(freeStack), limit("infrastructure_increase", "200"), 0, "**Within limit, by the job's own figures: an infrastructure estimate adds nothing for 2026-12,", ""},
 		{"a change set of free resources, with a budget", plan(freeStack), limit("infrastructure_budget", "200"), 3, "", "an estimate holds only the resources that change, so whether the whole month is within the USD 200.00 budget could not be judged"},
@@ -171,7 +171,7 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 // TestAMissingEstimateIsNotForgottenBesideAnother prices two plans into one
 // rows file, one of which fails, in both orders. The plan that is there stands
 // within the limit, and the report never says that the whole does. The guide
-// shows the title.
+// shows the title, and costroid policy ends on it.
 func TestAMissingEstimateIsNotForgottenBesideAnother(t *testing.T) {
 	guide := readFile(t, "../../docs/infrastructure.md")
 	bundle := estimatetest.Bundle(t)
@@ -226,8 +226,18 @@ func TestAMissingEstimateIsNotForgottenBesideAnother(t *testing.T) {
 				if code != c.exit || !strings.HasPrefix(people, "<!-- costroid:comment -->\n"+c.opens) || !strings.Contains(people, c.because) || !strings.Contains(people, "\nAnother infrastructure estimate: ") {
 					t.Errorf("exit %d, want %d, and the note reads\n%s", code, c.exit, people)
 				}
-				if title, _, _ := strings.Cut(strings.TrimPrefix(people, "<!-- costroid:comment -->\n**"), "**"); c.name == "a plan that failed" && !strings.Contains(guide, "\n"+title+"\n") {
+				title, _, _ := strings.Cut(strings.TrimPrefix(people, "<!-- costroid:comment -->\n**"), "**")
+				if c.name == "a plan that failed" && !strings.Contains(guide, "\n"+title+"\n") {
 					t.Errorf("the guide does not show the title %q", title)
+				}
+				held := []string{"policy", "--rows", rows, "--config", writeBaseConfig(t, stub.Files[baseCommit][configFile])}
+				if _, stdout, _ := execute(t, held...); lastLine(stdout) != title {
+					t.Errorf("costroid policy ends on\n%s\nand the check's title is\n%s", lastLine(stdout), title)
+				}
+				// The verdict alone holds no word of an estimate that is missing.
+				_, _, warned := execute(t, append(held, "--json")...)
+				if want := !strings.HasPrefix(c.name, "no change"); strings.Contains(warned, "costroid: warning: an estimate for "+rows+" is not available: ") != want {
+					t.Errorf("costroid policy --json warns of the estimate %t, want %t: %s", !want, want, warned)
 				}
 			})
 		}

@@ -34,11 +34,15 @@ usage:
     unit: vCPU-Hours
     description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
 let:
-  optimized: 'ref_attr("cluster_identifier", "aws_neptune_cluster", "storage_type", "standard") == "iopt1"'
+  # An instance that stands states its cluster's storage type itself.
+  optimized: '(ref_state("cluster_identifier", "aws_neptune_cluster", "storage_type") == "unresolved" && known("storage_type") ? attr("storage_type", "standard") : ref_attr("cluster_identifier", "aws_neptune_cluster", "storage_type", "standard")) == "iopt1"'
   class: 'attr("instance_class")'
   serverless: 'class == "db.serverless"'
 location: region()
 not_priced:
+  - name: storage type of an unknown cluster
+    when: 'ref_state("cluster_identifier", "aws_neptune_cluster", "storage_type") == "unresolved" && !known("storage_type")'
+    reason: The cluster the instance belongs to is not in the plan, so its storage type is not known. The instance is priced as on Standard storage, and costs more on I/O-Optimized.
   - name: data transfer
     reason: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
 components:

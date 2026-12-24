@@ -622,7 +622,7 @@ func (o Options) words(resource plan.Resource) func(string) string {
 
 // UsageOf is what an entry of the usage file can name the resource by.
 func UsageOf(resource plan.Resource) usage.Of {
-	return usage.Of{Address: resource.Address, Type: resource.Type, Written: resource.WrittenAs()}
+	return usage.Of{Address: resource.Address, Type: resource.Type, Written: resource.WrittenAs(), Replaced: resource.Replaced()}
 }
 
 var (

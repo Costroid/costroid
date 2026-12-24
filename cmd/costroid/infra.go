@@ -422,6 +422,9 @@ type estimateAsk struct {
 	now                                      func() time.Time
 	// built holds the prices of every plan of a directory, nil for one plan.
 	built *prices.Bundle
+	// severalRead says that the usage file at usagePath, or at the working
+	// directory, is that of other plans too, whose resources it may name.
+	severalRead bool
 }
 
 // estimatePlan prices one plan.
@@ -468,6 +471,9 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 	}
 	if of.usage != "" {
 		cli.Say(stderr, "costroid: read the usage file %s\n", of.usage)
+		if !ask.severalRead || ask.usagePath == "" && of.usage != defaultUsageFile {
+			sayAstray(stderr, file, of, p)
+		}
 	}
 	trust, err := readTrustKey(ask.trustKey)
 	if err != nil {
@@ -1031,6 +1037,42 @@ func readUsage(path string, set *mapping.Set) (*usagefile.File, error) {
 		return nil, fmt.Errorf("usage file %s: %w", path, err)
 	}
 	return file, nil
+}
+
+// maxAstray bounds the addresses sayAstray names.
+const maxAstray = 5
+
+// sayAstray names the addresses of the usage file that no resource of the
+// plan has, as one misspelt or without its instance key: what they state is
+// read for nothing, and the resource meant is left out as if nothing was
+// stated.
+func sayAstray(stderr io.Writer, file *usagefile.File, of estimated, p *plan.Plan) {
+	resources, instances := make([]usagefile.Of, len(p.Resources)), map[string]string{}
+	for i, r := range p.Resources {
+		resources[i] = estimate.UsageOf(r)
+		if block := plan.BlockAddress(r.Address); instances[block] == "" {
+			instances[block] = r.Address
+		}
+	}
+	keys := file.Astray(resources, plan.WrittenType)
+	if len(keys) == 0 {
+		return
+	}
+	var named []string
+	for _, key := range keys[:min(len(keys), maxAstray)] {
+		if meant := instances[plan.BlockAddress(key)]; meant != "" {
+			key += " (the plan has " + meant + ")"
+		}
+		named = append(named, key)
+	}
+	if more := len(keys) - len(named); more > 0 {
+		named = append(named, fmt.Sprintf("%d more", more))
+	}
+	what := "1 address in the usage file names"
+	if len(keys) > 1 {
+		what = fmt.Sprintf("%d addresses in the usage file name", len(keys))
+	}
+	cli.Say(stderr, "costroid: %s no resource of plan %s, so nothing here reads the use stated there: %s\n", what, of.path, andList(named))
 }
 
 // sayLeftOut names, on stderr, each resource no price matched and each

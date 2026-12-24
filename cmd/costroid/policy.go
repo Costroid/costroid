@@ -314,9 +314,13 @@ type namedVerdict struct {
 // line, and last the sentence itself, which names the rows' figures and,
 // under --history, the bases of lifetime, the pull request's total. --json
 // prints the verdict alone, and says whether the rows are the demo's
-// recorded run, as recording tells it.
+// recorded run, as recording tells it. The verdict holds no word of an
+// estimate that is missing, so a warning says it there.
 func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Lifetime, recording bool, flags policyFlags) error {
 	if flags.json {
+		if note := readEstimateNote(flags.rows, flags.warnings); note != nil && note.Failed() {
+			fmt.Fprintf(flags.warnings, "costroid: warning: an estimate for %s is not available: %s. The verdict judges the rows that are there\n", flags.rows, note.Sentence())
+		}
 		named := namedVerdict{Schema: policySchema, Verdict: verdict}
 		if recording {
 			origin := policy.OriginRecording
@@ -338,9 +342,14 @@ func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Li
 	if err != nil {
 		return err
 	}
-	report := comment.Input{Ledger: ledger, State: comment.Reported, Verdict: &verdict, Lifetime: lifetime, Amounts: comment.AmountsShown}
+	report := comment.Input{Ledger: ledger, State: comment.Reported, Verdict: &verdict, Lifetime: lifetime, Amounts: comment.AmountsShown,
+		EstimateNote: noteBeside(flags.rows, ledger, flags.warnings)}
 	if ledger.Rows == 0 {
 		report.State, report.Reason = comment.NoRows, comment.EmptyRowsFile
+		if failed := report.EstimateNote != nil && report.EstimateNote.Failed(); !readRunReason(flags.rows, flags.warnings).read && (failed || onlyEstimates(report)) {
+			// The rows are of a plan alone: no agent ran.
+			report = withAgentResult(report, noAgentRuns, flags.warnings)
+		}
 	}
 	// The lines are the comment's, which marks a key as code. A terminal
 	// and a pipe show no Markdown, so the marks are taken off.

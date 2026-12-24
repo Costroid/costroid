@@ -93,6 +93,16 @@ type History interface {
 	CheckRuns(ctx context.Context, sha, name string) ([]ListedCheck, error)
 }
 
+// Replaced reads the commits that force pushes took out of a pull request.
+type Replaced interface {
+	// ReplacedCommits lists the commits of each head that a force push replaced,
+	// the first replaced head first and each head's oldest commit first. A
+	// commit that the pull request still holds can be among them. Capped says
+	// that some are missing: the host keeps no more of them, or there are more
+	// than it is asked for.
+	ReplacedCommits(ctx context.Context, number int) (commits []string, capped bool, err error)
+}
+
 // MergedHead is a pull request merged into a base branch, and the commit at
 // its head when it merged.
 type MergedHead struct {

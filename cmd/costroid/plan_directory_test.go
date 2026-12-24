@@ -226,6 +226,21 @@ func TestAProjectsOwnUsageFileIsRead(t *testing.T) {
 	if code, _, stderr = execute(t, args...); code != 0 || strings.Count(stderr, "costroid: read the usage file "+defaultUsageFile+"\n") != 2 {
 		t.Errorf("with one at the root: exit %d: %s", code, stderr)
 	}
+	// An address of no resource is told of a project's own file, and not of one
+	// that several read.
+	const astray = "no resource of plan"
+	wrong := strings.Replace(usage, "gateway.main", "gateway.mian", 1)
+	writeFile(t, defaultUsageFile, wrong)
+	if code, _, stderr = execute(t, args...); code != 0 || strings.Contains(stderr, astray) {
+		t.Errorf("a shared file: exit %d: %s", code, stderr)
+	}
+	if err := os.Remove(defaultUsageFile); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, own, wrong)
+	if code, _, stderr = execute(t, args...); code != 0 || strings.Count(stderr, astray) != 1 {
+		t.Errorf("a project's own file: exit %d: %s", code, stderr)
+	}
 	if err := os.Remove(own); err != nil {
 		t.Fatal(err)
 	}

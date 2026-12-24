@@ -114,9 +114,12 @@ func TestACheapCommentDoesNotClearAFailedCheck(t *testing.T) {
 	}
 }
 
-// TestAPushIsJudgedByItself reports the push's run again on a commit that
-// failed: that run is the commit's own, and no person's words started it.
+// TestAPushIsJudgedByItself builds a commit that failed again where the build
+// system names no run: a later report is then the build tried again, and no
+// person's words started it.
 func TestAPushIsJudgedByItself(t *testing.T) {
+	t.Setenv("GITHUB_RUN_ID", "")
+	t.Setenv("GITHUB_RUN_ATTEMPT", "")
 	repository := reportedCommit(t, runLimit)
 	setEvent(t, "pull_request", pullEvent(pushedCommit))
 	repository.FilesAt[baseCommit] = map[string]string{"costroid.yml": runLimit}
@@ -393,4 +396,120 @@ func TestNothingIsPostedWhenAnEarlierCheckCannotBeRead(t *testing.T) {
 			t.Errorf("%s: exit %d, %d checks: %s", name, code, len(repository.Checks), stderr)
 		}
 	}
+}
+
+// TestAnotherRunDoesNotHideAFailedCheck fails a commit in one CI run. Another
+// run on the same commit leaves the check red, and so does a later attempt that
+// has no figure. A later attempt that is within the budget clears it.
+func TestAnotherRunDoesNotHideAFailedCheck(t *testing.T) {
+	const (
+		closes = " Another run does not clear it, and an approval of this commit does."
+		names  = "[An earlier report](https://github.com/example/widgets/runs/1001) on this commit failed on the run budget."
+	)
+	none := filepath.Join(t.TempDir(), defaultRowsFile)
+	writeFile(t, none, "")
+	for name, c := range map[string]struct {
+		run, attempt string
+		args         []string
+		concludes    string
+		title        string
+	}{
+		"another run of the workflow":    {run: "902", attempt: "1", concludes: policy.Failure, title: "Failed by an earlier report on this commit: this run cost USD "},
+		"a second report of the run":     {run: "1", attempt: "1", concludes: policy.Failure, title: "Failed by an earlier report on this commit: this run cost USD "},
+		"a later attempt with no figure": {run: "1", attempt: "2", args: []string{"--rows", none}, concludes: policy.Failure, title: "Failed by an earlier report on this commit: this run has no figures."},
+		"a later attempt within budget":  {run: "1", attempt: "2", concludes: policy.Neutral, title: "Within budget, by the job's own figures: this run cost USD "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("GITHUB_RUN_ID", "1")
+			t.Setenv("GITHUB_RUN_ATTEMPT", "1")
+			repository := reportedCommit(t, runLimit)
+			setEvent(t, "pull_request", pullEvent(pushedCommit))
+			repository.FilesAt[baseCommit] = map[string]string{"costroid.yml": runLimit}
+			t.Setenv("GITHUB_RUN_ID", c.run)
+			t.Setenv("GITHUB_RUN_ATTEMPT", c.attempt)
+			check, block, body := commentRun(t, repository, c.args...)
+			if check.Conclusion != c.concludes || !strings.HasPrefix(check.Title, c.title) {
+				t.Errorf("the check concludes %s, %q", check.Conclusion, check.Title)
+			}
+			kept := c.concludes == policy.Failure
+			if strings.HasSuffix(check.Title, closes) != kept || strings.Contains(body, names) != kept || strings.Contains(body, "a comment or a review starts") {
+				t.Errorf("the comment says\n%s", body)
+			}
+			if (block.Earlier != nil && block.Earlier.FailedCheckRunID == 1001) != kept {
+				t.Errorf("the object names %+v", block.Earlier)
+			}
+			if !kept {
+				return
+			}
+			// The failure stands however many runs follow, until its own run is
+			// tried again within the budget.
+			t.Setenv("GITHUB_RUN_ID", "903")
+			if check, block, _ = commentRun(t, repository); check.Conclusion != policy.Failure || block.Earlier.FailedCheckRunID != 1001 {
+				t.Errorf("a third run concludes %s and names %+v", check.Conclusion, block.Earlier)
+			}
+			t.Setenv("GITHUB_RUN_ID", "1")
+			t.Setenv("GITHUB_RUN_ATTEMPT", "3")
+			if check, block, _ = commentRun(t, repository); check.Conclusion != policy.Neutral || block.Earlier != nil {
+				t.Errorf("the run tried again concludes %s and names %+v", check.Conclusion, block.Earlier)
+			}
+			t.Setenv("GITHUB_RUN_ID", "904")
+			if check, block, _ = commentRun(t, repository); check.Conclusion != policy.Neutral || block.Earlier != nil {
+				t.Errorf("a run after that concludes %s and names %+v", check.Conclusion, block.Earlier)
+			}
+		})
+	}
+}
+
+// TestALimitThatWasNotReadClearsNothing tries a failed run again when its
+// settings cannot be read, so that no rule is held to anything.
+func TestALimitThatWasNotReadClearsNothing(t *testing.T) {
+	t.Setenv("GITHUB_RUN_ID", "1")
+	t.Setenv("GITHUB_RUN_ATTEMPT", "1")
+	repository := reportedCommit(t, runLimit)
+	setEvent(t, "pull_request", pullEvent(pushedCommit))
+	repository.FilesAt[defaultCommit] = map[string]string{"costroid.yml": "policy: [\n"}
+	t.Setenv("GITHUB_RUN_ATTEMPT", "2")
+	if check, _, _ := commentRun(t, repository); check.Conclusion != policy.Failure {
+		t.Errorf("the check concludes %s, %q", check.Conclusion, check.Title)
+	}
+	repository.FilesAt[defaultCommit] = map[string]string{"costroid.yml": "policy:\n  enforce: true\n"}
+	if check, _, _ := commentRun(t, repository); check.Conclusion != policy.Neutral {
+		t.Errorf("a budget that was taken out: the check concludes %s, %q", check.Conclusion, check.Title)
+	}
+}
+
+// TestTheTotalOutlastsAForcePush holds a pull request to its budget after a
+// force push took the commit of its first run out of the branch.
+func TestTheTotalOutlastsAForcePush(t *testing.T) {
+	const budget = "policy:\n  enforce: true\n  pr_budget_usd: 0.003\n"
+	set := func(t *testing.T) *scmtest.Stub {
+		stub := reportEnvironment(t, pullRequestEvent())
+		pullWithAnEarlierRun(t, stub)
+		stub.Checks[0].Text = strings.Replace(stub.Checks[0].Text, `"rows_sha256": null`, `"rows_sha256": "`+strings.Repeat("7", 64)+`"`, 1)
+		stub.Files[configFile] = budget
+		stub.Pulls[0].Commits = []string{headCommit}
+		return stub
+	}
+	t.Run("the replaced commit is read", func(t *testing.T) {
+		stub := set(t)
+		stub.Pulls[0].Replaced = [][]string{{earlierCommit}}
+		code, _, stderr := execute(t, "report", "--rows", realRows)
+		if code != 0 || len(stub.Comments) != 1 || stub.Checks[1].Conclusion != policy.Failure {
+			t.Fatalf("exit %d, %d checks: %s", code, len(stub.Checks), stderr)
+		}
+		if body := stub.Comments[0].Body; !strings.Contains(body, "Across this pull request: USD 0.003619725 at list (List-equivalent, not billed), from 2 reports") || strings.Contains(body, "force push") {
+			t.Errorf("the comment says\n%s", body)
+		}
+	})
+	t.Run("GitHub does not say what was replaced", func(t *testing.T) {
+		stub := set(t)
+		stub.Fail["POST /graphql"] = http.StatusForbidden
+		code, _, stderr := execute(t, "report", "--rows", realRows)
+		if code != 0 || len(stub.Comments) != 1 || stub.Checks[1].Conclusion != policy.Neutral {
+			t.Fatalf("exit %d, %d checks: %s", code, len(stub.Checks), stderr)
+		}
+		if body := stub.Comments[0].Body; !strings.Contains(body, "from 1 report.\n") || !strings.Contains(body, "\nReports on commits that a force push replaced can be missing from these totals.\n") {
+			t.Errorf("the comment says\n%s", body)
+		}
+	})
 }

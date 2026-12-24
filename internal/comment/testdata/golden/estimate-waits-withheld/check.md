@@ -1,17 +1,17 @@
 # Title
 
-No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says.
+No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says.
 
 # Summary
 
-**No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says.**
+**No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says.**
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 <details>
 <summary>Infrastructure estimate</summary>
 
-Infrastructure estimate: not available (each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says). 1 resource is known and has no charge of its own: it is free.
+Infrastructure estimate: not available (each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says). 1 resource is known and has no charge of its own: it is free.
 
 Costroid can price these parts once the usage file states their values:
 
