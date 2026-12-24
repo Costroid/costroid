@@ -160,7 +160,8 @@ type MissingProject struct {
 // Sentence is the words for the reason.
 func (p MissingProject) Sentence() string { return reasonSentences[p.Reason] }
 
-func (p MissingProject) check() error {
+// Check holds the project to what a note writes.
+func (p MissingProject) Check() error {
 	switch {
 	case !IsProjectName(p.Project):
 		return errors.New("a project is not a name an estimate writes")
@@ -551,7 +552,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 			return EstimateNote{}, errors.New("focusfile: the note's projects are not in their one form")
 		}
 		for _, project := range note.Projects {
-			if err := project.check(); err != nil {
+			if err := project.Check(); err != nil {
 				return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 			}
 		}

@@ -1709,6 +1709,28 @@ empty-run-reader_refused	](https://docs.costroid.com/policy)
 empty-run-reader_refused	](https://github.com/example/widgets/actions/runs/19203384756)
 empty-run-reader_refused	`9f2c6e1`
 empty-run-reader_refused	`claude-code: the execution file ends inside its array`
+estimate-of-some-projects	1
+estimate-of-some-projects	118.42
+estimate-of-some-projects	164.27
+estimate-of-some-projects	2
+estimate-of-some-projects	2026-12
+estimate-of-some-projects	45.85
+estimate-of-some-projects	9
+estimate-of-some-projects	Estimate
+estimate-of-some-projects	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+estimate-of-some-projects	USD 118.42
+estimate-of-some-projects	USD 164.27
+estimate-of-some-projects	USD 45.85
+estimate-of-some-projects	](https://app.costroid.com/?installation=github%3A58120394)
+estimate-of-some-projects	](https://docs.costroid.com/export)
+estimate-of-some-projects	](https://docs.costroid.com/policy)
+estimate-of-some-projects	](https://github.com/example/widgets/actions/runs/19203384756)
+estimate-of-some-projects	`9f2c6e1`
+estimate-of-some-projects	`HCP Terraform cost estimation`
+estimate-of-some-projects	`ce-W4qN7rTzK2pXv8Lc`
+estimate-of-some-projects	`jobs`
+estimate-of-some-projects	`network`
+estimate-of-some-projects	`shop (eu)`
 fail-shown	0.0000008
 fail-shown	0.000136
 fail-shown	0.00015605
@@ -4447,6 +4469,106 @@ keeps-an-estimate-and-failure	`output`
 keeps-an-estimate-and-failure	`policy.run_budget_usd`
 keeps-an-estimate-and-failure	`reasoning_output`
 keeps-an-estimate-and-failure	| client-side estimate, can pass the cap |
+keeps-an-estimate-of-some-projects	0.0000008
+keeps-an-estimate-of-some-projects	0.000136
+keeps-an-estimate-of-some-projects	0.00015605
+keeps-an-estimate-of-some-projects	0.000436875
+keeps-an-estimate-of-some-projects	0.00089
+keeps-an-estimate-of-some-projects	0.001619725
+keeps-an-estimate-of-some-projects	0.01
+keeps-an-estimate-of-some-projects	0.10
+keeps-an-estimate-of-some-projects	0.125
+keeps-an-estimate-of-some-projects	0.20
+keeps-an-estimate-of-some-projects	0.50
+keeps-an-estimate-of-some-projects	121
+keeps-an-estimate-of-some-projects	15605
+keeps-an-estimate-of-some-projects	164.27
+keeps-an-estimate-of-some-projects	19
+keeps-an-estimate-of-some-projects	2
+keeps-an-estimate-of-some-projects	2026-12
+keeps-an-estimate-of-some-projects	2026-12-21
+keeps-an-estimate-of-some-projects	272
+keeps-an-estimate-of-some-projects	3495
+keeps-an-estimate-of-some-projects	4.998380275
+keeps-an-estimate-of-some-projects	4450
+keeps-an-estimate-of-some-projects	5.00
+keeps-an-estimate-of-some-projects	8
+keeps-an-estimate-of-some-projects	List-equivalent, not billed
+keeps-an-estimate-of-some-projects	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+keeps-an-estimate-of-some-projects	USD 0.0000008
+keeps-an-estimate-of-some-projects	USD 0.000136
+keeps-an-estimate-of-some-projects	USD 0.00015605
+keeps-an-estimate-of-some-projects	USD 0.000436875
+keeps-an-estimate-of-some-projects	USD 0.00089
+keeps-an-estimate-of-some-projects	USD 0.001619725
+keeps-an-estimate-of-some-projects	USD 0.01
+keeps-an-estimate-of-some-projects	USD 0.10
+keeps-an-estimate-of-some-projects	USD 0.125
+keeps-an-estimate-of-some-projects	USD 0.20
+keeps-an-estimate-of-some-projects	USD 0.50
+keeps-an-estimate-of-some-projects	USD 164.27
+keeps-an-estimate-of-some-projects	USD 4.998380275
+keeps-an-estimate-of-some-projects	USD 5.00
+keeps-an-estimate-of-some-projects	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+keeps-an-estimate-of-some-projects	](https://app.costroid.com/?installation=github%3A58120394)
+keeps-an-estimate-of-some-projects	](https://docs.costroid.com/accuracy)
+keeps-an-estimate-of-some-projects	](https://docs.costroid.com/export)
+keeps-an-estimate-of-some-projects	](https://docs.costroid.com/policy)
+keeps-an-estimate-of-some-projects	](https://github.com/example/widgets/actions/runs/19203384756)
+keeps-an-estimate-of-some-projects	](https://github.com/example/widgets/runs/88001)
+keeps-an-estimate-of-some-projects	`0.4.8`
+keeps-an-estimate-of-some-projects	`9f2c6e1`
+keeps-an-estimate-of-some-projects	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+keeps-an-estimate-of-some-projects	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+keeps-an-estimate-of-some-projects	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+keeps-an-estimate-of-some-projects	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+keeps-an-estimate-of-some-projects	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+keeps-an-estimate-of-some-projects	`anthropic:informational:cached_input_reported`
+keeps-an-estimate-of-some-projects	`anthropic:informational:reasoning_output`
+keeps-an-estimate-of-some-projects	`cache_read`
+keeps-an-estimate-of-some-projects	`cache_write_1h`
+keeps-an-estimate-of-some-projects	`cache_write_5m`
+keeps-an-estimate-of-some-projects	`cached_input_reported`
+keeps-an-estimate-of-some-projects	`claude-code`
+keeps-an-estimate-of-some-projects	`claude-haiku-5-5`
+keeps-an-estimate-of-some-projects	`costroid.yml`
+keeps-an-estimate-of-some-projects	`input_uncached`
+keeps-an-estimate-of-some-projects	`jobs`
+keeps-an-estimate-of-some-projects	`network`
+keeps-an-estimate-of-some-projects	`output`
+keeps-an-estimate-of-some-projects	`policy.run_budget_usd`
+keeps-an-estimate-of-some-projects	`reasoning_output`
+keeps-an-estimate-of-some-projects	`shop (eu)`
+keeps-an-estimate-of-some-projects	| client-side estimate, can pass the cap |
+keeps-an-estimate-of-some-projects-withheld	19
+keeps-an-estimate-of-some-projects-withheld	2
+keeps-an-estimate-of-some-projects-withheld	2026-12
+keeps-an-estimate-of-some-projects-withheld	2026-12-21
+keeps-an-estimate-of-some-projects-withheld	List-equivalent, not billed
+keeps-an-estimate-of-some-projects-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+keeps-an-estimate-of-some-projects-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+keeps-an-estimate-of-some-projects-withheld	](https://docs.costroid.com/accuracy)
+keeps-an-estimate-of-some-projects-withheld	](https://docs.costroid.com/export)
+keeps-an-estimate-of-some-projects-withheld	](https://docs.costroid.com/policy)
+keeps-an-estimate-of-some-projects-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+keeps-an-estimate-of-some-projects-withheld	](https://github.com/example/widgets/runs/88001)
+keeps-an-estimate-of-some-projects-withheld	`0.4.8`
+keeps-an-estimate-of-some-projects-withheld	`9f2c6e1`
+keeps-an-estimate-of-some-projects-withheld	`cache_read`
+keeps-an-estimate-of-some-projects-withheld	`cache_write_1h`
+keeps-an-estimate-of-some-projects-withheld	`cache_write_5m`
+keeps-an-estimate-of-some-projects-withheld	`cached_input_reported`
+keeps-an-estimate-of-some-projects-withheld	`claude-code`
+keeps-an-estimate-of-some-projects-withheld	`claude-haiku-5-5`
+keeps-an-estimate-of-some-projects-withheld	`comment.show_cost: false`
+keeps-an-estimate-of-some-projects-withheld	`costroid.yml`
+keeps-an-estimate-of-some-projects-withheld	`input_uncached`
+keeps-an-estimate-of-some-projects-withheld	`jobs`
+keeps-an-estimate-of-some-projects-withheld	`network`
+keeps-an-estimate-of-some-projects-withheld	`output`
+keeps-an-estimate-of-some-projects-withheld	`reasoning_output`
+keeps-an-estimate-of-some-projects-withheld	`shop (eu)`
+keeps-an-estimate-of-some-projects-withheld	| client-side estimate, can pass the cap |
 keeps-an-estimate-over	0.0000008
 keeps-an-estimate-over	0.000136
 keeps-an-estimate-over	0.00015605
