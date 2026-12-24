@@ -1,0 +1,5 @@
+version: 1
+kubernetes:
+  - region: eu-central-1
+    node: m7g.xlarge
+    storage_classes: {default: gp3}

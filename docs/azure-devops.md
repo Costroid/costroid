@@ -95,9 +95,9 @@ With `plan` set to `kubernetes`, nothing signs in to a cloud, so leave `azureCon
     staging kubectl kustomize k8s/overlays/staging
 ```
 
-The first word is the name in the comment, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your pipelines. Compare the lines with how you deploy.
+The first word is the name in the comment, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your pipelines. For [a cluster that Flux syncs](infrastructure.md#a-cluster-that-flux-syncs), it writes `costroid infra flux` with the directory of the cluster, and for [a helmfile](infrastructure.md#a-helmfile) `costroid infra helmfile` with the environment. Compare the lines with how you deploy.
 
-- **The agent** must hold what the commands call. Microsoft's `ubuntu-24.04` has `helm` and `kubectl`. Install them on an agent of your own.
+- **The agent** must hold what the commands call. Microsoft's `ubuntu-24.04` has `helm`, `kubectl` and `docker`, which runs helmfile's image. Install them on an agent of your own.
 - **The price.** State the region of each cluster under `kubernetes` in `costroid.yml`, and the job prices [the volumes, the load balancers and the pods that are billed apart from nodes](infrastructure.md#price-what-is-billed-apart-from-the-nodes), from the same price lists as a Terraform plan. They count in the month, in what the change adds and for your limits. With a `node` too, the comment says [what the room is worth](infrastructure.md#say-what-the-room-is-worth). The job reads the file on the pull request's merge commit. Without them, the comment states no price.
 - **Google's price list** needs `COSTROID_GCP_API_KEY`, as [the guide](infrastructure.md#make-a-google-api-key) shows. Put it in a variable group, leave it unmarked, and name the group in the parameter `secrets`. It opens nothing in your project.
 - **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it before the artifact is kept. The artifact holds the names, the counts and the sizes of the pods, volumes and load balancers. What Helm and Kustomize print as errors goes to the log.

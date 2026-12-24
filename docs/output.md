@@ -165,7 +165,7 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
   "os": "linux",
   "arch": "amd64",
   "catalog": { "version": "0.4.9", "prices_read": "2026-12-23" },
-  "result_schemas": ["costroid.result/0.9", "costroid.result/0.10", "costroid.result/0.11", "costroid.result/0.12", "costroid.result/0.13", "costroid.result/0.14", "costroid.result/0.15", "costroid.result/0.16", "costroid.result/0.17", "costroid.result/0.18", "costroid.result/0.19", "costroid.result/0.20", "costroid.result/0.21", "costroid.result/0.22", "costroid.result/0.23", "costroid.result/0.24", "costroid.result/0.25", "costroid.result/0.26", "costroid.result/0.27", "costroid.result/0.28", "costroid.result/0.29"],
+  "result_schemas": ["costroid.result/0.9", "costroid.result/0.10", "costroid.result/0.11", "costroid.result/0.12", "costroid.result/0.13", "costroid.result/0.14", "costroid.result/0.15", "costroid.result/0.16", "costroid.result/0.17", "costroid.result/0.18", "costroid.result/0.19", "costroid.result/0.20", "costroid.result/0.21", "costroid.result/0.22", "costroid.result/0.23", "costroid.result/0.24", "costroid.result/0.25", "costroid.result/0.26", "costroid.result/0.27", "costroid.result/0.28", "costroid.result/0.29", "costroid.result/0.30"],
   "config": { "file": "costroid.yml", "found": false }
 }
 ```

@@ -158,6 +158,13 @@ func readDeployment(ctx context.Context, of deploymentPaths, pricing pricing) (f
 	if err != nil {
 		return unread, err
 	}
+	switch {
+	case before.Blank() && after.Blank():
+		cli.Say(pricing.nodes.stderr, "costroid: note: the manifests of %s are empty before the change and after it\n", cmp.Or(of.name, "the deployment"))
+	case before.Blank():
+		// The command of a deployment can print nothing where there is none yet.
+		before = nil
+	}
 	d := manifests.Compare(of.name, before, after)
 	d.Priced, d.NotPriced, err = pricing.write(of.name, before, after)
 	cluster, stated := pricing.clusters.Of(of.name)

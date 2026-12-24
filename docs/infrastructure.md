@@ -3288,7 +3288,7 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 [`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
 1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
-2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications, for a chart of the repository and for [one of a registry](#a-chart-of-a-registry). Where neither deploys a chart of the repository, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications, for a chart of the repository and for [one of a registry](#a-chart-of-a-registry). Where Flux deploys from the repository, it writes [one line for each cluster](#a-cluster-that-flux-syncs), and for a helmfile [one for each environment](#a-helmfile). Where nothing deploys a chart of the repository, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
 3. Open a pull request.
 
 One comment names five deployments at most, so put production first.
@@ -3311,8 +3311,64 @@ A chart that someone else publishes needs no copy in the repository. Name it in 
 ```
 
 - **A new version of the chart, or another `--set`,** counts only where each side reads its own. The base branch and the change run the same line of `DEPLOYMENTS`, so a version that stands in that line is the same on both. Keep the version in a file of the repository: as a dependency in a `Chart.yaml` of your own, or in an Application of Argo CD.
-- **An Application of Argo CD** that names a chart states its version, its values and its parameters itself. `init` writes a command that reads them from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A runner of your own needs `yq` 4.47 or later of `mikefarah/yq`. A change to any of the three then counts, and an Application that the change adds counts as new. When one names another chart, another registry or another values file, correct its line.
+- **An Application of Argo CD** that names a chart states its version, its values and its parameters itself. `init` writes a command that reads them from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A runner of your own needs `yq` of `mikefarah/yq`, 4.47 or later. A change to any of the three then counts. An Application that the change adds counts as new, and all that one asked for counts as less when the change takes it out. The comment then says that the command prints nothing after the change, because an Application that only moved to another file looks the same. When one names another chart, another registry or another values file, correct its line. Take the line out once the Application is gone.
 - **A registry that asks for a sign-in** is left out by `init`, because the job holds no secret.
+
+### A cluster that Flux syncs
+
+With Flux, the version and the values of a chart often stand in two places: a base, and a patch for each cluster. `costroid infra flux` puts them together. Name the directory that the cluster syncs, and it prints the manifests that Flux deploys from it:
+
+```sh
+costroid infra flux clusters/production > production.yaml
+```
+
+It follows each Kustomization of Flux to its directory, with its patches, its target namespace and its variables, and builds that with `kubectl kustomize`. It renders each HelmRelease with `helm template`, from the chart, the version and the values that the repository states. Where an ArtifactGenerator puts the source of a Kustomization together from parts of the repository, it copies those parts as Flux does. A change to a base that two clusters share then counts in both, and so does a release that the change adds. It needs `kubectl` and `helm` on the machine, reaches no cluster, and writes nothing into the repository.
+
+`init` writes the line for each cluster that `flux bootstrap`, a FluxInstance or the chart of one syncs from the repository, and otherwise for each directory of Kustomizations that no other one syncs:
+
+```yaml
+  DEPLOYMENTS: |
+    production costroid infra flux clusters/production
+    staging costroid infra flux --skip billing clusters/staging
+```
+
+In the recipe for GitHub, a step installs Costroid first where a line calls it. Add the host of each chart to `allowed-endpoints`, as `init` does.
+
+- **A chart that takes a sign-in** cannot be fetched, since the job holds no secret, and the job fails with the name of its HelmRelease. `--skip billing` leaves that release out on both sides, or `--skip apps/billing` with its namespace. `init` writes it for a chart whose source names a Secret.
+- **A value that the repository does not tell** is one of a Secret that SOPS encrypted, of a SealedSecret or an ExternalSecret, or of an object that only the cluster holds. A release is then rendered without those values, and a variable of a Kustomization reads `not-read`. The job's log names each. Where the change moves such a release, the comment names it too, and says which Secret or other object its values come from. Where such a value is a number of pods or a size, state it in the repository or leave its release out.
+- **A part that is not read** and that the pull request changes is named in the comment: a new encrypted value, or another version of a release that is left out. So is a Kustomization or a chart that comes from another Git repository, or from another branch or tag of this one.
+- **A version that floats,** such as `1.x` or a tag, is what the registry holds when the job runs, on both sides. Flux finds a new one with no pull request, and nothing here sees that.
+- **A suspended** HelmRelease or Kustomization counts like the others. The log says that Flux deploys no change to it until it is resumed.
+- **A cluster that deploys to others** names them with `kubeConfig` on a Kustomization or a HelmRelease. What goes to them counts in the line of this cluster, and the log names each such object.
+- **A directory that Flux cannot build** fails the job with its name, also where only one app of a cluster is wrong. `--skip` leaves its Kustomization out until it is corrected.
+- **Files that `.sourceignore` keeps out of Flux** are read all the same.
+- **What the repository deploys beside Flux** gets no line from `init`. Add one for it.
+
+### A helmfile
+
+`costroid infra helmfile` prints the manifests that [helmfile](https://helmfile.readthedocs.io) deploys to one environment:
+
+```sh
+costroid infra helmfile --environment production > production.yaml
+```
+
+It runs `helmfile template`, so the releases, the values, the versions and the patches are those of helmfile itself. Where helmfile is not installed, it runs helmfile's own image with `docker`, pinned by its digest. It reaches no cluster and no secret store.
+
+`init` writes a line for each environment that the helmfile names, and one with no `--environment` where it names none. It leaves out the environment `default` where there are others:
+
+```yaml
+  DEPLOYMENTS: |
+    production costroid infra helmfile --skip billing --environment production
+    staging costroid infra helmfile --skip billing --environment staging
+```
+
+For a helmfile that is not at the repository's root, the line says where it is, as in `--file deploy/helmfile.yaml`. In the recipe for GitHub, a step installs Costroid first, and `allowed-endpoints` needs the host of each chart and those of the image, `ghcr.io:443` and `pkg-containers.githubusercontent.com:443`. `init` adds them. In the template for GitLab, it has the job run in helmfile's image.
+
+- **An encrypted value,** in a file under `secrets` that SOPS keeps, needs no key here. The release renders with `not-read` in its place, and so it does for a reference such as `ref+vault://`. The job's log names the file and the release. Where the change moves the release, the comment names it too, and says that its values are in an encrypted file or in which kind of secret store. Where such a value is a number of pods or a size, state it in the repository or leave its release out.
+- **A part that is not read** and that the pull request changes is named in the comment, as a HelmfileRelease.
+- **A chart that takes a sign-in** cannot be fetched, since the job holds no secret. `--skip billing` leaves the release of that name out on both sides, in every namespace. `init` writes it where the chart's repository states a user name, a password or a certificate. A change to the chart, the version or the values of a release that is left out is named in the comment too.
+- **A variable of the environment** that a template takes with `requiredEnv` and that the job does not hold reads `not-read`, a second one `not-read-2`, and so on. The log names each, and the comment names it beside each release that the change moves and that takes it. One that it takes with `env` is empty, as helmfile has it. To state one, write it in front of the command: `production REGION=eu-central-1 costroid infra helmfile --environment production`.
+- **A helmfile can run commands of its own,** through hooks of `prepare` and `cleanup` and through `exec` in a template, as it does for `helmfile template`. The job holds no secret and has read rights alone: keep it so.
 
 ### Price what is billed apart from the nodes
 
@@ -3495,6 +3551,16 @@ Of a Percona resource, the comment also counts the sidecars for backups, logs an
 - **A database that rests** has no pods and keeps its volumes: a CloudNativePG cluster with the annotation `cnpg.io/hibernation: "on"`, and a Percona cluster with `pause: true`.
 - **What the operator checks in the cluster** is in no file. Strimzi keeps a broker that still holds replicas of a partition, and Percona's operators refuse a number of nodes that is unsafe, such as two for an XtraDB Cluster, unless `unsafeFlags` allows it. The comment counts the number that the resource states.
 - **Not counted, and named instead**: a RabbitMQ cluster that is to run fewer nodes, which its operator refuses, an Elasticsearch that an `ElasticsearchAutoscaler` sizes, a Kibana with pods of its own for background tasks, a Kafka storage with a class for each broker, a pool that takes its size from a `Kafka` outside the manifests, a `Kafka` whose pools are outside them, a Beat, an Elastic Agent and what else these operators run, a Prometheus agent on each node, a `PerconaServerMongoDB` with search or with `vpa` turned on, a resource that its operator is told to leave alone, as with `strimzi.io/pause-reconciliation`, and a resource of another version of the API. One that only one side of the change can be counted for is named too, because its pods would seem to come or to go.
+
+### How it was checked
+
+On 2026-12-24, recorded GitHub Actions run 51511201596 did all of this on GitHub's `ubuntu-24.04` runner, which held Helm 3.22.1, kubectl 1.37.3 and `yq` 4.54.3. [`scripts/kubernetes-check`](../scripts/kubernetes-check) holds the repository it made, with five deployments: an overlay of Kustomize, a chart of Docker Hub and one of `kubernetes-sigs.github.io` that a workflow installs, and two Applications of Argo CD. The change takes one Application out. The job ran the `DEPLOYMENTS`, the `allowed-endpoints` and the step that `init` writes for that repository.
+
+- The comment had the same text and the same amounts as the same lines gave on another machine, for a node, volumes and a load balancer in Frankfurt.
+- The text was there 80 seconds after the first of the recipe's two jobs was queued, with no price kept from an earlier run. The first job took 63 seconds. Rendering both sides took 3 of them, and installing Costroid, building the prices and estimating 21.
+- In run 51508590699, `allowed-endpoints` lacked `kubernetes-sigs.github.io`. The job failed, its log named the host, and the comment said which deployment could not be read and stated the other four.
+
+The workflow is [`.github/workflows/kubernetes-check.yml`](../.github/workflows/kubernetes-check.yml). It is started by hand, can write nothing and posts nothing, so the time that GitHub takes to post is not in those 80 seconds. It installs the release that the recipe pins, and then runs the `costroid` of its own commit. GitLab's and Microsoft's runners have not run this, and neither has a node on Azure or on Google Cloud.
 
 ## Price a plan in the action
 

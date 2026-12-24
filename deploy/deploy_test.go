@@ -133,17 +133,18 @@ func TestTheDocsCallTheFirewallTheStrongerControl(t *testing.T) {
 	}
 }
 
-// TestWorkflowsPassTheRecipeLinter puts the eight workflows under the pin rules.
+// TestWorkflowsPassTheRecipeLinter puts the ten workflows under the pin rules.
 // A release signs with its OIDC identity, and the build it calls and the dry
 // run attest with theirs, so id-token-scope, a rule about agents, does not
 // apply to them. No agent runs in any of them. build.yml, called by its path,
-// runs from the caller's own commit, so the pin rule does not apply to it.
+// runs from the caller's own commit, and so does the action that
+// kubernetes-check.yml checks out, so the pin rule applies to neither.
 func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 	report, err := recipelint.Lint([]string{workflows})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Files != 9 {
+	if report.Files != 10 {
 		t.Fatalf("linted %d files", report.Files)
 	}
 	signing := []string{"release.yml", buildWorkflow, "release-dry-run.yml"}
@@ -155,22 +156,26 @@ func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 		if finding.Rule == "unpinned-action" && strings.HasPrefix(finding.Message, called) {
 			continue
 		}
+		if finding.Rule == "unpinned-action" && filepath.Base(finding.Path) == "kubernetes-check.yml" && strings.HasPrefix(finding.Message, "./action is not pinned") {
+			continue
+		}
 		t.Errorf("%s", finding)
 	}
 }
 
 // TestEveryActionIsPinnedBySHAWithItsRelease holds every action to a commit
 // and the release it is. A workflow of this repository called by its path runs
-// from the caller's own commit, so it needs no pin.
+// from the caller's own commit, and the action checked out with it does too, so
+// neither needs a pin.
 func TestEveryActionIsPinnedBySHAWithItsRelease(t *testing.T) {
 	uses := regexp.MustCompile(`uses:\s*(\S+)(.*)`)
 	full := regexp.MustCompile(`@[0-9a-f]{40}$`)
 	release := regexp.MustCompile(`^\s*# v[0-9]`)
-	for _, name := range []string{"ci.yml", "release.yml", buildWorkflow, "release-dry-run.yml", "sigstore-root.yml", "infra-goldens.yml", "pins.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", buildWorkflow, "release-dry-run.yml", "sigstore-root.yml", "infra-goldens.yml", "pins.yml", "kubernetes-check.yml"} {
 		found := 0
 		for _, match := range uses.FindAllSubmatch(read(t, filepath.Join(workflows, name)), -1) {
 			found++
-			if string(match[1]) == "./.github/workflows/"+buildWorkflow && len(match[2]) == 0 {
+			if slices.Contains([]string{"./.github/workflows/" + buildWorkflow, "./action"}, string(match[1])) && len(match[2]) == 0 {
 				continue
 			}
 			if !full.Match(match[1]) || !release.Match(match[2]) {

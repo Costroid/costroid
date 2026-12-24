@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -75,6 +76,21 @@ func TestANoteOfPartsLeftOutReadsInItsOneForm(t *testing.T) {
 
 // TestTheNoteSaysWhichResourcesHaveNoChargeOfTheirOwn writes each pair of
 // counts, reads it back, and finds its one sentence.
+func TestANoteWithNoFigureNamesTheKeysThatWouldGiveOne(t *testing.T) {
+	part := MissingPart{Resource: "aws_lb.a", Part: "hours", Key: "availability_zones", Currency: "USD", UnitPrice: "0.015", Unit: "Hours"}
+	for _, parts := range [][]MissingPart{nil, {part}, slices.Repeat([]MissingPart{part}, MaxMissing+3)} {
+		note := NotAvailableFor(DefaultSource, ReasonNothingPriced).WithMissing(parts)
+		data, err := json.Marshal(note)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, err := ParseEstimateNote(data)
+		if err != nil || read.Reason != ReasonNothingPriced || len(read.Missing)+read.More != len(parts) || len(read.Missing) > MaxMissing {
+			t.Errorf("%d parts read back as %+v, %v", len(parts), read, err)
+		}
+	}
+}
+
 func TestTheNoteSaysWhichResourcesHaveNoChargeOfTheirOwn(t *testing.T) {
 	for _, c := range []struct {
 		free, partOf int

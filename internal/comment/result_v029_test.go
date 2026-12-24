@@ -95,6 +95,8 @@ func TestResultV029SchemaCopyMatchesItsDigest(t *testing.T) {
 			fromCode = append(jsonKeys(reflect.TypeFor[focusfile.WorkloadName]()), "note")
 			slices.Sort(fromCode)
 		}
+		// result/v0.30 added the releases without their values, and gone.
+		fromCode = slices.DeleteFunc(fromCode, func(key string) bool { return strings.HasPrefix(key, "values_not_read") || key == "gone" })
 		if fromSchema := of.schema.keys(); !slices.Equal(fromCode, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.29 states %v", name, fromCode, fromSchema)
 		}
@@ -170,6 +172,7 @@ func leftOutStates(t *testing.T) map[string]Input {
 	refused.Custom = []focusfile.CustomResource{
 		{WorkloadName: focusfile.WorkloadName{Kind: "Database", Name: "orders"}},
 		{WorkloadName: focusfile.WorkloadName{Kind: "RabbitmqCluster", Namespace: "shop", Name: "queue"}, Note: focusfile.NoteOperatorRefuses},
+		{WorkloadName: focusfile.WorkloadName{Kind: "HelmRelease", Namespace: "shop", Name: "billing"}},
 	}
 	clusters := focusfile.ForDeployments(focusfile.DefaultSource, []focusfile.Deployment{refused,
 		claims("staging", focusfile.PricedApart, focusfile.NotPriced{Of: focusfile.NotPricedPart}), claims("preview", "", focusfile.NotPriced{})})
@@ -214,6 +217,7 @@ func TestWhatTheCommentLeavesOutHasItsField(t *testing.T) {
 			{"For their price, state the cluster's region under `kubernetes` in `costroid.yml`.", `"not_priced":{"of":"all","config_key":"region"}`},
 			{"The operator of RabbitmqCluster `shop/queue` refuses to run fewer pods, so they stay as they are and are not in this count.", `{"kind":"RabbitmqCluster","namespace":"shop","name":"queue","note":"operator_refuses"}`},
 			{"The change also moves Database `orders`. An operator makes the pods of such a resource, so what they ask for is not in this count.", `"custom_resources":[{"kind":"Database","name":"orders"},`},
+			{"The change also moves a part of HelmRelease `shop/billing` that this check did not read, so what it asks for is not in this count.", `{"kind":"HelmRelease","namespace":"shop","name":"billing"}`},
 		},
 		"web-searches-left-out": {{"3 web searches are left out of ", `"web_searches_left_out":{"count":"3","list_cost":"0.03"}`}},
 		"web-searches-unpriced": {{"1 web search is left out of ", `"web_searches_left_out":{"count":"1","unpriced":"1"}`}},

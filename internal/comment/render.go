@@ -668,6 +668,9 @@ type view struct {
 	// what it holds.
 	Beside      []string
 	besideHolds []string
+	// Waiting names the usage keys that would give the plan an estimate, nil
+	// where there is a figure. It closes the section Beside folds.
+	Waiting *infrastructureView
 	// Receipt is the receipt's one line, empty where the workflow did not
 	// ask for receipts. It stands in the open under the verdict, because a
 	// small figure of the run alone would mislead where most of the work is
@@ -753,6 +756,7 @@ func (i Input) view() view {
 	default:
 		result.setBeside(estimate, line)
 	}
+	result.Waiting = i.waiting(shown, projects)
 	result.Opportunities = slices.Concat(i.opportunityParagraphs(shown), i.cheaperParagraphs(shown), i.avoidableParagraphs(shown))
 	result.Receipt = i.receiptLine(shown)
 	if shown && i.capCheck().passed() {

@@ -37,12 +37,16 @@ func TestADeploymentSaysWhatItsChangeAsksFor(t *testing.T) {
 		"the change moves only pods that do not run all the time, and asks for 80 GiB more of volumes.":                                                                      {Volumes: disk, Workloads: moved},
 		"the change asks the cluster for as much as before, and moves the pods listed below.":                                                                                {Workloads: append(silent, moved...)},
 		"the change asks the cluster for as much as before, and moves the pods listed below. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Workloads: moved, More: 1},
-		"the change asks the cluster for under 0.001 MiB more.":                                                                                                              {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
-		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.":                            {New: true, Least: up, Most: up, More: 1},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB less. Its command prints nothing after the change. If it only moved to another file, correct its line in DEPLOYMENTS and this figure goes away.": {Gone: true, Least: change(up.After, up.Before), Most: change(up.After, up.Before), More: 1},
+		"the change asks the cluster for under 0.001 MiB more.":                                                                                   {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Least: up, Most: up, More: 1},
 	} {
 		if got := d.Sentence(); got != want {
 			t.Errorf("the deployment says %q, want %q", got, want)
 		}
+	}
+	if got, want := (Deployment{Gone: true}).Sentence(), (Deployment{}).Sentence(); got != want {
+		t.Errorf("one that asked for nothing and goes says %q, want %q", got, want)
 	}
 }
 
@@ -61,6 +65,24 @@ func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
 	}
 	if got := d.Lines(func(name string) string { return "<" + name + ">" }); !reflect.DeepEqual(got, want) {
 		t.Errorf("the lines are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestWhatHasNoRoomIsCounted(t *testing.T) {
+	d := Deployment{More: 1, MoreNotRead: 1}
+	want := []string{
+		"The change moves 1 workload, which has no room here.",
+		"1 release was rendered without values that this check did not read. The log of the job that rendered it names them.",
+	}
+	for range 2 {
+		if got := d.Lines(noCode); !slices.Equal(got, want) || !d.Moves() {
+			t.Errorf("the lines are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+		}
+		d = Deployment{More: 3, MoreNotRead: 2}
+		want = []string{
+			"The change moves 3 workloads, which have no room here.",
+			"2 releases were rendered without values that this check did not read. The log of the job that rendered them names each.",
+		}
 	}
 }
 
@@ -98,6 +120,7 @@ func TestANoteOfClustersOutsideItsFormIsRefused(t *testing.T) {
 	for _, deployment := range []string{
 		"",
 		`{"name": "a\nb"}`,
+		`{"new": true, "gone": true}`,
 		`{"least": {"after": {"cpu_millis": -1}}}`,
 		`{"least": {"after": {"memory_bytes": 9223372036854775807}}}`,
 		`{"least": {"after": {"devices": {"[x](https://a.example)": 1}}}}`,
@@ -105,6 +128,14 @@ func TestANoteOfClustersOutsideItsFormIsRefused(t *testing.T) {
 		`{"custom_resources": [{"kind": "Data|base", "name": "a"}]}`,
 		workload(`{"kind": "Pod", "name": "a", "runs": "always"}`),
 		workload(`{"kind": "Pod", "name": "a", "runs": "sometimes", "after": {}}`),
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a"}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "object", "name": "b"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "secret_store", "name": "vault://kv/a"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "variable", "name": "A=b"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "encrypted_file", "name": "b"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "operator"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [` + strings.Repeat(`{"type": "encrypted_file"},`, MaxNotRead) + `{"type": "encrypted_file"}]}]}`,
+		`{"values_not_read_omitted": -1}`,
 		workload("{\"kind\": \"Pod\", \"name\": \"`a`\", \"runs\": \"always\", \"after\": {}}"),
 		workload(`{"kind": "Pod", "name": "a", "runs": "always", "after": {"least": 2, "most": 1}}`),
 		workload(`{"kind": "Pod", "name": "a", "runs": "always", "after": {}, "notes": ["**look here**"]}`),
@@ -301,7 +332,13 @@ func TestWhatAnOperatorRefusesIsSaid(t *testing.T) {
 		"one beside another":      {Deployment{Custom: []CustomResource{orders, queue}}, []string{"The change also moves Database `shop/orders`." + makes, refuses}},
 		"one beside counted ones": {Deployment{Custom: []CustomResource{queue}, MoreCustom: 2}, []string{"The change also moves 2 of other kinds." + makes, refuses}},
 		"named and counted ones":  {Deployment{Custom: []CustomResource{orders}, MoreCustom: 2}, []string{"The change also moves Database `shop/orders` and 2 more." + makes}},
-		"counted ones alone":      {Deployment{MoreCustom: 2}, []string{"The change also moves 2 of other kinds." + makes}},
+		"a part of Flux and of helmfile": {Deployment{Custom: []CustomResource{of("HelmRelease", "billing", ""), of("Kustomization", "apps", ""), of("HelmfileRelease", "web", "")}}, []string{
+			"The change also moves a part of HelmRelease `shop/billing`, Kustomization `shop/apps` and HelmfileRelease `shop/web` that this check did not read, so what it asks for is not in this count.",
+		}},
+		"a part of Flux beside another": {Deployment{Custom: []CustomResource{of("ResourceSet", "apps", ""), orders}}, []string{
+			"The change also moves Database `shop/orders`." + makes, "The change also moves a part of ResourceSet `shop/apps` that this check did not read, so what it asks for is not in this count.",
+		}},
+		"counted ones alone": {Deployment{MoreCustom: 2}, []string{"The change also moves 2 of other kinds." + makes}},
 	} {
 		if got := c.d.Lines(func(name string) string { return "`" + name + "`" }); !slices.Equal(got, c.want) || !c.d.Moves() {
 			t.Errorf("%s: it says %q, want %q", name, got, c.want)

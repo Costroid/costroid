@@ -18,6 +18,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/helmfile"
 )
 
 // foundKubernetes is what a repository's files say of the manifests it
@@ -28,6 +29,10 @@ type foundKubernetes struct {
 	left int
 	// hosts are the ones that the charts and their dependencies come from.
 	hosts []string
+	// skipped are the releases of Flux and helmfile whose chart takes a sign-in.
+	skipped []string
+	// helmfile says that a command runs helmfile, which comes in an image.
+	helmfile bool
 	// oidc says that init was asked for a sign-in, and rendering has none.
 	oidc bool
 }
@@ -35,13 +40,33 @@ type foundKubernetes struct {
 // rendered is a deployment by the name the comment gives it, and the command
 // that prints its manifests. chart is the directory of the chart it prints, where
 // this repository holds one.
-type rendered struct{ name, command, chart string }
+type rendered struct {
+	name, command, chart string
+	// application prints a line where the repository holds the Application of
+	// Argo CD that the command reads. There is nothing to print where it does not.
+	application string
+	// newest says that the command names no version of a chart that a workflow
+	// takes at the version a variable holds.
+	newest bool
+}
+
+// line is the command as DEPLOYMENTS holds it.
+func (d rendered) line() string {
+	if d.application == "" {
+		return d.command
+	}
+	// No name follows a dollar sign: GitLab and its runner put their own values,
+	// or nothing, in place of $name and of $1 in a job's variables.
+	return d.application + " | while read -r _; do " + d.command + "; done"
+}
 
 var (
 	// clusterLines are a recipe's deployments, the last of a job's variables on
 	// GitLab, and clusterHost the last host that the job on GitHub reaches.
 	clusterLines = regexp.MustCompile(`(?m)^( +DEPLOYMENTS: \|\n)(?:    .*\n)+`)
 	clusterHost  = regexp.MustCompile(`(?m)^( +)tuf-repo-cdn\.sigstore\.dev:443$`)
+	// clusterImage is the image of the job on GitLab that renders.
+	clusterImage = regexp.MustCompile(`alpine/k8s:\S+`)
 
 	// helmCommand is a line of a workflow that installs a chart or prints it.
 	helmCommand = regexp.MustCompile(`\bhelm\s+(?:upgrade|install|template)\s+([^\n;&|]*)`)
@@ -78,11 +103,12 @@ type chartFile struct {
 }
 
 // findKubernetes reads the charts, the overlays and the plain manifests of a
-// repository. How its workflows and Argo CD's Applications deploy a chart comes
-// before the values files that stand beside it.
+// repository. How its workflows, Argo CD's Applications and Flux deploy a chart
+// comes before the values files that stand beside it.
 func findKubernetes(root string) foundKubernetes {
 	charts, values, overlays, plain := map[string]chartFile{}, map[string][]string{}, map[string][]byte{}, map[string]bool{}
-	applications := map[string][]byte{}
+	applications, fluxed := map[string][]byte{}, map[string][]byte{}
+	var helmfiles []string
 	walkOwn(root, func(file, name string, _ fs.DirEntry) {
 		if text, err := readStart(file); path.Base(name) == "Chart.yaml" && err == nil {
 			var chart chartFile
@@ -103,6 +129,10 @@ func findKubernetes(root string) foundKubernetes {
 	}
 	walkOwn(root, func(file, name string, _ fs.DirEntry) {
 		base := path.Base(name)
+		if (helmfileName.MatchString(base) || path.Base(path.Dir(name)) == "helmfile.d") && wordable(name) && !inChart(name) {
+			helmfiles = append(helmfiles, name)
+			return
+		}
 		if ending := path.Ext(base); ending != ".yaml" && ending != ".yml" || !wordable(name) {
 			return
 		}
@@ -118,6 +148,8 @@ func findKubernetes(root string) foundKubernetes {
 			overlays[path.Dir(name)] = text
 		case bytes.Contains(text, []byte("argoproj.io/")) && bytes.Contains(text, []byte("kind: Application")):
 			applications[name] = text
+		case bytes.Contains(text, []byte("toolkit.fluxcd.io/")) || bytes.Contains(text, []byte("fluxcd.controlplane.io/")):
+			fluxed[name] = text
 		case makesPodsKind.Match(text):
 			plain[path.Dir(name)] = true
 		}
@@ -140,7 +172,7 @@ func findKubernetes(root string) foundKubernetes {
 			return
 		}
 		stated[of.chart] = true
-		found.add(of.name, of.command, of.chart)
+		found.add(of.rendered)
 	}
 	workflows := workflowsOf(root)
 	repositories := chartRepositories(workflows)
@@ -149,6 +181,40 @@ func findKubernetes(root string) foundKubernetes {
 	}
 	for _, file := range slices.Sorted(maps.Keys(applications)) {
 		readApplications(root, file, applications[file], charts, add)
+	}
+	flux := readFlux(root, fluxed, overlays)
+	for _, cluster := range flux.clusters {
+		name := path.Base(cluster)
+		if cluster == "." {
+			name = "app"
+		}
+		found.add(rendered{name: name, command: flux.command(cluster)})
+	}
+	if len(flux.clusters) > 0 {
+		// Flux deploys the overlays, the plain manifests and the charts of its
+		// releases.
+		clear(overlays)
+		clear(plain)
+		maps.Copy(stated, flux.charts)
+		found.skipped = flux.skip
+		for _, host := range flux.hosts {
+			found.reach(host)
+		}
+	}
+	run := readHelmfiles(root, helmfiles)
+	for _, d := range run.deployments {
+		found.add(rendered{name: d.name, command: d.command})
+	}
+	if len(run.deployments) > 0 {
+		found.helmfile = true
+		for directory := range charts {
+			stated[directory] = stated[directory] || run.renders(directory)
+		}
+		maps.DeleteFunc(overlays, func(directory string, _ []byte) bool { return run.renders(directory) })
+		found.skipped = append(found.skipped, run.skip...)
+		for _, host := range run.hosts {
+			found.reach(host)
+		}
 	}
 	for _, directory := range slices.Sorted(maps.Keys(charts)) {
 		if stated[directory] {
@@ -165,10 +231,10 @@ func findKubernetes(root string) foundKubernetes {
 			if len(charts) > 1 {
 				environment = release + "-" + environment
 			}
-			found.add(environment, command+" --values "+file, directory)
+			found.add(rendered{name: environment, command: command + " --values " + file, chart: directory})
 		}
 		if len(values[directory]) == 0 {
-			found.add(release, command, directory)
+			found.add(rendered{name: release, command: command, chart: directory})
 		}
 	}
 	tops := topOverlays(overlays)
@@ -180,7 +246,7 @@ func findKubernetes(root string) foundKubernetes {
 		if len(charts) > 0 || slices.ContainsFunc(tops, func(other string) bool { return other != directory && path.Base(other) == path.Base(directory) }) {
 			name = overlayOwner(directory) + name
 		}
-		found.add(name, "kubectl kustomize "+directory, "")
+		found.add(rendered{name: name, command: "kubectl kustomize " + directory})
 	}
 	if len(found.deployments) == 0 && len(plain) > 0 {
 		directory := sharedDirectory(slices.Sorted(maps.Keys(plain)))
@@ -188,11 +254,11 @@ func findKubernetes(root string) foundKubernetes {
 		if directory == "." {
 			name = "app"
 		}
-		found.add(name, `find `+directory+` -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`, "")
+		found.add(rendered{name: name, command: `find ` + directory + ` -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`})
 	}
 	found.withDependencies(root, charts)
 	for _, of := range fetched {
-		found.add(of.name, of.command, "")
+		found.add(of.rendered)
 		found.reach(of.host)
 	}
 	found.order()
@@ -200,18 +266,18 @@ func findKubernetes(root string) foundKubernetes {
 }
 
 // add names a deployment, once for each command, and by a name of its own.
-func (f *foundKubernetes) add(name, command, chart string) {
+func (f *foundKubernetes) add(of rendered) {
 	taken := func(name string) bool {
 		return slices.ContainsFunc(f.deployments, func(d rendered) bool { return d.name == name })
 	}
-	if slices.ContainsFunc(f.deployments, func(d rendered) bool { return d.command == command }) {
+	if slices.ContainsFunc(f.deployments, func(d rendered) bool { return d.line() == of.line() }) {
 		return
 	}
-	unique := name
-	for n := 2; taken(unique); n++ {
-		unique = fmt.Sprintf("%s-%d", name, n)
+	name := of.name
+	for n := 2; taken(of.name); n++ {
+		of.name = fmt.Sprintf("%s-%d", name, n)
 	}
-	f.deployments = append(f.deployments, rendered{unique, command, chart})
+	f.deployments = append(f.deployments, of)
 }
 
 // order puts production first, and keeps as many as one comment names.
@@ -269,10 +335,9 @@ var (
 
 // release is a deployment of a chart, as a workflow or an Application states it.
 type release struct {
-	// chart is its directory in the repository, and host where another chart is
-	// fetched from: one of the two.
-	chart, host   string
-	name, command string
+	rendered
+	// host is where a chart that is not in the repository is fetched from.
+	host string
 }
 
 // words are the arguments of a command that take no flag, and the values of its
@@ -383,7 +448,7 @@ func readHelm(text string, charts map[string]chartFile, repositories map[string]
 	for _, line := range helmLines(text, helmCommand) {
 		named, flags := words(line)
 		var options, files []string
-		known, version, repository := true, "", ""
+		known, newest, version, repository := true, false, "", ""
 		for _, flag := range flags {
 			value := flag[1]
 			plain := plainWord.MatchString(value)
@@ -402,6 +467,8 @@ func readHelm(text string, charts map[string]chartFile, repositories map[string]
 					version = " --version " + value
 				} else if chartVersion.MatchString(value) {
 					version = " --version '" + value + "'"
+				} else {
+					newest = true
 				}
 			case "--repo":
 				repository = value
@@ -416,12 +483,12 @@ func readHelm(text string, charts map[string]chartFile, repositories map[string]
 		}
 		if chart := path.Clean(stated); repository == "" {
 			if _, holds := charts[chart]; holds {
-				add(release{chart: chart, name: deploymentName(name, chart, files), command: helmTemplate(name, chart, chart, files, options)})
+				add(release{rendered: rendered{name: deploymentName(name, chart, files), command: helmTemplate(name, chart, chart, files, options), chart: chart}})
 				continue
 			}
 		}
 		if arguments, host := fromRegistry(stated, repository, repositories); host != "" && !signsIn(flags) {
-			add(release{host: host, name: deploymentName(name, stated, files), command: helmTemplate(name, stated, arguments+version, files, options)})
+			add(release{host: host, rendered: rendered{name: deploymentName(name, stated, files), command: helmTemplate(name, stated, arguments+version, files, options), newest: newest}})
 		}
 	}
 }
@@ -508,45 +575,59 @@ func readApplications(root, file string, text []byte, charts map[string]chartFil
 		if of.Kind != "Application" || !plainWord.MatchString(of.Metadata.Name) {
 			continue
 		}
-		// The file may hold more documents, now or on the other side of a change.
-		// yq fails where none is this Application, and helm would take the newest
-		// version and the chart's own values.
+		// The file may hold more documents, now or on the other side of a change,
+		// and one side may hold neither this one nor the file.
 		reads := func(what string) string {
-			return `yq -e 'select(.kind == "Application" and .metadata.name == "` + of.Metadata.Name + `") | ` + what + "' " + file
+			return `yq 'select(.kind == "Application" and .metadata.name == "` + of.Metadata.Name + `") | ` + what + "' " + file
 		}
+		there, held := "[ ! -e "+file+" ] || "+reads(".kind"), reads(".spec")
 		if of.Spec.Source != nil && len(of.Spec.Sources) == 0 {
-			of.from(*of.Spec.Source, ".spec.source", root, reads, charts, add)
+			of.from(*of.Spec.Source, there, held, ".source", root, charts, add)
 		}
-		for n := range of.Spec.Sources {
-			of.from(of.Spec.Sources[n], of.sourceAt(n), root, reads, charts, add)
+		for n, source := range of.Spec.Sources {
+			at := ".sources[]"
+			if of.sharesChart(n) {
+				at = fmt.Sprintf(".sources[%d]", n)
+			}
+			of.from(source, there, held, at, root, charts, add)
 		}
 	}
 }
 
-// sourceAt starts the path at which yq finds a key of one of several sources: by
-// its chart or its path, since a change can put another source before it, and by
-// its place where two have the same.
-func (a application) sourceAt(n int) string {
-	source := a.Spec.Sources[n]
-	key, value := "chart", source.Chart
-	if value == "" {
-		key, value = "path", source.Path
+// key is what tells a source from the others of an Application, with its value.
+func (s applicationSource) key() (name, value string) {
+	if s.Chart != "" {
+		return "chart", s.Chart
 	}
-	same := 0
-	for _, other := range a.Spec.Sources {
-		if source.Chart != "" && other.Chart == value || source.Chart == "" && other.Path == value {
-			same++
-		}
-	}
-	if same > 1 || !plainWord.MatchString(value) {
-		return fmt.Sprintf(".spec.sources[%d]", n)
-	}
-	return fmt.Sprintf(".spec.sources[] | select(.%s == %q) | ", key, value)
+	return "path", s.Path
 }
 
-// from adds the deployment that one source of an Application makes.
-func (a application) from(source applicationSource, at, root string, reads func(string) string, charts map[string]chartFile, add func(release)) {
-	made := release{chart: path.Clean(cmp.Or(source.Path, "/"))}
+// sharesChart says that another source has the same chart, or that its path does
+// not read the same in a command. Its place then tells it from the others, which
+// a change can move.
+func (a application) sharesChart(n int) bool {
+	key, value := a.Spec.Sources[n].key()
+	return !plainWord.MatchString(value) || slices.ContainsFunc(slices.Delete(slices.Clone(a.Spec.Sources), n, n+1), func(other applicationSource) bool {
+		of, its := other.key()
+		return of == key && its == value
+	})
+}
+
+// from adds the deployment that one source of an Application makes. there prints
+// a line where the file holds the Application, held prints its spec, and at is
+// where that holds the source.
+func (a application) from(source applicationSource, there, held, at, root string, charts map[string]chartFile, add func(release)) {
+	made := release{rendered: rendered{chart: path.Clean(cmp.Or(source.Path, "/")), application: there}}
+	// The chart that the command names is the one that the Application has, or yq
+	// finds nothing and fails.
+	found := at
+	if key, value := source.key(); plainWord.MatchString(value) {
+		found += fmt.Sprintf(" | select(.%s == %q) | ", key, value)
+	}
+	if strings.HasSuffix(at, "[]") {
+		at = found
+	}
+	argument := func(what string) string { return `"$(` + held + " | yq '" + at + what + `')"` }
 	arguments := made.chart
 	if source.Chart != "" {
 		address := source.Repository
@@ -562,7 +643,7 @@ func (a application) from(source applicationSource, at, root string, reads func(
 		if made.host == "" {
 			return
 		}
-		arguments += ` --version "$(` + reads(at+`.targetRevision // ""`) + `)"`
+		arguments += " --version " + argument(`.targetRevision // ""`)
 	} else if _, holds := charts[made.chart]; !holds {
 		return
 	}
@@ -580,12 +661,8 @@ func (a application) from(source applicationSource, at, root string, reads func(
 	}
 	// The values come through a pipe, whose failure is the command's. One of a yq
 	// inside an argument of helm is not.
-	input := ""
-	if source.Chart != "" || source.Helm.Values != "" || !source.Helm.Object.IsZero() || len(source.Helm.Parameters) > 0 {
-		input = reads(at+`.helm | .valuesObject // .values // ""`) + " | "
-		files = append(files, "-")
-		options = append(options, `--set "$(`+reads(at+`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`)+`)"`)
-	}
+	files = append(files, "-")
+	options = append(options, "--set "+argument(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`))
 	if plainWord.MatchString(a.Spec.Destination.Namespace) {
 		options = append(options, "--namespace "+a.Spec.Destination.Namespace)
 	}
@@ -593,7 +670,7 @@ func (a application) from(source applicationSource, at, root string, reads func(
 	if !plainWord.MatchString(name) {
 		return
 	}
-	made.name, made.command = a.Metadata.Name, input+helmTemplate(name, "", arguments, files, options)
+	made.name, made.command = a.Metadata.Name, held+" | yq -e '"+found+`.helm | .valuesObject // .values // ""' | `+helmTemplate(name, "", arguments, files, options)
 	if made.host != "" {
 		made.chart = ""
 	}
@@ -626,20 +703,40 @@ func (a application) valuesFile(source applicationSource, file, root string) str
 func topOverlays(overlays map[string][]byte) []string {
 	built := map[string]bool{}
 	for directory, text := range overlays {
-		var kustomization struct {
-			Kind       string   `yaml:"kind"`
-			Resources  []string `yaml:"resources"`
-			Bases      []string `yaml:"bases"`
-			Components []string `yaml:"components"`
-		}
-		if yaml.Unmarshal(text, &kustomization) != nil || kustomization.Kind == "Component" {
+		of := readOverlay(text)
+		if of.unread || of.Kind == "Component" {
 			built[directory] = true
 		}
-		for _, from := range slices.Concat(kustomization.Resources, kustomization.Bases, kustomization.Components) {
-			built[path.Join(directory, from)] = true
+		for _, on := range of.directories(directory) {
+			built[on] = true
 		}
 	}
 	return slices.DeleteFunc(slices.Sorted(maps.Keys(overlays)), func(directory string) bool { return built[directory] || !wordable(directory) })
+}
+
+// overlayFile is the part of a file of Kustomize that says what it builds on.
+type overlayFile struct {
+	Kind       string   `yaml:"kind"`
+	Resources  []string `yaml:"resources"`
+	Bases      []string `yaml:"bases"`
+	Components []string `yaml:"components"`
+
+	unread bool
+}
+
+func readOverlay(text []byte) overlayFile {
+	var of overlayFile
+	of.unread = yaml.Unmarshal(text, &of) != nil
+	return of
+}
+
+// directories are what an overlay in a directory names.
+func (o overlayFile) directories(directory string) []string {
+	var all []string
+	for _, from := range slices.Concat(o.Resources, o.Bases, o.Components) {
+		all = append(all, path.Join(directory, from))
+	}
+	return all
 }
 
 // overlayOwner is the directory that an overlay belongs to, as the start of a
@@ -683,7 +780,8 @@ func (f *foundKubernetes) withDependencies(root string, charts map[string]chartF
 		}
 		for n, d := range f.deployments {
 			if fetches && d.chart == directory {
-				f.deployments[n].command = "helm dependency update " + directory + " >&2 && " + d.command
+				d.command = "helm dependency update " + directory + " >&2 && " + d.command
+				f.deployments[n] = d
 			}
 		}
 	}
@@ -725,7 +823,12 @@ var (
 // registry sends the download to.
 func (f foundKubernetes) reached() []string {
 	var all []string
-	for _, host := range f.hosts {
+	hosts := f.hosts
+	if f.helmfile {
+		from, _, _ := strings.Cut(helmfile.Image, "/")
+		hosts = append([]string{from + ":443"}, hosts...)
+	}
+	for _, host := range hosts {
 		for _, each := range append([]string{host}, sentTo[host]...) {
 			if !slices.Contains(all, each) {
 				all = append(all, each)
@@ -745,10 +848,13 @@ func (f foundKubernetes) lines(host string) []recipeLine {
 		indent = "      "
 	}
 	for _, d := range f.deployments {
-		text += indent + d.name + " " + d.command + "\n"
+		text += indent + d.name + " " + d.line() + "\n"
 	}
 	lines := []recipeLine{{clusterLines, strings.ReplaceAll(text, "$", "$$")}}
-	if host == githubHost && len(f.hosts) > 0 {
+	if host == gitlabHost && f.helmfile {
+		lines = append(lines, recipeLine{clusterImage, helmfile.Image})
+	}
+	if host == githubHost && len(f.reached()) > 0 {
 		lines = append(lines, recipeLine{clusterHost, "tuf-repo-cdn.sigstore.dev:443\n            " + strings.Join(f.reached(), "\n            ")})
 	}
 	return lines
@@ -805,11 +911,27 @@ func (f foundKubernetes) needs(host string) string {
 		}
 		said += fmt.Sprintf(" init found %d more and left %s out, since a comment names %d.", f.left, them, focusfile.MaxDeployments)
 	}
+	var newest []string
+	for _, d := range f.deployments {
+		if d.newest {
+			newest = append(newest, d.name)
+		}
+	}
+	switch len(newest) {
+	case 0:
+	case 1:
+		said += " You deploy the chart of " + newest[0] + " at a version that a variable holds. Its line names none, so it prints the newest one: write the version there."
+	default:
+		said += " You deploy the charts of " + joinNames(newest) + " at versions that variables hold. Their lines name none, so they print the newest ones: write the versions there."
+	}
 	if len(f.hosts) > 0 {
 		said += " Charts come from " + joinNames(f.hosts) + "."
 		if host == githubHost && slices.ContainsFunc(f.hosts, func(host string) bool { return sentTo[host] == nil }) {
 			said += " A host that sends the download elsewhere needs that one in allowed-endpoints too."
 		}
+	}
+	if len(f.skipped) > 0 {
+		said += " The charts of " + joinNames(f.skipped) + " take a sign-in, which the job does not have, so --skip leaves them out."
 	}
 	if f.oidc {
 		said += " It signs in to no cloud, so --auth oidc has nothing to change."

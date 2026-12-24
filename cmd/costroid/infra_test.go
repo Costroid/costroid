@@ -579,6 +579,8 @@ func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
 	if note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out)))); code != 0 || err != nil || note.Reason != focusfile.ReasonNothingPriced ||
 		!strings.Contains(note.Sentence(), "waits for a quantity that the plan does not hold") || !strings.Contains(stderr, "protected_gb is not set in the usage file") {
 		t.Errorf("a plan that waits for a quantity: exit %d, note %+v, %v: %s", code, note, err, stderr)
+	} else if keys := missingKeys(note); !slices.Equal(keys, []string{"protected_gb", "protected_gb", "backup_gb", "snapshot_gb"}) {
+		t.Errorf("the note names the keys %q", keys)
 	}
 
 	out = filepath.Join(t.TempDir(), "rows.jsonl")
@@ -597,6 +599,15 @@ func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
 			t.Errorf("%q: exit %d: %s", args, code, stderr)
 		}
 	}
+}
+
+// missingKeys are the usage keys that a note's parts wait for.
+func missingKeys(note focusfile.EstimateNote) []string {
+	keys := make([]string, len(note.Missing))
+	for n, part := range note.Missing {
+		keys[n] = part.Key
+	}
+	return keys
 }
 
 // TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines estimates a plan of

@@ -15,8 +15,9 @@ import (
 // MaxEstimateNoteBytes bounds the note a reader takes. A note that the
 // estimate is not available is under 100 bytes, and one of parts left out
 // at most about 2 KiB. A statement of MaxOutcomes projects can add 17 KiB, and
-// what a change asks of MaxDeployments clusters about 25 KiB.
-const MaxEstimateNoteBytes = 65536
+// what a change asks of MaxDeployments clusters about 25 KiB. With every name as
+// long as Kubernetes lets it be, the clusters add 120 KiB.
+const MaxEstimateNoteBytes = 262144
 
 // The values the note's estimate field takes: the estimate is not
 // available, or it left parts out for want of their quantities.
@@ -123,7 +124,9 @@ type EstimateNote struct {
 }
 
 // NoteParts is what a note says of the figures that stand: what they leave out,
-// and what they count that nothing charges for.
+// and what they count that nothing charges for. Missing also names the parts of
+// a plan whose reason is ReasonNothingPriced: stating their keys is what gives
+// that plan an estimate.
 type NoteParts struct {
 	// Missing names the first MaxMissing parts left out for want of a
 	// usage key's value, and More counts the rest.
@@ -501,11 +504,15 @@ var (
 // quantities, the first MaxMissing of them named, and of the count of
 // resources whose use alone costs.
 func LeftOut(source string, parts []MissingPart, byUse int) EstimateNote {
-	note := EstimateNote{Estimate: partsLeftOut, Source: source, NoteParts: NoteParts{Missing: parts, ByUse: byUse}}
-	if len(parts) > MaxMissing {
-		note.Missing, note.More = parts[:MaxMissing], len(parts)-MaxMissing
-	}
-	return note
+	return EstimateNote{Estimate: partsLeftOut, Source: source, NoteParts: NoteParts{ByUse: byUse}}.WithMissing(parts)
+}
+
+// WithMissing is the note with the parts that wait for a usage key's value, the
+// first MaxMissing of them named.
+func (u EstimateNote) WithMissing(parts []MissingPart) EstimateNote {
+	kept := min(len(parts), MaxMissing)
+	u.Missing, u.More = parts[:kept], bounded(len(parts)-kept)
+	return u
 }
 
 // NotAvailable is the note for a source whose file was not there.

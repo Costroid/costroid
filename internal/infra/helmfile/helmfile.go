@@ -1,0 +1,430 @@
+// Package helmfile prints the manifests that helmfile deploys. It runs helmfile
+// itself, with this program in the place of helm, so that a value which the
+// repository holds encrypted, or which a secret store holds, is named and does
+// not stop the rest. It reaches no cluster.
+package helmfile
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/infra/manifests"
+)
+
+// Image is helmfile's own image, which holds helm and its plugins too. It runs
+// where helmfile is not installed.
+const Image = "ghcr.io/helmfile/helmfile:v1.9.0@sha256:0f1c3ff4f6b38f4403a80963ef2bb13e0910af029125647926f5d4234fd2cfb5"
+
+// imagePath is the PATH of that image.
+const imagePath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+// Options say what to print.
+type Options struct {
+	// Root is the directory of the repository, and Directory the one that
+	// helmfile runs in.
+	Root, Directory string
+	// File is the helmfile, and Environment one of its environments. helmfile
+	// chooses where they are empty.
+	File, Environment string
+	// Skip names the releases to leave out.
+	Skip []string
+	// Program is this program, which stands in for helm.
+	Program string
+	// Note takes what a reader has to know of the output, a line at a time.
+	Note func(string)
+}
+
+// APIVersion and Kind are those of the object that stands in the output for a
+// release of which a part was not read.
+const (
+	APIVersion = "helmfile.costroid.com/v1"
+	Kind       = "HelmfileRelease"
+)
+
+// NotRead is the value in the place of one that the repository does not tell. No
+// number can hold it.
+const NotRead = "not-read"
+
+// reader runs helmfile for one environment.
+type reader struct {
+	Options
+	// temporary is a directory that only this user can read, gone at the end. The
+	// stand-in for helm keeps its records there.
+	temporary string
+	// docker runs the image, where helmfile is not installed.
+	docker bool
+	// variables are those that a helmfile requires and the environment does not
+	// hold.
+	variables []string
+}
+
+// Print writes the manifests of each release, without Secrets and definitions of
+// kinds. An object of the kind HelmfileRelease stands in the output for a release
+// of which a part was not read, with a digest of that part, so that a change to
+// it shows.
+func Print(ctx context.Context, options Options, out io.Writer) error {
+	r := &reader{Options: options}
+	if _, err := exec.LookPath("helmfile"); err != nil {
+		if _, err := exec.LookPath("docker"); err != nil {
+			return errors.New("helmfile is not installed here, and neither is docker to run its image")
+		}
+		if runtime.GOOS != "linux" {
+			return errors.New("helmfile is not installed here, and its image can stand in for it on Linux alone")
+		}
+		r.docker = true
+	}
+	temporary, err := os.MkdirTemp("", "costroid-helmfile-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(temporary)
+	if r.temporary, err = filepath.EvalSymlinks(temporary); err != nil {
+		return err
+	}
+	for _, directory := range []string{"bin", "values", "cache"} {
+		if err := os.Mkdir(filepath.Join(r.temporary, directory), 0o700); err != nil {
+			return err
+		}
+	}
+	script := "#!/bin/sh\n" + ChildVariable + "=" + quoted(r.temporary) + " exec " + quoted(r.Program) + ` "$@"` + "\n"
+	if err := os.WriteFile(filepath.Join(r.temporary, "bin", "helm"), []byte(script), 0o700); err != nil {
+		return err
+	}
+
+	var selected []string
+	if len(r.Skip) > 0 {
+		selected = []string{"--selector", "name!=" + strings.Join(r.Skip, ",name!=")}
+	}
+	printed, err := r.helmfile(ctx, selected, "template")
+	if err != nil {
+		return err
+	}
+	records, err := r.records()
+	if err != nil {
+		return err
+	}
+	for n, name := range r.variables {
+		r.Note(name + " is not set, and the helmfile requires it: it is read as " + placeholder(n))
+	}
+	releases := r.told(records)
+	skipped, err := r.skipped(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := out.Write(printed); err != nil {
+		return err
+	}
+	for _, of := range slices.Concat(releases, skipped) {
+		if _, err := io.WriteString(out, of.marker()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// quoted is a word of a shell.
+func quoted(word string) string { return "'" + strings.ReplaceAll(word, "'", `'\''`) + "'" }
+
+// required is what helmfile says of a variable that it does not find.
+var required = regexp.MustCompile("required env var `([A-Za-z_][A-Za-z0-9_]*)` is not set")
+
+// maxVariables bounds the runs that find out which variables a helmfile requires.
+const maxVariables = 50
+
+// helmfile runs helmfile, and again for each variable that it requires and does
+// not find.
+func (r *reader) helmfile(ctx context.Context, selected []string, args ...string) ([]byte, error) {
+	flags := []string{"--quiet", "--no-color"}
+	if r.File != "" {
+		flags = append(flags, "--file", r.File)
+	}
+	if r.Environment != "" {
+		flags = append(flags, "--environment", r.Environment)
+	}
+	args = slices.Concat(flags, selected, args)
+	for {
+		if err := r.forget(); err != nil {
+			return nil, err
+		}
+		command, err := r.command(ctx, args)
+		if err != nil {
+			return nil, err
+		}
+		var printed, said bytes.Buffer
+		command.Dir, command.Stdout, command.Stderr = r.Directory, &printed, &said
+		err = command.Run()
+		if err == nil {
+			return printed.Bytes(), nil
+		}
+		lacks := required.FindStringSubmatch(said.String())
+		if lacks == nil || slices.Contains(r.variables, lacks[1]) || len(r.variables) == maxVariables {
+			return nil, r.failure(said.String())
+		}
+		r.variables = append(r.variables, lacks[1])
+	}
+}
+
+// command is helmfile with the stand-in for helm first on its PATH. It resolves
+// no reference to a secret store.
+func (r *reader) command(ctx context.Context, args []string) (*exec.Cmd, error) {
+	bin := filepath.Join(r.temporary, "bin")
+	stated := []string{"HELMFILE_DISABLE_VALS=true"}
+	for n, name := range r.variables {
+		stated = append(stated, name+"="+placeholder(n))
+	}
+	if !r.docker {
+		command := exec.CommandContext(ctx, "helmfile", args...)
+		command.Env = append(os.Environ(), append(stated, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))...)
+		return command, nil
+	}
+	cache := filepath.Join(r.temporary, "cache")
+	stated = append(stated, "PATH="+bin+":"+imagePath, "HELM_CACHE_HOME="+cache, "HELM_CONFIG_HOME="+cache, "XDG_CACHE_HOME="+cache)
+	run := []string{
+		"run", "--rm", "--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()), "--workdir", r.Directory,
+		"--volume", r.Root + ":" + r.Root, "--volume", r.temporary + ":" + r.temporary, "--volume", r.Program + ":" + r.Program + ":ro",
+	}
+	names, err := variablesRead(r.Root)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range names {
+		if _, set := os.LookupEnv(name); set {
+			// docker takes the value from its own environment.
+			run = append(run, "--env", name)
+		}
+	}
+	for _, each := range stated {
+		run = append(run, "--env", each)
+	}
+	return exec.CommandContext(ctx, "docker", slices.Concat(run, []string{Image, "helmfile"}, args)...), nil
+}
+
+// variable is a use of a variable of the environment in a template of helmfile.
+var variable = regexp.MustCompile(`\b(?:env|requiredEnv)\s+["` + "`" + `]([A-Za-z_][A-Za-z0-9_]*)["` + "`" + `]`)
+
+// proxies are the variables that helm reads to reach a host.
+var proxies = []string{"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"}
+
+// maxTemplate bounds a file that is searched for variables.
+const maxTemplate = 1 << 20
+
+// variablesRead are the variables of the environment that the repository's
+// templates name. The image sees no others.
+func variablesRead(root string) ([]string, error) {
+	names := slices.Clone(proxies)
+	err := filepath.WalkDir(root, func(file string, entry os.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case entry.IsDir():
+			if file != root && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "node_modules") {
+				return filepath.SkipDir
+			}
+			return nil
+		case !entry.Type().IsRegular() || !slices.Contains([]string{".yaml", ".yml", ".gotmpl", ".tpl"}, filepath.Ext(file)):
+			return nil
+		}
+		if info, err := entry.Info(); err != nil || info.Size() > maxTemplate {
+			return err
+		}
+		text, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		for _, found := range variable.FindAllSubmatch(text, -1) {
+			if name := string(found[1]); !slices.Contains(names, name) && !strings.HasPrefix(name, "HELM") && name != "PATH" && name != "HOME" {
+				names = append(names, name)
+			}
+		}
+		return nil
+	})
+	return names, err
+}
+
+// maxSaid bounds what an error repeats of a program.
+const maxSaid = 1000
+
+// failure is why helmfile did not print the manifests. Its own report lists the
+// arguments of helm, which can hold a value, so what the stand-in kept of helm's
+// message comes first.
+func (r *reader) failure(said string) error {
+	records, err := r.records()
+	if err != nil {
+		return err
+	}
+	for _, of := range records {
+		if of.Failed != "" {
+			return errors.New(of.Failed)
+		}
+	}
+	var kept []string
+	for line := range strings.Lines(said) {
+		if line = strings.TrimSpace(line); strings.HasPrefix(line, "in ./") || strings.HasPrefix(line, "err: ") || r.docker && strings.HasPrefix(line, "docker: ") {
+			kept = append(kept, line)
+		}
+	}
+	if len(kept) == 0 {
+		return errors.New("helmfile failed: " + bounded(said))
+	}
+	return errors.New("helmfile failed: " + bounded(strings.Join(kept, "\n")))
+}
+
+func bounded(said string) string {
+	said = strings.TrimSpace(strings.ToValidUTF8(said, ""))
+	if len(said) > maxSaid {
+		said = strings.ToValidUTF8(said[:maxSaid], "") + "..."
+	}
+	return strings.ReplaceAll(said, "\n", "\n  ")
+}
+
+// release is one of the helmfile.
+type release struct {
+	Namespace string `json:"namespace"`
+	Name      string `json:"name"`
+	// text is all that the repository holds of the part that was not read, and
+	// notRead what manifests.NotRead says of the release.
+	text, notRead string
+}
+
+func (r release) path() string {
+	if r.Namespace == "" {
+		return r.Name
+	}
+	return r.Namespace + "/" + r.Name
+}
+
+// marker is the object that stands for the release. The comparison names one that
+// a change moves.
+func (r release) marker() string {
+	sum := sha256.Sum256([]byte(r.text))
+	annotated := ""
+	if r.notRead != "" {
+		annotated = fmt.Sprintf("  annotations: {%s: %q}\n", manifests.NotReadAnnotation, r.notRead)
+	}
+	return fmt.Sprintf("---\napiVersion: %s\nkind: %s\nmetadata:\n  name: %q\n  namespace: %q\n%sspec:\n  notRead: %x\n", APIVersion, Kind, r.Name, r.Namespace, annotated, sum)
+}
+
+// told notes what the stand-in for helm could not read, and gives the releases
+// that rest on it.
+func (r *reader) told(records []record) []release {
+	var releases []release
+	noted := map[string]bool{}
+	say := func(line string) {
+		if !noted[line] {
+			noted[line] = true
+			r.Note(line)
+		}
+	}
+	for _, of := range records {
+		if of.Encrypted != "" {
+			name := of.Encrypted
+			if within, err := filepath.Rel(r.Root, name); err == nil && filepath.IsLocal(within) {
+				name = filepath.ToSlash(within)
+			}
+			say(name + " is encrypted: no value in it is read")
+		}
+		if of.Repository != "" {
+			say("chart repository " + of.Repository + " could not be read: a release with a chart of it fails, unless --skip leaves it out")
+		}
+		if len(of.Unread) == 0 {
+			continue
+		}
+		var stores []string
+		for _, text := range of.Unread {
+			if store := storeOf(text); store == "" {
+				say("release " + of.path() + " takes an encrypted value: it is rendered without it")
+			} else if !slices.Contains(stores, store) {
+				stores = append(stores, store)
+			}
+		}
+		for _, store := range stores {
+			say("release " + of.path() + " takes a value from " + store + ", which is not read: it is rendered without it")
+		}
+		of.release.text, of.release.notRead = strings.Join(of.Unread, "\n"), of.Annotation
+		releases = append(releases, of.release)
+	}
+	return releases
+}
+
+// skipped are the releases that Skip names, each with its chart, its version and
+// its values.
+func (r *reader) skipped(ctx context.Context) ([]release, error) {
+	if len(r.Skip) == 0 {
+		return nil, nil
+	}
+	var selected []string
+	for _, name := range r.Skip {
+		selected = append(selected, "--selector", "name="+name)
+	}
+	listed, err := r.helmfile(ctx, selected, "list", "--output", "json", "--skip-charts")
+	if err != nil {
+		if strings.Contains(err.Error(), "no releases found") {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var found []struct {
+		release
+		Enabled   bool   `json:"enabled"`
+		Installed bool   `json:"installed"`
+		Chart     string `json:"chart"`
+		Version   string `json:"version"`
+	}
+	if err := json.Unmarshal(listed, &found); err != nil {
+		return nil, errors.New("helmfile lists the releases in a form that is not known")
+	}
+	values := filepath.Join(r.temporary, "values")
+	if _, err := r.helmfile(ctx, selected, "write-values", "--skip-refresh", "--output-file-template", filepath.Join(values, "{{ .Release.Namespace }}.{{ .Release.Name }}")); err != nil {
+		return nil, err
+	}
+	var releases []release
+	for _, of := range found {
+		if !of.Enabled || !of.Installed {
+			continue
+		}
+		text, err := os.ReadFile(filepath.Join(values, of.Namespace+"."+of.Name))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		of.text = of.Chart + "\n" + of.Version + "\n" + string(text)
+		r.Note("release " + of.path() + " is left out: --skip names it")
+		releases = append(releases, of.release)
+	}
+	slices.SortFunc(releases, func(a, b release) int { return cmp.Compare(a.path(), b.path()) })
+	return releases, nil
+}
+
+// withoutSOPS leaves out what SOPS adds to a file, which changes whenever one of
+// its values does.
+func withoutSOPS(text []byte) []byte {
+	var document yaml.Node
+	if yaml.Unmarshal(text, &document) != nil || len(document.Content) != 1 || document.Content[0].Kind != yaml.MappingNode {
+		return text
+	}
+	mapping := document.Content[0]
+	for n := 0; n+1 < len(mapping.Content); n += 2 {
+		if mapping.Content[n].Value == "sops" {
+			mapping.Content = slices.Delete(mapping.Content, n, n+2)
+			break
+		}
+	}
+	if left, err := yaml.Marshal(&document); err == nil {
+		return left
+	}
+	return text
+}

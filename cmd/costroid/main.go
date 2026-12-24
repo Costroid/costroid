@@ -23,6 +23,7 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/gateway"
+	"github.com/Costroid/costroid/internal/infra/helmfile"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/reason"
 	"github.com/Costroid/costroid/internal/run"
@@ -50,6 +51,9 @@ var version = "dev"
 
 func main() {
 	if code, child := policy.PackChild(); child {
+		os.Exit(code)
+	}
+	if code, child := helmfile.Child(); child {
 		os.Exit(code)
 	}
 	os.Exit(cli.Main(func(ctx context.Context) int {
