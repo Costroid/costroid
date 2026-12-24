@@ -1,0 +1,84 @@
+# Sends what your database counted, such as the orders of each product, to
+# Costroid Platform once a night, so that it can say what one order costs.
+# Copy to .github/workflows/costroid-units.yml on the default branch, and set
+# the four lines that say so.
+#
+# The token can change what a unit cost says, and the job reads your database.
+# Keep both secrets in the environment costroid-units, which admits the default
+# branch alone, so no pull request's workflow can read them. Never add a
+# pull_request trigger here.
+# https://docs.costroid.com/unit-counts#as-a-workflow-on-github says how.
+name: costroid-units
+
+on:
+  # After midnight UTC, when the day has ended. GitHub runs a schedule from the
+  # default branch only, and in a public repository it stops one after 60 days
+  # with no activity.
+  schedule:
+    - cron: "17 2 * * *"
+  # Run it by hand for the first months, with as many days as they have.
+  workflow_dispatch:
+    inputs:
+      days:
+        description: How many days to send, up to yesterday
+        default: "7"
+
+permissions: {}
+
+concurrency:
+  group: costroid-units
+  cancel-in-progress: false
+
+env:
+  COSTROID_PLATFORM_URL: https://app.costroid.com
+
+jobs:
+  orders:
+    # The default branch only: the job holds the database's address.
+    if: >-
+      (github.event_name == 'schedule'
+      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: costroid-units
+    permissions: {}
+    steps:
+      # Block mode: the job reaches only these hosts. Set the last one to your
+      # database's host and port.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            app.costroid.com:443
+            database.example.com:5432
+      - uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+        with:
+          stage: install
+      # Set the query to your own: one line for each day and product. A run
+      # sends the last seven days again, so a night that was left out is
+      # filled by the next, and an order that came late is counted.
+      - name: Count the orders
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DAYS: ${{ inputs.days || '7' }}
+        run: |
+          psql "$DATABASE_URL" --csv --set ON_ERROR_STOP=1 --set days="$DAYS" > orders.csv <<'SQL'
+          SELECT (created_at AT TIME ZONE 'UTC')::date AS day, product, count(*) AS orders
+          FROM orders
+          WHERE created_at >= date_trunc('day', now(), 'UTC') - make_interval(days => :'days'::int)
+            AND created_at < date_trunc('day', now(), 'UTC')
+          GROUP BY 1, 2;
+          SQL
+      - name: Send the counts
+        env:
+          COSTROID_PLATFORM_TOKEN: ${{ secrets.COSTROID_UNIT_COUNTS_TOKEN }}
+          # Set the id of the unit metric, from the address of its page.
+          METRIC: ""
+          # Set every product, with commas between them. A day without an
+          # order of one of them counts 0 of it.
+          NAMES: ""
+        run: costroid units send --metric "$METRIC" --counts orders.csv --names "$NAMES"

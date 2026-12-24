@@ -644,6 +644,7 @@ var quietForms = map[string][][]string{
 	"egress":  {{"egress", "report"}},
 	"gateway": {{"gateway", "keygen"}, {"gateway", "public-key"}, {"gateway", "request"}, {"gateway", "mint"}, {"gateway", "close"}},
 	"app":     {{"app", "manifest"}, {"app", "create"}},
+	"units":   {{"units", "send"}},
 	"prices":  {{"prices", "build"}, {"prices", "verify"}, {"prices", "lookup"}, {"prices", "key"}},
 	"infra":   {{"infra", "estimate"}},
 }

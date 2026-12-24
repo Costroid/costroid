@@ -17,14 +17,16 @@ import (
 // job that runs costroid merged and holds more than its facts need, or runs
 // where a pull request's code could decide what it sends. RuleUsageJob names a
 // job that reads a bill for infra usage where a pull request's code could take
-// the token, and RuleBillJob one that brings a provider's bill where it could
-// take the admin key.
+// the token, RuleBillJob one that brings a provider's bill where it could take
+// the admin key, and RuleUnitsJob one that sends counts where it could change
+// what a unit cost says.
 const (
 	RuleIngestPlatform = "ingest-platform"
 	RuleConnectJob     = "connect-job"
 	RuleMergedJob      = "merged-job"
 	RuleUsageJob       = "usage-job"
 	RuleBillJob        = "bill-job"
+	RuleUnitsJob       = "units-job"
 )
 
 // platformInputs are the inputs an ingest step with platform-url also needs.
@@ -43,6 +45,7 @@ var (
 	mergedCommand       = regexp.MustCompile(`\bcostroid\s+merged\b`)
 	usageCommand        = regexp.MustCompile(`\bcostroid\s+infra\s+usage\b[^\n;&|]*--platform-url\b`)
 	billCommand         = regexp.MustCompile(`\bcostroid\s+bill\b`)
+	unitsCommand        = regexp.MustCompile(`\bcostroid\s+units\s+send\b[^\n;&|]*`)
 )
 
 // mergedPermissions are what costroid merged needs: the pull requests each
@@ -97,8 +100,18 @@ func bringsBill(step *yaml.Node) bool {
 	return billCommand.MatchString(scalarField(step, "run"))
 }
 
+// sendsCounts reports a step that runs costroid units send, and not to print
+// the counts alone.
+func sendsCounts(step *yaml.Node) bool {
+	run := strings.ReplaceAll(scalarField(step, "run"), "\\\n", " ")
+	return slices.ContainsFunc(unitsCommand.FindAllString(run, -1), func(line string) bool {
+		return !slices.Contains(strings.Fields(line), "--dry-run")
+	})
+}
+
 // platform holds a job's ingest step, its connect step, its merged step and
-// the steps that read or bring a bill to what Costroid Platform needs.
+// the steps that read or bring a bill or send counts to what Costroid Platform
+// needs.
 func (l *linter) platform(root *yaml.Node, job entry, steps []*yaml.Node, granted map[string]string) {
 	for _, step := range steps {
 		switch {
@@ -112,6 +125,8 @@ func (l *linter) platform(root *yaml.Node, job entry, steps []*yaml.Node, grante
 			l.heldAlone(root, job, step, usageHold)
 		case bringsBill(step):
 			l.heldAlone(root, job, step, billHold)
+		case sendsCounts(step):
+			l.heldAlone(root, job, step, unitsHold)
 		}
 	}
 }
@@ -208,6 +223,11 @@ var usageHold = hold{
 var billHold = hold{
 	rule: RuleBillJob, does: "brings a bill with costroid bill", secret: "an admin key can do everything in the provider's organization",
 	variables: []string{"ANTHROPIC_ADMIN_KEY", "OPENAI_ADMIN_KEY"}, pass: "a secret of the job's environment", environment: true,
+}
+
+var unitsHold = hold{
+	rule: RuleUnitsJob, does: "sends counts with costroid units", secret: "the token changes what a unit cost says",
+	variables: []string{platformTokenVariable}, pass: "a secret of the job's environment", environment: true,
 }
 
 // heldAlone holds a job to the default branch: to a schedule or a start by

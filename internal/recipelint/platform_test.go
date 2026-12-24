@@ -18,8 +18,8 @@ const connectRecipe = "github-connect.yml"
 // the fork follow-up posts a check from another run's rows, the approval
 // re-posts a check, the connect recipe binds the owner, the gateway recipe
 // mints and closes another run's key, the bill recipes read and bring bills,
-// and the upload recipes send the rows other runs kept to another tool.
-var recipesWithoutRows = []string{"github-approval.yml", billsRecipe, connectRecipe, "github-datadog-upload.yml", "github-follow-up.yml", "github-gateway.yml", "github-merged.yml", "github-usage-from-bill.yml", "github-vantage-upload.yml"}
+// the units recipe sends counts, and the upload recipes send the rows other runs kept to another tool.
+var recipesWithoutRows = []string{"github-approval.yml", billsRecipe, connectRecipe, "github-datadog-upload.yml", "github-follow-up.yml", "github-gateway.yml", "github-merged.yml", unitsRecipe, "github-usage-from-bill.yml", "github-vantage-upload.yml"}
 
 // workflowFile is the part of a GitHub recipe these tests read.
 type workflowFile struct {

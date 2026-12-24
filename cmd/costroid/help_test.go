@@ -43,7 +43,7 @@ var computedFlags = map[string]func() []string{
 }
 
 // subcommandHelp are the commands that also answer help as a subcommand.
-var subcommandHelp = []string{"gateway", "keys", "egress", "app", "prices", "infra"}
+var subcommandHelp = []string{"gateway", "keys", "egress", "app", "prices", "infra", "units"}
 
 // helpAfterFlags gives each command whose flag set lives in this package a
 // command line that sets one flag before help is asked for.
@@ -58,6 +58,7 @@ var helpAfterFlags = map[string][][]string{
 	"approve":    {{"approve"}},
 	"reconcile":  {{"reconcile", "--rows", "rows.jsonl"}},
 	"bill":       {{"bill", "anthropic", "--account-id", "1f0c"}},
+	"units":      {{"units", "send", "--metric", "1f0c"}},
 	"export":     {{"export", "--rows", "rows.jsonl"}},
 	"merged":     {{"merged", "--dry-run"}},
 	"connect":    {{"connect", "--platform-url", "https://platform.example"}},
@@ -745,6 +746,7 @@ func TestAGroupCommandAloneListsItsSubcommands(t *testing.T) {
 		"keys":    {"crate", "The nearest command is create."},
 		"egress":  {"reprot", "The nearest command is report."},
 		"prices":  {"biuld", "The nearest command is build."},
+		"units":   {"sned", "The nearest command is send."},
 	} {
 		entry, _ := lookup(name)
 		code, stdout, stderr := execute(t, name)

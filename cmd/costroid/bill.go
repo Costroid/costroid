@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -37,8 +36,6 @@ const (
 	billMonthsAfter = 2
 	billFileMode    = 0o644
 	billFolderMode  = 0o755
-	// tokenEndsSoon is when a run starts to say that its token ends.
-	tokenEndsSoon = 14 * 24 * time.Hour
 )
 
 // billWaits are how long a run waits before it asks a provider again.
@@ -68,13 +65,9 @@ type billWorld struct {
 }
 
 func billCommand(ctx context.Context, args []string, std stdio) int {
-	platformClient := &http.Client{
-		Timeout:       platformTimeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
 	return billThrough(ctx, args, billWorld{
 		getenv: os.Getenv, client: asking(adminapi.NewClient(), std.stderr), waits: billWaits, now: time.Now,
-		platform: asking(platformClient, std.stderr), pace: ingestPace,
+		platform: jobClient(std.stderr), pace: ingestPace,
 	}, std)
 }
 
@@ -241,20 +234,11 @@ func (r *billRun) exit() int {
 
 // send brings the bill to Costroid Platform, and says there how the run ended.
 func (r *billRun) send(ctx context.Context) int {
-	address := r.world.getenv(platformVariable)
-	origin, err := platformOrigin(address)
-	switch {
-	case address == "":
-		return cli.Fail(r.stderr, errors.New("COSTROID_PLATFORM_URL is not set: it names the Costroid Platform the bill is sent to, or write the files to a folder with --out"))
-	case err != nil:
-		return cli.Fail(r.stderr, errors.New("COSTROID_PLATFORM_URL must be an https origin, such as https://app.costroid.com, or http on a loopback address"))
-	}
-	token := strings.TrimSpace(r.world.getenv(platformTokenVariable))
-	if err := checkIntegrationToken(token); err != nil {
+	target, err := jobPlatform(r.world.getenv, r.world.platform, contractV20, "COSTROID_PLATFORM_URL is not set: it names the Costroid Platform the bill is sent to, or write the files to a folder with --out")
+	if err != nil {
 		return cli.Fail(r.stderr, err)
 	}
-	r.target = platform{client: r.world.platform, origin: origin, token: token}
-	r.target.under(contractV20)
+	r.target = target
 	// The token is asked about first: one that ended costs no question to the
 	// provider, and it cannot say on the platform that it ended.
 	ends, err := r.token(ctx)
@@ -271,40 +255,17 @@ func (r *billRun) send(ctx context.Context) int {
 	if err := r.report(ctx); err != nil {
 		r.failed(err)
 	}
-	if left := ends.Sub(r.world.now()); left < tokenEndsSoon {
-		fmt.Fprintf(r.stderr, "costroid: warning: the token in %s ends on %s. Issue a new one before then, or the bill stops coming\n", platformTokenVariable, ends.UTC().Format(time.DateOnly))
-	}
+	warnOfEnd(r.stderr, ends, r.world.now(), "the bill stops coming")
 	return r.exit()
 }
 
-// answered sends a request, and sends it again on a lost connection, a server
-// error or a file still being read, every pace.interval for at most
-// pace.limit. Every request of a run can be sent twice.
+// answered asks the platform until it answers, and says why it refused.
 func (r *billRun) answered(ctx context.Context, method, path, what string, headers map[string]string, body []byte) (int, []byte, error) {
-	deadline := time.Now().Add(r.world.pace.limit)
-	for {
-		request, err := r.target.request(ctx, method, path, bytes.NewReader(body))
-		if err != nil {
-			return 0, nil, err
-		}
-		for name, value := range headers {
-			request.Header.Set(name, value)
-		}
-		response, data, err := r.target.do(request, what)
-		if err == nil {
-			return response.StatusCode, data, nil
-		}
-		var refused *refusal
-		again := !errors.As(err, &refused) || refused.status >= http.StatusInternalServerError || refused.code == billBusy
-		if !again || ctx.Err() != nil || time.Now().Add(r.world.pace.interval).After(deadline) {
-			return 0, nil, r.refused(err)
-		}
-		select {
-		case <-ctx.Done():
-			return 0, nil, ctx.Err()
-		case <-time.After(r.world.pace.interval):
-		}
+	status, data, err := r.target.insist(ctx, r.world.pace, jobRequest{method: method, path: path, what: what, headers: headers, body: body, busy: billBusy})
+	if err != nil && ctx.Err() == nil {
+		err = r.refused(err)
 	}
+	return status, data, err
 }
 
 // The refusals a run says in words of its own.
@@ -323,10 +284,8 @@ func (r *billRun) refused(err error) error {
 	}
 	why := refused.Error()
 	switch {
-	case refused.status == http.StatusUnauthorized:
-		why = "Costroid Platform refused the token in " + platformTokenVariable + ", because it ended, was revoked or was never issued: issue a new one there and put it in its place"
-	case refused.status == http.StatusForbidden:
-		why = "Costroid Platform refused the token in " + platformTokenVariable + ", because it does not hold bills:write"
+	case refused.unauthorized():
+		why = refused.ofToken(billsScope)
 	case refused.status == http.StatusNotFound:
 		why = "Costroid Platform takes no bill at " + r.target.origin + ": it does not speak integration/v" + contractV20.Version + ", or its integration is not open"
 	case refused.later():
@@ -343,17 +302,14 @@ func (r *billRun) token(ctx context.Context) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	var token struct {
-		Scopes    []string  `json:"scopes"`
-		ExpiresAt time.Time `json:"expires_at"`
-	}
-	if json.Unmarshal(data, &token) != nil || token.ExpiresAt.IsZero() {
-		return time.Time{}, errors.New("the answer of Costroid Platform about the token does not say when it ends")
+	token, err := readJobToken(data)
+	if err != nil {
+		return time.Time{}, err
 	}
 	if !slices.Contains(token.Scopes, billsScope) {
 		return time.Time{}, &bill.Failure{Reason: bill.Refused, Say: "the token in " + platformTokenVariable + " does not hold bills:write, so it can send no bill"}
 	}
-	return token.ExpiresAt, nil
+	return token.expires, nil
 }
 
 // owed are the months this run brings. A provider restates the month before

@@ -83,6 +83,7 @@ var commands = []command{
 	{name: "emit-otlp", where: toAPlatform, does: "send rows as OTLP spans", help: emitOTLPHelp, run: emitOTLPCommand},
 	{name: "prices", where: toAPlatform, does: "build price shards", help: pricesUsage, run: withOutputs(pricesCommand), subcommands: true},
 	{name: "bill", where: toAPlatform, does: "bring a provider's bill", help: billHelp, run: billCommand},
+	{name: "units", where: toAPlatform, does: "send a day's counts", help: unitsHelp, run: unitsCommand, subcommands: true},
 	{name: "reconcile", where: forALedger, does: "compare with a provider", help: reconcileHelp, run: reconcileWithProvider},
 	{name: "serve", where: forALedger, does: "run the ingest service", help: server.ServeUsage, run: withOutputs(server.Main)},
 	{name: "keys", where: forALedger, does: "issue and revoke keys", help: server.KeysUsage, run: withOutputs(server.KeysMain), subcommands: true},
@@ -113,6 +114,7 @@ var sections = map[string]string{
 	"prices":     "building-price-shards",
 	"infra":      "estimating-a-terraform-plan",
 	"bill":       "bringing-a-providers-bill",
+	"units":      "sending-the-counts-of-a-day",
 }
 
 // otherCommands is the section for the lines of a command that has none of
@@ -179,7 +181,7 @@ func (bareCall) String() string {
 			text.WriteString(strings.TrimRight(fmt.Sprintf("%-*s  %s", left, line(blocks[where], i), line(blocks[where+1], i)), " ") + "\n")
 		}
 	}
-	text.WriteString("\nExample, with nothing set up:  costroid demo\n")
+	text.WriteString("Example, with nothing set up:  costroid demo\n")
 	text.WriteString("Help for one command:          costroid help <command>\n")
 	text.WriteString("Documentation:                 " + cli.Documentation + "\n")
 	return text.String()

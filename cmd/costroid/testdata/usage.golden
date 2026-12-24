@@ -18,7 +18,7 @@ To a platform or a provider           For a ledger of your own
   emit-otlp  send rows as OTLP spans    egress     report outbound calls
   prices     build price shards         gateway    give a run its own key
   bill       bring a provider's bill    app        register the GitHub App
-
+  units      send a day's counts
 Example, with nothing set up:  costroid demo
 Help for one command:          costroid help <command>
 Documentation:                 https://docs.costroid.com
