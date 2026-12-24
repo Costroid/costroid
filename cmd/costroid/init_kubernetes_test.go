@@ -411,3 +411,51 @@ func TestDoctorReadsTheDeployments(t *testing.T) {
 		})
 	}
 }
+
+// TestTheHostedCheckRunsWhatInitWrites holds the workflow that runs the
+// Kubernetes check on GitHub's runners to what init writes for its made
+// repository: the lines of DEPLOYMENTS, the hosts and the step that renders.
+func TestTheHostedCheckRunsWhatInitWrites(t *testing.T) {
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS("../../scripts/kubernetes-check/before")); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	type workflow struct {
+		Env  map[string]string
+		Jobs map[string]struct {
+			Steps []struct {
+				Name, Uses, Run string
+				With            map[string]string
+			}
+		}
+	}
+	read := func(file string) (deployments, hosts, render string) {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var of workflow
+		if err := yaml.Unmarshal(text, &of); err != nil {
+			t.Fatal(err)
+		}
+		for _, step := range of.Jobs["plan"].Steps {
+			if strings.HasPrefix(step.Uses, "step-security/harden-runner@") {
+				hosts = step.Uses + " " + step.With["egress-policy"] + " " + step.With["allowed-endpoints"]
+			}
+			if step.Name == "Render" {
+				render = step.Run
+			}
+		}
+		return of.Env["DEPLOYMENTS"], hosts, render
+	}
+	deployments, hosts, render := read(filepath.Join(root, ".github", "workflows", "costroid.yml"))
+	ranDeployments, ranHosts, ranRender := read("../../.github/workflows/kubernetes-check.yml")
+	for what, pair := range map[string][2]string{"DEPLOYMENTS": {deployments, ranDeployments}, "the hosts": {hosts, ranHosts}, "the step Render": {render, ranRender}} {
+		if pair[0] == "" || pair[0] != pair[1] {
+			t.Errorf("%s of .github/workflows/kubernetes-check.yml:\n%s\ninit writes:\n%s", what, pair[1], pair[0])
+		}
+	}
+}

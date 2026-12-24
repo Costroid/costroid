@@ -1,0 +1,3 @@
+resources: [../../base]
+replicas:
+  - {name: shop, count: 6}
