@@ -463,6 +463,11 @@ func locateRepository() (repository, error) {
 	if err != nil {
 		return repository{}, fmt.Errorf("read the current directory: %w", err)
 	}
+	return locateIn(dir)
+}
+
+// locateIn is locateRepository for the working tree dir is in.
+func locateIn(dir string) (repository, error) {
 	command := exec.Command("git", "rev-parse", "--show-toplevel")
 	command.Dir = dir
 	output, err := command.Output()
@@ -2297,7 +2302,7 @@ func addInputs(block, inputs []string, capAfter string, cap []string) []string {
 
 // receiptSteps is what --receipts leaves to each developer, and who reads what
 // they post.
-const receiptSteps = "Each developer runs costroid receipt on the branch of their own pull request and posts what it prints as a comment there. Everyone who can read the pull request can read it: session ids, days, models and token counts, and no prompt, path or code. Until its author posts one, the report says that no developer-machine sessions are stated. https://docs.costroid.com/receipt says more."
+const receiptSteps = "Each developer runs costroid receipt on once in their clone, which shows what it would post and asks them first. Each git push then brings one comment on their own pull request up to date. Everyone who can read the pull request can read it: session ids, days, models and token counts, and no prompt, path or code. Until its author posts one, the report says that no developer-machine sessions are stated. https://docs.costroid.com/receipt says more."
 
 // platformNeeds is what the ingest job needs besides the variable, and
 // connectNeeds the same once init wrote the connect workflow.

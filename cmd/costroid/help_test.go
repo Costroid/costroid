@@ -26,7 +26,7 @@ var flagSources = []string{".", filepath.Join("..", "..", "internal", "server")}
 
 // flagless are the commands that define no flag of their own. Each takes
 // --quiet, which internal/cli gives every command.
-var flagless = []string{"approve", "receipt"}
+var flagless = []string{"approve"}
 
 // computedFlags gives the names of flags a command defines from a table of its
 // own, rather than as a literal.
@@ -56,6 +56,7 @@ var helpAfterFlags = map[string][][]string{
 	"doctor":     {{"doctor", "--ci"}},
 	"follow-up":  {{"follow-up", "--rows", "rows.jsonl"}},
 	"approve":    {{"approve"}},
+	"receipt":    {{"receipt"}, {"receipt", "on"}, {"receipt", "status"}, {"receipt", "off"}, {"receipt", "post", "--claude-code"}},
 	"reconcile":  {{"reconcile", "--rows", "rows.jsonl"}},
 	"bill":       {{"bill", "anthropic", "--account-id", "1f0c"}},
 	"units":      {{"units", "send", "--metric", "1f0c"}},
@@ -749,6 +750,11 @@ func TestHelpWithASubcommandPrintsThePageTheSubcommandsHelpPrints(t *testing.T) 
 			continue
 		}
 		for _, form := range usageForms(entry.help, func(string) bool { return true }) {
+			// receipt alone prints a receipt, so one of its forms names no
+			// subcommand.
+			if len(form.words) == 0 {
+				continue
+			}
 			walked++
 			sub := form.words[0]
 			code, page, stderr := execute(t, entry.name, sub, "--help")

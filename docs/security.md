@@ -27,7 +27,7 @@ The settings are out of that reach: the report reads `costroid.yml` on the base 
 
 A check that a branch cannot post has to come from a GitHub App other than GitHub Actions, named as the check's source in the ruleset. Costroid ships no such App.
 
-A receipt of a developer's own sessions, posted as a comment, reaches no rule, budget, total, title, conclusion or output, so no one can make a check pass or fail by posting one. The report reads only the pull request's author's newest receipt, refuses one that another account edited last, and reads none where `comment.receipts` is `false` on the base branch. [`docs/receipt.md`](receipt.md) says what a receipt reveals.
+A receipt of a developer's own sessions, posted as a comment, reaches no rule, budget, total, title, conclusion or output, so no one can make a check pass or fail by posting one. The report reads only the pull request's author's newest receipt, refuses one that another account edited last, and reads none where `comment.receipts` is `false` on the base branch. On a developer's machine, `costroid receipt on` posts nothing until a person types yes at a terminal. The yes stands in the clone's `.git/config`, which no commit can write, and ends when the repository, the account or the fields change or more people can read the repository. The hook reads no file of the branch checked out and holds no token. [`docs/receipt.md`](receipt.md) says what a receipt reveals.
 
 ## The agent's processes
 

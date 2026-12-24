@@ -19,7 +19,7 @@ import (
 func thousandDollarReceipt() Receipt {
 	tier := "standard"
 	return Receipt{
-		Schema: Schema, Branch: "fix/retry-backoff", Written: "2026-11-22", Agents: []string{ClaudeCode},
+		Schema: SchemaV01, Branch: "fix/retry-backoff", Written: "2026-11-22", Agents: []string{ClaudeCode},
 		Sessions: []Session{{
 			Agent: ClaudeCode, AgentVersion: "2.1.319", SessionID: "b81d02e4-6c3a-4f0e-8d5b-19a4c7e2f360",
 			Model: "claude-sonnet-5-5", ServiceTier: &tier, FirstDay: "2026-11-21", LastDay: "2026-11-22",
