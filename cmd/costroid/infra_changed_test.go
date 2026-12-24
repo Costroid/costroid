@@ -224,6 +224,8 @@ func TestInitListsMorePlansThanARunMakes(t *testing.T) {
 		}
 	}
 	onPath := costroidOnPath(t)
+	// A branch that changes the workflow itself runs every plan.
+	committed(t, root)
 	for name, change := range changesOfMany {
 		runGit(t, root, "checkout", "--quiet", "-B", "change", "main")
 		writeFile(t, filepath.Join(root, filepath.FromSlash(change.file)), "# x\n")
@@ -232,7 +234,7 @@ func TestInitListsMorePlansThanARunMakes(t *testing.T) {
 		output := filepath.Join(temporary, "output")
 		cmd := exec.Command(bash, "-e", "-c", strings.ReplaceAll(step, "HEAD^1", "main"))
 		cmd.Dir = root
-		cmd.Env = append(os.Environ(), onPath, "PLANS="+plans, "RUNNER_TEMP="+temporary, "GITHUB_OUTPUT="+output)
+		cmd.Env = append(os.Environ(), onPath, "PLANS="+plans, "RUNNER_TEMP="+temporary, "GITHUB_OUTPUT="+output, "GITHUB_REPOSITORY=acme/app", "GITHUB_WORKFLOW_REF=acme/app/"+initOut[githubHost]+"@refs/pull/1/merge")
 		if said, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%s: %v: %s", name, err, said)
 		}
