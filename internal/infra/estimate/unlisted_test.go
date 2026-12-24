@@ -108,8 +108,8 @@ func TestBlocksTheConfigurationDoesNotList(t *testing.T) {
 			{"aws_ebs_volume.data", "delete", data, "", "", volume}, {"aws_volume_attachment.data", "delete", joined, "", "", joins}}},
 		{"an attached volume stays without its server", "115.04", "40", "", []planning{{"aws_instance.web", "delete", runs("m7i.large", "", disk("data", 500)), "", "", server}, attached, {"aws_volume_attachment.data", "delete", joined, "", "", joins}}},
 		{"a volume of another plan is attached", "75.04", "75.04", "", []planning{{"aws_instance.web", "no-op", runs("m7i.large", "", disk("data", 500)), runs("m7i.large", "", disk("data", 500)), "", server}, attachment}},
-		// The template may map the volume, or someone attached it.
-		{"a server from a template", "75.04", "75.04", "volumes that run", []planning{{"aws_instance.web", "no-op", runs("m7i.large", `"launch_template": [{"id": "lt-1", "name": "web", "version": "$Latest"}], `, disk("sdf", 1000)),
+		// The template may map the volume, or someone attached it, and may ask for the Spot market.
+		{"a server from a template", "75.04", "75.04", "launch template settings, volumes that run", []planning{{"aws_instance.web", "no-op", runs("m7i.large", `"launch_template": [{"id": "lt-1", "name": "web", "version": "$Latest"}], `, disk("sdf", 1000)),
 			runs("m7i.large", `"launch_template": [{"id": "lt-1", "name": "web", "version": "$Latest"}], `, disk("sdf", 1000)), "", `{"ami": {}, "instance_type": {}, "launch_template": [{"id": {"constant_value": "lt-1"}}]}`}}},
 		// 744 hours of 500 units read at 0.0002 and 250 written at 0.0009.
 		{"a table with an index", "0", "241.8", "", []planning{{"aws_dynamodb_table.t", "create", "", indexed(400), `{"arn": true, "warm_throughput": true, "global_secondary_index": [{"warm_throughput": true}]}`, table}}},
