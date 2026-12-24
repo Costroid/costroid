@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.27`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.27). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.28`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.28). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -78,6 +78,8 @@ An object is [`costroid.result/0.27`](https://github.com/Costroid/costroid-schem
 - **`kubernetes`** is what the change asks of a cluster, one entry of `deployments` for each. `least` and `most` are what all the pods ask for, before the change and after, and are apart when a workload scales. CPU is in thousandths of a vCPU, and memory in bytes. `node` says what that room is worth on the machine type that `costroid.yml` names. Room is no charge, so do not add its cost to a figure. `priced` says what of that cluster `estimates` holds, and reads `not_available` or `not_available_pods_too` where its estimate is missing, also beside the figures of another cluster.
 
 Both can be of an earlier report on the same commit. `earlier.estimates_check_run_id` then names the check run that `price_of_use` is of, and `earlier.kubernetes_check_run_id` the one that `kubernetes` is of.
+
+An object is [`costroid.result/0.28`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.28), whatever else it holds, when an entry of `estimates` with a `reason` holds `projects`: the projects that have no estimate, each with a `reason` of its own. It names five at most, and `projects_omitted` counts the rest. The figures beside it hold none of theirs, so they are not the whole.
 
 ```json
 {

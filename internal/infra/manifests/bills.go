@@ -31,17 +31,16 @@ type volumeClaim struct {
 	template string
 	// by is the resource whose operator makes the claims, and names are those
 	// that it gives them. Both are zero for a claim that Kubernetes makes.
-	by    focusfile.WorkloadName
-	names claimNames
+	by      focusfile.WorkloadName
+	names   claimNames
+	resizes resizing
 	// dropped says that the claims of the pods go with what they are of, and
 	// shrunk that each goes with a pod that is taken away. Kubernetes keeps
 	// both unless the manifest says otherwise.
 	dropped, shrunk bool
 	// part is what of a resource the claim holds, where its operator refuses a
-	// change that takes the part away. fixed says that the operator leaves a
-	// claim that is there at its size.
-	part  string
-	fixed bool
+	// change that takes the part away.
+	part string
 	// podOwn says that the claim goes with its pod, as that of an ephemeral
 	// volume does, and none other's.
 	podOwn bool
@@ -57,6 +56,28 @@ type volumeClaim struct {
 	class  string
 	stated bool
 }
+
+// resizing is what an operator does with the claims that are there when its
+// resource states another size.
+type resizing int
+
+const (
+	// onlyGrows makes them larger and refuses to make them smaller.
+	onlyGrows resizing = iota
+	// notInUse leaves them at their size, and holds them otherwise as onlyGrows
+	// does.
+	notInUse
+	// neverResized leaves them as they are.
+	neverResized
+	// bySet makes the StatefulSet again, which then keeps the claims as they are
+	// or deletes them, by its own policy.
+	bySet
+	// unstated is that of a claim which the resource leaves to the operator. It
+	// takes no statement of it later.
+	unstated
+	// anySize makes them again where they are to be smaller.
+	anySize
+)
 
 // storageClass is how the cluster makes the volumes of a claim that names it.
 type storageClass struct {
@@ -144,10 +165,7 @@ func (b *billed) bills(o object) error {
 				} `yaml:"metadata"`
 				Spec claimSpec `yaml:"spec"`
 			} `yaml:"volumeClaimTemplates"`
-			Keeps struct {
-				Deleted string `yaml:"whenDeleted"`
-				Scaled  string `yaml:"whenScaled"`
-			} `yaml:"persistentVolumeClaimRetentionPolicy"`
+			Keeps setClaims `yaml:"persistentVolumeClaimRetentionPolicy"`
 		}
 		if o.Spec.Decode(&spec) != nil {
 			return errForm

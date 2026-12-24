@@ -78,12 +78,15 @@ type podSpec struct {
 }
 
 type podVolume struct {
-	Name      string `yaml:"name"`
-	Ephemeral *struct {
-		Template struct {
-			Spec claimSpec `yaml:"spec"`
-		} `yaml:"volumeClaimTemplate"`
-	} `yaml:"ephemeral"`
+	Name      string           `yaml:"name"`
+	Ephemeral *ephemeralVolume `yaml:"ephemeral"`
+}
+
+// ephemeralVolume has a claim that comes and goes with the pod.
+type ephemeralVolume struct {
+	Template struct {
+		Spec claimSpec `yaml:"spec"`
+	} `yaml:"volumeClaimTemplate"`
 }
 
 type toleration struct {

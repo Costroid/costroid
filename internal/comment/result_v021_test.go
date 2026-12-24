@@ -107,7 +107,8 @@ func TestResultV021SchemaCopyMatchesItsDigest(t *testing.T) {
 	}
 	stated := maps.Clone(document.Defs.Figure.Properties)
 	maps.Copy(stated, document.Defs.NotAvailable.Properties)
-	if fromCode, fromSchema := jsonKeys(reflect.TypeFor[BlockEstimate]()), slices.Sorted(maps.Keys(stated)); !slices.Equal(fromCode, fromSchema) {
+	since := func(key string) bool { return key == "projects" || key == "projects_omitted" }
+	if fromCode, fromSchema := slices.DeleteFunc(jsonKeys(reflect.TypeFor[BlockEstimate]()), since), slices.Sorted(maps.Keys(stated)); !slices.Equal(fromCode, fromSchema) {
 		t.Errorf("an estimate: the code writes %v, result/v0.21 states %v", fromCode, fromSchema)
 	}
 }

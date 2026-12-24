@@ -60,6 +60,7 @@ func NotPriced(billed plan.Manifests) focusfile.NotPriced {
 		case volume && one.Untold != "":
 			left.Of = focusfile.NotPricedAll
 			left.NoDefaultClass = left.NoDefaultClass || one.Untold == noDefaultClass
+		case one.Untold != "":
 		case volume, slices.Contains([]string{"Service", "Ingress", "IngressGroup", "Gateway"}, one.Kind):
 			priced = true
 		}
@@ -155,20 +156,21 @@ func (s *Set) volumes(claim volumeClaim) int64 {
 // someone deletes them.
 func (s *Set) left(claim volumeClaim, after *Set) (from, to int64) {
 	to = s.volumes(claim)
-	if after.takes(claim) {
+	taken := after.taken(claim, to)
+	if taken == to {
 		return to, to
 	}
 	if claim.stuck(after) {
 		if pods := after.workloads[claim.of].pods.Least; claim.shrunk && pods > 0 {
 			to = min(to, pods)
 		}
-		return 0, to
+		return min(taken, to), to
 	}
 	gone, same := after.workloads[claim.of].runs == "", false
 	if n := slices.IndexFunc(after.billed.claims, claim.stands); n >= 0 {
 		now := after.billed.claims[n]
 		from, same = min(after.volumes(now), to), now.bytes == claim.bytes && now.class == claim.class
-		if claim.by == (focusfile.WorkloadName{}) {
+		if claim.inSet() {
 			claim.shrunk = now.shrunk
 		}
 	}
@@ -176,12 +178,13 @@ func (s *Set) left(claim volumeClaim, after *Set) (from, to int64) {
 	switch {
 	case s.billed.classes[s.billed.classOf(claim)].retains, claim.kept && gone:
 		stays = true
-	case claim.template == "" || claim.podOwn:
-	case claim.by != focusfile.WorkloadName{}:
+	case claim.podOwn:
+	case !claim.inSet():
 		// The operator takes pods away one by one, whatever else changes. The
 		// claims of those that go still say what they said before the change.
 		_, stands := after.operated[claim.by]
 		stays = stands && !claim.shrunk || !stands && !claim.dropped
+	case claim.template == "":
 	case gone || !same:
 		// A StatefulSet has to be made again to change its claims.
 		stays = !claim.dropped
@@ -191,7 +194,31 @@ func (s *Set) left(claim volumeClaim, after *Set) (from, to int64) {
 	if !stays {
 		return to, to
 	}
-	return from, to
+	return max(from, taken), to
+}
+
+// inSet says that a StatefulSet keeps the claim or lets it go: one of the
+// manifests, or one that its operator makes again for claims of another size.
+func (c volumeClaim) inSet() bool {
+	return c.by == focusfile.WorkloadName{} || c.resizes == bySet
+}
+
+// taken counts the volumes of a claim, from the first of so many, that another
+// claim of an operator goes on with under the same names.
+func (s *Set) taken(claim volumeClaim, volumes int64) int64 {
+	if claim.names == (claimNames{}) {
+		return 0
+	}
+	upTo := claim.names.first
+	for _, other := range s.billed.claims {
+		names := other.names
+		first := names.first
+		names.first = claim.names.first
+		if names == claim.names && other.of.Namespace == claim.of.Namespace && !claim.stands(other) && first <= upTo {
+			upTo = max(upTo, first+s.volumes(other))
+		}
+	}
+	return min(upTo-claim.names.first, volumes)
 }
 
 // stuck says that the change takes away a part of a resource that its operator
@@ -202,14 +229,6 @@ func (c volumeClaim) stuck(after *Set) bool {
 		return false
 	}
 	return !slices.ContainsFunc(after.billed.claims, func(other volumeClaim) bool { return other.by == c.by && other.part == c.part })
-}
-
-// takes says that the pods of another resource of an operator go on with the
-// claims, by their names.
-func (s *Set) takes(claim volumeClaim) bool {
-	return claim.names != claimNames{} && slices.ContainsFunc(s.billed.claims, func(other volumeClaim) bool {
-		return other.of != claim.of && other.of.Namespace == claim.of.Namespace && other.names == claim.names
-	})
 }
 
 // behind adds the volumes of a claim that the change to the other set leaves
@@ -223,7 +242,7 @@ func (s *Set) behind(c Cluster, in cloud, claim volumeClaim, after *Set, add add
 	switch {
 	case claim.stuck(after):
 		made.Notes = []plan.Part{{Name: "claims of its pods", Reason: "The operator refuses a change that takes this volume away, so the volume stays and is billed."}}
-	case claim.template == "":
+	case claim.template == "" && claim.by == focusfile.WorkloadName{}:
 		made.Notes = []plan.Part{{Name: "claim", Reason: "The change takes the claim out of the manifests, and its volume stays and is billed until someone deletes it."}}
 	}
 	for n := from; n < min(to, MaxBilled+1); n++ {
@@ -302,12 +321,21 @@ func (s *Set) refused(c Cluster, in cloud, claim volumeClaim, before *Set) []pla
 	other := untold+untoldBefore == "" && (kind != had || !maps.Equal(parameters, hadParameters))
 	switch {
 	case claim.by != focusfile.WorkloadName{}:
-		if before.volumes(was) > 0 && claim.fixed && claim.bytes > was.bytes {
-			return []plan.Part{{Name: "claims of its pods", Reason: "resizeInUseVolumes is false, so the operator leaves the volumes that are there at their size. The figure holds once each of them is made again."}}
+		if before.volumes(was) == 0 || claim.bytes == was.bytes && claim.class == was.class && !other || claim.resizes == bySet && was.dropped {
+			return nil
 		}
-		if before.volumes(was) > 0 && (claim.bytes < was.bytes || claim.class != was.class || other) {
-			return []plan.Part{{Name: "claims of its pods", Reason: "The operator makes a volume larger, and neither smaller nor of another class. The figure holds once each claim is made again."}}
+		reason := "The operator can make a volume larger. It cannot make one smaller or change its class, so the figure holds once each claim is made again."
+		switch same := claim.class == was.class && !other; {
+		case claim.resizes == notInUse && claim.bytes > was.bytes:
+			reason = "resizeInUseVolumes is false, so the operator leaves the volumes that are there at their size. The figure holds once each of them is made again."
+		case claim.resizes == neverResized, claim.resizes == bySet, claim.resizes == unstated, was.resizes == unstated:
+			reason = "The operator does not change the claims that are there. The figure holds once each claim is resized or made again."
+		case same && (claim.resizes == anySize || claim.bytes >= was.bytes):
+			return nil
+		case claim.resizes == anySize:
+			reason = "The operator does not change the class of a claim that is there. The figure holds once each claim is made again."
 		}
+		return []plan.Part{{Name: "claims of its pods", Reason: reason}}
 	case claim.template == "" && (claim.bytes < was.bytes || other):
 		return []plan.Part{{Name: "claim", Reason: "Kubernetes does not let a claim that is there ask for less or take another kind of disk. The figure holds once the claim is made again."}}
 	case claim.template != "" && before.volumes(was) > 0 && (claim.bytes != was.bytes || claim.class != was.class || other):

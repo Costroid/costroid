@@ -147,6 +147,10 @@ type BlockEstimate struct {
 	Covers string `json:"covers,omitempty"`
 	Rows   int    `json:"rows,omitempty"`
 	Reason string `json:"reason,omitempty"`
+	// Projects are the first focusfile.MaxMissing projects that Reason is of, and
+	// ProjectsOmitted counts the rest. Both are left out where the job named none.
+	Projects        []focusfile.MissingProject `json:"projects,omitempty"`
+	ProjectsOmitted int                        `json:"projects_omitted,omitempty"`
 }
 
 // BlockLifetime is the pull request's total, one figure per currency and
@@ -306,11 +310,14 @@ func (i Input) result() (string, error) {
 // left out because the change reaches more than it makes, 0.25 what the report
 // takes from an earlier one on the same commit, a construct, or an
 // opportunity's setting in no form of an attribute of Terraform, and 0.26 an
-// earlier commit's failure that it keeps or a plan of another commit, and 0.27
-// the price of use or what the change asks of a cluster.
+// earlier commit's failure that it keeps or a plan of another commit, 0.27 the
+// price of use or what the change asks of a cluster, and 0.28 the projects whose
+// estimate is not available.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV028):
+		block.Schema = schemaV028
 	case addedIn(addedValues("", block), schemaV027):
 		block.Schema = schemaV027
 	case addedIn(addedValues("", block), schemaV026):
@@ -430,6 +437,8 @@ func (i Input) fields() Block {
 	}
 	block.Earlier = i.earlier.block()
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV028):
+		block.Schema = schemaV028
 	case addedIn(added, schemaV027):
 		block.Schema = schemaV027
 	case addedIn(added, schemaV026):
@@ -499,7 +508,8 @@ func (i Input) blockEstimates(shown bool) []BlockEstimate {
 		estimates = append(estimates, estimate)
 	}
 	if i.estimateUnavailable() != "" {
-		estimates = append(estimates, BlockEstimate{Source: Clean(i.EstimateNote.Source), Reason: i.EstimateNote.Reason})
+		estimates = append(estimates, BlockEstimate{Source: Clean(i.EstimateNote.Source), Reason: i.EstimateNote.Reason,
+			Projects: i.EstimateNote.Projects, ProjectsOmitted: i.EstimateNote.ProjectsMore})
 	}
 	return estimates
 }
@@ -677,18 +687,19 @@ const (
 	schemaV025 = "costroid.result/0.25"
 	schemaV026 = "costroid.result/0.26"
 	schemaV027 = "costroid.result/0.27"
+	schemaV028 = "costroid.result/0.28"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -762,7 +773,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -866,10 +877,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026 || block.Schema == schemaV027) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026 || block.Schema == schemaV027 || block.Schema == schemaV028) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -1004,6 +1015,9 @@ func addedValues(object string, block Block) []addedValue {
 		}
 		if estimate.Reason == focusfile.ReasonOtherCommit {
 			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV026})
+		}
+		if len(estimate.Projects) > 0 {
+			found = append(found, addedValue{"the field estimates.projects", schemaV028})
 		}
 		if estimate.Covers != "" {
 			found = append(found, addedValue{"the field estimates.covers", schemaV021})

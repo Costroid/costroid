@@ -48,6 +48,7 @@ type object struct {
 		Namespace    string            `yaml:"namespace"`
 		Annotations  map[string]string `yaml:"annotations"`
 		Labels       map[string]string `yaml:"labels"`
+		Finalizers   []string          `yaml:"finalizers"`
 	} `yaml:"metadata"`
 	Spec  yaml.Node   `yaml:"spec"`
 	Items []yaml.Node `yaml:"items"`
