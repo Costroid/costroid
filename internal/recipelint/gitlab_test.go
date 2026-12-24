@@ -28,6 +28,18 @@ func gitLabTemplate(t *testing.T) (string, *yaml.Node) {
 	return source, documents[0]
 }
 
+// gitLabInstall is the script that installs Costroid in the template's jobs. The
+// one before it trusts a company's own authority in the job's image, which no
+// other system's recipe does.
+func gitLabInstall(t *testing.T, root *yaml.Node) string {
+	t.Helper()
+	scripts := sequence(field(field(root, ".costroid-install"), "before_script"))
+	if len(scripts) != 2 || !strings.HasPrefix(scripts[1].Value, "fail() {") {
+		t.Fatalf("the install is not the second of %d scripts", len(scripts))
+	}
+	return scripts[1].Value
+}
+
 func findingRules(source string) []string {
 	return rules(LintBytes(gitLabRecipe, []byte(source)).Findings)
 }

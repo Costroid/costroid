@@ -646,6 +646,47 @@ func TestTheGitLabTemplateInstallsFromAMirror(t *testing.T) {
 	}
 }
 
+// TestTheGitLabTemplateTrustsACompanysOwnAuthority installs from a mirror whose
+// certificate no public authority signed. The job trusts it once
+// COSTROID_CA_FILE names that authority's certificate, and trusts the public
+// ones still, for the commands that follow as for the install.
+func TestTheGitLabTemplateTrustsACompanysOwnAuthority(t *testing.T) {
+	_, file := readGitLabTemplate(t)
+	file.Install.BeforeScript = append(slices.Clone(file.Install.BeforeScript), `if [ -n "${SSL_CERT_FILE:-}" ]; then cat "$SSL_CERT_FILE" >"$STUB_ROOT/trusted.pem"; fi`)
+	company := filepath.Join(t.TempDir(), "not-a-certificate")
+	if err := os.WriteFile(company, []byte("-----BEGIN PUBLIC KEY-----\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	refused := "costroid: COSTROID_CA_FILE names no file with a certificate in PEM: give the CI/CD variable the type File\n"
+	for name, want := range map[string]struct {
+		authority func(*mirror) string
+		output    string
+	}{
+		"no authority":         {func(*mirror) string { return "" }, "costroid: could not download cosign v3.0.6"},
+		"the text of one":      {func(*mirror) string { return "-----BEGIN CERTIFICATE-----" }, refused},
+		"a file of other text": {func(*mirror) string { return company }, refused},
+		"its certificate":      {func(m *mirror) string { return m.path("ca.pem") }, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := newMirror(t, file.Variables["COSTROID_VERSION"], file.Variables["COSTROID_COMMIT"])
+			code, output := m.templateRun(t, file, "COSTROID_MIRROR="+m.url, "CURL_CA_BUNDLE=", "COSTROID_CA_FILE="+want.authority(m))
+			if want.output != "" {
+				if code == 0 || !strings.Contains(output, want.output) {
+					t.Fatalf("exit %d, want a failure that says %q:\n%s", code, want.output, output)
+				}
+				return
+			}
+			if code != 0 {
+				t.Fatalf("exit %d:\n%s", code, output)
+			}
+			trusted, authority := string(read(t, m.path("trusted.pem"))), string(read(t, m.path("ca.pem")))
+			if !strings.Contains(trusted, authority) || strings.Count(trusted, "-----BEGIN CERTIFICATE-----") < 50 {
+				t.Errorf("the jobs trust %d certificates, want the company's beside the public ones", strings.Count(trusted, "-----BEGIN CERTIFICATE-----"))
+			}
+		})
+	}
+}
+
 // TestNoInstallFallsBackFromAMirror takes each file in turn out of the
 // mirror's folder. The install script, the action's step and the GitLab
 // template each fail, install nothing, and send no request to any other host.

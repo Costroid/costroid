@@ -1087,8 +1087,14 @@ func TestPlatformURLLinksThePullRequest(t *testing.T) {
 		"with an installation": pull("https://costroid.example", "github.com/example/app", 42),
 		"a trailing slash":     pull("https://costroid.example/", "github.com/example/app", 42),
 	} {
-		if body := commentOf(t, input); !strings.Contains(body, link) || strings.Contains(body, "installation=") {
+		if body := commentOf(t, input); !strings.Contains(body, "[Costroid Platform]"+link) || strings.Contains(body, "installation=") {
 			t.Errorf("%s: the link is not the pull request's page:\n%s", name, body)
+		}
+	}
+	// The platform that costroid.com runs is the one that is not open yet.
+	for _, hosted := range []string{"https://app.costroid.com", "https://App.Costroid.com:443/"} {
+		if body := commentOf(t, pull(hosted, "github.com/example/app", 42)); !strings.Contains(body, "[Costroid Platform (not open yet)](https://") || !strings.Contains(body, "/#/pulls?repo=github.com/example/app&pr=42)") {
+			t.Errorf("%s: the hosted platform's link does not say that it is not open:\n%s", hosted, body)
 		}
 	}
 	installationLink := "(https://app.costroid.com/?installation=github%3A" + exampleInstallation + ")"

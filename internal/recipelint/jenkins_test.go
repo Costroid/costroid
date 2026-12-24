@@ -43,7 +43,7 @@ func TestJenkinsInstallsWhatTheGitLabTemplateDoes(t *testing.T) {
 		`scratch=$(mktemp -d)`, `mkdir -p "$WORKSPACE_TMP/costroid-bin"`+"\n"+`scratch=$(mktemp -d "$WORKSPACE_TMP/install.XXXXXX")`,
 		`"$scratch/costroid-linux-amd64" /usr/local/bin/costroid`, `"$scratch/costroid-linux-amd64" "$WORKSPACE_TMP/costroid-bin/costroid"`,
 		`-n "${COSTROID_MIRROR}"`, `-n "${COSTROID_MIRROR:-}"`,
-	).Replace(text(field(field(gitlab, ".costroid-install"), "before_script")))
+	).Replace(gitLabInstall(t, gitlab))
 	if strings.TrimSpace(install) != strings.TrimSpace(want) {
 		t.Errorf("the pipeline installs by\n%s\nwant\n%s", install, want)
 	}

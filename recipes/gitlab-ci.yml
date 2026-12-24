@@ -26,6 +26,10 @@ variables:
   # release's files, cosign and Sigstore's trusted root. Set, the install reads
   # every file from there and reaches no other host. https://docs.costroid.com/mirror has the list.
   COSTROID_MIRROR: ""
+  # A CI/CD variable of the type File, with the certificate of your own authority
+  # in PEM, where a server the jobs call holds a certificate that it signed. The
+  # jobs then trust it beside the public ones. https://docs.costroid.com/connect#a-certificate-of-your-own
+  COSTROID_CA_FILE: ""
   # The image of every job but those with a COSTROID_PLAN_IMAGE. It must hold bash
   # or sh, curl, CA certificates and sha256sum, and git, Node.js and npm for the
   # agent's jobs, so no job runs a package manager to install Costroid. Name
@@ -46,6 +50,24 @@ variables:
     # repository lists it. From a mirror, cosign checks the signature against it.
     SIGSTORE_TRUSTED_ROOT_SHA256: 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
   before_script:
+    # The jobs trust your own authority beside the public ones.
+    - |
+      if [ -n "${COSTROID_CA_FILE}" ]; then
+        grep -q -e '-----BEGIN CERTIFICATE-----' "${COSTROID_CA_FILE}" 2>/dev/null || {
+          echo "costroid: COSTROID_CA_FILE names no file with a certificate in PEM: give the CI/CD variable the type File" >&2
+          exit 1
+        }
+        for public in "${SSL_CERT_FILE:-}" /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/cert.pem; do
+          [ ! -s "$public" ] || break
+        done
+        [ -s "$public" ] || {
+          echo "costroid: the job's image holds no CA certificates to add COSTROID_CA_FILE to" >&2
+          exit 1
+        }
+        trusted=$(mktemp)
+        { cat "$public"; echo; cat "${COSTROID_CA_FILE}"; } >"$trusted"
+        export SSL_CERT_FILE="$trusted"
+      fi
     - |
       fail() { echo "costroid: $1" >&2; exit 1; }
       fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }

@@ -47,7 +47,8 @@ const (
 	// token_verified proves nothing here and the label does not depend on it.
 	artifactIdentity = "unverified"
 	budgetCurrency   = "USD"
-	accountURL       = "https://app.costroid.com/"
+	accountHost      = "app.costroid.com"
+	accountURL       = "https://" + accountHost + "/"
 	// accountPage is where the account link goes when the report names no
 	// installation and no platform: the page that says what the account is.
 	accountPage = "https://costroid.com/account/"
@@ -682,8 +683,9 @@ type view struct {
 	Accuracy string
 	// Purpose says what Costroid is and links the page on how the check
 	// decides. It stands in the open in every comment.
-	Purpose    string
-	AccountURL string
+	Purpose string
+	// Account is the link to Costroid Platform.
+	Account    string
 	ExportURL  string
 	CheckRunID *int64
 	// Block is the machine block, empty when the comment has no room for it.
@@ -725,7 +727,7 @@ func (i Input) view() view {
 		Repriced:       i.Prices.repricedParagraph(),
 		Searches:       i.Ledger.searchesParagraph(shown),
 		Purpose:        purposeLine(i.request()),
-		AccountURL:     i.accountLink(),
+		Account:        i.accountLink(),
 		CheckRuns:      i.onGitHub(),
 		ExportURL:      exportURL,
 		CheckRunID:     i.CheckRunID,
@@ -1234,16 +1236,22 @@ func purposeLine(request string) string {
 // accountLink opens the pull request on Costroid Platform when the report
 // names the platform, the repository and the pull request. Otherwise it carries
 // the installation id, and with no installation it opens the page that says
-// what the account is. A malformed value is dropped.
+// what the account is. A malformed value is dropped. Only the hosted platform is
+// not open yet: one at another address is a server that a company runs itself.
 func (i Input) accountLink() string {
+	const hosted = "[Costroid Platform (not open yet)]("
 	if link, ok := pullLink(i.Platform, i.Repository, i.PullRequest); ok {
-		return link
+		// The pattern of an origin leaves nothing that url.Parse refuses.
+		if at, err := url.Parse(i.Platform); err != nil || strings.EqualFold(at.Hostname(), accountHost) {
+			return hosted + link + ")"
+		}
+		return "[Costroid Platform](" + link + ")"
 	}
 	kind, known := installationKinds[cmp.Or(i.AccountHost, AccountGitHub)]
 	if !known || !installationPattern.MatchString(i.Installation) {
-		return accountPage
+		return hosted + accountPage + ")"
 	}
-	return accountURL + "?" + url.Values{"installation": {kind + i.Installation}}.Encode()
+	return hosted + accountURL + "?" + url.Values{"installation": {kind + i.Installation}}.Encode() + ")"
 }
 
 // pullLink is the pull request's page on the platform, built only from values

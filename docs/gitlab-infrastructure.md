@@ -322,6 +322,8 @@ Three things work otherwise than on GitHub:
 
 ## A runner that reaches only your network
 
+Where your own authority signed the certificate of your GitLab, your mirror or your Costroid Platform server, [`COSTROID_CA_FILE`](connect.md#a-certificate-of-your-own) names that authority to every job.
+
 The jobs download more than Costroid. Each host has a setting that names your own copy in its place:
 
 | Host | Who calls it | Your own in its place |
