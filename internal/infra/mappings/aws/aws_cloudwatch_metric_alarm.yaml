@@ -56,7 +56,7 @@ not_priced:
     reason: An alarm on a PromQL query is billed for the samples each evaluation scans too, which depends on the metrics it reads and is not priced yet.
   - name: free tier
     note: true
-    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && !((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p < 60) || values("metric_query[].metric[].period").exists(p, p < 60))'
+    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && !((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p > 0 && p < 60) || values("metric_query[].metric[].period").exists(p, p > 0 && p < 60))'
     reason: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
 components:
   - name: alarm metrics
@@ -64,7 +64,7 @@ components:
     class: ondemand
     category: Management and Governance
     unit: Alarms
-    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && !((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p < 60) || values("metric_query[].metric[].period").exists(p, p < 60)) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) > 0'
+    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && !((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p > 0 && p < 60) || values("metric_query[].metric[].period").exists(p, p > 0 && p < 60)) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) > 0'
     where:
       Group: '"Alarm"'
       Alarm Type: '"Standard"'
@@ -74,7 +74,7 @@ components:
     class: ondemand
     category: Management and Governance
     unit: Alarms
-    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && ((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p < 60) || values("metric_query[].metric[].period").exists(p, p < 60)) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) > 0'
+    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && ((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p > 0 && p < 60) || values("metric_query[].metric[].period").exists(p, p > 0 && p < 60)) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) > 0'
     where:
       Group: '"Alarm"'
       Alarm Type: '"High Resolution"'

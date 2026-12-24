@@ -1,0 +1,136 @@
+month 2026-12, 744 hours; before 61298.505216, after 60964.240896
+google_cloud_run_v2_service.least_constant
+  no fixed monthly charge
+  before minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  before minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.least_from_unset
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.least_local
+  no fixed monthly charge
+  before minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  before minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.least_raised
+  after minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  after minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.least_removed
+  no fixed monthly charge
+  before minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  before minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.least_unknown
+  unsupported: minimum instances cpu and minimum instances memory: template[0].scaling[0].min_instance_count decides, and is not known until apply; cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds; memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  before minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  before minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out minimum instances cpu and minimum instances memory: template[0].scaling[0].min_instance_count decides, and is not known until apply
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.least_unset
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.least_variable
+  no fixed monthly charge
+  before minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  before minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.w
+  before instances cpu: 16070400 Seconds x 0.0000193 USD = 310.15872 USD, 98D7-CBB0-FC340 in europe-west3, complete
+  before instances memory: 32140800 GiB-Seconds x 0.00000207 USD = 66.531456 USD, FC30-9A40-BF7B0 in europe-west3, complete
+  after instances cpu: 16070400 Seconds x 0.0000193 USD = 310.15872 USD, 98D7-CBB0-FC340 in europe-west3, complete
+  after instances memory: 32140800 GiB-Seconds x 0.00000207 USD = 66.531456 USD, FC30-9A40-BF7B0 in europe-west3, complete
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_service_account.new
+  free: https://cloud.google.com/iam/pricing
+google_spanner_instance.by_local
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.by_variable
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.counted[0]
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.counted[1]
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.dynamic
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.each["x"]
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+module.shop.google_cloud_run_v2_service.least_in_module
+  no fixed monthly charge
+  before minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  before minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+module.shop.google_spanner_instance.in_module
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+module.shops["a"].google_cloud_run_v2_service.least_in_module
+  no fixed monthly charge
+  before minimum instances cpu: 5356800 Seconds x 0.00000559 USD = 29.944512 USD, 5423-1C47-D4250 in europe-west3, complete
+  before minimum instances memory: 5356800 GiB-Seconds x 0.00000481 USD = 25.766208 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+module.shops["a"].google_spanner_instance.in_module
+  before compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.

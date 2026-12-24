@@ -1,0 +1,28 @@
+month 2026-12, 744 hours; before 1.53, after 1.07
+aws_cloudwatch_metric_alarm.kept
+  before alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.kept_dynamic
+  before alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.kept_variable
+  before alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.quicker
+  before alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after high resolution alarm metrics: 1 Alarms x 0.35 USD = 0.35 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_cloudwatch_metric_alarm.removed
+  before high resolution alarm metrics: 1 Alarms x 0.35 USD = 0.35 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.removed_dynamic
+  before high resolution alarm metrics: 1 Alarms x 0.35 USD = 0.35 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.removed_variable
+  before high resolution alarm metrics: 1 Alarms x 0.35 USD = 0.35 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.

@@ -44,7 +44,8 @@ usage:
     unit: requests
     description: The requests a month the app receives from outside its environment.
 let:
-  serverless: 'attr("workload_profile_name", "Consumption") == "Consumption"'
+  # The state of an app that names no profile holds an empty text.
+  serverless: 'attr("workload_profile_name", "Consumption") in ["", "Consumption"]'
   kept_later: 'known_later("template[0].min_replicas")'
   least_seconds: 'month_hours() * 3600 * attr("template[0].min_replicas", 0)'
   active_seconds: 'usage("active_replica_seconds")'
@@ -57,7 +58,7 @@ let:
 not_priced:
   - name: workload profile
     elsewhere: true
-    when: '!(attr("workload_profile_name", "Consumption") == "Consumption")'
+    when: '!(attr("workload_profile_name", "Consumption") in ["", "Consumption"])'
     reason: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
   - name: other revisions
     when: 'attr("revision_mode") == "Multiple" && attr("template[0].min_replicas", 0) > 0'

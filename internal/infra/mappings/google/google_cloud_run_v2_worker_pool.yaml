@@ -36,7 +36,7 @@ usage:
     unit: seconds
     description: The seconds a month the instances of the pool run, added up over all of them. For a pool that scales by itself, the minimum instances are included.
 let:
-  manual: 'attr("scaling[0].scaling_mode", "MANUAL") == "MANUAL"'
+  manual: 'attr("scaling[0].scaling_mode", "MANUAL") in ["", "MANUAL"]'
   # The instances that run all month, when the plan states them.
   stated: '!known("scaling") ? false : manual ? known("scaling[0].manual_instance_count") : known("scaling[0].min_instance_count")'
   always: '!stated ? 0 : manual ? attr("scaling[0].manual_instance_count") : attr("scaling[0].min_instance_count")'

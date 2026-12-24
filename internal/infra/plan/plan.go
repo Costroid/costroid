@@ -99,6 +99,9 @@ type Plan struct {
 	// set maps a resource's configuration address to the attributes its
 	// configuration sets, by name.
 	set map[string]map[string]bool
+	// expressions holds what the configuration states of each resource, by its
+	// address there.
+	expressions map[string]map[string]json.RawMessage
 	// listed counts the blocks its configuration lists by their path, and
 	// unlisted holds, by a resource's number, the blocks that stand though its
 	// configuration does not list them.
@@ -430,6 +433,9 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 	}
 	p.configure("", doc.Configuration.RootModule, 0)
 	p.state(doc.PriorState.Values.RootModule, 0)
+	for n := range doc.ResourceChanges {
+		p.dropUnset(&doc.ResourceChanges[n])
+	}
 	if err := p.take(doc.ResourceChanges); err != nil {
 		return nil, err
 	}
@@ -444,6 +450,7 @@ func newPlan() *Plan {
 		references:   map[string]map[string][]string{},
 		blocks:       map[string]map[string][][]string{},
 		set:          map[string]map[string]bool{},
+		expressions:  map[string]map[string]json.RawMessage{},
 		listed:       map[string]map[string]int{},
 		unlisted:     map[int]map[string]bool{},
 		inputs:       map[string]map[string][]string{},
@@ -516,6 +523,7 @@ func (p *Plan) configure(prefix string, m module, depth int) {
 	for _, r := range m.Resources {
 		each(prefix+r.Address, r.ForEach)
 		p.arguments[prefix+r.Address] = statedIn(r.Expressions)
+		p.expressions[prefix+r.Address] = r.Expressions
 		p.configured[prefix+r.Address] = r.ProviderConfigKey
 		p.references[prefix+r.Address] = referencesOf(r.Expressions)
 		p.blocks[prefix+r.Address] = blockReferencesOf(r.Expressions)

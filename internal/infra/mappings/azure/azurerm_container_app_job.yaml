@@ -28,7 +28,8 @@ usage:
     unit: seconds
     description: The seconds a month the replicas of the job run, added up over all of them.
 let:
-  serverless: 'attr("workload_profile_name", "Consumption") == "Consumption"'
+  # The state of an app that names no profile holds an empty text.
+  serverless: 'attr("workload_profile_name", "Consumption") in ["", "Consumption"]'
   # In thousandths of a vCPU.
   cpu: 'quantities("template[0].container[].cpu", "0", "m")'
   # In KiB. A part turns it into GiB.
@@ -36,7 +37,7 @@ let:
 not_priced:
   - name: workload profile
     elsewhere: true
-    when: '!(attr("workload_profile_name", "Consumption") == "Consumption")'
+    when: '!(attr("workload_profile_name", "Consumption") in ["", "Consumption"])'
     reason: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
   - name: free grant
     note: true

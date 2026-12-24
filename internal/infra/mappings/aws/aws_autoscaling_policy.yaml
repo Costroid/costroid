@@ -36,7 +36,7 @@ usage:
 let:
   one: 'values("target_tracking_configuration[].predefined_metric_specification[].predefined_metric_type").size() + values("target_tracking_configuration[].customized_metric_specification[].metric_name").size() > 0'
   sure: 'one && !values("target_tracking_configuration[].disable_scale_in").exists(d, d)'
-  fast: 'values("target_tracking_configuration[].customized_metric_specification[].period").exists(p, p < 60)'
+  fast: 'values("target_tracking_configuration[].customized_metric_specification[].period").exists(p, p > 0 && p < 60)'
 location: region()
 not_priced:
   - name: alarms made by aws

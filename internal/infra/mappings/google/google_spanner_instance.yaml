@@ -60,7 +60,7 @@ let:
   paid: 'regional && !trial'
   edition: 'stands("edition") ? attr("edition") : attr("edition", "STANDARD", "the plan states no edition, and Standard costs the least")'
   scaled: 'attr("autoscaling_config", []).size() > 0'
-  least: 'known("autoscaling_config[0].autoscaling_limits[0].min_processing_units") || known_later("autoscaling_config[0].autoscaling_limits[0].min_processing_units") ? attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") : attr("autoscaling_config[0].autoscaling_limits[0].min_nodes") * 1000'
+  least: 'known("autoscaling_config[0].autoscaling_limits[0].min_processing_units") && attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") > 0 || known_later("autoscaling_config[0].autoscaling_limits[0].min_processing_units") ? attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") : attr("autoscaling_config[0].autoscaling_limits[0].min_nodes") * 1000'
   units: 'scaled ? usage("processing_units", least, "the fewest its autoscaling keeps") : stands("processing_units", "num_nodes") ? attr("processing_units") : attr("num_nodes") * 1000'
 not_priced:
   - name: free trial

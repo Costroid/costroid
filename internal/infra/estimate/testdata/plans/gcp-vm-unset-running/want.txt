@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 597.23664, after 773.41584
+google_compute_instance.replaced
+  before vcpus: 2976 Hours x 0.0386 USD = 114.8736 USD, C921-088E-792A0 in europe-west3, complete
+  before memory: 11904 GiB-Hours x 0.00515 USD = 61.3056 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  before boot disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  before external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  after vcpus: 2976 Hours x 0.0386 USD = 114.8736 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00515 USD = 61.3056 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.resized
+  before vcpus: 2976 Hours x 0.0386 USD = 114.8736 USD, C921-088E-792A0 in europe-west3, complete
+  before memory: 11904 GiB-Hours x 0.00515 USD = 61.3056 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  before boot disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  before external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  after vcpus: 5952 Hours x 0.0386 USD = 229.7472 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.00515 USD = 122.6112 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.tagged
+  before vcpus: 2976 Hours x 0.0386 USD = 114.8736 USD, C921-088E-792A0 in europe-west3, complete
+  before memory: 11904 GiB-Hours x 0.00515 USD = 61.3056 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  before boot disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  before external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  after vcpus: 2976 Hours x 0.0386 USD = 114.8736 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00515 USD = 61.3056 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
