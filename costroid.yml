@@ -145,6 +145,8 @@
 # The clusters that the repository's Kubernetes manifests are deployed to.
 # costroid infra manifests prices what a cluster's cloud bills apart from its
 # nodes: volumes, load balancers and, on EKS Fargate and GKE Autopilot, pods.
+policy:
+  infrastructure_budget: {amount: "200", currency: USD}
 kubernetes:
   - name: live
     region: eu-central-1
