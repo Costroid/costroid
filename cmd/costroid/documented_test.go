@@ -118,6 +118,7 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "Fill it from your bill", "text"}:                    {test: "TestInfraUsageReadsTheBill", in: thisPackage},
 	{"docs/infrastructure.md", "Fill it from your bill", "markdown"}:                {test: "TestTheCommentCountsTheQuantitiesOfTheBill", in: "internal/comment"},
 	{"docs/infrastructure.md", "Quality", "text"}:                                   {test: "TestTheInfrastructurePageQuotesAGoldenRow", in: "internal/infra/estimate"},
+	{"docs/infrastructure.md", "Say what a Kubernetes change asks for", "markdown"}: {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Savings opportunities", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Savings opportunities", "json"}:                             {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Avoidable charges", "json"}:                                 {test: thisTest, in: "internal/comment"},

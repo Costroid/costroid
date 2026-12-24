@@ -67,22 +67,25 @@ var planHosts = func() map[string]bool {
 
 // pricingJob says whether a job prices a Terraform plan, or reads a bill for
 // one, and whether it runs an agent beside it. A plan step calls the APIs of
-// whichever providers it has, so in a job with no agent any host may be
-// allowed.
+// whichever providers it has, and a chart takes its dependencies from any
+// registry, so in a job with no agent any host may be allowed.
 type pricingJob struct {
-	plan, agent bool
+	plan, manifests, agent bool
 }
 
 func pricingOf(steps []*yaml.Node) pricingJob {
 	return pricingJob{
-		plan:  slices.ContainsFunc(steps, pricesPlan) || slices.ContainsFunc(steps, readsBill),
+		plan: slices.ContainsFunc(steps, pricesPlan) || slices.ContainsFunc(steps, readsBill),
+		manifests: slices.ContainsFunc(steps, func(step *yaml.Node) bool {
+			return rowStages[costroidStage(step)] && set(field(field(step, "with"), manifestsAfterInput)) != nil
+		}),
 		agent: slices.ContainsFunc(steps, func(step *yaml.Node) bool { return stepAgent(step) != "" }),
 	}
 }
 
 // allows reports a host that a step of the job may need to reach.
 func (j pricingJob) allows(endpoint string) bool {
-	return egressHosts[endpoint] || j.plan && (!j.agent || planHosts[endpoint])
+	return egressHosts[endpoint] || (j.plan || j.manifests) && !j.agent || j.plan && planHosts[endpoint]
 }
 
 // pricesPlan reports a step of Costroid's action that prices a plan.

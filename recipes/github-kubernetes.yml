@@ -1,0 +1,102 @@
+# Says on each pull request what the change asks of your Kubernetes cluster: how
+# much more or less CPU and memory its pods request, from the charts, the
+# overlays or the plain manifests in the repository. It reaches no cluster, runs
+# no coding agent and holds no secret. Copy to .github/workflows/costroid.yml,
+# then name what you deploy in DEPLOYMENTS. A pull request from a fork gets no
+# comment, because its token cannot post one.
+# https://docs.costroid.com/infrastructure#say-what-a-kubernetes-change-asks-for
+# says how to read the comment, and what to change for a chart with dependencies.
+name: costroid
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+env:
+  # A line for each deployment: the name the comment gives it, then the command
+  # that prints its manifests, run from the repository's root.
+  DEPLOYMENTS: |
+    production helm template shop charts/shop --values charts/shop/values-production.yaml
+    staging kubectl kustomize k8s/overlays/staging
+
+concurrency:
+  group: costroid-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # Block mode: the job reaches only these hosts.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+      # The merge commit and its first parent, which is the base branch as it is.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Runs each command on the base commit and on the change. The runner has
+      # helm and kubectl. The manifests can hold Secrets, so they stay on the
+      # runner and out of the log.
+      - name: Render
+        run: |
+          base=$RUNNER_TEMP/base rendered=$RUNNER_TEMP/rendered.yaml failed=0
+          umask 077
+          mkdir -p "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+          git worktree add --quiet --detach "$base" HEAD^1
+          while read -r name command; do
+            [ -n "$name" ] || continue
+            # What the base commit cannot render is a new deployment.
+            if (cd "$base" && bash -eo pipefail -c "$command") </dev/null >"$rendered"; then
+              mv "$rendered" "$RUNNER_TEMP/before/$name.yaml"
+            else
+              echo "::warning::$name could not be rendered on the base branch, so all of it counts as new."
+            fi
+            if bash -eo pipefail -c "$command" </dev/null >"$rendered"; then
+              mv "$rendered" "$RUNNER_TEMP/after/$name.yaml"
+            else
+              echo "::error::$name could not be rendered, as the lines above say."
+              # The comment names it too, also where the base commit has none.
+              touch "$RUNNER_TEMP/before/$name.yaml"
+              failed=1
+            fi
+          done <<<"$DEPLOYMENTS"
+          exit "$failed"
+      - name: Read the manifests
+        if: always()
+        uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+        with:
+          stage: estimate
+          manifests-before: ${{ runner.temp }}/before
+          manifests-after: ${{ runner.temp }}/after
+
+  # The report job in one call: Costroid's report workflow, pinned to the same
+  # commit as the step above, so it runs the release that read the manifests.
+  report:
+    needs: plan
+    # Posts when a chart does not render too, and then says so.
+    if: always() && needs.plan.result != 'skipped'
+    permissions:
+      checks: write
+      # Reads costroid.yml at the base commit. Without it a private repository
+      # answers 403 and comment.show_cost cannot be read.
+      contents: read
+      pull-requests: write
+    uses: Costroid/costroid/.github/workflows/report.yml@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+    with:
+      # No agent runs here, so the report names none.
+      agent-result: none
