@@ -158,6 +158,32 @@ func (c *changeSet) leavesOut(resource any) bool {
 	return conditional && c.condition(name) == fails
 }
 
+// maskedIn adds the parameters to masked that a part of a condition reads and
+// whose values the change set masks. seen are the conditions read already.
+func (c *changeSet) maskedIn(node any, masked, seen map[string]bool) {
+	switch v := node.(type) {
+	case []any:
+		for _, item := range v {
+			c.maskedIn(item, masked, seen)
+		}
+	case map[string]any:
+		if name, isName := v["Condition"].(string); isName && !seen[name] {
+			seen[name] = true
+			c.maskedIn(member(c.template["Conditions"], name), masked, seen)
+		}
+		if name, isName := v["Ref"].(string); isName {
+			for _, p := range c.Parameters {
+				if p.Key == name && p.Value != nil && hidden.MatchString(*p.Value) && logicalID.MatchString(name) {
+					masked[name] = true
+				}
+			}
+		}
+		for _, inner := range v {
+			c.maskedIn(inner, masked, seen)
+		}
+	}
+}
+
 // mapped is what an Fn::FindInMap gives, nil for one that takes more to work
 // out.
 func (c *changeSet) mapped(items any, depth int) any {

@@ -411,7 +411,7 @@ func covers(p *plan.Plan) string {
 	switch {
 	case p.Partial:
 		return focusfile.CoversPart
-	case p.Stacks != nil && !p.Stacks.Whole, p.Preview != nil && p.Preview.Unlisted > 0:
+	case p.Stacks != nil && !p.Stacks.Whole(), p.Preview != nil && p.Preview.Unlisted > 0:
 		return focusfile.CoversChanges
 	}
 	return ""
