@@ -3106,9 +3106,12 @@ func (e *evaluation) attrAs(as func(any) ref.Val, args []ref.Val) ref.Val {
 }
 
 // refersTo answers which of the paths of a reference to read: the first the
-// plan resolves to a resource of the type, else the first the configuration
+// plan resolves to a resource of the type, one in an attribute the
+// configuration sets before any other, else the first the configuration
 // gives a reference, else the first in an attribute it sets, else the first
-// of them, so that a reason names the attribute that is in the way.
+// of them, so that a reason names the attribute that is in the way. A group
+// that moves from a launch template to a mixed policy states the template it
+// leaves too.
 func (e *evaluation) refersTo(paths, other string) string {
 	choices := strings.Split(paths, alternative)
 	if len(choices) == 1 {
@@ -3125,7 +3128,8 @@ func (e *evaluation) refersTo(paths, other string) string {
 		name, _, _ := strings.Cut(path, "[")
 		return e.in.Configured != nil && e.in.Configured(name)
 	}
-	for _, chosen := range []func(string) bool{resolved, e.refers, set} {
+	both := func(path string) bool { return set(path) && resolved(path) }
+	for _, chosen := range []func(string) bool{both, resolved, e.refers, set} {
 		if n := slices.IndexFunc(choices, chosen); n >= 0 {
 			return choices[n]
 		}

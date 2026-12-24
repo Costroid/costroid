@@ -92,6 +92,11 @@ type Plan struct {
 	// set maps a resource's configuration address to the attributes its
 	// configuration sets, by name.
 	set map[string]map[string]bool
+	// listed counts the blocks its configuration lists by their path, and
+	// unlisted holds, by a resource's number, the blocks that stand though its
+	// configuration does not list them.
+	listed   map[string]map[string]int
+	unlisted map[int]map[string]bool
 	// inputs maps a module call's prefix, as module.net., to what each of
 	// its input variables refers to, in the calling module.
 	inputs map[string]map[string][]string
@@ -409,6 +414,8 @@ func newPlan() *Plan {
 		references:   map[string]map[string][]string{},
 		blocks:       map[string]map[string][][]string{},
 		set:          map[string]map[string]bool{},
+		listed:       map[string]map[string]int{},
+		unlisted:     map[int]map[string]bool{},
 		inputs:       map[string]map[string][]string{},
 		arguments:    map[string]map[string]stated{},
 		outputs:      map[string]map[string]stated{},
@@ -484,7 +491,8 @@ func (p *Plan) configure(prefix string, m module, depth int) {
 		for name := range r.Expressions {
 			set[name] = true
 		}
-		p.set[prefix+r.Address] = set
+		p.set[prefix+r.Address], p.listed[prefix+r.Address] = set, map[string]int{}
+		listBlocks(r.Expressions, "", p.listed[prefix+r.Address])
 	}
 	for name, call := range m.ModuleCalls {
 		inner := prefix + "module." + name + "."
@@ -1152,6 +1160,7 @@ func (p *Plan) refer(asked question) *answer {
 	found := &answer{referrers: map[string][]Resource{}, read: map[string]reading{}}
 	key := strings.ReplaceAll(asked.path, "[].", ".")
 	list, isList := strings.CutSuffix(asked.path, "[]")
+	var names map[string]Resource
 	for _, r := range p.ofType[asked.to] {
 		// The body of a resource may hold what the type of a mapping makes
 		// as resources of their own. It then stands for each of them.
@@ -1191,6 +1200,22 @@ func (p *Plan) refer(asked question) *answer {
 			continue
 		}
 		if strings.Contains(key, ".") {
+			stated, later := p.unlistedAt(other, key)
+			if later > 0 && !strings.HasSuffix(asked.to, "_template") {
+				// It names a resource the change makes, of a type and an
+				// address the plan does not hold. Of a template onlyOne tells
+				// more.
+				return nil
+			}
+			if len(stated) > 0 && names == nil {
+				names = p.namesOf(asked.to)
+			}
+			for _, value := range stated {
+				text, _ := value.(string)
+				if r, there := names[plainID(text)]; there {
+					found.add(other, r, false)
+				}
+			}
 			for _, refs := range p.blocksOf(other, key) {
 				target, byKey, ok := p.resolve(other, refs, asked.to, true)
 				switch {
@@ -1274,11 +1299,22 @@ func (t target) names(r, from Resource) bool {
 // the plan does not resolve them. The references of an attribute of a block
 // are those of every instance of the block.
 func (p *Plan) RefCount(r Resource, path, resourceType string) int {
-	found, ok := p.targets(r, strings.ReplaceAll(indexes.ReplaceAllString(path, ""), "[].", "."))
+	path = strings.ReplaceAll(indexes.ReplaceAllString(path, ""), "[].", ".")
+	found, ok := p.targets(r, path)
 	if !ok {
 		return 0
 	}
-	count := 0
+	// A block the configuration does not list tells of its references alone what
+	// they come to: a value that waits for the apply is one of another resource.
+	stated, count := p.unlistedAt(r, path)
+	if len(stated) > 0 {
+		names := p.namesOf(resourceType)
+		for _, value := range stated {
+			if text, _ := value.(string); names[plainID(text)].n != 0 {
+				count++
+			}
+		}
+	}
 	for _, t := range found {
 		for _, other := range p.ofType[resourceType] {
 			if t.names(other, r) {
@@ -1402,7 +1438,9 @@ type Hop struct {
 // Configured says whether the configuration of r sets the attribute name,
 // as a constant or an expression. An attribute it leaves out may still be
 // known, when the provider computes it, or unknown until apply. One it gives
-// null, as a module does with a variable its caller leaves out, is not set.
+// null, as a module does with a variable its caller leaves out, is not set. A
+// block that a dynamic one makes is, though the configuration of a plan does not
+// list it.
 func (p *Plan) Configured(r Resource, name string) bool {
 	if r.Azure != nil && r.Azure.As != "" {
 		return r.Azure.given[name]
@@ -1413,7 +1451,7 @@ func (p *Plan) Configured(r Resource, name string) bool {
 		}
 	}
 	p.unreadFor(r)
-	return p.set[r.configAddress][name] && !p.leftUnset(r, name)
+	return p.unlisted[r.n][name] || p.set[r.configAddress][name] && !p.leftUnset(r, name)
 }
 
 // ReferencedConfigured says whether the configuration of the resource of

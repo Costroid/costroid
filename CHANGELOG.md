@@ -10,6 +10,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The month after the change is higher where a `removed` block forgets a resource with `destroy = false`. That resource goes on running, and `policy.infrastructure_budget` now counts it too.
 - Costroid's comment on GitHub can end with one more hidden line, which names the opportunities of Costroid Platform that the change acts on. It holds their ids and the commit, and no amount. If you do not use Costroid Platform, nothing changes here.
 
+- The month after the change is higher where a `dynamic` block of Terraform or OpenTofu makes something that costs. No release before this one priced it or named it, so `policy.infrastructure_budget` and `policy.infrastructure_increase` can both fail a change that passed.
+
 ### What is new
 
 - **Nobody has to copy a line any more to have a saving measured.** When a change ends the cost that an opportunity on Costroid Platform names, `costroid merged` tells the platform after the merge, and the platform measures the saving from there. It reads the ids from Costroid's own comment on the last commit of the pull request, so it needs no new permission. This is for GitHub. On GitLab the line still goes in the description, because a job's own token there cannot read the comments.
@@ -28,8 +30,13 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **A resource that the plan forgets stays in the month after.** It read as deleted. Where the same change makes it again, the old one is listed beside the new one, as `aws_instance.web (kept)`.
 - Where the state does not tell which resource another one used before the change, the part has no price before it. The comment names it, and no figure is guessed.
 
+- **What a `dynamic` block makes has its price.** Every release before this one left it out and said nothing. An `m7i.large` with a volume of 1,000 GB from `dynamic "ebs_block_device"` read USD 75.04 a month at our test prices, and is USD 155.04. A table's index and the rules of a web ACL were left out in the same way, and the estimate still called their figures complete. The estimate now reads these blocks where the plan states them, in modules and inside other blocks too. When `for_each` waits for the apply, some of these blocks can still not be told from none. [`docs/infrastructure.md`](docs/infrastructure.md#a-plan-made-of-modules) says which.
+- A volume, a table's index or a web ACL's rule that a resource of its own makes counts once. When a server with an attached volume was deleted, the volume counted twice in the month before.
+- An Auto Scaling group that moves from a launch template to a mixed instances policy, or back, is priced from the template it moves to. The plan goes on stating the one it leaves, and that one was read.
+
 ### How we checked it
 
+- Two plans of `dynamic` blocks that Terraform 1.17.3 and the AWS provider 6.75.0 wrote are priced against figures worked out by hand, one of new resources and one of resources that run. Both use invented data and no account.
 - Each of our 580 test plans of Terraform is held against its own reverse: the month before one is the month after the other. Where a plan does not state enough for that, the part has no price and is named, and never another figure. The same plans are held again as change sets and as previews. No plan of a company was read.
 - The built command ran against a Costroid Platform on the same machine, with invented data. The report named the settings of a list, and `costroid merged` sent their ids. A merge in a real GitHub workflow has not been tried.
 
