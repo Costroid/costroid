@@ -200,6 +200,15 @@ func TestAnOperatorKeepsTheVolumesItSaysItKeeps(t *testing.T) {
 		hot, cold       = "{name: hot, count: 3}", "{name: cold, count: 2}"
 		always, onScale = "DeleteOnScaledownAndClusterDeletion", "DeleteOnScaledownOnly"
 	)
+	// disks are the volumes of three brokers, each the number and the size.
+	disks := func(all ...string) string {
+		text := ""
+		for _, each := range all {
+			id, size, _ := strings.Cut(each, ", ")
+			text += "{id: " + id + ", type: persistent-claim, deleteClaim: true, size: " + size + "}, "
+		}
+		return resource(ofPool, "own", ofQueue, "replicas: 3, roles: [broker], storage: {type: jbod, volumes: ["+strings.TrimSuffix(text, ", ")+"]}")
+	}
 	old := resource(ofOldKafka, "queue", "", "kafka: {replicas: 3, storage: {type: persistent-claim, size: 100Gi}}, zookeeper: {replicas: 1, storage: {type: ephemeral}}")
 	for name, c := range map[string]struct {
 		before, after string
@@ -227,6 +236,12 @@ func TestAnOperatorKeepsTheVolumesItSaysItKeeps(t *testing.T) {
 		"fewer brokers, and claims that stay from now on": {pool(3, true, "100Gi"), pool(1, false, "100Gi"), 100},
 		// Strimzi ignores a change of the type of a storage.
 		"brokers that would keep nothing": {pool(3, true, "100Gi"), resource(ofPool, "own", ofQueue, "replicas: 3, roles: [broker], storage: {type: ephemeral}"), 300},
+		// It ignores what else the change does to a storage that it refuses.
+		"a volume less beside one that is as it was": {disks("0, 100Gi", "1, 200Gi"), disks("0, 100Gi"), 300},
+		"a volume less beside a smaller one":         {disks("0, 100Gi", "1, 200Gi"), disks("0, 50Gi"), 750},
+		// Elastic's operator refuses to take a claim from the nodes of a set.
+		"nodes that would keep nothing":      {search(always, hot), search(always, "{name: hot, count: 3, podTemplate: {spec: {volumes: [{name: elasticsearch-data, emptyDir: {}}]}}}"), 3},
+		"a node set in the place of another": {search(always, hot), search(always, cold), 2},
 	} {
 		leaves(t, name, c.before, c.after, c.gib)
 	}
@@ -293,6 +308,71 @@ func TestAVolumeThatAnOperatorKeepsSaysSo(t *testing.T) {
 	}
 }
 
+// TestAnOperatorGivesNoNewVolumeToPodsThatAreThere reads the notes on volumes
+// that the resource states and that do not come, or do not change.
+func TestAnOperatorGivesNoNewVolumeToPodsThatAreThere(t *testing.T) {
+	volume := disk("5Gi")
+	const (
+		claimed = "type: persistent-claim, size: 100Gi"
+		noNew   = "gives no new volume to pods that are there"
+		ignores = "ignores this one with it"
+		smaller = "cannot make one smaller"
+		fills   = "makes the volume larger as it fills"
+	)
+	pool := func(storage string) string {
+		return resource(ofPool, "own", ofQueue, "replicas: 1, roles: [broker], storage: {"+storage+"}")
+	}
+	jbod := func(volumes string) string { return pool("type: jbod, volumes: [" + volumes + "]") }
+	claims := func(names ...string) string {
+		text := ""
+		for _, name := range names {
+			text += "{metadata: {name: " + name + "}, spec: {resources: {requests: {storage: 10Gi}}}}, "
+		}
+		return "volumeClaimTemplates: [" + strings.TrimSuffix(text, ", ") + "]"
+	}
+	search := func(sets string) string { return resource(ofElastic, "logs", "", "nodeSets: ["+sets+"]") }
+	queue := func(size string) string {
+		return resource(ofRabbit, "queue", "", "persistence: {storage: "+size+"}")
+	}
+	database := func(more string) string {
+		return resource(ofMySQL, "db", "", "mysql: {clusterType: async, size: 1"+more+"}")
+	}
+	grows := func(more string) string {
+		return resource(ofXtraDB, "db", "", "pxc: {size: 1, "+volume+"}, storageScaling: {enableVolumeScaling: true"+more+"}")
+	}
+	for name, c := range map[string]struct {
+		before, after string
+		want          []string
+	}{
+		"brokers with no claim":               {pool("type: ephemeral"), pool(claimed), []string{noNew}},
+		"brokers whose type changes":          {pool("type: ephemeral"), jbod("{id: 0, " + claimed + "}"), []string{noNew}},
+		"a volume more":                       {jbod("{id: 0, " + claimed + "}"), jbod("{id: 0, " + claimed + "}, {id: 1, " + claimed + "}"), []string{"", ""}},
+		"a volume more beside one with none":  {jbod("{id: 0, type: ephemeral}"), jbod("{id: 0, type: ephemeral}, {id: 1, " + claimed + "}"), []string{""}},
+		"a volume more beside a smaller one":  {jbod("{id: 0, type: persistent-claim, size: 200Gi}"), jbod("{id: 0, " + claimed + "}, {id: 1, " + claimed + "}"), []string{smaller, ignores}},
+		"a larger volume beside a smaller":    {jbod("{id: 0, type: persistent-claim, size: 200Gi}, {id: 1, type: persistent-claim, size: 50Gi}"), jbod("{id: 0, " + claimed + "}, {id: 1, " + claimed + "}"), []string{smaller, ignores}},
+		"a pool that is new":                  {other, pool(claimed), []string{""}},
+		"a claim more of a search cluster":    {search("{name: hot, count: 1, " + claims("elasticsearch-data") + "}"), search("{name: hot, count: 1, " + claims("elasticsearch-data", "logs") + "}"), []string{"", noNew}},
+		"a node set more":                     {search("{name: hot, count: 1}"), search("{name: hot, count: 1}, {name: cold, count: 1}"), []string{"", ""}},
+		"a claim more of a Logstash":          {resource(ofLogstash, "in", "", "count: 1"), resource(ofLogstash, "in", "", "count: 1, "+claims("queue")), []string{noNew, ""}},
+		"a queue that had no volume":          {queue(`"0"`), queue("10Gi"), []string{noNew}},
+		"a database that had no volume":       {database(""), database(", " + volume), []string{noNew}},
+		"a volume that the operator grows":    {grows(""), grows(", autoscaling: {enabled: true}"), []string{fills}},
+		"one that the operator does not grow": {grows(""), grows(", enableExternalAutoscaling: true, autoscaling: {enabled: true}"), []string{""}},
+	} {
+		var got []string
+		for _, one := range billedOf(t, Cluster{Region: inGoogles}, c.before, c.after) {
+			note := ""
+			for _, part := range one.Notes {
+				note += part.Reason
+			}
+			got = append(got, note)
+		}
+		if !slices.EqualFunc(got, c.want, func(note, part string) bool { return (note == "") == (part == "") && strings.Contains(note, part) }) {
+			t.Errorf("%s: the notes are %q, want %q", name, got, c.want)
+		}
+	}
+}
+
 // TestAPoolTakesWhatItLeavesOutFromTheTemplateOfItsKafka has Autopilot raise a
 // pod that keeps to nodes of its own, and a listener whose load balancers are of
 // the type that the template names.
@@ -346,6 +426,7 @@ func TestAResourceThatOneSideCannotCountIsNamed(t *testing.T) {
 		"an autoscaler that comes":     {search, scaled, []string{"ElasticsearchAutoscaler logs"}},
 		"one that goes":                {scaled, search, []string{"ElasticsearchAutoscaler logs"}},
 		"a Kafka of no readable size":  {kafka("1"), kafka("much"), []string{"Kafka queue"}},
+		"fewer nodes of a queue":       {resource(ofRabbit, "queue", "", "replicas: 3"), resource(ofRabbit, "queue", "", "replicas: 1"), []string{"RabbitmqCluster queue"}},
 		"a database of no such change": {resource(ofPostgres, "db", "", "storage: {size: 1Gi}"), resource(ofPostgres, "db", "", "storage: {size: some}"), []string{"Cluster db"}},
 	} {
 		d := Compare("", read(t, c.before), read(t, c.after))

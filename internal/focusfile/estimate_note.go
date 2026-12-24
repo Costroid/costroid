@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -98,6 +99,32 @@ type EstimateNote struct {
 	// the whole. An earlier release passes over both.
 	Projects     []MissingProject `json:"projects,omitempty"`
 	ProjectsMore int              `json:"projects_more,omitempty"`
+	NoteParts
+	// Statement names the projects whose plan was read and priced no part, for
+	// the job that sends the rows. An earlier release passes over it.
+	Statement *Statement `json:"statement,omitempty"`
+	// UsageFiles names the first maxUsageFiles usage files the estimate read,
+	// and UsageFilesMore counts the rest and those whose name the comment
+	// could not show.
+	UsageFiles     []string `json:"usage_files,omitempty"`
+	UsageFilesMore int      `json:"usage_files_more,omitempty"`
+	// Directory says that the plans came as a directory of projects. One plan
+	// of it is one of many, so the comment names its project though it stands
+	// alone. An earlier release passes over it.
+	Directory bool `json:"directory,omitempty"`
+	// Plan is the kind of file the estimate was made from, empty for a plan of
+	// Terraform and for plans of several kinds. The comment then says which file
+	// costroid infra usage takes. An earlier release passes over it.
+	Plan string `json:"plan,omitempty"`
+	// Kubernetes is what the change asks of the clusters its manifests are
+	// deployed to. It stands beside an estimate, or alone. An earlier release
+	// passes over it.
+	Kubernetes *Kubernetes `json:"kubernetes,omitempty"`
+}
+
+// NoteParts is what a note says of the figures that stand: what they leave out,
+// and what they count that nothing charges for.
+type NoteParts struct {
 	// Missing names the first MaxMissing parts left out for want of a
 	// usage key's value, and More counts the rest.
 	Missing []MissingPart `json:"left_out,omitempty"`
@@ -122,26 +149,67 @@ type EstimateNote struct {
 	// FromBill counts the quantities the usage file has from a bill, an entry
 	// for each month.
 	FromBill []BillQuantities `json:"from_bill,omitempty"`
-	// Statement names the projects whose plan was read and priced no part, for
-	// the job that sends the rows. An earlier release passes over it.
-	Statement *Statement `json:"statement,omitempty"`
-	// UsageFiles names the first maxUsageFiles usage files the estimate read,
-	// and UsageFilesMore counts the rest and those whose name the comment
-	// could not show.
-	UsageFiles     []string `json:"usage_files,omitempty"`
-	UsageFilesMore int      `json:"usage_files_more,omitempty"`
-	// Directory says that the plans came as a directory of projects. One plan
-	// of it is one of many, so the comment names its project though it stands
-	// alone. An earlier release passes over it.
-	Directory bool `json:"directory,omitempty"`
-	// Plan is the kind of file the estimate was made from, empty for a plan of
-	// Terraform and for plans of several kinds. The comment then says which file
-	// costroid infra usage takes. An earlier release passes over it.
-	Plan string `json:"plan,omitempty"`
-	// Kubernetes is what the change asks of the clusters its manifests are
-	// deployed to. It stands beside an estimate, or alone. An earlier release
-	// passes over it.
-	Kubernetes *Kubernetes `json:"kubernetes,omitempty"`
+}
+
+// check holds the parts to their forms.
+func (p NoteParts) check() error {
+	if !counted(p.More) || !counted(p.ByUse) || !counted(p.Free) || !counted(p.PartOf) || !counted(p.UnpricedChangesMore) {
+		return errors.New("a count of parts is out of its bounds")
+	}
+	if len(p.Missing) > MaxMissing || len(p.UnpricedChanges) > MaxUnpriced || len(p.FromBill) > maxBillMonths {
+		return errors.New("the parts left out are not in their one form")
+	}
+	for _, part := range p.Missing {
+		if err := part.check(); err != nil {
+			return fmt.Errorf("the parts left out: %w", err)
+		}
+	}
+	if p.Use != nil {
+		if err := p.Use.Check(); err != nil {
+			return fmt.Errorf("the parts left out: %w", err)
+		}
+	}
+	for _, part := range p.UnpricedChanges {
+		if err := part.check(); err != nil {
+			return fmt.Errorf("the parts with no price: %w", err)
+		}
+	}
+	for _, quantities := range p.FromBill {
+		if err := quantities.check(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p NoteParts) empty() bool { return reflect.DeepEqual(p, NoteParts{}) }
+
+// notePlain is the note without its methods, as encoding/json writes it.
+type notePlain EstimateNote
+
+// noteFile is the note as its file holds it. Beside an estimate that is missing,
+// the parts of the figures that stand are under a key of their own. An earlier
+// release passes over that key, and refuses such a note that holds them where
+// they are otherwise.
+type noteFile struct {
+	notePlain
+	Beside *NoteParts `json:"beside,omitempty"`
+}
+
+// MarshalJSON writes the note as its file holds it.
+func (u EstimateNote) MarshalJSON() ([]byte, error) {
+	file := noteFile{notePlain: notePlain(u)}
+	if u.Reason != "" {
+		beside := u.NoteParts
+		file.NoteParts = NoteParts{}
+		if u.Reason == ReasonNothingPriced {
+			file.Free, file.PartOf, beside.Free, beside.PartOf = u.Free, u.PartOf, 0, 0
+		}
+		if !beside.empty() {
+			file.Beside = &beside
+		}
+	}
+	return json.Marshal(file)
 }
 
 // The kinds of file an estimate is made from beside a plan of Terraform.
@@ -407,7 +475,7 @@ var (
 // quantities, the first MaxMissing of them named, and of the count of
 // resources whose use alone costs.
 func LeftOut(source string, parts []MissingPart, byUse int) EstimateNote {
-	note := EstimateNote{Estimate: partsLeftOut, Source: source, Missing: parts, ByUse: byUse}
+	note := EstimateNote{Estimate: partsLeftOut, Source: source, NoteParts: NoteParts{Missing: parts, ByUse: byUse}}
 	if len(parts) > MaxMissing {
 		note.Missing, note.More = parts[:MaxMissing], len(parts)-MaxMissing
 	}
@@ -441,7 +509,8 @@ func PastMost(source string, projects []string) EstimateNote {
 // one and a later one. An estimate that is missing stays missing when another
 // one is there, so its reason stands. Of two reasons the note keeps the one
 // that says the least is known, and the later of two alike. The parts two
-// estimates left out are named together, and what they count is added up.
+// estimates left out are named together, and what they count is added up, also
+// beside one that is missing: they are of the figures that stand.
 func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	both := later
 	if u.weight() > later.weight() {
@@ -453,26 +522,26 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	both.Statement = u.statementWith(later)
 	both.Directory = u.Directory || later.Directory
 	switch {
-	case later.manifestsAlone():
+	case later.manifestsAlone() || later.tellsNoFigure():
 		both.Plan = u.Plan
+	case u.tellsNoFigure():
 	case u.Plan != later.Plan && !u.manifestsAlone():
 		both.Plan = ""
 	}
 	both.Kubernetes = u.kubernetesWith(later)
-	both.Missing, both.More, both.ByUse, both.Use = nil, 0, 0, nil
-	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
-	both.Free, both.PartOf, both.FromBill = 0, 0, nil
-	// The figures of the other estimate stand beside a missing one, and so does
-	// the file they were read with.
 	both.UsageFiles, both.UsageFilesMore = u.usageFilesWith(later)
-	if both.Reason == "" || both.Reason == ReasonNothingPriced {
-		both.Free, both.PartOf = bounded(u.Free+later.Free), bounded(u.PartOf+later.PartOf)
-	}
-	if both.Reason != "" {
-		return both
-	}
-	both.ByUse, both.Use = bounded(u.ByUse+later.ByUse), u.useWith(later)
-	both = both.WithBill(slices.Concat(u.FromBill, later.FromBill))
+	both.NoteParts = u.partsWith(later.NoteParts)
+	return both
+}
+
+// tellsNoFigure says that the note is of an estimate that is missing and says
+// nothing of another.
+func (u EstimateNote) tellsNoFigure() bool { return u.Reason != "" && u.NoteParts.empty() }
+
+// partsWith is what two notes say of the figures that stand.
+func (u EstimateNote) partsWith(later NoteParts) NoteParts {
+	both := NoteParts{ByUse: bounded(u.ByUse + later.ByUse), Use: u.useWith(later.Use), Free: bounded(u.Free + later.Free), PartOf: bounded(u.PartOf + later.PartOf)}
+	both.FromBill = u.WithBill(slices.Concat(u.FromBill, later.FromBill)).FromBill
 	both.Missing, both.More = first(MaxMissing, u.Missing, later.Missing, u.More+later.More)
 	both.UnpricedChanges, both.UnpricedChangesMore = first(MaxUnpriced, u.UnpricedChanges, later.UnpricedChanges, u.UnpricedChangesMore+later.UnpricedChangesMore)
 	return both
@@ -527,11 +596,15 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	if len(data) > MaxEstimateNoteBytes {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note is over %d bytes", MaxEstimateNoteBytes)
 	}
-	var note EstimateNote
-	if err := json.Unmarshal(data, &note); err != nil {
+	var file noteFile
+	if err := json.Unmarshal(data, &file); err != nil {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 	}
-	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) || !counted(note.UnpricedChangesMore) || !counted(note.ProjectsMore) || !counted(note.UsageFilesMore) {
+	note := EstimateNote(file.notePlain)
+	if err := note.NoteParts.check(); err != nil {
+		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
+	}
+	if !counted(note.ProjectsMore) || !counted(note.UsageFilesMore) {
 		return EstimateNote{}, errors.New("focusfile: the note states a count out of its bounds")
 	}
 	if len(note.UsageFiles) > maxUsageFiles || slices.ContainsFunc(note.UsageFiles, func(name string) bool { return !isUsageFile(name) }) {
@@ -542,11 +615,12 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if note.Sentence() == "" {
 			return EstimateNote{}, errors.New("focusfile: the note states a reason this release does not know")
 		}
-		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 || note.Use != nil || len(note.UnpricedChanges) > 0 || note.UnpricedChangesMore != 0 || len(note.FromBill) > 0 {
-			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
+		own := note.NoteParts
+		if note.Reason == ReasonNothingPriced {
+			own.Free, own.PartOf = 0, 0
 		}
-		if note.Reason != ReasonNothingPriced && note.Free+note.PartOf > 0 {
-			return EstimateNote{}, errors.New("focusfile: a note that the plan was not priced counts its resources")
+		if !own.empty() {
+			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
 		}
 		if len(note.Projects) > MaxMissing || len(note.Projects) == 0 && note.ProjectsMore != 0 || len(note.Projects) > 0 && !note.Failed() {
 			return EstimateNote{}, errors.New("focusfile: the note's projects are not in their one form")
@@ -556,30 +630,16 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 				return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 			}
 		}
+		if file.Beside != nil {
+			if err := file.Beside.check(); err != nil {
+				return EstimateNote{}, fmt.Errorf("focusfile: the note, beside the estimate that is missing: %w", err)
+			}
+			note.NoteParts = note.partsWith(*file.Beside)
+		}
 	case partsLeftOut:
-		if note.Reason != "" || len(note.Projects)+note.ProjectsMore != 0 || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
-			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Use == nil && note.Statement == nil && !note.Directory && note.Kubernetes == nil {
+		if note.Reason != "" || file.Beside != nil || len(note.Projects)+note.ProjectsMore != 0 ||
+			note.NoteParts.empty() && len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil && !note.Directory && note.Kubernetes == nil {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
-		}
-		for _, part := range note.Missing {
-			if err := part.check(); err != nil {
-				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts left out: %w", err)
-			}
-		}
-		if note.Use != nil {
-			if err := note.Use.Check(); err != nil {
-				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts left out: %w", err)
-			}
-		}
-		for _, part := range note.UnpricedChanges {
-			if err := part.check(); err != nil {
-				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts with no price: %w", err)
-			}
-		}
-		for _, quantities := range note.FromBill {
-			if err := quantities.check(); err != nil {
-				return EstimateNote{}, fmt.Errorf("focusfile: %w", err)
-			}
 		}
 	default:
 		return EstimateNote{}, errors.New("focusfile: the note states no estimate this release knows")

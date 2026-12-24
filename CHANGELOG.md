@@ -2,6 +2,35 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.58 (2026-12-24)
+
+### Before you move the pin
+
+- A result object is [`costroid.result/0.27`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.27) where a report says what a change does to the price of use, or what it asks of a Kubernetes cluster. A reader that accepts only the versions it knows needs it.
+
+### What is new
+
+- **The comment says what a Kubernetes change asks of the cluster.** `costroid infra manifests` compares the rendered manifests of the base branch with those of the change. The comment opens with how much more or less CPU and memory the pods ask for, at the least and at the most an autoscaler allows, and shows the workloads that moved. It reaches no cluster and needs no key. Of a database or another resource that an operator makes pods from, it names the resource and counts nothing.
+- **`costroid init --agent none` writes that check for a repository of Kubernetes manifests,** on GitHub, GitLab and Azure DevOps. It takes the commands from your `helm` lines, Argo CD's Applications and the Kustomize overlays. Compare the lines of `DEPLOYMENTS` with what you deploy. [The guide](docs/infrastructure.md#say-what-a-kubernetes-change-asks-for) has the steps.
+- **A Kubernetes change has a price for what is billed apart from nodes.** State the cluster's region under `kubernetes` in `costroid.yml`, and the estimate holds volumes, load balancers, those of an Ingress or a Gateway too, and, on EKS Fargate and GKE Autopilot, each pod. Your limits on the infrastructure hold these figures as they hold a plan's.
+- Volumes that stay after their claim is gone are counted on, and each pod's ephemeral volume has a price. A load balancer that stays when its manifest goes, and a capacity that stays reserved, are counted on.
+- **The comment says what the room that a change asks for is worth.** Name one of the cluster's nodes, as `node: m7g.xlarge`, beside the region. The comment states the node's price by the share of its CPU and by the share of its memory, since manifests do not say which of the two runs out first. It is the worth of room and no charge, so no limit reads it. For a machine of your own, state its size, its price and the currency.
+- **The report of a comment's run keeps more of the one before it.** On the same commit it repeats what the change does to the price of use and what it asks of a Kubernetes cluster, with a link to the check that said so. It kept the month's estimate alone.
+- **A large plan is priced in seconds.** One with 3,000 changed resources takes about 4 seconds on a cloud machine, where it took 23 to 27. The answers are the same.
+- `init` lists the stacks of a CDK stage by their full names, such as `Prod/Shop`. You had to add them by hand.
+- `pod_vcpus` in the usage file prices the vCPUs that the pods of a GKE Autopilot cluster in Terraform request, beside `pod_memory_gb`.
+
+### Fixed
+
+- A stack that `STACK_NAME` lists twice is refused by name. The second one was priced over the first, and nothing said so.
+- Where the value of a secret parameter decides whether a stack has a resource, the estimate's log names the parameter and the resource it leaves out. It spoke of the rest of the stack.
+- The templates for GitLab, Azure Pipelines and Jenkins install Costroid in an image built on Alpine. Its `sha256sum` refused an option of theirs.
+
+### How we checked it
+
+- The files that `init` writes for the three hosts ran on a machine of ours with Helm, kubectl and AWS's own price list, and gave one figure. None of them has run on its host.
+- The rules for load balancers follow the guide and the source of the AWS Load Balancer Controller and Google's pages on GKE. No bill of a real cluster was read, and no price of Google's own list.
+
 ## 1.0.0-alpha.57 (2026-12-24)
 
 ### Before you move the pin

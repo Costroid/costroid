@@ -111,6 +111,9 @@ func TestAResourceReadsAsTheSetsItsOperatorMakes(t *testing.T) {
 			"fewer pods":       {1, "1", "4Gi", "100Gi"},
 			"all of it larger": {4, "2", "8Gi", "200Gi"},
 		} {
+			if of == ofRabbit && name == "fewer pods" {
+				continue // its operator refuses the change
+			}
 			alike(t, of+", "+name, stated(start), stated(changed), c.written(start), c.written(changed))
 		}
 		alike(t, of+", taken out", stated(start), other, c.written(start), other)
@@ -291,6 +294,9 @@ func TestTheClaimsOfASetStayAsItsOperatorSays(t *testing.T) {
 	replicated := func(paused bool) string {
 		return strings.TrimSuffix(postgres("", 1, paused, "repo1"), "}\n") + ", logicalReplicas: [{name: far, dataVolumeClaimSpec: {resources: {requests: {storage: 4Gi}}}}]}\n"
 	}
+	withoutProxy := func(of string) string {
+		return strings.Replace(of, "proxysql: {enabled: true", "proxysql: {enabled: false", 1)
+	}
 	const (
 		deletes    = ", persistentVolumeClaimRetentionPolicy: {whenDeleted: Delete, whenScaled: Delete}"
 		onDeletion = ", persistentVolumeClaimRetentionPolicy: {whenDeleted: Delete}"
@@ -316,6 +322,8 @@ func TestTheClaimsOfASetStayAsItsOperatorSays(t *testing.T) {
 		"fewer nodes of a database":            {xtradb("", "5Gi", 3, false), xtradb("", "5Gi", 1, false), 16},
 		"no database":                          {xtradb("", "5Gi", 3, false), other, 16},
 		"no database, with its claims":         {xtradb(finalizers("percona.com/delete-pxc-pvc"), "5Gi", 3, false), other, 1},
+		"a proxy that is turned off":           {xtradb("", "5Gi", 3, false), withoutProxy(xtradb("", "5Gi", 3, false)), 16},
+		"one that takes its claims with it":    {xtradb(finalizers("percona.com/delete-proxysql-pvc"), "5Gi", 3, false), withoutProxy(xtradb(finalizers("percona.com/delete-proxysql-pvc"), "5Gi", 3, false)), 15},
 		"with those of the proxy too":          {xtradb(finalizers("delete-pxc-pvc, delete-proxysql-pvc"), "5Gi", 3, false), other, 0},
 		"a database that is paused":            {xtradb("", "5Gi", 3, false), xtradb("", "5Gi", 3, true), 16},
 		"one that wakes":                       {xtradb("", "5Gi", 3, true), xtradb("", "5Gi", 3, false), 16},
@@ -365,10 +373,20 @@ func TestAnOperatorSaysWhichChangesOfAVolumeItMakes(t *testing.T) {
 		"a RabbitMQ": {func(size, class string) string {
 			return resource(ofRabbit, "queue", "", "persistence: {storageClassName: "+class+", storage: "+size+"}")
 		}, "", larger, larger},
-		"a MongoDB":                  {mongo(""), never, never, never},
-		"a MongoDB that grows":       {mongo("enableVolumeScaling: true"), "", larger, larger},
-		"one that shrinks too":       {mongo("enableVolumeScaling: true, enableVolumeShrink: true"), "", "", size},
-		"one that would only shrink": {mongo("enableVolumeShrink: true"), never, never, never},
+		"a RabbitMQ whose override states the claim": {func(size, class string) string {
+			return resource(ofRabbit, "queue", "", "override: {statefulSet: {spec: {volumeClaimTemplates: [{metadata: {name: persistence}, spec: {storageClassName: "+class+", resources: {requests: {storage: "+size+"}}}}]}}}")
+		}, never, never, larger},
+		"an Elasticsearch": {func(size, class string) string {
+			return resource(ofElastic, "logs", "", "nodeSets: [{name: hot, count: 1, volumeClaimTemplates: [{metadata: {name: elasticsearch-data}, spec: {storageClassName: "+class+", resources: {requests: {storage: "+size+"}}}}]}]")
+		}, "", larger, larger},
+		"the journal of a MongoDB that shrinks": {func(size, class string) string {
+			return resource(ofMongoDB, "db", "", "storageScaling: {enableVolumeScaling: true, enableVolumeShrink: true}, replsets: [{name: rs0, size: 1, journalStorage: {persistentVolumeClaim: {storageClassName: "+class+", resources: {requests: {storage: "+size+"}}}}}]")
+		}, "", larger, larger},
+		"a MongoDB that something else grows": {mongo("enableVolumeScaling: true, enableExternalAutoscaling: true"), never, never, never},
+		"a MongoDB":                           {mongo(""), never, never, never},
+		"a MongoDB that grows":                {mongo("enableVolumeScaling: true"), "", larger, larger},
+		"one that shrinks too":                {mongo("enableVolumeScaling: true, enableVolumeShrink: true"), "", "", size},
+		"one that would only shrink":          {mongo("enableVolumeShrink: true"), never, never, never},
 	} {
 		for changed, want := range map[string][2]string{"larger": {c.of("20Gi", "premium-rwo"), c.larger}, "smaller": {c.of("5Gi", "premium-rwo"), c.smaller}, "of another class": {c.of("10Gi", "standard-rwo"), c.reclassed}, "the same": {c.of("10Gi", "premium-rwo"), ""}} {
 			all, got := billedOf(t, Cluster{Region: inGoogles}, c.of("10Gi", "premium-rwo"), want[0]), ""
@@ -386,14 +404,22 @@ func TestAnOperatorSaysWhichChangesOfAVolumeItMakes(t *testing.T) {
 }
 
 // TestAVolumeThatTheOperatorLeftOutIsNotStatedLater reads the note on a Logstash
-// whose data moves from the usual claim to one that it states.
+// and on an Elasticsearch whose data moves from the usual claim to one that it
+// states.
 func TestAVolumeThatTheOperatorLeftOutIsNotStatedLater(t *testing.T) {
 	usual := resource(ofLogstash, "in", "", "count: 1")
 	stated := resource(ofLogstash, "in", "", "count: 1, volumeClaimTemplates: [{metadata: {name: logstash-data}, spec: {resources: {requests: {storage: 10Gi}}}}]")
-	for name, sides := range map[string][2]string{"stated": {usual, stated}, "left out": {stated, usual}} {
+	search := resource(ofElastic, "logs", "", "nodeSets: [{name: hot, count: 1}]")
+	larger := resource(ofElastic, "logs", "", "nodeSets: [{name: hot, count: 1, volumeClaimTemplates: [{metadata: {name: elasticsearch-data}, spec: {resources: {requests: {storage: 10Gi}}}}]}]")
+	for name, sides := range map[string][2]string{"stated": {usual, stated}, "left out": {stated, usual}, "stated for a search cluster": {search, larger}} {
 		if all := billedOf(t, Cluster{Region: inGoogles}, sides[0], sides[1]); len(all) != 1 || len(all[0].Notes) != 1 || !strings.Contains(all[0].Notes[0].Reason, "does not change the claims") {
 			t.Errorf("a volume that is %s: %+v, want a note that the operator does not change it", name, all)
 		}
+	}
+	// The size alone is a change that Elastic's operator makes.
+	sized := resource(ofElastic, "logs", "", "nodeSets: [{name: hot, count: 1, resources: {storage: 10Gi}}]")
+	if all := billedOf(t, Cluster{Region: inGoogles}, search, sized); len(all) != 1 || len(all[0].Notes) != 0 {
+		t.Errorf("a size with no claim: %+v, want no note", all)
 	}
 }
 

@@ -268,7 +268,8 @@ func TestAVolumeStaysWhereNothingDeletesIt(t *testing.T) {
 		"what Argo CD does not prune":     {claim(`argocd.argoproj.io/sync-options: "Replace=true, Prune=false"`) + class("Delete"), other, stands, note},
 		"a claim that stays as it is":     {claim("") + class("Retain"), claim("") + class("Retain"), stands, ""},
 		"a claim that asks for less":      {strings.Replace(claim(""), "10Gi", "50Gi", 1) + class("Delete"), claim("") + class("Delete"), stands, "does not let a claim that is there ask for less"},
-		"a claim that asks for more":      {strings.Replace(claim(""), "10Gi", "5Gi", 1) + class("Delete"), claim("") + class("Delete"), stands, ""},
+		"a claim that asks for more":      {strings.Replace(claim(""), "10Gi", "5Gi", 1) + class("Delete"), claim("") + class("Delete") + "allowVolumeExpansion: true\n", stands, ""},
+		"one whose class does not let it": {strings.Replace(claim(""), "10Gi", "5Gi", 1) + class("Delete"), claim("") + class("Delete"), stands, "states no allowVolumeExpansion: true"},
 		"a claim whose class makes other": {claim("") + class("Delete") + "parameters: {type: io2}\n", claim("") + class("Delete"), stands, "or take another kind of disk"},
 	} {
 		made := billedOf(t, Cluster{Region: inFrankfurt}, c.before, c.after)

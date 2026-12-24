@@ -211,12 +211,15 @@ type kafkaStorage struct {
 
 // claims are those of the nodes whose names begin with nodes. Strimzi keeps a
 // claim when its node goes, unless the storage says otherwise. It ignores a
-// change of the type of a storage, and goes on with the claims that are there.
+// change of a storage that gives a volume another type or class or makes one
+// smaller, with all else that the change does to the storage.
 func (s kafkaStorage) claims(nodes string) ([]claimMade, error) {
 	volumes := []kafkaStorage{s}
 	if s.Type == "jbod" {
 		volumes = s.Volumes
 	}
+	// A volume with no claim can have been of the same type before.
+	mixed := s.Type == "jbod" && slices.ContainsFunc(volumes, func(v kafkaStorage) bool { return v.Type == "ephemeral" })
 	var made []claimMade
 	for _, v := range volumes {
 		id := ""
@@ -229,7 +232,7 @@ func (s kafkaStorage) claims(nodes string) ([]claimMade, error) {
 			return nil, errNotCounted
 		default:
 			made = append(made, claimMade{
-				names: claimNames{before: joined("data", id, nodes) + "-"}, dropped: v.Deleted, shrunk: v.Deleted, part: joined(nodes, s.Type),
+				names: claimNames{before: joined("data", id, nodes) + "-"}, dropped: v.Deleted, shrunk: v.Deleted, part: joined(nodes, s.Type), fixed: !mixed, together: true,
 				spec: claimSpec{Class: v.Class, Resources: resources{Requests: map[string]quantity{"storage": v.Size}}},
 			})
 		}
@@ -564,8 +567,9 @@ const (
 )
 
 // elasticsearch reads an Elasticsearch of Elastic's operator: a StatefulSet for
-// each node set. An autoscaler of its own sets the counts and the sizes, so such
-// a one is not counted.
+// each node set. The operator refuses every change of the claims of a set but a
+// larger size. An autoscaler of its own sets the counts and the sizes, so such a
+// one is not counted.
 func elasticsearch(o object, all []object) (operated, error) {
 	type nodeSet struct {
 		Name      string          `yaml:"name"`
@@ -605,14 +609,16 @@ func elasticsearch(o object, all []object) (operated, error) {
 	})}
 	for _, set := range spec.NodeSets {
 		pods := podsMade{name: joined(name, "es", set.Name), count: set.Count.or(0), spec: set.Template.pod().alike("elasticsearch", set.Resources.over(elasticUsual))}
+		resizes := onlyGrows
 		if len(set.Claims) == 0 && !set.Template.has(elasticVolume, nil) {
-			set.Claims = []claimTemplate{usualClaim(elasticVolume, elasticVolumeSize)}
+			set.Claims, resizes = []claimTemplate{usualClaim(elasticVolume, elasticVolumeSize)}, unstated
 		}
 		for _, c := range set.Claims {
 			if set.Resources.Storage != "" && (c.Metadata.Name == elasticVolume || len(set.Claims) == 1) {
 				c.Spec.Resources = resources{Requests: map[string]quantity{"storage": set.Resources.Storage}}
 			}
-			pods.claims = append(pods.claims, claimMade{names: claimNames{before: joined(c.Metadata.Name, pods.name) + "-"}, spec: c.Spec, dropped: spec.Deletes != elasticKeepsClaims, shrunk: true})
+			names := claimNames{before: joined(c.Metadata.Name, pods.name) + "-"}
+			pods.claims = append(pods.claims, claimMade{names: names, spec: c.Spec, dropped: spec.Deletes != elasticKeepsClaims, shrunk: true, resizes: resizes, part: names.before, fixed: true})
 		}
 		made.pods = append(made.pods, pods)
 	}
@@ -674,7 +680,7 @@ func logstash(o object, _ []object) (operated, error) {
 	pods := podsMade{name: o.Metadata.Name, count: spec.Count.or(0), spec: spec.Template.pod().alike("logstash", spec.Resources.over(usual))}
 	claim := func(c claimTemplate, resizes resizing) {
 		made := setClaims{}.claim(c.Metadata.Name, set, c.Spec)
-		made.part, made.resizes = c.Metadata.Name, resizes
+		made.part, made.resizes, made.fixed = c.Metadata.Name, resizes, true
 		pods.claims = append(pods.claims, made)
 	}
 	for _, c := range spec.Claims {

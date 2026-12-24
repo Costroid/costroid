@@ -60,13 +60,17 @@ type perconaScaling struct {
 	Now   *struct {
 		Grows   bool `yaml:"enableVolumeScaling"`
 		Shrinks bool `yaml:"enableVolumeShrink"`
+		// Outside leaves the sizes to a program outside the operator, and Fills
+		// has the operator make a volume larger as it fills.
+		Outside bool        `yaml:"enableExternalAutoscaling"`
+		Fills   perconaPart `yaml:"autoscaling"`
 	} `yaml:"storageScaling"`
 }
 
 func (s perconaScaling) resizes() resizing {
 	grows, shrinks := s.Older, false
 	if s.Now != nil {
-		grows, shrinks = s.Now.Grows, s.Now.Shrinks
+		grows, shrinks = s.Now.Grows && !s.Now.Outside, s.Now.Shrinks
 	}
 	switch {
 	case !grows:
@@ -97,14 +101,17 @@ type percona struct {
 	// drops says that the claims go with the resource, which a finalizer asks
 	// for.
 	drops bool
+	// fills says that the operator makes the volumes that it resizes larger as
+	// they fill.
+	fills bool
 	// uncounted says that the resource states more pods than are counted.
 	uncounted bool
 }
 
 // newPercona starts what the operator makes of a resource. The finalizer is the
 // one that deletes the claims.
-func newPercona(o object, paused bool, finalizer string) *percona {
-	return &percona{operated: operated{services: map[string]service{}}, paused: paused, drops: slices.ContainsFunc(o.Metadata.Finalizers, func(f string) bool {
+func newPercona(o object, paused bool, finalizer string, scaling perconaScaling) *percona {
+	return &percona{operated: operated{services: map[string]service{}}, paused: paused, fills: scaling.Now != nil && scaling.Now.Fills.Enabled, drops: slices.ContainsFunc(o.Metadata.Finalizers, func(f string) bool {
 		return strings.TrimPrefix(f, "percona.com/") == finalizer
 	})}
 }
@@ -127,7 +134,17 @@ func (m *percona) claim(name, set string, spec *claimSpec, resizes resizing) []c
 	if spec == nil {
 		return nil
 	}
-	return []claimMade{{names: claimNames{before: joined(name, set) + "-"}, spec: *spec, dropped: m.drops, resizes: resizes}}
+	return []claimMade{{names: claimNames{before: joined(name, set) + "-"}, spec: *spec, dropped: m.drops, resizes: resizes, fills: m.fills && resizes != neverResized}}
+}
+
+// data is the claim of a database for its data. Its operator neither takes it
+// from pods that are there nor gives it to them.
+func (m *percona) data(name, set string, spec *claimSpec, resizes resizing) []claimMade {
+	made := m.claim(name, set, spec, resizes)
+	for n := range made {
+		made[n].part, made[n].fixed = made[n].names.before, true
+	}
+	return made
 }
 
 // stands adds pods, or the claims alone that those of a paused resource leave.
@@ -191,9 +208,9 @@ func perconaXtraDB(o object, _ []object) (operated, error) {
 	if err != nil {
 		return operated{}, err
 	}
-	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-pxc-pvc")
+	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-pxc-pvc", spec.perconaScaling)
 	monitor := spec.Monitor.beside(1)
-	m.adds(name+"-pxc", spec.Nodes.perconaPods, m.claim("datadir", name+"-pxc", spec.Nodes.Volume.Claim, spec.resizes()), slices.Concat([]container{{Resources: spec.Nodes.Resources}}, spec.Logs.beside(2), monitor)...)
+	m.adds(name+"-pxc", spec.Nodes.perconaPods, m.data("datadir", name+"-pxc", spec.Nodes.Volume.Claim, spec.resizes()), slices.Concat([]container{{Resources: spec.Nodes.Resources}}, spec.Logs.beside(2), monitor)...)
 	m.facesEach(name+"-pxc", spec.Nodes.Size, spec.Nodes.Expose)
 	if p := spec.HAProxy; p.Enabled {
 		m.adds(name+"-haproxy", p.perconaPods, m.claim("haproxydata", name+"-haproxy", p.Volume.Claim, neverResized), slices.Concat([]container{{Resources: p.Resources}, {Resources: p.Beside}}, monitor)...)
@@ -207,8 +224,12 @@ func perconaXtraDB(o object, _ []object) (operated, error) {
 		if p.Scheduler.Enabled {
 			watch = watch[:1]
 		}
-		m.drops = newPercona(o, false, "delete-proxysql-pvc").drops
-		m.adds(name+"-proxysql", p.perconaPods, m.claim("proxydata", name+"-proxysql", p.Volume.Claim, neverResized), slices.Concat([]container{{Resources: p.Resources}}, watch, monitor)...)
+		m.drops = newPercona(o, false, "delete-proxysql-pvc", spec.perconaScaling).drops
+		claims := m.claim("proxydata", name+"-proxysql", p.Volume.Claim, neverResized)
+		for n := range claims {
+			claims[n].ended = m.drops
+		}
+		m.adds(name+"-proxysql", p.perconaPods, claims, slices.Concat([]container{{Resources: p.Resources}}, watch, monitor)...)
 		m.faces(name+"-proxysql", p.Expose)
 	}
 	if binlogs := spec.Backup.Binlogs; binlogs.Enabled {
@@ -254,7 +275,7 @@ func perconaMySQL(o object, _ []object) (operated, error) {
 	if err != nil {
 		return operated{}, err
 	}
-	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-mysql-pvc")
+	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-mysql-pvc", spec.perconaScaling)
 	monitor, main := spec.Monitor.beside(1), func(p part) []container { return []container{{Resources: p.Resources}} }
 	orchestrated := spec.Servers.Type == "async" && (spec.Orchestrator.Enabled || !spec.Unsafe.Orchestrator)
 	var heartbeat []container
@@ -265,7 +286,7 @@ func perconaMySQL(o object, _ []object) (operated, error) {
 			heartbeat[0].Resources = spec.Toolkit.Resources
 		}
 	}
-	m.adds(name+"-mysql", spec.Servers.perconaPods, m.claim("datadir", name+"-mysql", spec.Servers.Volume.Claim, spec.resizes()), slices.Concat(main(spec.Servers), spec.Backup.beside(1), heartbeat, monitor, spec.Logs.beside(2))...)
+	m.adds(name+"-mysql", spec.Servers.perconaPods, m.data("datadir", name+"-mysql", spec.Servers.Volume.Claim, spec.resizes()), slices.Concat(main(spec.Servers), spec.Backup.beside(1), heartbeat, monitor, spec.Logs.beside(2))...)
 	m.facesEach(name+"-mysql", spec.Servers.Size, spec.Servers.Expose)
 	if spec.Servers.Primary.Enabled {
 		m.faces(name+"-mysql-primary", spec.Servers.Primary)
@@ -333,12 +354,17 @@ func perconaMongoDB(o object, _ []object) (operated, error) {
 	if spec.Search.Enabled || spec.Autoscaler.Enabled || len(spec.Sets) == 0 {
 		return operated{}, errNotCounted
 	}
-	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-psmdb-pvc")
+	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-psmdb-pvc", spec.perconaScaling)
 	logs, monitor, resizes := spec.Logs.beside(2), spec.Monitor.beside(1), spec.resizes()
+	beside := resizes
+	if beside == anySize {
+		// It makes only the volume of the data smaller.
+		beside = onlyGrows
+	}
 	each := func(set string, p members, expose perconaExpose) {
-		claims := slices.Concat(m.claim("mongod-data", set, p.Volume.Claim, resizes), m.claim("mongod-journal", set, p.Journal.Claim, resizes))
+		claims := slices.Concat(m.data("mongod-data", set, p.Volume.Claim, resizes), m.claim("mongod-journal", set, p.Journal.Claim, beside))
 		if spec.Logs.Enabled {
-			claims = append(claims, m.claim("mongod-logs", set, p.Logs.Claim, resizes)...)
+			claims = append(claims, m.claim("mongod-logs", set, p.Logs.Claim, beside)...)
 		}
 		m.adds(set, p.perconaPods, claims, slices.Concat([]container{{Resources: p.Resources}}, spec.Backup.beside(1), monitor, logs)...)
 		m.facesEach(set, p.Size, expose)
@@ -433,7 +459,7 @@ func perconaPostgres(o object, _ []object) (operated, error) {
 	if spec.Left {
 		return operated{}, errNotCounted
 	}
-	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-pvc")
+	name, m := o.Metadata.Name, newPercona(o, spec.Paused, "delete-pvc", perconaScaling{})
 	beside, backups := slices.Concat(spec.Logs.beside(2), spec.Monitor.beside(1)), spec.Backups.With
 	backed := spec.Backups.Enabled == nil || *spec.Backups.Enabled
 	// Their claims are of the cluster and not of each pod.

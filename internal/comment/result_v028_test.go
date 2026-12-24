@@ -91,9 +91,18 @@ func missingProjectStates(t *testing.T) map[string]Input {
 	}
 	note.ProjectsMore = 2
 	pushed.EstimateNote = &note
+	// The project that has one leaves parts out, and its use costs more.
+	beside := pushed
+	stands := focusfile.LeftOut(focusfile.DefaultSource, []focusfile.MissingPart{{Project: "edge", Resource: "aws_lb.web", Part: "capacity units", Key: "lcu_hours", Currency: "USD", UnitPrice: "0.0095", Unit: "LCU-Hrs"}}, 2).
+		WithUse([]focusfile.UseMove{{Project: "edge", Resource: "aws_lambda_function.resize", Type: "aws_lambda_function", Count: 1, Key: "gb_seconds", Price: focusfile.UsePriceMoves, Percent: "100"}}, 1).
+		WithoutCharge(3, 1).WithBill([]focusfile.BillQuantities{{Month: "2026-11", Own: 4}})
+	stands.Plan = focusfile.PlanChangeSet
+	joined := stands.With(note)
+	beside.EstimateNote = &joined
 	run := withVerdict(t, goldenVerdict(t, underBudget, policy.Unverified, afterPeriod)).WithEarlier(saidBefore(t, pushed))
 	return map[string]Input{
 		"estimate-of-some-projects":                   pushed,
+		"estimate-beside-missing-projects":            beside,
 		"keeps-an-estimate-of-some-projects":          run,
 		"keeps-an-estimate-of-some-projects-withheld": withheld(run),
 	}
@@ -108,7 +117,7 @@ func TestAMissingEstimateNamesItsProjects(t *testing.T) {
 	states := missingProjectStates(t)
 	for name, input := range states {
 		lead := "Another infrastructure estimate was not available there "
-		if name == "estimate-of-some-projects" {
+		if strings.HasPrefix(name, "estimate-") {
 			lead = "Another infrastructure estimate: not available "
 		}
 		body, err := Comment(input)
