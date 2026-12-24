@@ -75,7 +75,7 @@ func TestInitPRGoesOnFromAPlainInit(t *testing.T) {
 	if code, output := initAgain(t, root); code != exitFailure || !strings.Contains(output, checkWorkflow+" is committed already, so --pr has nothing to add. Push the branch it is on") {
 		t.Errorf("a committed workflow: exit %d:\n%s", code, output)
 	}
-	troubleshootingHolds(t, "the branch try-costroid exists already, so init changed nothing.", "is committed already, so --pr has nothing to add.", "exists as init writes it, so init commits it as it is")
+	troubleshootingHolds(t, "the branch <branch> exists already, so init changed nothing.", "is committed already, so --pr has nothing to add.", "exists as init writes it, so init commits it as it is")
 }
 
 // TestInitPRTakesTheConnectWorkflowAPlainInitWrote does the same with the
