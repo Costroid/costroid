@@ -3302,7 +3302,7 @@ The check passes, whatever the pods ask for. No key of `costroid.yml` limits the
 
 ### Price what is billed apart from the nodes
 
-A cluster's cloud bills some things whatever its nodes do: the disk of each volume claim, the load balancer of a Service, and on EKS Fargate and GKE Autopilot each pod. Say in `costroid.yml` where the cluster is, and the action prices them on the step that reads the manifests:
+A cluster's cloud bills some things whatever its nodes do: the disk of each volume claim, the load balancer of a Service, and on EKS Fargate and GKE Autopilot each pod. Say in `costroid.yml` where the cluster is, and the job that reads the manifests prices them, on GitHub, GitLab and Azure DevOps:
 
 ```yaml
 kubernetes:
@@ -3318,7 +3318,7 @@ kubernetes:
 - **`billed_by: requests`** is for EKS Fargate and GKE Autopilot, which bill what each pod asks for. Leave it out for a cluster with nodes.
 - **`storage_classes`** names the disk type of a storage class whose own manifest is not among the rendered ones, as in `{fast: io2, default: gp3}`. `default` is for claims that name no class.
 
-A claim of 200 GiB then costs what the same disk costs in Terraform. Each resource is a row under the name of its deployment, such as `PersistentVolumeClaim shop/data-db-0`. Its cost is in the month's estimate, in what the change adds, in [the policy](#the-policy) and in the rows a ledger takes. The prices are the providers' own, as for [a plan in the action](#price-a-plan-in-the-action), and Google's need [a key](#make-a-google-api-key). The recipe lets the job reach their price lists. A job of your own that runs `harden-runner` in block mode has to: add `pricing.us-east-1.amazonaws.com:443` for AWS, `prices.azure.com:443` for Azure or `cloudbilling.googleapis.com:443` for Google Cloud to its `allowed-endpoints`.
+A claim of 200 GiB then costs what the same disk costs in Terraform. Each resource is a row under the name of its deployment, such as `PersistentVolumeClaim shop/data-db-0`. Its cost is in the month's estimate, in what the change adds, in [the policy](#the-policy) and in the rows a ledger takes. The prices are the providers' own, as for [a plan in the action](#price-a-plan-in-the-action), and Google's need [a key](#make-a-google-api-key). The recipe for GitHub lets the job reach their price lists. A job of your own that runs `harden-runner` in block mode has to: add `pricing.us-east-1.amazonaws.com:443` for AWS, `prices.azure.com:443` for Azure or `cloudbilling.googleapis.com:443` for Google Cloud to its `allowed-endpoints`.
 
 At a terminal it takes two commands. The first writes a plan for each deployment into a new directory, with sizes, counts and names in it and nothing else of the manifests:
 
@@ -3391,7 +3391,7 @@ The comment states both, since the manifests do not say which one your nodes run
 
 It is the worth of room, and no charge. The bill moves when the cluster adds or removes a node, which it does for many changes together. So the month's estimate, the policy and a ledger's rows hold nothing of it.
 
-`node` takes a machine type of AWS, Google Cloud or Azure, and the action reads its price on demand from the provider's price list, as for [a plan in the action](#price-a-plan-in-the-action). Google's need [a key](#make-a-google-api-key). Where you know better than the list, state it:
+`node` takes a machine type of AWS, Google Cloud or Azure, and the job reads its price on demand from the provider's price list, as for [a plan in the action](#price-a-plan-in-the-action). Google's need [a key](#make-a-google-api-key). Where you know better than the list, state it:
 
 ```yaml
 kubernetes:

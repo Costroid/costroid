@@ -24,10 +24,8 @@ var planJobs = []string{"costroid:terraform", "costroid:cloudformation", "costro
 const (
 	planEnvironment = "costroid-plan"
 	terragruntJob   = "costroid:terragrunt"
-	planNeeds       = "    - job: costroid:terraform\n      optional: true\n    - job: costroid:terragrunt\n      optional: true\n    - job: costroid:pulumi\n      optional: true\n    - job: costroid:cloudformation\n      optional: true\n    - job: costroid:bicep\n      optional: true\n"
-	// manifestNeeds follow them where the report waits for what has no rows.
-	manifestNeeds = "    - job: costroid:kubernetes\n      optional: true\n"
-	installLines  = "[.costroid-install, before_script]"
+	planNeeds       = "    - job: costroid:terraform\n      optional: true\n    - job: costroid:terragrunt\n      optional: true\n    - job: costroid:pulumi\n      optional: true\n    - job: costroid:cloudformation\n      optional: true\n    - job: costroid:bicep\n      optional: true\n    - job: costroid:kubernetes\n      optional: true\n"
+	installLines    = "[.costroid-install, before_script]"
 	// planSecret stands in for what a plan holds and no one else may read.
 	planSecret = "the-database-password"
 )
@@ -118,12 +116,12 @@ func TestGitLabKeepsNoPlanAsAnArtifact(t *testing.T) {
 				t.Errorf("%s keeps %s", item.key.Value, path.Value)
 			}
 		}
-		if cache := field(item.value, "cache"); cache != nil && text(field(cache, "paths")) != ".costroid-prices/" {
+		if cache := field(item.value, "cache"); cache != nil && !(cache.Tag == "!reference" && text(cache) == ".costroid-plan\ncache") && text(field(cache, "paths")) != ".costroid-prices/" {
 			t.Errorf("%s caches %q", item.key.Value, text(field(cache, "paths")))
 		}
 	}
-	if kept != 10 {
-		t.Errorf("read %d paths, want 10", kept)
+	if kept != 11 {
+		t.Errorf("read %d paths, want 11", kept)
 	}
 }
 

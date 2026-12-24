@@ -569,10 +569,11 @@ costroid:bicep:
 
 # Says what the merge request asks of your Kubernetes cluster: how much more or
 # less CPU and memory its pods request. It renders the charts, the overlays or
-# the plain manifests on both sides of the merge request, reaches no cluster and
-# prices nothing. The manifests can hold Secrets, so they stay out of the log and
-# of the artifacts, and the job deletes them. It has no environment, so no
-# credential of yours that is scoped to one reaches it.
+# the plain manifests on both sides of the merge request and reaches no cluster.
+# Under kubernetes in costroid.yml, state the region and a node of each cluster,
+# and the note says what that costs too. The manifests can hold Secrets, so they
+# stay out of the log and of the artifacts, and the job deletes them. It has no
+# environment, so no credential of yours that is scoped to one reaches it.
 costroid:kubernetes:
   extends: .costroid-install
   stage: !reference [.costroid-plan, stage]
@@ -593,14 +594,21 @@ costroid:kubernetes:
     DEPLOYMENTS: |
       production helm template shop charts/shop --values charts/shop/values-production.yaml
       staging kubectl kustomize k8s/overlays/staging
+  # The public prices of a cluster that costroid.yml places in a region.
+  cache: !reference [.costroid-plan, cache]
   artifacts:
     when: always
     expire_in: 7 days
     paths:
+      # What the cloud bills apart from the nodes. It is empty where no region is
+      # stated.
       - costroid-rows.jsonl
       # What the pods ask for: names, counts and sizes, and nothing else of the
       # manifests.
       - costroid-rows.infrastructure.json
+      # The volumes and the load balancers the change moves, which the report asks
+      # Costroid Platform about.
+      - costroid-rows.opportunities.json
   rules:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
       when: never
@@ -609,7 +617,7 @@ costroid:kubernetes:
     - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "kubernetes"
   script:
     - |
-      rm -f costroid-rows.jsonl costroid-rows.infrastructure.json
+      rm -f costroid-rows.jsonl costroid-rows.infrastructure.json costroid-rows.opportunities.json
       # Only this job's user can read the directory.
       private=$(mktemp -d)
       mkdir "$private/before" "$private/after"
@@ -619,7 +627,16 @@ costroid:kubernetes:
         status=$?
         trap - EXIT
         cd "$CI_PROJECT_DIR"
-        costroid infra manifests --before "$private/before" --after "$private/after" --out costroid-rows.jsonl || status=1
+        export XDG_CACHE_HOME="$CI_PROJECT_DIR/.costroid-prices"
+        costroid infra manifests --before "$private/before" --after "$private/after" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --billed "$private/billed" --out costroid-rows.jsonl || status=1
+        # The volumes, the load balancers and the pods that a cloud bills apart
+        # from nodes are priced as a plan is. Prices that cannot be read do not
+        # fail the job: the note then says why.
+        if [ -d "$private/billed" ] && ! costroid infra estimate --plan "$private/billed" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out costroid-rows.jsonl; then
+          reason=prices_not_built
+          costroid prices build --for-plan "$private/billed" --cache-key >/dev/null || reason=plan_unreadable
+          costroid infra estimate --unavailable "$reason" --out costroid-rows.jsonl || status=1
+        fi
         rm -rf "$private"
         git worktree prune
         exit "$status"
@@ -681,14 +698,13 @@ costroid:ingest:
       optional: true
     - job: costroid:bicep
       optional: true
+    - job: costroid:kubernetes
+      optional: true
   id_tokens:
     COSTROID_ID_TOKEN:
       aud: $COSTROID_INGEST_AUDIENCE
   rules:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event" || ($COSTROID_AGENT != "none" && $CI_MERGE_REQUEST_LABELS !~ /(^|,)costroid-agent(,|$)/)
-      when: never
-    # What a change asks of a cluster has no price, so there are no rows.
-    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "kubernetes"
       when: never
     - if: $COSTROID_INGEST_URL
       when: always
@@ -697,6 +713,11 @@ costroid:ingest:
       # Several plans each left a file of rows.
       if [ -d costroid-rows ]; then
         for file in costroid-rows/*.jsonl; do [ ! -f "$file" ] || cat "$file"; done >costroid-rows.jsonl
+      fi
+      # Manifests leave no row where costroid.yml states no region.
+      if [ "$COSTROID_AGENT:$COSTROID_PLAN" = none:kubernetes ] && [ ! -s costroid-rows.jsonl ]; then
+        echo "costroid: this pipeline left no rows to send" >&2
+        exit 0
       fi
       printf 'Authorization: Bearer %s\n' "$COSTROID_ID_TOKEN" |
         curl --fail --silent --show-error --proto '=https' --header @- \
@@ -832,11 +853,10 @@ costroid:export:
       optional: true
     - job: costroid:bicep
       optional: true
+    - job: costroid:kubernetes
+      optional: true
   rules:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event" || ($COSTROID_AGENT != "none" && $CI_MERGE_REQUEST_LABELS !~ /(^|,)costroid-agent(,|$)/)
-      when: never
-    # What a change asks of a cluster has no price, so there are no rows.
-    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "kubernetes"
       when: never
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
       when: never
