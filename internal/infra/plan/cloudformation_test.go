@@ -751,6 +751,7 @@ func TestASecretParameterIsNamedWhereItDecidesWhatAStackHas(t *testing.T) {
   Live: !Equals [!Ref Stage, live]
   Test: !Not [!Condition Live]
   Stored: !Equals [!Ref Unread, live]
+  Either: !Or [!Condition Keyed, !Condition Live]
 Parameters: {Unread: {Type: 'AWS::SSM::Parameter::Value<String>'}}
 Resources:
   Server: {Type: AWS::EC2::Instance}
@@ -768,6 +769,7 @@ Resources:
 		"only what is out":         {"  Files: {Type: AWS::S3::Bucket, Condition: Test}", Stacks{}},
 		"beside one that stays":    {"  Spare: {Type: AWS::EC2::Instance, Condition: Keyed}\n  Files: {Type: AWS::S3::Bucket}", Stacks{Rest: true}},
 		"beside another unknown":   {"  Spare: {Type: AWS::EC2::Instance, Condition: Keyed}\n  Files: {Type: AWS::S3::Bucket, Condition: Stored}", Stacks{Rest: true}},
+		"one that stays as it is":  {"  Spare: {Type: AWS::EC2::Instance, Condition: Either}", Stacks{Rest: true}},
 		"a condition not in there": {"  Spare: {Type: AWS::EC2::Instance, Condition: Gone}", Stacks{Rest: true}},
 	} {
 		p := parsed(t, append(around, set, templateJSON(t, conditions+c.resources))...)
