@@ -80,7 +80,9 @@ func azurePipelinePaths(root string) []string {
 // default, and planVariable a variable of its settings.
 var (
 	azureParameter = regexp.MustCompile(`(?m)^ +- name: (plan|azureConnection|awsConnection|secrets)\n +type: string\n +default: *(.*?) *$`)
-	planVariable   = regexp.MustCompile(`(?m)^ +(TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|TEMPLATE_BUCKET|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
+	// azureClusterJob is the job that reads manifests beside the plan's.
+	azureClusterJob = regexp.MustCompile(`(?m)^  - job: kubernetes$`)
+	planVariable    = regexp.MustCompile(`(?m)^ +(TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|TEMPLATE_BUCKET|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
 )
 
 // planSettings are the settings each plan reads: the ones that name a
@@ -108,7 +110,11 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 				settings[string(match[1])] = strings.Trim(string(match[2]), `"'`)
 			}
 		}
+		if azureClusterJob.Match(template.source) {
+			settings["plan"] = terraformPlan + " " + kubernetesPlan
+		}
 		lines = append(lines, eachDirectoryLines(root, template, settings)...)
+		lines = append(lines, unplannedLines(root, template.path, plannedBy(settings, template.source))...)
 		if settings["plan"] != kubernetesPlan && settings["azureConnection"]+settings["awsConnection"]+settings["secrets"] == "" {
 			lines = append(lines, warn(template.path+" names no credential, so the plan reaches no cloud", "set azureConnection, awsConnection or secrets at its top, as "+azurePage+"#sign-in-to-your-cloud says"))
 		}
@@ -235,11 +241,16 @@ func statedSettings(source []byte) map[string]string {
 // it states tell.
 func workflowSettingLines(root string, flows []workflow) []finding {
 	var lines []finding
+	infrastructure, planned := "", []string(nil)
 	for _, flow := range flows {
 		if len(flow.costroid) == 0 {
 			continue
 		}
 		settings := statedSettings(flow.source)
+		if clusterLines.Match(flow.source) || len(settings) > 0 {
+			infrastructure = flow.path
+		}
+		planned = append(append(planned, settings["TF_DIRECTORY"]), matrixDirectories(flow.source)...)
 		for _, kind := range slices.Sorted(maps.Keys(planSettings)) {
 			// A workflow for a CDK app states its stack and no template.
 			_, stated := settings[planSettings[kind].paths[0]]
@@ -259,7 +270,48 @@ func workflowSettingLines(root string, flows []workflow) []finding {
 			}
 		}
 	}
+	if infrastructure != "" {
+		lines = append(lines, unplannedLines(root, infrastructure, planned)...)
+	}
 	return lines
+}
+
+// plannedBy are the directories of Terraform that a template for GitLab or Azure
+// Pipelines plans. One that plans something else names the example's alone.
+func plannedBy(settings map[string]string, sources ...[]byte) []string {
+	if !strings.HasPrefix(settings["plan"], terraformPlan) {
+		return nil
+	}
+	planned := []string{settings["TF_DIRECTORY"]}
+	for _, source := range sources {
+		planned = append(planned, statedDirectories(source)...)
+	}
+	return planned
+}
+
+// unplannedLines name the Terraform of a cloud Costroid prices that the file
+// does not plan. A repository can add its first cloud long after init read it.
+func unplannedLines(root, file string, planned []string) []finding {
+	found := findTerraform(root)
+	if found.terragrunt {
+		return nil
+	}
+	var directories, clouds []string
+	for _, directory := range found.directories {
+		of := pricedClouds(found.wants[directory])
+		if len(of) == 0 || slices.ContainsFunc(planned, func(name string) bool {
+			return strings.Contains(name, "$") || path.Clean(name) == directory && name != ""
+		}) {
+			continue
+		}
+		directories, clouds = append(directories, directory), append(clouds, of...)
+	}
+	if len(directories) == 0 {
+		return nil
+	}
+	slices.Sort(clouds)
+	return []finding{warn(fmt.Sprintf("%s does not plan the Terraform in %s, which names %s, so no comment prices it", file, countedDirectories(directories), cloudNames(slices.Compact(clouds))),
+		"add it to the directories the file plans, or let costroid init --agent none --force write the file again")}
 }
 
 // gitlabSettingLines hold the settings of the plan a GitLab template makes to
@@ -268,9 +320,11 @@ func workflowSettingLines(root string, flows []workflow) []finding {
 func gitlabSettingLines(root string, template installTemplate) []finding {
 	settings := statedSettings(template.source)
 	settings["plan"] = gitlabPlanOf(root, template)
-	if pipeline, err := os.ReadFile(filepath.Join(root, gitlabCI)); err == nil {
+	pipeline, err := os.ReadFile(filepath.Join(root, gitlabCI))
+	unplanned := unplannedLines(root, template.path, plannedBy(settings, template.source, pipeline))
+	if err == nil {
 		if settings["plan"] == kubernetesPlan && clusterLines.Match(pipeline) {
-			return deploymentLines(root, gitlabCI, pipeline)
+			return append(deploymentLines(root, gitlabCI, pipeline), unplanned...)
 		}
 		for _, match := range planVariable.FindAllSubmatch(pipeline, -1) {
 			delete(settings, string(match[1]))
@@ -279,7 +333,7 @@ func gitlabSettingLines(root string, template installTemplate) []finding {
 			delete(settings, planSettings[terraformPlan].paths[0])
 		}
 	}
-	return eachDirectoryLines(root, template, settings)
+	return append(eachDirectoryLines(root, template, settings), unplanned...)
 }
 
 // gitlabPlanOf is the plan a GitLab template makes: the one .gitlab-ci.yml
@@ -337,11 +391,14 @@ func eachDirectoryLines(root string, template installTemplate, settings map[stri
 	if settings["plan"] == kubernetesPlan {
 		return deploymentLines(root, template.path, template.source)
 	}
+	var lines []finding
+	if settings["plan"] == terraformPlan+" "+kubernetesPlan {
+		settings["plan"], lines = terraformPlan, deploymentLines(root, template.path, template.source)
+	}
 	directories := statedDirectories(template.source)
 	if settings["plan"] != terraformPlan || len(directories) < 2 {
-		return planSettingLines(root, template.path, settings)
+		return append(lines, planSettingLines(root, template.path, settings)...)
 	}
-	var lines []finding
 	for _, directory := range directories {
 		settings["TF_DIRECTORY"] = directory
 		lines = append(lines, planSettingLines(root, template.path, settings)...)

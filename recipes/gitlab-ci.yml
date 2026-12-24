@@ -11,7 +11,7 @@ variables:
   COSTROID_AGENT: claude
   # With no agent, what the repository deploys with: terraform, terragrunt,
   # pulumi, cloudformation, bicep or kubernetes. The job of that name below holds
-  # what to set.
+  # what to set. For a cluster beside Terraform, terraform kubernetes runs both.
   COSTROID_PLAN: terraform
   # A bundle costroid prices build wrote, by its path in the repository or the
   # image. Empty, the job builds the prices from the clouds' public price lists.
@@ -209,8 +209,10 @@ costroid:codex:
         *) directory=$TF_DIRECTORY project=${COSTROID_PROJECT:-$TF_DIRECTORY${TF_WORKSPACE:+ $TF_WORKSPACE}} ;;
       esac
       # With parallel: matrix on the job, each plan keeps rows of its own and says
-      # how many plans there are. The note names each by what the matrix sets.
-      if [ "${CI_NODE_TOTAL:-1}" -gt 1 ]; then
+      # how many plans there are. The note names each by what the matrix sets. So
+      # does a plan beside the manifests of a cluster.
+      if [ "${CI_NODE_TOTAL:-1}" -gt 1 ] || [ "$COSTROID_PLAN" = "terraform kubernetes" ]; then
+        CI_NODE_INDEX=${CI_NODE_INDEX:-1} CI_NODE_TOTAL=${CI_NODE_TOTAL:-1}
         mkdir costroid-rows
         rows="costroid-rows/$CI_NODE_INDEX.jsonl"
         echo "$CI_NODE_TOTAL" >"costroid-rows/$CI_NODE_INDEX.total"
@@ -309,7 +311,7 @@ costroid:terraform:
       when: never
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
       when: never
-    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "terraform"
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN =~ /^terraform( kubernetes)?$/
   script:
     - !reference [.costroid-terraform, script]
     - |
@@ -609,15 +611,23 @@ costroid:kubernetes:
       # The volumes and the load balancers the change moves, which the report asks
       # Costroid Platform about.
       - costroid-rows.opportunities.json
+      # The same three, beside those of the plans.
+      - costroid-rows/
   rules:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
       when: never
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
       when: never
-    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "kubernetes"
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN =~ /^(terraform )?kubernetes$/
   script:
     - |
-      rm -f costroid-rows.jsonl costroid-rows.infrastructure.json costroid-rows.opportunities.json
+      rm -rf costroid-rows.jsonl costroid-rows.infrastructure.json costroid-rows.opportunities.json costroid-rows
+      rows=costroid-rows.jsonl
+      # Beside a plan, the rows go where the plan's go, under a name of their own.
+      if [ "$COSTROID_PLAN" = "terraform kubernetes" ]; then
+        mkdir costroid-rows
+        rows=costroid-rows/kubernetes.jsonl
+      fi
       # Only this job's user can read the directory.
       private=$(mktemp -d)
       mkdir "$private/before" "$private/after"
@@ -628,14 +638,14 @@ costroid:kubernetes:
         trap - EXIT
         cd "$CI_PROJECT_DIR"
         export XDG_CACHE_HOME="$CI_PROJECT_DIR/.costroid-prices"
-        costroid infra manifests --before "$private/before" --after "$private/after" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --billed "$private/billed" --out costroid-rows.jsonl || status=1
+        costroid infra manifests --before "$private/before" --after "$private/after" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --billed "$private/billed" --out "$rows" || status=1
         # The volumes, the load balancers and the pods that a cloud bills apart
         # from nodes are priced as a plan is. Prices that cannot be read do not
         # fail the job: the note then says why.
-        if [ -d "$private/billed" ] && ! costroid infra estimate --plan "$private/billed" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out costroid-rows.jsonl; then
+        if [ -d "$private/billed" ] && ! costroid infra estimate --plan "$private/billed" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out "$rows"; then
           reason=prices_not_built
           costroid prices build --for-plan "$private/billed" --cache-key >/dev/null || reason=plan_unreadable
-          costroid infra estimate --unavailable "$reason" --out costroid-rows.jsonl || status=1
+          costroid infra estimate --unavailable "$reason" --out "$rows" || status=1
         fi
         rm -rf "$private"
         git worktree prune
@@ -715,10 +725,14 @@ costroid:ingest:
         for file in costroid-rows/*.jsonl; do [ ! -f "$file" ] || cat "$file"; done >costroid-rows.jsonl
       fi
       # Manifests leave no row where costroid.yml states no region.
-      if [ "$COSTROID_AGENT:$COSTROID_PLAN" = none:kubernetes ] && [ ! -s costroid-rows.jsonl ]; then
-        echo "costroid: this pipeline left no rows to send" >&2
-        exit 0
-      fi
+      case "$COSTROID_AGENT:$COSTROID_PLAN" in
+        none:*kubernetes)
+          if [ ! -s costroid-rows.jsonl ]; then
+            echo "costroid: this pipeline left no rows to send" >&2
+            exit 0
+          fi
+          ;;
+      esac
       printf 'Authorization: Bearer %s\n' "$COSTROID_ID_TOKEN" |
         curl --fail --silent --show-error --proto '=https' --header @- \
           --header 'Content-Type: application/x-ndjson' \
@@ -788,6 +802,12 @@ costroid:report:
         done
         export COSTROID_PLAN_RESULT=success
         [ "$kept" -eq "$total" ] || export COSTROID_PLAN_RESULT=failure
+        # A first job, where there is one, named what was to run.
+        for wanted in costroid-plans/*.sh; do
+          [ -e "$wanted" ] || continue
+          said="costroid-rows/$(basename "$wanted" .sh)"
+          [ -s "$said.jsonl" ] || [ -s "$said.infrastructure.json" ] || export COSTROID_PLAN_RESULT=failure
+        done
       fi
       costroid report --rows "$rows" ${COSTROID_GATE:+--exit-on-verdict}
 

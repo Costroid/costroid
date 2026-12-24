@@ -59,11 +59,14 @@ func clusterStates(t *testing.T) map[string]Input {
 			Before: &focusfile.Pods{Least: 2, Most: 2, Each: focusfile.Requests{CPU: 1000, Memory: 8 << 30}},
 			After:  &focusfile.Pods{Least: 2, Most: 2, Each: focusfile.Requests{CPU: 2000, Memory: 6 << 30}}}}}
 	apart.Most = apart.Least
+	alone := of(noAgentStates(t)["no-agent"], chart(t, "production", "before.yaml", "after.yaml"))
+	alone.EstimateNote.Unchanged = &focusfile.Unchanged{Plans: 13}
 	return map[string]Input{
-		"kubernetes":           of(none, chart(t, "", "before.yaml", "after.yaml")),
-		"kubernetes-unchanged": of(none, chart(t, "", "after.yaml", "after.yaml")),
-		"kubernetes-new":       of(none, chart(t, "production", "", "after.yaml")),
-		"kubernetes-gone":      of(none, chart(t, "production", "before.yaml", "")),
+		"kubernetes-with-no-plan-reached": alone,
+		"kubernetes":                      of(none, chart(t, "", "before.yaml", "after.yaml")),
+		"kubernetes-unchanged":            of(none, chart(t, "", "after.yaml", "after.yaml")),
+		"kubernetes-new":                  of(none, chart(t, "production", "", "after.yaml")),
+		"kubernetes-gone":                 of(none, chart(t, "production", "before.yaml", "")),
 		"kubernetes-several": of(none, chart(t, "production", "before.yaml", "after.yaml"), chart(t, "staging", "after.yaml", "before.yaml"),
 			chart(t, "sandbox", "after.yaml", "after.yaml"), focusfile.Deployment{Name: "preview", Unread: true}),
 		"kubernetes-on-a-node":  of(none, on(chart(t, "", "before.yaml", "after.yaml"), m7g)),

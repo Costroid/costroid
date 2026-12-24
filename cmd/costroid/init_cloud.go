@@ -67,6 +67,8 @@ var (
 // terraformSettings is what init reads from the Terraform it found and writes
 // into the recipe that plans it.
 type terraformSettings struct {
+	// beside says that the workflow reads the manifests of a cluster too.
+	beside bool
 	// directory is the one the workflow plans, where it plans one.
 	directory string
 	// cloud is the provider of the one cloud it names, or empty for several and

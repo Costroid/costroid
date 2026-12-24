@@ -8,9 +8,23 @@ import (
 	"github.com/Costroid/costroid"
 )
 
-// listed says whether the workflow holds a list of more plans than a run
-// makes, and a first job that names those the change reaches.
-func (s terraformSettings) listed() bool { return len(s.jobs) > maxPlanJobs }
+// listed says whether the workflow holds a list of its plans, and a first job
+// that names those the change reaches: it has more than a run makes, or a
+// cluster beside them that the same job answers for.
+func (s terraformSettings) listed() bool {
+	return len(s.jobs) > maxPlanJobs || s.beside && len(s.jobs) > 0
+}
+
+// besideCluster is the settings of plans that share their workflow with a
+// cluster. One plan then stands in the list too.
+func (s terraformSettings) besideCluster() terraformSettings {
+	s.beside = true
+	if len(s.jobs) == 0 && s.directory != "" {
+		s.jobs = []planJob{{directory: s.directory, planEnvironment: s.alone}}
+		s.directory, s.alone = "", planEnvironment{}
+	}
+	return s
+}
 
 // listedPlansNote stands above the list in a workflow.
 const listedPlansNote = `  # Your plans, each with the directory terraform runs in, from the repository's
@@ -70,7 +84,9 @@ func withChangedJob(source []byte) ([]byte, error) {
         id: changed
         run: |
           git diff --no-renames --name-only -z HEAD^1 HEAD >"$RUNNER_TEMP/files"
-          plans=$(printf '%s' "$PLANS" | costroid infra changed --plans - --files "$RUNNER_TEMP/files" --out "$RUNNER_TEMP/` + changedNote + `.jsonl")
+          # This file, by its path in the repository. A change to it runs everything.
+          workflow=${GITHUB_WORKFLOW_REF#"$GITHUB_REPOSITORY"/}
+          plans=$(printf '%s' "$PLANS" | costroid infra changed --plans - --files "$RUNNER_TEMP/files" --workflow "${workflow%%@*}" --out "$RUNNER_TEMP/` + changedNote + `.jsonl")
           echo "plans=$plans" >>"$GITHUB_OUTPUT"
       # What the comment says of the plans that do not run.
       - uses: ` + string(upload[1]) + `
@@ -91,7 +107,9 @@ func withChangedJob(source []byte) ([]byte, error) {
 // gitlabChangedLines are the lines of the GitLab template that change where a
 // first job lists the plans. GitLab makes the jobs of a pipeline before any
 // runs, so there are ten of them, and one with nothing to plan ends at once.
-func gitlabChangedLines(jobs []planJob) []recipeLine {
+// Beside a cluster the first job answers for its deployments too, and there are
+// as many jobs as plans. template is the file's own path.
+func gitlabChangedLines(jobs []planJob, beside bool, template string) []recipeLine {
 	var list []string
 	for _, job := range jobs {
 		list = append(list, "- TF_DIRECTORY: "+job.directory, "  COSTROID_PROJECT: "+job.project())
@@ -99,9 +117,19 @@ func gitlabChangedLines(jobs []planJob) []recipeLine {
 			list = append(list, "  "+line)
 		}
 	}
-	first := `# Lists the plans that the merge request changes: those that read a file it
+	lists, variables, command, kept := `# Lists the plans that the merge request changes: those that read a file it
 # touches, in their directory, in a local module or in a file they are given.
-costroid:changed:
+`, "", "", ""
+	if beside {
+		lists = `# Lists what the merge request changes: the plans that read a file it touches, in
+# their directory, in a local module or in a file they are given, and whether it
+# reaches the Kubernetes deployments.
+`
+		variables = "    DEPLOYMENTS: !reference [costroid:kubernetes, variables, DEPLOYMENTS]\n"
+		kept = "      printf '%s' \"$DEPLOYMENTS\" >\"$files.deployments\"\n"
+		command = ` --deployments "$files.deployments"`
+	}
+	first := lists + `costroid:changed:
   extends: .costroid-install
   stage: test
   timeout: 10 minutes
@@ -109,7 +137,7 @@ costroid:changed:
     # Your plans, each with the directory terraform runs in, from the repository's
     # root. A merge request runs the ones it changes, ten at most, production first.
     COSTROID_PLANS: |
-` + listLines(list, 6) + `  rules:
+` + listLines(list, 6) + variables + `  rules:
     - !reference [costroid:terraform, rules]
   artifacts:
     when: always
@@ -126,14 +154,16 @@ costroid:changed:
       git diff --no-renames --name-only -z "$base" HEAD >"$files"
       rm -rf costroid-plans costroid-rows
       mkdir costroid-plans costroid-rows
+` + kept + `      # A change to this file or to costroid.yml runs everything.
       printf '%s' "$COSTROID_PLANS" |
-        costroid infra changed --plans - --files "$files" --variables costroid-plans --out costroid-rows/changed.jsonl
-      # What a job of the ten says that has nothing to plan.
+        costroid infra changed --plans - --files "$files" --workflow ` + template + ` --variables costroid-plans` + command + ` --out costroid-rows/changed.jsonl
+      # What a job says that has nothing to do.
       costroid infra estimate --unavailable no_project --replace --out costroid-plans/none.jsonl
 
 `
+	many := min(len(jobs), maxPlanJobs)
 	second := `  # A job for each plan of the list. One past its end has nothing to do.
-  parallel: ` + fmt.Sprint(maxPlanJobs) + `
+  parallel: ` + fmt.Sprint(many) + `
   needs: ["costroid:changed"]
   before_script:
     - |
@@ -148,9 +178,37 @@ costroid:changed:
       . "./costroid-plans/$CI_NODE_INDEX.sh"
     - !reference [.costroid-plan, before_script]
 `
+	if many == 1 {
+		// GitLab numbers no job that stands alone.
+		second = strings.NewReplacer(
+			"  # A job for each plan of the list. One past its end has nothing to do.\n  parallel: 1\n", "  # Has nothing to do where the merge request does not change the plan.\n",
+			"$CI_NODE_INDEX", "1", `echo "$CI_NODE_TOTAL"`, "echo 1",
+			"the merge request changes fewer plans than $CI_NODE_TOTAL, so this job has none", "the merge request does not change the plan, so this job has nothing to do",
+		).Replace(second)
+	}
 	escape := func(text string) string { return strings.ReplaceAll(text, "$", "$$") }
-	return []recipeLine{{gitlabDirectory, ""}, {gitlabPlanHead, escape(first) + "${2}" + escape(second)}}
+	lines := []recipeLine{{gitlabDirectory, ""}, {gitlabPlanHead, escape(first) + "${2}" + escape(second)}}
+	if beside {
+		lines = append(lines, recipeLine{gitlabClusterHead, "${2}" + escape(`  # Has nothing to do where the merge request does not change the deployments.
+  needs: ["costroid:changed"]
+  before_script:
+    - |
+      if [ ! -e costroid-plans/kubernetes.sh ]; then
+        rm -rf costroid-rows
+        mkdir costroid-rows
+        cp costroid-plans/none.infrastructure.json costroid-rows/kubernetes.infrastructure.json
+        echo "costroid: the merge request does not change the Kubernetes deployments, so this job has nothing to do"
+        exit 0
+      fi
+    - !reference [.costroid-install, before_script]
+`)})
+	}
+	return lines
 }
+
+// gitlabClusterHead is the head of the job that reads manifests. Its first group
+// is empty.
+var gitlabClusterHead = regexp.MustCompile(`(?m)^()(costroid:kubernetes:\n  extends: .*\n)`)
 
 // gitlabPlanHead is the head of that job, with the comment above it. Its first
 // group is empty.

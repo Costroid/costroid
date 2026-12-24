@@ -35,6 +35,10 @@ type foundKubernetes struct {
 	helmfile bool
 	// oidc says that init was asked for a sign-in, and rendering has none.
 	oidc bool
+	// besidePlan says that a job beside this one plans, and unpriced names the
+	// directories of a Terraform that holds nothing to price, so none does.
+	besidePlan bool
+	unpriced   []string
 }
 
 // rendered is a deployment by the name the comment gives it, and the command
@@ -903,7 +907,15 @@ func (f foundKubernetes) needs(host string) string {
 	case azureHost:
 		job, left = "pipeline", azureClusterNeeds
 	}
-	said := "This repository holds Kubernetes manifests and no Terraform to plan, so the " + job + " says how much more or less CPU and memory a " + change + " asks the cluster for. It reads " + joinNames(names) + ". Compare the commands in DEPLOYMENTS with how you deploy: a values file or a setting that is missing there changes the count." + left
+	const compare = " Compare the commands in DEPLOYMENTS with how you deploy: a values file or a setting that is missing there changes the count."
+	said := "This repository holds Kubernetes manifests and no Terraform to plan, so the " + job + " says how much more or less CPU and memory a " + change + " asks the cluster for. It reads " + joinNames(names) + "." + compare + left
+	switch {
+	case f.besidePlan:
+		said = "The Kubernetes job reads " + joinNames(names) + ". It holds no secret and reaches no cluster, so it works before you set any." + compare
+	case len(f.unpriced) > 0:
+		said = strings.Replace(said, " and no Terraform to plan, so", " too, so", 1)
+		said = "The Terraform in " + listedDirectories(f.unpriced) + " names no cloud that Costroid prices, so the " + job + " does not plan it. " + said
+	}
 	if f.left > 0 {
 		them := "them"
 		if f.left == 1 {
@@ -940,7 +952,9 @@ func (f foundKubernetes) needs(host string) string {
 }
 
 // firstClusterComment is what the first comment of the workflow says.
-const firstClusterComment = "The first comment says what the change asks for. For what that costs, uncomment " + clustersKey + " in " + configFile + " and state the region and a node of each cluster. The job reads the branch's own file, so the next one shows it."
+const firstClusterComment = "The first comment says what the change asks for. " + costOfClusters
+
+const costOfClusters = "For what the pods cost, uncomment " + clustersKey + " in " + configFile + " and state the region and a node of each cluster. The job reads the branch's own file, so the next comment shows it."
 
 // clustersToo is the note for a repository that holds manifests beside what the
 // file init wrote prices.

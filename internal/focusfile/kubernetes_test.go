@@ -352,3 +352,38 @@ func TestWhatAnOperatorRefusesIsSaid(t *testing.T) {
 		t.Error("a note may say anything of an operator")
 	}
 }
+
+// TestTheNoteSaysWhatTheChangeDoesNotReach writes the note, reads it back and
+// joins it to another job's.
+func TestTheNoteSaysWhatTheChangeDoesNotReach(t *testing.T) {
+	for want, left := range map[string]Unchanged{
+		"This month leaves out the Kubernetes deployments that the pull request does not change.":                            {Kubernetes: true},
+		"This month leaves out the Terraform plan that the pull request does not change.":                                    {Plans: 1},
+		"This month leaves out the 13 Terraform plans and the Kubernetes deployments that the pull request does not change.": {Plans: 13, Kubernetes: true},
+	} {
+		if got := left.Sentence("pull request"); got != want {
+			t.Errorf("%+v says %q, want %q", left, got, want)
+		}
+		note := LeftOut(DefaultSource, nil, 0)
+		note.Unchanged = &left
+		data, err := json.Marshal(note)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, err := ParseEstimateNote(data)
+		if err != nil || !reflect.DeepEqual(read, note) {
+			t.Errorf("%s reads back as %+v (%v)", data, read, err)
+		}
+		cluster := ForDeployments(DefaultSource, []Deployment{{Name: "live"}})
+		for _, both := range []EstimateNote{note.With(cluster), cluster.With(note)} {
+			if both.Unchanged == nil || *both.Unchanged != left || both.Kubernetes == nil {
+				t.Errorf("the two notes together are %+v", both)
+			}
+		}
+	}
+	for _, left := range []string{`{}`, `{"plans": -1}`, `{"plans": 0, "kubernetes": false}`} {
+		if _, err := ParseEstimateNote(fmt.Appendf(nil, `{"estimate": "left_out", "source": "infrastructure", "unchanged": %s}`, left)); err == nil {
+			t.Errorf("the note takes %s", left)
+		}
+	}
+}

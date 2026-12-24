@@ -175,12 +175,13 @@ func environmentLines(variables []string, indent string) []recipeLine {
 
 // gitlabProjectLines are the lines of the GitLab template that change where it
 // makes several plans, each in a job of its own.
-func gitlabProjectLines(jobs []planJob) []recipeLine {
+func gitlabProjectLines(s terraformSettings, template string) []recipeLine {
+	jobs := s.jobs
 	if len(jobs) == 0 {
 		return nil
 	}
-	if len(jobs) > maxPlanJobs {
-		return gitlabChangedLines(jobs)
+	if s.listed() {
+		return gitlabChangedLines(jobs, s.beside, template)
 	}
 	var matrix strings.Builder
 	if !slices.ContainsFunc(jobs, func(j planJob) bool { return len(j.variables()) > 0 }) {
@@ -239,7 +240,7 @@ func azureProjectLines(jobs []planJob) []recipeLine {
 func (f foundTerraform) needsOf(shipped string) string {
 	switch planned, left := f.jobs(); {
 	case len(planned) > 1:
-		return f.named(projectNeeds(shipped, planned, left, f.host))
+		return f.named(projectNeeds(shipped, planned, left, f.host, f.beside))
 	case len(planned) == 1 && len(left)+len(planned[0].name) > 0:
 		where := "in " + listedJobs(planned) + "."
 		if len(left) > 0 {
@@ -251,13 +252,18 @@ func (f foundTerraform) needsOf(shipped string) string {
 }
 
 // projectNeeds writes the note of the shipped directory for a workflow that
-// plans several: which ones, and which not.
-func projectNeeds(shipped string, planned, left []planJob, host string) string {
-	list, each := "matrix", "each in a job of its own, and one comment states them all"
+// plans several: which ones, and which not. Where a cluster is checked beside
+// them, they stand in a list, as more than a run makes do.
+func projectNeeds(shipped string, planned, left []planJob, host string, beside bool) string {
+	name := "PLANS"
+	if host == gitlabHost {
+		name = "COSTROID_PLANS"
+	}
+	list, each := map[bool]string{false: "matrix", true: name}[beside && host != azureHost], "each in a job of its own, and one comment states them all"
 	if len(planned) > maxPlanJobs {
 		request := "pull request"
-		if list = "PLANS"; host == gitlabHost {
-			list, request = "COSTROID_PLANS", "merge request"
+		if list = name; host == gitlabHost {
+			request = "merge request"
 		}
 		each = fmt.Sprintf("and a %s runs those of the %d plans that it changes: ten at most, production first, each in a job of its own. One comment states them all", request, len(planned))
 	}
