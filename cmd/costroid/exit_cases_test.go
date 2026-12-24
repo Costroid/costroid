@@ -69,7 +69,7 @@ func TestEachCaseExitsAsTheExitCodesPageSays(t *testing.T) {
 				t.Errorf("exit %d, want %d, stdout %q, stderr:\n%s", code, test.code, stdout, stderr)
 			}
 			if test.args == nil {
-				if stderr != usage.String() || !strings.Contains(page, "`costroid` with no command prints its usage there and exits 2") {
+				if stderr != usage.String() || !strings.Contains(page, "`costroid` with no command prints the commands to start with there and exits 2") {
 					t.Errorf("costroid alone prints on stderr:\n%s", stderr)
 				}
 				return

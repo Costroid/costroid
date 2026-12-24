@@ -449,31 +449,7 @@ func TestUnknownCommandExitsAsAFailureAndNamesHelp(t *testing.T) {
 	}
 }
 
-var update = flag.Bool("update", false, "rewrite testdata/usage.golden and testdata/existing-claude.golden")
-
-// TestBareCallListsTheFirstCommandsFirst holds the first group to the order a
-// first reader meets the commands: demo and lint, which need no key, then init
-// and doctor, which add the check to a repository, then run.
-func TestBareCallListsTheFirstCommandsFirst(t *testing.T) {
-	var named []string
-	for _, entry := range commands {
-		if entry.where == onYourMachine {
-			named = append(named, entry.name)
-		}
-	}
-	if want := []string{"demo", "lint", "init", "doctor", "run"}; len(named) < len(want) || !slices.Equal(named[:len(want)], want) {
-		t.Errorf("the first group names %v, want it to open with %v", named, want)
-	}
-	text := usage.String()
-	at := 0
-	for _, name := range named {
-		next := strings.Index(text[at:], "\n  "+name+" ")
-		if next < 0 {
-			t.Fatalf("%s does not open a line below the command before it:\n%s", name, text)
-		}
-		at += next + 1
-	}
-}
+var update = flag.Bool("update", false, "rewrite testdata/usage.golden, testdata/help.golden and testdata/existing-claude.golden")
 
 func TestHelpPerCommand(t *testing.T) {
 	for _, entry := range commands {
@@ -517,20 +493,31 @@ func TestVersionFlag(t *testing.T) {
 }
 
 func TestUsageGolden(t *testing.T) {
-	golden := filepath.Join("testdata", "usage.golden")
-	if *update {
-		if err := os.WriteFile(golden, []byte(usage.String()), 0o644); err != nil {
+	for _, page := range []struct {
+		name  string
+		text  string
+		calls [][]string
+		code  int
+	}{
+		{"usage.golden", usage.String(), [][]string{nil}, exitUsage},
+		{"help.golden", everyCommand.String(), [][]string{{"help"}, {"-h"}, {"-help"}, {"--help"}}, 0},
+	} {
+		golden := filepath.Join("testdata", page.name)
+		if *update {
+			if err := os.WriteFile(golden, []byte(page.text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want, err := os.ReadFile(golden)
+		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	want, err := os.ReadFile(golden)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, args := range [][]string{{"help"}, {"-h"}, {"-help"}, {"--help"}} {
-		code, stdout, stderr := execute(t, args...)
-		if code != 0 || stderr != "" || stdout != string(want) {
-			t.Errorf("%v: exit %d, stderr %q, stdout differs from %s:\n%s", args, code, stderr, golden, stdout)
+		for _, args := range page.calls {
+			// One stream holds the page, and the other is empty.
+			code, stdout, stderr := execute(t, args...)
+			if code != page.code || (stdout != "" && stderr != "") || stdout+stderr != string(want) {
+				t.Errorf("%v: exit %d, want %d, and the page of %s:\n%s%s", args, code, page.code, golden, stdout, stderr)
+			}
 		}
 	}
 }

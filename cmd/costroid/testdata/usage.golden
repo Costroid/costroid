@@ -1,24 +1,18 @@
 Costroid is the cost check for pull requests.
 
-On your machine                       In a workflow job
-  demo      print an example comment    report        post the check and comment
-  lint      judge agent workflows       infra         estimate a Terraform plan
-  init      write the workflow          ingest-run    write rows after a run
-  doctor    check a repository          follow-up     post a fork's check
-  run       run an agent under a cap    approve       post an approved check
-  policy    give the verdict offline    review        post the agent's answer
-  receipt   count your own sessions     result        print a check's result
-  validate  check costroid.yml          mcp           answer an agent over MCP
-  version   print the release           lint-recipes  check Costroid's recipes
+Start here
+  costroid demo    print an example comment, with nothing set up
+  costroid init    write the workflow that posts one on your pull requests
+  costroid doctor  check the repository before its first pull request
 
-To a platform or a provider           For a ledger of your own
-  export     send or convert rows       reconcile  compare with a provider
-  merged     send merge facts           serve      run the ingest service
-  connect    bind an owner              keys       issue and revoke keys
-  emit-otlp  send rows as OTLP spans    egress     report outbound calls
-  prices     build price shards         gateway    give a run its own key
-  bill       bring a provider's bill    app        register the GitHub App
-  units      send a day's counts
-Example, with nothing set up:  costroid demo
-Help for one command:          costroid help <command>
-Documentation:                 https://docs.costroid.com
+On your machine
+  lint      judge agent workflows
+  run       run an agent under a cap
+  policy    give the verdict offline
+  receipt   count your own sessions
+  validate  check costroid.yml
+  version   print the release
+
+Every command:         costroid help
+Help for one command:  costroid help <command>
+Documentation:         https://docs.costroid.com

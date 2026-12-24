@@ -10,7 +10,7 @@ Every `costroid` command ends in one of the ways below, and each way has one exi
 | 124 | `costroid run` stopped the agent at the cap | A run whose cost reached `--budget-usd` |
 | 125 | Costroid could not do its work | A file that is not there or cannot be read, such as the bundle `costroid infra estimate` needs for the plan, a file in the way, such as the key `costroid gateway request` would write, a host or a service that did not answer, a directory that is no repository, a command that needs a CI job and has none, `costroid receipt` in one |
 
-A command that exits 2 or 125 says why on standard error. `costroid` with no command prints its usage there and exits 2; `costroid help` prints the same usage on standard output and exits 0. Every other such command's first line opens with `costroid:` and says what is wrong. Where a line follows it, the last one says what to do next: it names a command, a file or a page of this documentation. [`troubleshooting.md`](troubleshooting.md) lists the lines.
+A command that exits 2 or 125 says why on standard error. `costroid` with no command prints the commands to start with there and exits 2; `costroid help` lists every command on standard output and exits 0. Every other such command's first line opens with `costroid:` and says what is wrong. Where a line follows it, the last one says what to do next: it names a command, a file or a page of this documentation. [`troubleshooting.md`](troubleshooting.md) lists the lines.
 
 ## Ctrl-C is exit 130
 
@@ -47,9 +47,9 @@ With `--pull-request`, on [any other build system](other-build-systems.md#what-t
 | Command | `0` | `1` | `2` | `3` | the agent's own | `124` | `125` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `costroid demo` | yes |  | yes |  |  |  | yes |
-| `costroid lint` | yes | a high finding, or a medium one under `--strict` | yes |  |  |  | yes |
 | `costroid init` | yes | the recipe this release ships breaks a rule, a defect in Costroid | yes |  |  |  | yes |
 | `costroid doctor` | yes | a check that fails | yes |  |  |  | yes |
+| `costroid lint` | yes | a high finding, or a medium one under `--strict` | yes |  |  |  | yes |
 | `costroid run` |  |  |  |  | yes | yes | yes |
 | `costroid policy` | yes | a `failure` verdict | yes |  |  |  | yes |
 | `costroid receipt` | yes |  | yes |  |  |  | yes |

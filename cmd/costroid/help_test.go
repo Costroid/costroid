@@ -114,11 +114,12 @@ func TestHelpAfterFlagsPrintsOnStdout(t *testing.T) {
 // screenLines is the height of the screen the bare call must fit.
 const screenLines = 24
 
-// TestBareCallFitsOneScreenAndListsEveryCommandOnce holds what costroid alone
-// prints: a line of purpose, each command once under a group with what it
-// does and none in a list, a command that needs nothing set up, how to read
-// one command's help and where the documentation is, in one screen.
-func TestBareCallFitsOneScreenAndListsEveryCommandOnce(t *testing.T) {
+// TestBareCallFitsOneScreenAndOpensWithTheFirstThree holds what costroid
+// alone prints: a line of purpose, the three commands a new user needs first
+// as they are typed, the commands of one's own machine, where the rest are
+// listed, how to read one command's help and where the documentation is, in
+// one screen.
+func TestBareCallFitsOneScreenAndOpensWithTheFirstThree(t *testing.T) {
 	code, stdout, printed := execute(t)
 	if code != exitUsage || stdout != "" || printed != usage.String() {
 		t.Fatalf("exit %d, stdout %q, stderr:\n%s", code, stdout, printed)
@@ -127,39 +128,76 @@ func TestBareCallFitsOneScreenAndListsEveryCommandOnce(t *testing.T) {
 	if len(lines) > screenLines {
 		t.Errorf("the bare call prints %d lines, more than a screen of %d", len(lines), screenLines)
 	}
-	for number, line := range lines {
-		if width := utf8.RuneCountInString(line); width > usageWidth {
-			t.Errorf("line %d is %d columns: %s", number+1, width, line)
+	if lines[2] != "Start here" || lines[6] != "" {
+		t.Errorf("the bare call does not open with three commands to start with:\n%s", printed)
+	}
+	for i, name := range []string{"demo", "init", "doctor"} {
+		if !regexp.MustCompile(`^  costroid ` + name + ` +[a-z]`).MatchString(lines[3+i]) {
+			t.Errorf("line %d does not give costroid %s and what it does: %q", 4+i, name, lines[3+i])
 		}
 	}
-	if !oneSentence.MatchString(lines[0]) || lines[1] != "" {
-		t.Errorf("the bare call does not open with one line of purpose: %q, %q", lines[0], lines[1])
+	listed := listsEach(t, printed, func(entry command) bool { return entry.where == startHere || entry.where == onYourMachine })
+	if want := listed + 9; len(lines) != want {
+		t.Errorf("the bare call prints %d lines, want %d: one for each of %d commands", len(lines), want, listed)
 	}
-	var names []string
-	for _, entry := range commands {
-		names = append(names, regexp.QuoteMeta(entry.name))
-		cell := regexp.MustCompile(`(?m)(?:^| {2})` + regexp.QuoteMeta(entry.name) + ` {2,}` + regexp.QuoteMeta(entry.does) + `(?: {2}|$)`)
-		if found := len(cell.FindAllString(printed, -1)); found != 1 {
-			t.Errorf("%s stands beside what it does %d times, want once:\n%s", entry.name, found, printed)
-		}
-		if int(entry.where) >= len(groupNames) {
-			t.Errorf("%s is in no group", entry.name)
+	for _, want := range []string{"  costroid help\n", "  costroid help <command>\n", "  " + cli.Documentation + "\n"} {
+		if !strings.Contains(printed, want) {
+			t.Errorf("the bare call lacks %q:\n%s", want, printed)
 		}
 	}
-	name := `(?:` + strings.Join(names, "|") + `)`
-	if list := regexp.MustCompile(`\b` + name + `,? (?:and )?` + name + `\b`).FindString(strings.Join(lines[:len(lines)-3], "\n")); list != "" {
-		t.Errorf("the bare call lists commands with no word on what each does: %q", list)
+}
+
+// TestHelpListsEveryCommandOnce holds what costroid help prints: the block
+// that opens the bare call, then every command once under its group with what
+// it does. It may be longer than a screen: the reader asked for the list.
+func TestHelpListsEveryCommandOnce(t *testing.T) {
+	code, printed, stderr := execute(t, "help")
+	if code != 0 || stderr != "" || printed != everyCommand.String() {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, stderr, printed)
+	}
+	if opening, _, _ := strings.Cut(usage.String(), "\nOn your machine\n"); !strings.HasPrefix(printed, opening) {
+		t.Errorf("costroid help does not open as costroid alone does:\n%s", printed)
+	}
+	if listed := listsEach(t, printed, func(command) bool { return true }); listed != len(commands) {
+		t.Errorf("costroid help lists %d commands of %d", listed, len(commands))
 	}
 	for _, heading := range groupNames {
 		if strings.Count(printed, heading) != 1 {
 			t.Errorf("the group %q does not head its commands once:\n%s", heading, printed)
 		}
 	}
-	for _, want := range []string{"  costroid demo\n", "  costroid help <command>\n", "  " + cli.Documentation + "\n"} {
+	for _, want := range []string{"  costroid help <command>\n", "  " + cli.Documentation + "\n"} {
 		if !strings.Contains(printed, want) {
-			t.Errorf("the bare call lacks %q:\n%s", want, printed)
+			t.Errorf("costroid help lacks %q:\n%s", want, printed)
 		}
 	}
+}
+
+// listsEach holds a list of commands to one sentence of purpose, and to each
+// wanted command once beside what it does and no other. It says how many it
+// wanted.
+func listsEach(t *testing.T, printed string, wanted func(command) bool) int {
+	t.Helper()
+	lines := strings.Split(printed, "\n")
+	if !oneSentence.MatchString(lines[0]) || lines[1] != "" {
+		t.Errorf("the list does not open with one line of purpose: %q, %q", lines[0], lines[1])
+	}
+	count := 0
+	for _, entry := range commands {
+		want := 0
+		if wanted(entry) {
+			want = 1
+			count++
+		}
+		cell := regexp.MustCompile(`(?m)(?:^  costroid |^ {2}| {2})` + regexp.QuoteMeta(entry.name) + ` {2,}` + regexp.QuoteMeta(entry.does) + `(?: {2}|$)`)
+		if found := len(cell.FindAllString(printed, -1)); found != want {
+			t.Errorf("%s stands beside what it does %d times, want %d:\n%s", entry.name, found, want, printed)
+		}
+		if int(entry.where) >= len(groupNames) {
+			t.Errorf("%s is in no group", entry.name)
+		}
+	}
+	return count
 }
 
 // oneSentence is a line that ends its one sentence where the line ends.
@@ -273,7 +311,7 @@ func TestEveryHelpPageHasItsPartsInOrder(t *testing.T) {
 }
 
 func TestEveryHelpPageFitsEightyColumns(t *testing.T) {
-	pages := map[string]string{"the bare call": usage.String()}
+	pages := map[string]string{"the bare call": usage.String(), "costroid help": everyCommand.String()}
 	for _, entry := range commands {
 		pages["help "+entry.name] = entry.help
 	}
@@ -341,14 +379,14 @@ func TestEveryHelpStatesItsExitCodes(t *testing.T) {
 }
 
 // TestNoArgumentsExitsTwo holds costroid alone to a wrong command line: exit
-// 2, and the usage on stderr, where a command that exits 2 says why. costroid
-// help, which was asked for, prints the same usage on stdout and exits 0.
+// 2, and the first commands on stderr, where a command that exits 2 says why.
+// costroid help, which was asked for, lists every command on stdout and exits 0.
 func TestNoArgumentsExitsTwo(t *testing.T) {
 	code, stdout, stderr := execute(t)
 	if code != 2 || stdout != "" || stderr != usage.String() {
 		t.Errorf("exit %d, stdout %q, stderr:\n%s", code, stdout, stderr)
 	}
-	if code, stdout, stderr := execute(t, "help"); code != 0 || stdout != usage.String() || stderr != "" {
+	if code, stdout, stderr := execute(t, "help"); code != 0 || stdout != everyCommand.String() || stderr != "" {
 		t.Errorf("costroid help: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
 	}
 }
@@ -840,7 +878,7 @@ func TestValidatesHelpSaysWhatValidateDoes(t *testing.T) {
 // and how to list the commands. The nearest command is named, never run.
 func TestAMistypedCommandGetsASuggestionAndIsNeverRun(t *testing.T) {
 	for typed, near := range map[string]string{
-		"lnit":       "The nearest commands are lint and init.",
+		"lnit":       "The nearest commands are init and lint.",
 		"innit":      "The nearest command is init.",
 		"demmo":      "The nearest command is demo.",
 		"vresion":    "The nearest command is version.",
