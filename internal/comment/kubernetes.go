@@ -25,15 +25,23 @@ type clusterRow struct {
 }
 
 // clusters are the deployments whose manifests a job read before the change and
-// after it, without the worth of their room where amounts are withheld.
+// after it, without the worth of their room where amounts are withheld. Each
+// says whether the report holds the estimate of what its cloud bills.
 func (i Input) clusters() []focusfile.Deployment {
 	if i.EstimateNote == nil || i.EstimateNote.Kubernetes == nil {
 		return nil
 	}
-	if i.Amounts == AmountsShown {
-		return i.EstimateNote.Kubernetes.Deployments
+	held := i.EstimateNote.Kubernetes
+	if i.Amounts != AmountsShown {
+		held = held.WithoutAmounts()
 	}
-	return i.EstimateNote.Kubernetes.WithoutAmounts().Deployments
+	all := slices.Clone(held.Deployments)
+	for n, d := range all {
+		if i.notEstimated(d.Name) {
+			all[n] = d.NotEstimated()
+		}
+	}
+	return all
 }
 
 // plainName is the name of a deployment that a title, which renders no code
@@ -128,9 +136,6 @@ func (i Input) clusterViews() ([]clusterView, string) {
 	var views []clusterView
 	all := i.clusters()
 	for _, d := range all {
-		if i.notEstimated(d.Name) {
-			d = d.NotEstimated()
-		}
 		view := clusterView{Lines: d.Lines(span)}
 		for _, w := range d.Workloads {
 			view.Rows = append(view.Rows, clusterRow{Name: w.Kind + " " + span(w.Path()), Cells: w.Cells()})
@@ -148,11 +153,16 @@ func (i Input) clusterViews() ([]clusterView, string) {
 
 // notEstimated says that no figure of the report is of what the cloud bills of
 // the deployment: it has none, the note says that this one is missing, or an
-// estimate failed and no row is of the deployment.
+// estimate failed and no row is of the deployment. What an earlier report said
+// of the clusters has its estimate in that report's figures alone, and not in
+// those of a plan that another run made.
 func (i Input) notEstimated(deployment string) bool {
+	if i.earlier.Asked != 0 {
+		return i.earlier.Estimated != i.earlier.Asked
+	}
 	infrastructure := i.Ledger.Infrastructure
 	if len(infrastructure.Figures) == 0 {
-		return i.earlier.Estimated == 0
+		return true
 	}
 	deployment = cmp.Or(deployment, focusfile.UnnamedDeployment)
 	if slices.ContainsFunc(i.EstimateNote.Projects, func(missing focusfile.MissingProject) bool { return missing.Project == deployment }) {

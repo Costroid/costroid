@@ -49,6 +49,9 @@ func writtenEnvironment(t *testing.T, name, person string) *scmtest.Stub {
 	stub := reportEnvironment(t, writtenEvent(t, name, person))
 	t.Setenv("GITHUB_EVENT_NAME", name)
 	t.Setenv("GITHUB_SHA", defaultCommit)
+	// The comment links the run, and a run in CI has a number that can hold the
+	// digits of a limit.
+	t.Setenv("GITHUB_RUN_ID", "1")
 	stub.Head, stub.HeadBranch, stub.HeadRepository, stub.BaseBranch = pushedCommit, "queue", scmtest.Repository, "release"
 	stub.Permission = "write"
 	stub.Branches["main"], stub.Branches["release"], stub.Branches["queue"] = defaultCommit, baseCommit, pushedCommit
