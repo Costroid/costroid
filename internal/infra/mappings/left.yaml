@@ -53,6 +53,7 @@ rules:
       - {type: aws_fsx_windows_file_system, unless: {skip_final_backup: "true"}}
       - {type: aws_fsx_openzfs_file_system, unless: {skip_final_backup: "true"}}
       - {type: aws_fsx_lustre_file_system, when: {skip_final_backup: "false"}}
+      - {type: aws_fsx_ontap_volume, unless: {skip_final_backup: "true"}}
       - {type: google_sql_database_instance, when: {settings.0.final_backup_config.0.enabled: "true"}}
     sources:
       - url: https://docs.aws.amazon.com/fsx/latest/APIReference/API_DeleteFileSystem.html
@@ -67,6 +68,10 @@ rules:
         retrieved: 2026-12-24
         for: a final backup of Cloud SQL is billed for the days it is kept
         quote: "Final backups are charged similar to other backups for the number of days retained."
+      - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+        retrieved: 2026-12-24
+        for: the provider asks for the final backup of an ONTAP volume unless skip_final_backup is true, as a destroy against a stand-in for AWS shows
+        quote: 'DeleteVolume {"OntapConfiguration":{"SkipFinalBackup":false}}'
   - name: backups that stay
     reason: Its backups are kept after it is deleted, and are billed by their size until their retention ends or somebody deletes them.
     types:
@@ -95,6 +100,7 @@ rules:
       - {type: aws_ecr_repository, unless: {force_delete: "true"}}
       - {type: aws_backup_vault, unless: {force_destroy: "true"}}
       - {type: google_storage_bucket, unless: {force_destroy: "true"}}
+      - {type: google_backup_dr_backup_vault}
       - {type: google_bigquery_dataset, unless: {delete_contents_on_destroy: "true"}}
     sources:
       - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-bucket.html
@@ -117,6 +123,42 @@ rules:
         retrieved: 2026-12-24
         for: the same of a dataset with tables
         quote: "destroying the resource will fail if tables are present."
+      - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+        retrieved: 2026-12-24
+        for: force_delete of a backup vault goes past two other refusals, and not past the one of a vault with backups
+        quote: 'If set, the following restrictions against deletion of the backup vault instance can be overridden: * deletion of a backup vault instance containing no backups, but still containing empty datasources. * deletion of a backup vault instance that is being referenced by an active backup plan.'
+  - name: backups it holds
+    reason: Its destroy deletes the backups it holds only where force_destroy is true. Those that stay go on being billed until somebody deletes them.
+    types:
+      - {type: google_bigtable_instance, unless: {force_destroy: "true"}}
+      - {type: google_spanner_instance, unless: {force_destroy: "true"}}
+    sources:
+      - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+        retrieved: 2026-12-24
+        for: force_destroy of an instance of Bigtable
+        quote: 'When deleting a BigTable instance, this boolean option will delete all backups within the instance.'
+      - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+        retrieved: 2026-12-24
+        for: the same of an instance of Spanner
+        quote: 'When deleting a spanner instance, this boolean option will delete all backups of this instance. This must be set to true if you created a backup manually in the console.'
+  - name: snapshots of the schedule
+    reason: Its destroy ends the schedule, and the plan does not list the snapshots it made. Those that stay go on being billed by their size until they are deleted.
+    types:
+      - {type: google_compute_resource_policy, when: {snapshot_schedule_policy: stated}}
+    sources:
+      - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+        retrieved: 2026-12-24
+        for: the snapshots of a schedule outlast even their disk by default
+        quote: 'Specifies the behavior to apply to scheduled snapshots when the source disk is deleted. Default value: "KEEP_AUTO_SNAPSHOTS"'
+  - name: home file system
+    reason: Its destroy asks AWS to delete the file system of its home directories only where retention_policy sets home_efs_file_system to Delete. One that stays goes on being billed by its size.
+    types:
+      - {type: aws_sagemaker_domain, unless: {retention_policy.0.home_efs_file_system: Delete}}
+    sources:
+      - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+        retrieved: 2026-12-24
+        for: what the provider sends of a domain with no retention_policy, and of one that says Delete, as a destroy against a stand-in for AWS shows
+        quote: 'DeleteDomain {"DomainId":"d-silent"} [...] DeleteDomain {"DomainId":"d-deletes","RetentionPolicy":{"HomeEfsFileSystem":"Delete"}}'
   - name: soft-deleted objects
     reason: Google keeps the objects of a deleted bucket for the days of its soft delete policy, 7 unless the policy says otherwise, and bills them until then.
     types:

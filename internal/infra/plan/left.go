@@ -21,6 +21,7 @@ import (
 // The notes of a resource that its destroy leaves behind.
 const (
 	abandoned   = "Its deletion_policy is ABANDON, so its destroy leaves it in the cloud, and it goes on costing the same."
+	notDeleted  = "Its noop_on_destroy is true, so its destroy leaves the version in the cloud, and it goes on costing the same."
 	skipped     = "Its skip_destroy is true, so its destroy leaves it in the cloud, and it goes on costing the same."
 	fleetStays  = "The fleet is deleted and its instances go on running, as terminate_instances is not true. They go on costing the same until somebody terminates them."
 	shieldRuns  = "Its destroy ends the renewal alone. The subscription runs to the end of its year, and goes on costing the same until then."
@@ -30,6 +31,10 @@ const (
 // skipsDestroy are the types with a price whose skip_destroy leaves them in the
 // cloud. An old revision of a task definition stays too and costs nothing.
 var skipsDestroy = []string{"aws_cloudwatch_log_group", "aws_dx_connection", "aws_lambda_function", "aws_lambda_provisioned_concurrency_config"}
+
+// notDeletes are the versions of App Engine, which stay where noop_on_destroy
+// says so.
+var notDeletes = []string{"google_app_engine_flexible_app_version", "google_app_engine_standard_app_version"}
 
 // leftBehind says why the destroy of a resource leaves it in the cloud, and is
 // empty of one that it deletes. state answers the attributes that the resource
@@ -54,6 +59,8 @@ func leftBehind(kind string, state func(attribute string) any) string {
 		return shieldRuns
 	case slices.Contains(skipsDestroy, kind) && is("skip_destroy"):
 		return skipped
+	case slices.Contains(notDeletes, kind) && is("noop_on_destroy"):
+		return notDeleted
 	case strings.HasPrefix(kind, "google_") && state("deletion_policy") == "ABANDON":
 		return abandoned
 	}
@@ -164,6 +171,7 @@ func (l leftOf) holds(was Object) bool {
 // plan sizes a resource of its own, and the rest a note.
 func (p *Plan) leave() error {
 	p.outlast()
+	p.nameKept()
 	return p.nameLeft()
 }
 

@@ -2603,6 +2603,20 @@
         "zone": "string"
       }
     },
+    "google_compute_disk_resource_policy_attachment": {
+      "schema_version": 0,
+      "paths": {
+        "deletion_policy": "string",
+        "disk": "string",
+        "id": "string",
+        "name": "string",
+        "project": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "zone": "string"
+      }
+    },
     "google_compute_firewall_policy": {
       "schema_version": 0,
       "paths": {
@@ -3906,6 +3920,20 @@
         "timeouts.update": "string",
         "type": "string",
         "users": "list"
+      }
+    },
+    "google_compute_region_disk_resource_policy_attachment": {
+      "schema_version": 0,
+      "paths": {
+        "deletion_policy": "string",
+        "disk": "string",
+        "id": "string",
+        "name": "string",
+        "project": "string",
+        "region": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string"
       }
     },
     "google_compute_region_instance_group_manager": {

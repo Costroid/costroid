@@ -823,6 +823,8 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	out := Resource{Address: resource.Address, Type: resource.Type, WrittenAs: resource.WrittenAs(), Deleted: resource.Deletes()}
 	m, provider := o.readable(resource, &out)
 	if m == nil {
+		// What stays of it is billed, though it has no charge of its own.
+		out.note(resource.Notes)
 		return out, nil
 	}
 	// refused says a part after the change has no price for a reason other
