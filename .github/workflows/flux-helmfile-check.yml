@@ -23,6 +23,8 @@ name: flux-helmfile-check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/flux-helmfile-trial-reach-1798089527]
 
 permissions: {}
 
@@ -161,6 +163,7 @@ jobs:
           command -v helmfile || echo "no helmfile"
           image=$(docker images --digests --format '{{.Repository}}@{{.Digest}}' ghcr.io/helmfile/helmfile)
           echo "$image"
+          cat "$RUNNER_TEMP/made/reach.txt"
           docker run --rm --pull never --network none "$image" sh -c 'helmfile --version; helm version --short; sops --version --disable-version-check'
       - name: Read the manifests
         if: always()
