@@ -6,15 +6,15 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- A result object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30) where a report says one of three things: which values an estimate without a figure waits for, which release was rendered without some of its values, or that a deployment goes. A reader that accepts only the versions it knows needs it.
+- A result object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30) where a report says one of four things: which values an estimate without a figure waits for, which release was rendered without some of its values, which value nobody read and no release shows, or that a deployment goes. A reader that accepts only the versions it knows needs it.
 
 ### What is new
 
-- **`costroid init --agent none` reads a repository that Flux deploys from.** It writes one line for each cluster, and `costroid infra flux clusters/production` prints what Flux deploys from that directory, with each cluster's patches, variables and chart versions. A change to a base counts in every cluster that builds on it. What the repository does not tell, such as an encrypted value, is named. [The guide](docs/infrastructure.md#a-cluster-that-flux-syncs) says how.
+- **`costroid init --agent none` reads a repository that Flux deploys from.** It writes one line for each cluster, and `costroid infra flux clusters/production` prints what Flux deploys from that directory, with each cluster's patches, variables and chart versions. A cluster that it deploys to through a `kubeConfig` counts too, with its name before the namespace. A change to a base counts in every cluster that builds on it. What the repository does not tell, such as an encrypted value, is named. [The guide](docs/infrastructure.md#a-cluster-that-flux-syncs) says how.
 - **`costroid init --agent none` reads a helmfile.** It writes one line for each environment, and `costroid infra helmfile --environment production` prints what helmfile deploys there. It needs no key: an encrypted value is left out and named, and the comment says when a pull request changes one. [The guide](docs/infrastructure.md#a-helmfile) says how.
 - **An Application of Argo CD that a change takes out counts as less.** The job used to fail. The comment says that the command prints nothing after the change, because an Application that only moved to another file looks the same.
 - A workflow that `init` wrote before needs `init` run again for each of the three.
-- **The comment names a release that was rendered without some of its values,** where a pull request moves it, and says where they are: a Secret that only the cluster holds, an encrypted file, a secret store or a variable that the job does not have. A number of pods that such a value sets is not in the count.
+- **The comment names a release that was rendered without some of its values,** where a pull request moves it, and says where they are: a Secret that only the cluster holds, an encrypted file, a secret store or a variable that the job does not have. A number of pods that such a value sets is not in the count. The manifests of a Kustomization of Flux are named the same way. Where a template turns such a value into a number, no release shows it, and the comment names the value by itself.
 - **An estimate that could price nothing names what it waits for.** The comment and the result object list the keys of the usage file that would give it a figure. Only the job's log had them.
 
 ### Fixed
