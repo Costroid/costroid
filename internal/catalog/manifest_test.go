@@ -95,7 +95,7 @@ func holdSheetsTo(t *testing.T, version string, digests map[string]string) []str
 
 // signedReleases are the embedded releases whose SHA256SUMS the catalog's
 // release workflow signed, each with the workflow run that signed it.
-var signedReleases = map[string]string{"0.3.0": "42444947345", "0.4.1": "43199895270", "0.4.2": "43630562434", "0.4.3": "44894283312", "0.4.4": "46677748822", "0.4.5": "46834256364", "0.4.6": "47661291081", "0.4.8": "50966767934"}
+var signedReleases = map[string]string{"0.3.0": "42444947345", "0.4.1": "43199895270", "0.4.2": "43630562434", "0.4.3": "44894283312", "0.4.4": "46677748822", "0.4.5": "46834256364", "0.4.6": "47661291081", "0.4.8": "50966767934", "0.4.9": "51504095106"}
 
 const (
 	catalogRepository = "https://github.com/Costroid/costroid-catalog"

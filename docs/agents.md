@@ -99,7 +99,7 @@ An object is [`costroid.result/0.29`](https://github.com/Costroid/costroid-schem
   "currency": "USD",
   "cost_basis": "measured",
   "state": "figured",
-  "catalog_versions": ["0.4.8"],
+  "catalog_versions": ["0.4.9"],
   "tokens": { "cache_read": "28767", "cache_write_5m": "5959", "input_uncached": "4" },
   "prompt_cost": "0.0355644",
   "uncached_equivalent": "0.13892",

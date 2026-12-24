@@ -8,7 +8,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
-Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.8`).
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>
@@ -17,7 +17,7 @@ Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at
 
 No policy ran on this change.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.8`, prices read 2026-12-21.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.9`, prices read 2026-12-23.
 
 Tokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.
 

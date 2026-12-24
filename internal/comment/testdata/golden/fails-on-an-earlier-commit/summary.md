@@ -23,7 +23,7 @@ Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`. The verdic
 
 A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.8`, prices read 2026-12-21.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.9`, prices read 2026-12-23.
 
 Tokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.
 

@@ -381,7 +381,7 @@ func TestBillingAccountPastTheContractsLimitIsRefused(t *testing.T) {
 
 func TestVersionNamesTheBinaryAndTheCatalog(t *testing.T) {
 	code, stdout, _ := execute(t, "version")
-	if code != 0 || !regexp.MustCompile(`^costroid \S+, catalog 0\.4\.8, prices read 2026-12-21\n$`).MatchString(stdout) {
+	if code != 0 || !regexp.MustCompile(`^costroid \S+, catalog 0\.4\.9, prices read 2026-12-23\n$`).MatchString(stdout) {
 		t.Errorf("exit %d, %q", code, stdout)
 	}
 }
