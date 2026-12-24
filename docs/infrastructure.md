@@ -11,7 +11,7 @@
 - [Price infrastructure on Azure DevOps](azure-devops.md) does it on each pull request in Azure Repos.
 - [Price infrastructure from any build system](other-build-systems.md) does it from Jenkins, Atlantis or another one, for a repository on any of the three hosts.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
-- [Say what a Kubernetes change asks for](#say-what-a-kubernetes-change-asks-for) puts the CPU and the memory that a change to a Helm chart, an overlay or a manifest asks for in the comment, with no price.
+- [Say what a Kubernetes change asks for](#say-what-a-kubernetes-change-asks-for) puts the CPU and the memory that a change to a Helm chart, an overlay or a manifest asks for in the comment. It prices [the volumes, the load balancers and the pods that are billed apart from nodes](#price-what-is-billed-apart-from-the-nodes).
 - [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes.
 - [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
@@ -3254,7 +3254,7 @@ To sign in with a role in place of a key, run `init` with `--auth oidc` and [mak
 
 ## Say what a Kubernetes change asks for
 
-A pull request that raises `resources.requests` in a chart, adds a replica or lifts an autoscaler's limit costs money, and no Terraform plan shows it. `costroid infra manifests` compares the rendered manifests of the base branch with those of the change, and says how much more or less CPU and memory the pods ask for. It states no price, reaches no cluster and needs no key.
+A pull request that raises `resources.requests` in a chart, adds a replica or lifts an autoscaler's limit costs money, and no Terraform plan shows it. `costroid infra manifests` compares the rendered manifests of the base branch with those of the change, and says how much more or less CPU and memory the pods ask for. It reaches no cluster and needs no key. Once you state the cluster's region, [volumes and load balancers have a price](#price-what-is-billed-apart-from-the-nodes).
 
 ```sh
 helm template shop charts/shop --values charts/shop/values-production.yaml > after.yaml
@@ -3297,7 +3297,63 @@ One comment names five deployments at most, so put production first.
 - **A deployment is new.** The base branch renders nothing for it, so all of it counts as new, and the comment says so. The job's log has a warning, because a command that fails on the base branch for another reason looks the same.
 - **A pull request from a fork** renders too, since the job holds no secret. Its token cannot post, so [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts the `costroid` check for it, with the same sentence and table, once the workflow ends. Copy that recipe to `.github/workflows/costroid-follow-up.yml` on the default branch. It posts no comment, and it says that the fork's own run read the manifests. It reads the rows and the note of a job with no `infrastructure-project`, as the recipe's is.
 
-The check passes, whatever the change asks for. No key of `costroid.yml` limits it, and no row of it goes to a ledger.
+The check passes, whatever the pods ask for. No key of `costroid.yml` limits the CPU and the memory, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it.
+
+### Price what is billed apart from the nodes
+
+A cluster's cloud bills some things whatever its nodes do: the disk of each volume claim, the load balancer of a Service, and on EKS Fargate and GKE Autopilot each pod. Say in `costroid.yml` where the cluster is, and the action prices them on the step that reads the manifests:
+
+```yaml
+kubernetes:
+  - name: production
+    region: eu-central-1
+  - name: preview
+    region: europe-west3
+    billed_by: requests
+```
+
+- **`name`** is the deployment, as its file is named: `production` for `production.yaml`. An entry without a name stands for each deployment that no other entry names, so a repository with one cluster states the region alone.
+- **`region`** is written as the cloud writes it, and tells the cloud too: `eu-central-1` is AWS, `europe-west3` Google Cloud and `westeurope` Azure.
+- **`billed_by: requests`** is for EKS Fargate and GKE Autopilot, which bill what each pod asks for. Leave it out for a cluster with nodes.
+- **`storage_classes`** names the disk type of a storage class whose own manifest is not among the rendered ones, as in `{fast: io2, default: gp3}`. `default` is for claims that name no class.
+
+A claim of 200 GiB then costs what the same disk costs in Terraform. Each resource is a row under the name of its deployment, such as `PersistentVolumeClaim shop/data-db-0`. Its cost is in the month's estimate, in what the change adds, in [the policy](#the-policy) and in the rows a ledger takes. The prices are the providers' own, as for [a plan in the action](#price-a-plan-in-the-action), and Google's need [a key](#make-a-google-api-key). A job that runs `harden-runner` in block mode has to let the build reach them: add `pricing.us-east-1.amazonaws.com:443` for AWS, `prices.azure.com:443` for Azure or `cloudbilling.googleapis.com:443` for Google Cloud to its `allowed-endpoints`.
+
+At a terminal it takes two commands. The first writes a plan for each deployment into a new directory, with sizes, counts and names in it and nothing else of the manifests:
+
+```sh
+costroid infra manifests --before before.yaml --after after.yaml --billed billed
+costroid infra estimate --plan billed
+```
+
+What each thing is priced as:
+
+| In the manifests | AWS | Google Cloud | Azure |
+| --- | --- | --- | --- |
+| A volume claim, and each pod's claim of a StatefulSet | `aws_ebs_volume` | `google_compute_disk`, or `google_compute_region_disk` for a class with `replication-type: regional-pd` | `azurerm_managed_disk` |
+| A Service of type `LoadBalancer` | `aws_elb`, or `aws_lb` where an annotation or its class asks for a Network Load Balancer | `google_compute_forwarding_rule` | `azurerm_public_ip` |
+| A pod, with `billed_by: requests` | the vCPU and memory of the size that Fargate rounds it up to | the vCPU, memory and ephemeral storage that Autopilot bills it for | |
+
+- **The disk's type** comes from the StorageClass in the manifests. Without it, `gp3` or `io2` as a class's name is read as that type on AWS, and `standard-rwo`, `premium-rwo`, `managed-csi` and the other classes that GKE and AKS make are known. EKS makes none that is the default, so a claim there that names no class is left out until `default` is stated.
+- **A pod on Fargate** is billed for a size of AWS's table: what it asks for with 256 MB more, rounded up. [AWS's page](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) has the sizes, read 2026-12-24.
+- **A pod on Autopilot** that asks for less than the least, or for too little memory or CPU for the other, is billed for what GKE raises it to. [Google's page](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests) has the limits, read 2026-12-24. They are those of a cluster that allows bursting.
+- **An autoscaled workload** counts its least number of pods, and the comment says so. `pods` in the usage file states the average.
+- **A Job, a CronJob and a DaemonSet** cost what they run for, or on how many nodes, and the manifests tell neither. They are left out until [the usage file](#the-usage-file) states `pod_hours` for the first two and `nodes` for the last. Fargate runs no DaemonSet.
+
+A key of the usage file is an object's kind, or its kind and name:
+
+```yaml
+version: 1
+resources:
+  CronJob nightly:
+    pod_hours: 7.75
+  DaemonSet:
+    nodes: 3
+  Deployment shop/web:
+    pods: 4
+```
+
+Left out, and named in the comment where the manifests hold one: a volume of another driver, such as a shared file system, a Service whose controller is not the cloud's, the load balancer of an Ingress or a Gateway of the cloud's own class, the rules of an AKS cluster's shared load balancer, and pods on Spot, on a compute class or with a GPU. The manifests say nothing of snapshots and of the data that volumes and load balancers carry.
 
 ### Beside a plan or an agent
 
@@ -3314,7 +3370,7 @@ A pull request has one comment, so the manifests go into the workflow that posts
 
 Then add that job to `needs` of the `report` job, and give the report `plan-result: ${{ needs.<job>.result }}`. Where a job prices a Terraform plan already, the two inputs can stand beside `infrastructure-plan` on its step instead, and nothing else changes. A second workflow would not do: its report would write over the first one's comment.
 
-On another build system, render both sides and run the command above in the job that keeps the rows, with `--out` and the path of its rows file. The report reads what it writes beside that file, `costroid-rows.infrastructure.json`, so keep both in one artifact.
+On another build system, render both sides and run the command above in the job that keeps the rows, with `--out` and the path of its rows file. The report reads what it writes beside that file, `costroid-rows.infrastructure.json`, so keep both in one artifact. To price the volumes and the load balancers too, add `--billed billed`, then run `costroid infra estimate --plan billed` with the same `--out` where that directory was written.
 
 ### What it counts
 
@@ -3326,7 +3382,7 @@ On another build system, render both sides and run the command above in the job 
 
 The sum leaves out a Job and a CronJob, whose cost is in how long they run. The table still shows them, with the pods that one run starts. Where an operator makes the pods of a custom resource, such as a database's, the comment names the resource and counts nothing for it. What an admission webhook or a LimitRange adds in the cluster is in no file, so nothing says it. A Vertical Pod Autoscaler changes the requests of running pods, so the comment names what it manages.
 
-Costroid does not price these yet, and the comment names them where the change moves them: volumes, load balancers, and pods on EKS Fargate and on GKE Autopilot, which bill what each pod asks for.
+Where the change moves volumes or load balancers and `costroid.yml` does not state the region, the comment names them with no price.
 
 ## Price a plan in the action
 

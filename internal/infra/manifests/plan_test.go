@@ -107,6 +107,22 @@ func TestAServiceGetsTheLoadBalancerItsCloudMakes(t *testing.T) {
 			t.Errorf("%s: %s, want %s", name, got, c.want)
 		}
 	}
+	const ingress = "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata: {name: web}\nspec: {ingressClassName: CLASS}\n"
+	const gateway = "apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata: {name: web}\nspec: {gatewayClassName: CLASS}\n"
+	for name, c := range map[string]struct {
+		region, text, class string
+		named               bool
+	}{
+		"an Ingress of AWS's":    {inFrankfurt, ingress, "alb", true},
+		"one inside the cluster": {inFrankfurt, ingress, "nginx", false},
+		"an Ingress of GKE's":    {inGoogles, ingress, `""`, true},
+		"a Gateway of GKE's":     {inGoogles, gateway, "gke-l7-global-external-managed", true},
+		"a Gateway of another's": {inGoogles, gateway, "istio", false},
+	} {
+		if got := said(billedOf(t, Cluster{Region: c.region}, "", strings.Replace(c.text, "CLASS", c.class, 1))); strings.Contains(got, "of its own or shared, which is not priced yet") != c.named {
+			t.Errorf("%s: %q, want it named %t", name, got, c.named)
+		}
+	}
 	if got := said(billedOf(t, Cluster{Region: inFrankfurt}, "", strings.Replace(service("", ""), "LoadBalancer", "ClusterIP", 1))); got != "" {
 		t.Errorf("a Service inside the cluster makes %s", got)
 	}

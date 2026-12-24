@@ -186,7 +186,7 @@ func pricingOf(directory string, stderr io.Writer) (pricing, error) {
 		return pricing{}, err
 	}
 	if problem != nil {
-		return pricing{}, fmt.Errorf("%s: %s", configFile, problem)
+		return pricing{}, fmt.Errorf("the clusters in costroid.yml could not be read, so nothing is priced: %s", problem)
 	}
 	if len(clusters) == 0 {
 		cli.Say(stderr, "costroid: note: %s states no cluster under kubernetes, so volumes and load balancers are not priced\n", configFile)

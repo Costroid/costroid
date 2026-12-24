@@ -124,7 +124,7 @@ func TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart(t *testing.T) {
 	sides[len(sides)-1] = "again"
 	writeFile(t, "costroid.yml", "kubernetes:\n  - region: frankfurt\n    billed_by: requests\n")
 	rows := filepath.Join(t.TempDir(), "rows.jsonl")
-	if code, _, stderr := execute(t, append(sides, "--out", rows)...); code != 125 || !strings.Contains(stderr, "costroid.yml: /kubernetes/0/region: ") {
+	if code, _, stderr := execute(t, append(sides, "--out", rows)...); code != 125 || !strings.Contains(stderr, "the clusters in costroid.yml could not be read, so nothing is priced: /kubernetes/0/region: ") {
 		t.Errorf("a cluster that cannot be read: exit %d: %s", code, stderr)
 	}
 	if note, err := os.ReadFile(estimateNotePath(rows)); err != nil || !strings.Contains(string(note), `"kind":"StatefulSet"`) {
