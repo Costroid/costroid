@@ -23,6 +23,8 @@ name: flux-helmfile-check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/flux-helmfile-trial-watcha-1798090019]
 
 permissions: {}
 
@@ -121,6 +123,7 @@ jobs:
       # helm and kubectl. The manifests can hold Secrets, so they stay on the
       # runner and out of the log.
       - name: Render
+        timeout-minutes: 2
         working-directory: ${{ runner.temp }}/made
         run: |
           base=$RUNNER_TEMP/base rendered=$RUNNER_TEMP/rendered.yaml failed=0
@@ -153,6 +156,20 @@ jobs:
             fi
           done <<<"$DEPLOYMENTS"
           exit "$failed"
+      - name: Time each command again and again
+        if: always()
+        working-directory: ${{ runner.temp }}/made
+        run: |
+          (while sleep 10; do echo "== $(date -u +%T)"; ps -eo pid,etimes,stat,args --sort=etimes | grep -E 'docker|helm|costroid' | grep -v grep | cut -c1-220; sudo ss -tnp | grep -v '127.0.0' | cut -c1-200; done) >"$RUNNER_TEMP/watch.txt" 2>&1 &
+          for n in $(seq 1 14); do
+            for line in "helmfile --environment production" "flux clusters/europe"; do
+              s=$(date +%s%N); at=$(date -u +%T); code=0
+              timeout 60 costroid infra $line </dev/null >"$RUNNER_TEMP/out.yaml" 2>"$RUNNER_TEMP/err.txt" || code=$?
+              echo "$at $line: exit $code in $((($(date +%s%N) - s) / 1000000)) ms, $(wc -l <"$RUNNER_TEMP/out.yaml") lines"
+              if [[ $code != 0 ]]; then cat "$RUNNER_TEMP/err.txt"; fi
+              if [[ $code == 124 ]]; then docker ps --no-trunc | cut -c1-300; tail -n 90 "$RUNNER_TEMP/watch.txt"; docker ps -q | xargs -r docker top || true; fi
+            done
+          done
       - name: Say what the runner holds
         if: always()
         run: |
