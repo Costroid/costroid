@@ -114,9 +114,12 @@ func TestACheapCommentDoesNotClearAFailedCheck(t *testing.T) {
 	}
 }
 
-// TestAPushIsJudgedByItself reports the push's run again on a commit that
-// failed: that run is the commit's own, and no person's words started it.
+// TestAPushIsJudgedByItself builds a commit that failed again where the build
+// system names no run: a later report is then the build tried again, and no
+// person's words started it.
 func TestAPushIsJudgedByItself(t *testing.T) {
+	t.Setenv("GITHUB_RUN_ID", "")
+	t.Setenv("GITHUB_RUN_ATTEMPT", "")
 	repository := reportedCommit(t, runLimit)
 	setEvent(t, "pull_request", pullEvent(pushedCommit))
 	repository.FilesAt[baseCommit] = map[string]string{"costroid.yml": runLimit}
