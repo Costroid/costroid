@@ -306,6 +306,9 @@ func deploymentLines(root, file string, source []byte) []finding {
 	var lines []finding
 	for line := range strings.Lines(deployments) {
 		name, command, _ := strings.Cut(strings.TrimSpace(line), " ")
+		if strings.HasPrefix(name, "#") {
+			continue
+		}
 		for _, match := range renderedFrom.FindAllStringSubmatch(command, -1) {
 			if why := notHeld(root, match[1]); why != "" {
 				lines = append(lines, warn(file+" renders "+name+" from "+match[1]+why, "write the command that prints your own manifests, from the repository's root"))

@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -121,6 +122,26 @@ func TestTheReportPostsOneTableOfManifestsOnEachHost(t *testing.T) {
 	}
 }
 
+// A cluster whose name is not the deployment's prices nothing, and the log says
+// which names do not meet.
+func TestInfraManifestsNamesTheClusterThatIsNotStated(t *testing.T) {
+	side := filepath.Join(manifestsIn(t, map[string]string{"a.yaml": podAsking("1")}), "a.yaml")
+	for want, test := range map[string]struct {
+		clusters string
+		project  []string
+	}{
+		"costroid: note: costroid.yml states a cluster for prod, staging and none for production, so nothing of it is priced\n":                                 {"[{name: staging, region: eu-central-1}, {name: prod, region: eu-central-1}]", []string{"--project", "production"}},
+		"costroid: note: costroid.yml states a cluster for prod and none for a deployment with no name, which --project gives it, so nothing of it is priced\n": {"[{name: prod, region: eu-central-1}]", nil},
+		"": {"[{name: prod, region: eu-central-1}, {region: eu-west-1}]", []string{"--project", "production"}},
+	} {
+		t.Chdir(manifestsIn(t, map[string]string{"costroid.yml": "kubernetes: " + test.clusters + "\n"}))
+		code, _, stderr := execute(t, append([]string{"infra", "manifests", "--before", side, "--after", side}, test.project...)...)
+		if code != 0 || stderr != want {
+			t.Errorf("%s: exit %d: %q, want %q", test.clusters, code, stderr, want)
+		}
+	}
+}
+
 func TestInfraManifestsRefusesWhatItCannotRead(t *testing.T) {
 	good := filepath.Join(manifestsIn(t, map[string]string{"a.yaml": podAsking("1")}), "a.yaml")
 	for name, test := range map[string]struct {
@@ -169,6 +190,12 @@ func TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart(t *testing.T) {
 		if !strings.Contains(comment, want) {
 			t.Errorf("the comment does not say %q:\n%s", want, comment)
 		}
+	}
+
+	done(t, append(slices.Clone(sides[:len(sides)-1]), "unpriced", "--out", "no-prices.jsonl")...)
+	done(t, "infra", "estimate", "--unavailable", "prices_not_built", "--out", "no-prices.jsonl")
+	if comment, _ := previewed(t, "no-prices.jsonl"); !strings.Contains(comment, "200 GiB more of volumes. There is no price for them this time.") {
+		t.Errorf("with no price, the comment names an estimate:\n%s", comment)
 	}
 
 	if code, _, stderr := execute(t, sides...); code != 125 || !strings.Contains(stderr, "--billed names billed, which holds files already") {

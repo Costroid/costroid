@@ -22,6 +22,8 @@ const (
 	// prints, with the CPU a pod asks for.
 	shownChart  = "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: shop}\nspec:\n  replicas: 2\n  template:\n    spec:\n      containers: [{name: shop, image: shop, resources: {requests: {cpu: CPU, memory: 1Gi}}}]\n"
 	shownSecret = "kept-out-of-the-log"
+	// deadPriceList has a build of prices fail at once, and reach no network.
+	deadPriceList = "COSTROID_PRICE_LIST=http://127.0.0.1:9"
 )
 
 // renderStep is the script of the recipe that renders both sides.
@@ -40,29 +42,39 @@ func renderStep(t *testing.T) string {
 	return ""
 }
 
-// readManifests runs the action's step on what the recipe rendered, and answers
-// the note it leaves for the report.
-func readManifests(t *testing.T, s *shell, project string) (int, string, focusfile.EstimateNote) {
+// readManifests runs the action's steps on what the recipe rendered: the one that
+// reads the manifests, and the one that prices what they bill where that says
+// there is something. The first restores no price from the cache.
+func readManifests(t *testing.T, s *shell, repository, prices string) (int, string) {
 	t.Helper()
-	step := actionSteps(t)["Read the Kubernetes manifests"]
-	if step.node == nil {
-		t.Fatal("action.yml has no step that reads the manifests")
+	const reads, estimates = "Read the Kubernetes manifests", "Estimate what the manifests bill"
+	steps := actionSteps(t)
+	if order := []int{steps["Add the infrastructure estimate"].index, steps[reads].index, steps[estimates].index, steps["Keep the rows"].index}; steps[reads].node == nil || !slices.IsSorted(order) {
+		t.Errorf("the manifests are read and priced at the steps %v", order)
 	}
-	if keep := actionSteps(t)["Keep the rows"]; step.index > keep.index || step.index < actionSteps(t)["Add the infrastructure estimate"].index {
-		t.Errorf("the manifests are read at step %d", step.index)
-	}
-	var env []string
-	for _, item := range entries(field(step.node, "env")) {
-		value := strings.NewReplacer("${{ inputs.manifests-before }}", filepath.Join(s.root, "before"), "${{ inputs.manifests-after }}", filepath.Join(s.root, "after"),
-			"${{ inputs.infrastructure-project }}", project, "${{ inputs.infrastructure-prices }}", "").Replace(onRunner(item.value.Value, s.root))
-		env = append(env, item.key.Value+"="+value)
-	}
-	code, output := s.runScript(scalarField(step.node, "run"), env...)
-	note, err := focusfile.ParseEstimateNote([]byte(read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json"))))
+	path, err := filepath.Abs(actionDir)
 	if err != nil {
-		t.Fatalf("%v: %s", err, output)
+		t.Fatal(err)
 	}
-	return code, output, note
+	inputs := newPlanRun(t, s, "", prices).inputs
+	inputs["inputs.manifests-before"], inputs["inputs.manifests-after"] = filepath.Join(s.root, "before"), filepath.Join(s.root, "after")
+	// The name of a job's plan is of no deployment.
+	inputs["inputs.infrastructure-project"] = "ignored"
+	for _, output := range []string{"steps.manifests.outputs.cache-key", "steps.manifests.outputs.unavailable", "steps.manifest-prices.outputs.cache-hit", "steps.manifest-prices.outputs.cache-matched-key"} {
+		inputs[output] = ""
+	}
+	outputs := filepath.Join(s.root, "github-output")
+	write(t, outputs, "")
+	run := func(step string) (int, string) {
+		env := append(stepEnv(t, step, s.root, inputs), "PATH="+s.bin+":"+os.Getenv("PATH"), deadPriceList, "GITHUB_ACTION_PATH="+path, "GITHUB_OUTPUT="+outputs)
+		return s.runLines(repository, []string{scalarField(steps[step].node, "run")}, env...)
+	}
+	code, said := run(reads)
+	if strings.Contains(read(t, outputs), "billed=true\n") {
+		priced, more := run(estimates)
+		code, said = max(code, priced), said+more
+	}
+	return code, said
 }
 
 // clusterRun is what a host's job left: how it ended, its log, the note for the
@@ -76,16 +88,16 @@ type clusterRun struct {
 
 // clusterRuns run each host's own lines in repository, a checkout of the merge
 // of a change, with costroid itself on PATH.
-var clusterRuns = map[string]func(t *testing.T, s *shell, repository, deployments string) clusterRun{
-	"GitHub": func(t *testing.T, s *shell, repository, deployments string) clusterRun {
+var clusterRuns = map[string]func(t *testing.T, s *shell, repository, deployments, prices string) clusterRun{
+	"GitHub": func(t *testing.T, s *shell, repository, deployments, prices string) clusterRun {
 		output, err := inDirectory(t, repository, renderStep(t), "RUNNER_TEMP="+s.root, "PATH="+s.bin+":"+os.Getenv("PATH"), "DEPLOYMENTS="+deployments)
 		for _, side := range []string{"before", "after"} {
 			keptPrivate(t, filepath.Join(s.root, side))
 		}
-		code, said, _ := readManifests(t, s, "ignored")
+		code, said := readManifests(t, s, repository, prices)
 		return clusterRun{failed: err != nil || code != 0, log: output + said, note: filepath.Join(s.root, "costroid-rows.infrastructure.json")}
 	},
-	"GitLab": func(t *testing.T, s *shell, repository, deployments string) clusterRun {
+	"GitLab": func(t *testing.T, s *shell, repository, deployments, prices string) clusterRun {
 		_, root := gitLabTemplate(t)
 		job := field(root, manifestsJob)
 		install := sequence(field(field(root, ".costroid-install"), "before_script"))
@@ -102,25 +114,28 @@ var clusterRuns = map[string]func(t *testing.T, s *shell, repository, deployment
 		if err := os.Mkdir(temporary, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		code, output := s.runLines(repository, lines, "PATH="+s.bin+":"+os.Getenv("PATH"), "TMPDIR="+temporary, "CI_PROJECT_DIR="+repository,
-			"CI_MERGE_REQUEST_DIFF_BASE_SHA="+strings.TrimSpace(base), "DEPLOYMENTS="+deployments)
+		code, output := s.runLines(repository, lines, "PATH="+s.bin+":"+os.Getenv("PATH"), "TMPDIR="+temporary, deadPriceList, "CI_PROJECT_DIR="+repository,
+			"CI_MERGE_REQUEST_DIFF_BASE_SHA="+strings.TrimSpace(base), "DEPLOYMENTS="+deployments, "COSTROID_PRICES="+prices)
 		if left, err := os.ReadDir(temporary); err != nil || len(left) > 0 {
 			t.Errorf("the job left %v in its temporary directory, %v", left, err)
 		}
 		run := clusterRun{failed: code != 0, log: output, note: filepath.Join(repository, "costroid-rows.infrastructure.json")}
 		for _, path := range sequence(field(field(job, "artifacts"), "paths")) {
-			run.kept = append(run.kept, filepath.Join(repository, path.Value))
+			// A path that the job did not write is a line in GitLab's log.
+			if _, err := os.Stat(filepath.Join(repository, path.Value)); err == nil {
+				run.kept = append(run.kept, filepath.Join(repository, path.Value))
+			}
 		}
 		return run
 	},
-	"Azure Pipelines": func(t *testing.T, s *shell, repository, deployments string) clusterRun {
+	"Azure Pipelines": func(t *testing.T, s *shell, repository, deployments, prices string) clusterRun {
 		_, root := azureTemplate(t)
 		temporary := filepath.Join(s.root, "tmp")
 		head, err := inDirectory(t, repository, "git rev-parse HEAD^2")
 		if err != nil {
 			t.Fatal(err)
 		}
-		env := []string{"PATH=" + s.bin + ":" + os.Getenv("PATH"), "AGENT_TEMPDIRECTORY=" + temporary, "SYSTEM_JOBATTEMPT=1", "COSTROID_PLAN=kubernetes",
+		env := []string{"PATH=" + s.bin + ":" + os.Getenv("PATH"), "AGENT_TEMPDIRECTORY=" + temporary, "SYSTEM_JOBATTEMPT=1", "COSTROID_PLAN=kubernetes", deadPriceList, "PIPELINE_WORKSPACE=" + s.root, "COSTROID_PRICES=" + prices,
 			"SYSTEM_PULLREQUEST_SOURCECOMMITID=" + strings.TrimSpace(head), "DEPLOYMENTS=" + deployments}
 		rendered, output := s.runLines(repository, []string{azureScriptOf(azureStep(t, root, "plan", planStep)).Value}, env...)
 		for _, side := range []string{"before", "after"} {
@@ -196,9 +211,9 @@ func TestEachHostRendersBothSides(t *testing.T) {
 			repository := mergedRepository(t, s.root,
 				map[string]string{"chart/rendered.yaml": chart("250m"), "broken/rendered.yaml": chart("1")},
 				map[string]string{"chart/rendered.yaml": chart("500m"), "k8s/rendered.yaml": chart("1")})
-			const deployments = "production helm template shop chart\nstaging kubectl kustomize k8s\n\nbroken helm template shop broken\n"
+			const deployments = "production helm template shop chart\nstaging kubectl kustomize k8s\n\n# later kubectl kustomize later\nbroken helm template shop broken\n"
 			for range 2 {
-				run := runs(t, s, repository, deployments)
+				run := runs(t, s, repository, deployments, "")
 				if !run.failed {
 					t.Error("the job passes where the change cannot be rendered")
 				}
@@ -244,6 +259,35 @@ func TestEachHostRendersBothSides(t *testing.T) {
 	}
 }
 
+// TestADeploymentNeedsANameOfItsOwn gives two lines one name, and one line a
+// name that no file can have. Read, the second line would take the place of the
+// first with nothing said, so the job fails and the report names no figure.
+func TestADeploymentNeedsANameOfItsOwn(t *testing.T) {
+	for host, runs := range clusterRuns {
+		for wrong, deployments := range map[string]string{
+			"production": "production helm template shop chart\nproduction kubectl kustomize k8s\n",
+			"prod/shop":  "prod/shop helm template shop chart\n",
+		} {
+			s := newShell(t)
+			costroidOnPath(t, s)
+			s.stub("helm", `cat "$3/rendered.yaml"`)
+			s.stub("kubectl", `cat "$2/rendered.yaml"`)
+			shown := map[string]string{"chart/rendered.yaml": shownChart, "k8s/rendered.yaml": shownChart}
+			run := runs(t, s, mergedRepository(t, s.root, shown, map[string]string{"chart/rendered.yaml": shownChart + "---\n", "k8s/rendered.yaml": shownChart}), deployments, "")
+			if !run.failed || !strings.Contains(run.log, "DEPLOYMENTS names "+wrong+" twice, or with a slash: give each line a name of its own") {
+				t.Errorf("%s, %s: failed %t:\n%s", host, wrong, run.failed, run.log)
+			}
+			note, err := focusfile.ParseEstimateNote([]byte(read(t, run.note)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if all := note.Kubernetes.Deployments; len(all) != 1 || !all[0].Unread {
+				t.Errorf("%s, %s: the note names %+v", host, wrong, all)
+			}
+		}
+	}
+}
+
 // TestTheSampleChartGivesOneTableOnEachHost gives each host's lines the two
 // sides of one chart. The three notes are one, so the three comments hold the
 // same table, which costroid report prints here from each.
@@ -255,7 +299,7 @@ func TestTheSampleChartGivesOneTableOnEachHost(t *testing.T) {
 		costroidOnPath(t, s)
 		s.stub("helm", `cat "$3/rendered.yaml"`)
 		repository := mergedRepository(t, s.root, map[string]string{"charts/shop/rendered.yaml": read(t, rendered+"before.yaml")}, map[string]string{"charts/shop/rendered.yaml": read(t, rendered+"after.yaml")})
-		run := runs(t, s, repository, "production helm template shop charts/shop\n")
+		run := runs(t, s, repository, "production helm template shop charts/shop\n", "")
 		if run.failed || strings.Contains(run.log, "kept-out-of-every-output") {
 			t.Fatalf("%s: %s", host, run.log)
 		}
@@ -275,6 +319,102 @@ func TestTheSampleChartGivesOneTableOnEachHost(t *testing.T) {
 		if table != tables["GitHub"] {
 			t.Errorf("%s states\n%s\nand GitHub\n%s", host, table, tables["GitHub"])
 		}
+	}
+}
+
+// TestTheSampleClaimsCostTheSameOnEachHost has costroid.yml place the sample
+// chart's cluster in a region, on a node. The chart claims 200 GiB more, and each
+// host's rows and comment state one price for them and one worth for the room.
+func TestTheSampleClaimsCostTheSameOnEachHost(t *testing.T) {
+	const rendered = "../infra/manifests/testdata/"
+	bundle := estimatetest.Bundle(t)
+	stated := map[string]string{}
+	for host, runs := range clusterRuns {
+		s := newShell(t)
+		costroidOnPath(t, s)
+		s.stub("helm", `cat "$3/rendered.yaml"`)
+		side := func(file string) map[string]string {
+			return map[string]string{
+				"charts/shop/rendered.yaml": read(t, rendered+file),
+				"costroid.yml":              "kubernetes:\n  - name: production\n    region: eu-central-1\n    node: m7g.xlarge\n",
+			}
+		}
+		repository := mergedRepository(t, s.root, side("before.yaml"), side("after.yaml"))
+		run := runs(t, s, repository, "production helm template shop charts/shop\n", bundle)
+		if run.failed || strings.Contains(run.log, "kept-out-of-every-output") {
+			t.Fatalf("%s: %s", host, run.log)
+		}
+		rows := filepath.Join(filepath.Dir(run.note), "costroid-rows.jsonl")
+		if held := read(t, rows); !strings.Contains(held, `"costroid/project":"production"`) || !strings.Contains(held, "PersistentVolumeClaim data-db-2") {
+			t.Errorf("%s: the rows are\n%.900s", host, held)
+		}
+		output, err := inDirectory(t, s.root, filepath.Join(s.bin, "costroid")+" report --preview --rows "+rows+" 2>/dev/null")
+		if err != nil {
+			t.Fatalf("%s: %v: %s", host, err, output)
+		}
+		comment, _, ended := strings.Cut(output, "Costroid is the cost check for pull requests.")
+		for _, want := range []string{
+			"The change adds USD 16.00 a month.", "The change also asks for 200 GiB more of volumes. The estimate prices them.",
+			"| `PersistentVolumeClaim data-db-1` |", "room worth USD ",
+		} {
+			if !ended || !strings.Contains(comment, want) {
+				t.Errorf("%s: the comment does not say %q:\n%s", host, want, output)
+			}
+		}
+		stated[host] = read(t, run.note) + comment
+	}
+	for host, said := range stated {
+		if said != stated["GitHub"] {
+			t.Errorf("%s states\n%s\nand GitHub\n%s", host, said, stated["GitHub"])
+		}
+	}
+}
+
+// TestPricesThatCannotBeReadLeaveWhatThePodsAskFor has no price list answer. The
+// comment then says why there is no estimate, and beside it names the volumes
+// that have no price. On GitLab and Azure Pipelines the job passes, as it does
+// for a plan.
+func TestPricesThatCannotBeReadLeaveWhatThePodsAskFor(t *testing.T) {
+	const claim = "---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data}\nspec: {storageClassName: gp3, resources: {requests: {storage: SIZE}}}\n"
+	for host, runs := range clusterRuns {
+		t.Run(host, func(t *testing.T) {
+			s := newShell(t)
+			costroidOnPath(t, s)
+			s.stub("helm", `cat "$3/rendered.yaml"`)
+			side := func(cpu, size string) map[string]string {
+				return map[string]string{"chart/rendered.yaml": strings.NewReplacer("CPU", cpu, "SIZE", size).Replace(shownChart + claim), "costroid.yml": "kubernetes:\n  - region: eu-central-1\n"}
+			}
+			repository := mergedRepository(t, s.root, side("250m", "10Gi"), side("500m", "30Gi"))
+			run := runs(t, s, repository, "production helm template shop chart\n", "")
+			note, err := focusfile.ParseEstimateNote([]byte(read(t, run.note)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if run.failed && host != "GitHub" || note.Reason != "prices_not_built" || len(note.Kubernetes.Deployments) != 1 || note.Kubernetes.Deployments[0].Unread {
+				t.Errorf("failed %t, the note is %+v:\n%s", run.failed, note, run.log)
+			}
+			rows := filepath.Join(filepath.Dir(run.note), "costroid-rows.jsonl")
+			comment, err := inDirectory(t, s.root, filepath.Join(s.bin, "costroid")+" report --preview --rows "+rows+" 2>/dev/null")
+			if err != nil || !strings.Contains(comment, "**No infrastructure estimate: the prices the plan needs could not be built") ||
+				!strings.Contains(comment, "The change also asks for 20 GiB more of volumes. There is no price for them this time.") || strings.Contains(comment, "The estimate prices them.") {
+				t.Errorf("%v: the comment reads\n%s", err, comment)
+			}
+		})
+	}
+}
+
+// TestGitLabSendsNothingWhereManifestsLeaveNoRow gives ingest the empty rows of
+// manifests whose cluster has no region, and then the missing rows of an agent's
+// job that failed, which are a failure still.
+func TestGitLabSendsNothingWhereManifestsLeaveNoRow(t *testing.T) {
+	s := newShell(t)
+	s.stub("curl", "echo sent; exit 1")
+	write(t, filepath.Join(s.root, "costroid-rows.jsonl"), "")
+	if code, output := s.gitlabScript("costroid:ingest", "COSTROID_AGENT=none", "COSTROID_PLAN=kubernetes"); code != 0 || !strings.Contains(output, "left no rows to send") || strings.Contains(output, "sent") {
+		t.Errorf("manifests with no region: exit %d: %s", code, output)
+	}
+	if code, output := s.gitlabScript("costroid:ingest", "COSTROID_AGENT=claude", "COSTROID_PLAN=terraform"); code == 0 {
+		t.Errorf("an agent with no rows: exit %d: %s", code, output)
 	}
 }
 
@@ -355,8 +495,7 @@ func TestTheKubernetesRecipeHoldsNoSecret(t *testing.T) {
 // TestActionPricesWhatTheManifestsBill gives the action the manifests of two
 // deployments and the cluster of one. That one's volume is priced into the rows
 // as a project of its name, the room on its node into the note, which says so of
-// it alone. The
-// plans in between hold no more than sizes, and stay on the runner.
+// it alone. The plans in between hold no more than sizes, and stay on the runner.
 func TestActionPricesWhatTheManifestsBill(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)
@@ -368,23 +507,7 @@ func TestActionPricesWhatTheManifestsBill(t *testing.T) {
 	}
 	write(t, filepath.Join(s.root, "costroid.yml"), "kubernetes:\n  - name: production\n    region: eu-central-1\n    node: m7g.xlarge\n")
 
-	r := newPlanRun(t, s, "", estimatetest.Bundle(t))
-	r.inputs["inputs.manifests-before"], r.inputs["inputs.manifests-after"] = filepath.Join(s.root, "before"), filepath.Join(s.root, "after")
-	path, err := filepath.Abs(actionDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	outputs := filepath.Join(s.root, "github-output")
-	write(t, outputs, "")
-	const step = "Read the Kubernetes manifests"
-	code, said := s.runScript(scalarField(actionSteps(t)[step].node, "run"), append(stepEnv(t, step, s.root, r.inputs), "GITHUB_ACTION_PATH="+path, "GITHUB_OUTPUT="+outputs)...)
-	if code != 0 || !strings.Contains(read(t, outputs), "billed=true\n") {
-		t.Fatalf("exit %d, outputs %q: %s", code, read(t, outputs), said)
-	}
-	code, said, _ = r.step("Estimate what the manifests bill", map[string]string{
-		"steps.manifests.outputs.cache-key": "", "steps.manifest-prices.outputs.cache-hit": "", "steps.manifest-prices.outputs.cache-matched-key": "", "steps.manifests.outputs.unavailable": "",
-	})
-	if code != 0 {
+	if code, said := readManifests(t, s, s.root, estimatetest.Bundle(t)); code != 0 {
 		t.Fatalf("exit %d: %s", code, said)
 	}
 	rows := read(t, filepath.Join(s.root, "costroid-rows.jsonl"))

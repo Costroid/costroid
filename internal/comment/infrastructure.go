@@ -27,13 +27,12 @@ type Infrastructure struct {
 	// then the rest in the order of the file. RowsOmitted counts the others.
 	Rows        []InfrastructureRow
 	RowsOmitted int
-	// Projects are the projects the rows name, the first maxProjects of them:
-	// enough to say whether there are several.
+	// Projects are the projects the rows name, the first maxProjects of them.
 	Projects []string
 }
 
 // maxProjects bounds the names of projects a tally holds.
-const maxProjects = 2
+const maxProjects = 100
 
 // InfrastructureFigure is one currency, basis, source and period's sum.
 type InfrastructureFigure struct {

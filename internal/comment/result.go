@@ -74,8 +74,14 @@ type Block struct {
 	// neither.
 	Estimates        []BlockEstimate `json:"estimates"`
 	EstimatesOmitted int             `json:"estimates_omitted"`
-	// Earlier names the check runs on the same commit that the report takes a
-	// failure or the estimates from. Only a result/0.25 object holds it.
+	// PriceOfUse is what the change does to the price of the use that the
+	// estimates leave out, and Kubernetes what it asks of the clusters it is
+	// deployed to. Only a result/0.27 object holds them, and no copy that
+	// withholds amounts holds the first.
+	PriceOfUse *focusfile.UsePrices  `json:"price_of_use,omitempty"`
+	Kubernetes *focusfile.Kubernetes `json:"kubernetes,omitempty"`
+	// Earlier names the check runs that the report takes a failure, the
+	// estimates or the clusters from. Only a result/0.25 object holds it.
 	Earlier *BlockEarlier `json:"earlier,omitempty"`
 	// Policy is the verdict, without its amounts when amounts are withheld.
 	Policy *policy.Verdict `json:"policy,omitempty"`
@@ -300,10 +306,13 @@ func (i Input) result() (string, error) {
 // left out because the change reaches more than it makes, 0.25 what the report
 // takes from an earlier one on the same commit, a construct, or an
 // opportunity's setting in no form of an attribute of Terraform, and 0.26 an
-// earlier commit's failure that it keeps or a plan of another commit.
+// earlier commit's failure that it keeps or a plan of another commit, and 0.27
+// the price of use or what the change asks of a cluster.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV027):
+		block.Schema = schemaV027
 	case addedIn(addedValues("", block), schemaV026):
 		block.Schema = schemaV026
 	case addedIn(addedValues("", block), schemaV025):
@@ -410,8 +419,16 @@ func (i Input) fields() Block {
 	block.Policy = blockVerdict(i.Verdict, shown)
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted + i.earlier.EstimatesOmitted
+	if shown && figured(block.Estimates) {
+		block.PriceOfUse = i.priceOfUse()
+	}
+	if clusters := i.clusters(); len(clusters) > 0 {
+		block.Kubernetes = &focusfile.Kubernetes{Deployments: clusters, More: i.EstimateNote.Kubernetes.More}
+	}
 	block.Earlier = i.earlier.block()
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV027):
+		block.Schema = schemaV027
 	case addedIn(added, schemaV026):
 		block.Schema = schemaV026
 	case addedIn(added, schemaV025):
@@ -482,6 +499,34 @@ func (i Input) blockEstimates(shown bool) []BlockEstimate {
 		estimates = append(estimates, BlockEstimate{Source: Clean(i.EstimateNote.Source), Reason: i.EstimateNote.Reason})
 	}
 	return estimates
+}
+
+// figured says that one of the estimates has a figure.
+func figured(estimates []BlockEstimate) bool {
+	return slices.ContainsFunc(estimates, func(estimate BlockEstimate) bool { return estimate.Reason == "" })
+}
+
+// priceOfUse is what the change does to the price of use, by this run's note or
+// by the report its estimates are from, with each address as the comment shows
+// it.
+func (i Input) priceOfUse() *focusfile.UsePrices {
+	use := i.earlier.Use
+	if i.EstimateNote != nil && i.EstimateNote.Use != nil {
+		use = i.EstimateNote.Use
+	}
+	if use == nil {
+		return nil
+	}
+	cleaned := *use
+	cleaned.Moves = slices.Clone(use.Moves)
+	for n := range cleaned.Moves {
+		move := &cleaned.Moves[n]
+		move.Type = string(cleanAddress(move.Type))
+		if move.Resource != "" {
+			move.Resource = string(cleanAddress(move.Resource))
+		}
+	}
+	return &cleaned
 }
 
 func (i Input) blockRecorded() *BlockRecorded {
@@ -601,6 +646,12 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // earlier.failed_head_sha: the earlier commit whose failed infrastructure limit
 // the report keeps. This release writes it for every object that holds one of
 // the two.
+//
+// 0.27 holds the fields of 0.26, with what 0.26 added only where the report
+// states it, and three more: price_of_use, what the change does to the price of
+// the use that the estimates leave out, kubernetes, what it asks of the clusters
+// it is deployed to, and earlier.kubernetes_check_run_id, the check run that says
+// so first. This release writes it for every object that holds one of them.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -622,18 +673,19 @@ const (
 	schemaV024 = "costroid.result/0.24"
 	schemaV025 = "costroid.result/0.25"
 	schemaV026 = "costroid.result/0.26"
+	schemaV027 = "costroid.result/0.27"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -707,7 +759,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -811,10 +863,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026 || block.Schema == schemaV027) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -866,7 +918,7 @@ var (
 		{"recorded", schemaV08}, {"estimates", schema}, {"estimates_omitted", schema}, {"receipts", schemaV013},
 		{"rows_origin", schemaV015}, {"cache", schemaV017}, {"cache_omitted", schemaV017},
 		{"opportunities", schemaV019}, {"cheaper_settings", schemaV021}, {"avoidable_charges", schemaV023},
-		{"earlier", schemaV025},
+		{"earlier", schemaV025}, {"price_of_use", schemaV027}, {"kubernetes", schemaV027},
 	}
 )
 
@@ -918,6 +970,12 @@ func addedValues(object string, block Block) []addedValue {
 	}
 	if block.Earlier != nil && object == "" {
 		found = append(found, addedValue{"the field earlier", schemaV025})
+	}
+	if block.PriceOfUse != nil && object == "" {
+		found = append(found, addedValue{"the field price_of_use", schemaV027})
+	}
+	if block.Kubernetes != nil && object == "" {
+		found = append(found, addedValue{"the field kubernetes", schemaV027})
 	}
 	if block.Earlier != nil && block.Earlier.FailedHeadSHA != "" {
 		found = append(found, addedValue{"the field earlier.failed_head_sha", schemaV026})
@@ -1062,7 +1120,7 @@ func Reconclude(block Block, approval *Approval, amounts Amounts, previous int64
 	sentence := telling{
 		Block:           block,
 		approval:        approval,
-		besideEstimates: slices.ContainsFunc(block.Estimates, func(estimate BlockEstimate) bool { return estimate.Reason == "" }),
+		besideEstimates: figured(block.Estimates),
 		request:         RequestNoun(AccountGitHub),
 		searches:        searches,
 	}.sentence()
@@ -1078,7 +1136,8 @@ func (b Block) withoutAmounts() Block {
 	for index := range b.Figures {
 		b.Figures[index].ListCost, b.Figures[index].Tokens, b.Figures[index].WebSearches = "", nil, nil
 	}
-	b.Cap, b.Lifetime, b.AgentStated, b.CheaperSettings, b.AvoidableCharges = nil, nil, nil, nil, nil
+	b.Cap, b.Lifetime, b.AgentStated, b.CheaperSettings, b.AvoidableCharges, b.PriceOfUse = nil, nil, nil, nil, nil, nil
+	b.Kubernetes = b.Kubernetes.WithoutAmounts()
 	b.Policy = blockVerdict(b.Policy, false)
 	b.Opportunities = b.Opportunities.WithoutAmounts()
 	b.Receipts = withoutReceiptAmounts(b.Receipts)

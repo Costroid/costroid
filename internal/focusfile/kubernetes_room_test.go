@@ -68,6 +68,27 @@ func TestRoomThatMovesApartIsNoRange(t *testing.T) {
 	}
 }
 
+// TestEachRangeSaysWhichEndIsWhich gives a change whose autoscaler alone moves,
+// and one that asks for more CPU at its least and for more memory at its most. A
+// range that keeps its order is told once.
+func TestEachRangeSaysWhichEndIsWhich(t *testing.T) {
+	const least, most = " The room is worth USD ", " Scaled out, it is worth USD "
+	for name, c := range map[string]struct {
+		of          Deployment
+		says, never string
+	}{
+		"the most alone":     {onNode(0, 0, 2500, 5*gib), most + "93.00 where nodes run out of CPU first, and USD 46.50 where they run out of memory first.", least},
+		"the other way":      {onNode(1000, 2*gib, 1000, 8*gib), most + "37.20 where nodes run out of CPU first, and USD 74.40 where they run out of memory first.", ""},
+		"in the same order":  {onNode(1000, 2*gib, 2000, 4*gib), least + "37.20 where nodes run out of CPU first, and USD 18.60 where", most},
+		"no range in either": {onNode(1000, 4*gib, 2000, 0), "", " where nodes run out"},
+	} {
+		said := c.of.roomLine(func(name string) string { return name })
+		if !strings.Contains(said, c.says) || c.never != "" && strings.Contains(said, c.never) {
+			t.Errorf("%s: %s", name, said)
+		}
+	}
+}
+
 func TestTheRoomSaysWhatItsPriceStandsOn(t *testing.T) {
 	plain := func(name string) string { return name }
 	d := onNode(4500, 9.75*gib, 6500, 13.75*gib)

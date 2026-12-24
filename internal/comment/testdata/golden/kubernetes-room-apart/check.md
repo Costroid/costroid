@@ -25,7 +25,7 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.27",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -54,6 +54,66 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
   "lifetime": null,
   "agent_stated": null,
   "recorded": null,
+  "kubernetes": {
+    "deployments": [
+      {
+        "name": "batch",
+        "least": {
+          "before": {
+            "cpu_millis": 2000,
+            "memory_bytes": 17179869184
+          },
+          "after": {
+            "cpu_millis": 4000,
+            "memory_bytes": 12884901888
+          }
+        },
+        "most": {
+          "before": {
+            "cpu_millis": 2000,
+            "memory_bytes": 17179869184
+          },
+          "after": {
+            "cpu_millis": 4000,
+            "memory_bytes": 12884901888
+          }
+        },
+        "workloads": [
+          {
+            "kind": "Deployment",
+            "name": "queue",
+            "runs": "always",
+            "before": {
+              "least": 2,
+              "most": 2,
+              "each": {
+                "cpu_millis": 1000,
+                "memory_bytes": 8589934592
+              }
+            },
+            "after": {
+              "least": 2,
+              "most": 2,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 6442450944
+              }
+            }
+          }
+        ],
+        "workloads_unchanged": 2,
+        "node": {
+          "type": "m7g.xlarge",
+          "region": "eu-central-1",
+          "cpu_millis": 4000,
+          "memory_bytes": 17179869184,
+          "cost": "148.80",
+          "currency": "USD",
+          "month": "2026-12"
+        }
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

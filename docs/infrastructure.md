@@ -3032,7 +3032,7 @@ git apply costroid.patch
 - **`infrastructure-project`** on the plan's step names the plan in the comment, and keeps its rows apart from the agent's. Of [several stacks](#several-stacks), each is named by itself.
 - **One of the two fails.** The other keeps its figure, and the comment says why the first has none.
 - **The pins of Costroid** in the workflow move to the release you ran `init` with. An earlier release cannot read two jobs.
-- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. On a commit that no plan was priced for, it says that there is no estimate and links the last one. A limit that the last one broke [still fails the check](existing-workflow.md#a-push-by-the-agent-itself).
+- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. What a change to manifests asks of a cluster stays the same way. On a commit that no plan was priced for, it says that there is no estimate and links the last one. A limit that the last one broke [still fails the check](existing-workflow.md#a-push-by-the-agent-itself).
 
 Where the agent's job makes the plan itself, set `infrastructure-plan` on its run or read step, as [Price a plan in the action](#price-a-plan-in-the-action) shows. Terragrunt needs that way too, because it makes its plans in one job.
 
@@ -3288,7 +3288,7 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 [`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
 1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
-2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
 3. Open a pull request.
 
 One comment names five deployments at most, so put production first.
@@ -3302,7 +3302,7 @@ The check passes, whatever the pods ask for. No key of `costroid.yml` limits the
 
 ### Price what is billed apart from the nodes
 
-A cluster's cloud bills some things whatever its nodes do: the disk of each volume claim, the load balancer of a Service, and on EKS Fargate and GKE Autopilot each pod. Say in `costroid.yml` where the cluster is, and the action prices them on the step that reads the manifests:
+A cluster's cloud bills some things whatever its nodes do: the disk of each volume claim, the load balancer of a Service, and on EKS Fargate and GKE Autopilot each pod. Say in `costroid.yml` where the cluster is, and the job that reads the manifests prices them, on GitHub, GitLab and Azure DevOps:
 
 ```yaml
 kubernetes:
@@ -3318,7 +3318,7 @@ kubernetes:
 - **`billed_by: requests`** is for EKS Fargate and GKE Autopilot, which bill what each pod asks for. Leave it out for a cluster with nodes.
 - **`storage_classes`** names the disk type of a storage class whose own manifest is not among the rendered ones, as in `{fast: io2, default: gp3}`. `default` is for claims that name no class.
 
-A claim of 200 GiB then costs what the same disk costs in Terraform. Each resource is a row under the name of its deployment, such as `PersistentVolumeClaim shop/data-db-0`. Its cost is in the month's estimate, in what the change adds, in [the policy](#the-policy) and in the rows a ledger takes. The prices are the providers' own, as for [a plan in the action](#price-a-plan-in-the-action), and Google's need [a key](#make-a-google-api-key). The recipe lets the job reach their price lists. A job of your own that runs `harden-runner` in block mode has to: add `pricing.us-east-1.amazonaws.com:443` for AWS, `prices.azure.com:443` for Azure or `cloudbilling.googleapis.com:443` for Google Cloud to its `allowed-endpoints`.
+A claim of 200 GiB then costs what the same disk costs in Terraform. Each resource is a row under the name of its deployment, such as `PersistentVolumeClaim shop/data-db-0`. Its cost is in the month's estimate, in what the change adds, in [the policy](#the-policy) and in the rows a ledger takes. The prices are the providers' own, as for [a plan in the action](#price-a-plan-in-the-action), and Google's need [a key](#make-a-google-api-key). The recipe for GitHub lets the job reach their price lists. A job of your own that runs `harden-runner` in block mode has to: add `pricing.us-east-1.amazonaws.com:443` for AWS, `prices.azure.com:443` for Azure or `cloudbilling.googleapis.com:443` for Google Cloud to its `allowed-endpoints`.
 
 At a terminal it takes two commands. The first writes a plan for each deployment into a new directory, with sizes, counts and names in it and nothing else of the manifests:
 
@@ -3396,7 +3396,7 @@ The comment states both, since the manifests do not say which one your nodes run
 
 It is the worth of room, and no charge. The bill moves when the cluster adds or removes a node, which it does for many changes together. So the month's estimate, the policy and a ledger's rows hold nothing of it.
 
-`node` takes a machine type of AWS, Google Cloud or Azure, and the action reads its price on demand from the provider's price list, as for [a plan in the action](#price-a-plan-in-the-action). Google's need [a key](#make-a-google-api-key). Where you know better than the list, state it:
+`node` takes a machine type of AWS, Google Cloud or Azure, and the job reads its price on demand from the provider's price list, as for [a plan in the action](#price-a-plan-in-the-action). Google's need [a key](#make-a-google-api-key). Where you know better than the list, state it:
 
 ```yaml
 kubernetes:
@@ -3412,7 +3412,8 @@ kubernetes:
 - **`price_per_hour`** and `currency` replace the list price, as for a Savings Plan, Spot or a machine you own. Nothing is converted.
 - **`vcpu`** and `memory_gib` replace the size of the type. Every node keeps some of both for the system. To count what is left for pods, state what `kubectl describe node` shows under Allocatable.
 - **The size of an Azure type** is not in Azure's price list. Costroid knows the D sizes from version 3 on up to 96 vCPUs, the E sizes from version 5 on up to 64 vCPUs, the F sizes from version 2 on, and the B sizes of version 2. For another one, state `vcpu` and `memory_gib` beside `type`.
-- **A node with GPUs** has no price here, because what a pod asks for in CPU and memory says little of what it takes of such a node.
+- **An E2 shared-core type** of Google Cloud shows two vCPUs, and [GKE keeps 1.06 of them](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/plan-node-sizes). So the comment prices `e2-micro`, `e2-small` and `e2-medium` with the 0.94 vCPU that is left for pods.
+- **A node with GPUs** or other accelerators has no price here, because what a pod asks for in CPU and memory says little of what it takes of such a node. To price one all the same, state `vcpu`, `memory_gib` and `price_per_hour`.
 - **What a DaemonSet asks of each node** is not in the price. The comment states it beside the sum.
 - **A node pool of several types** has one price here, so name the type that most pods run on.
 

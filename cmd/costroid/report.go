@@ -403,7 +403,7 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		input.RunURL = runURL(system)
 		input.CIRun = ciRunFromEnvironment(os.Getenv)
 		input.ReceiptsAsked = receiptsAsked(system, stderr)
-		unplanned := input.EstimateNote == nil && len(input.Ledger.Infrastructure.Figures) == 0 && (flags.planResult == "" || flags.planResult == agentSkipped)
+		unplanned := !input.EstimateNote.OfPlan() && len(input.Ledger.Infrastructure.Figures) == 0 && (flags.planResult == "" || flags.planResult == agentSkipped)
 		if flags.planMissing() {
 			input = withPlanMissing(input, flags.planEnd(), focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
 		}

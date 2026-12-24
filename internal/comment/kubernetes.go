@@ -1,6 +1,7 @@
 package comment
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -29,15 +30,10 @@ func (i Input) clusters() []focusfile.Deployment {
 	if i.EstimateNote == nil || i.EstimateNote.Kubernetes == nil {
 		return nil
 	}
-	all := i.EstimateNote.Kubernetes.Deployments
 	if i.Amounts == AmountsShown {
-		return all
+		return i.EstimateNote.Kubernetes.Deployments
 	}
-	withheld := make([]focusfile.Deployment, len(all))
-	for n, d := range all {
-		withheld[n] = d.WithoutAmounts()
-	}
-	return withheld
+	return i.EstimateNote.Kubernetes.WithoutAmounts().Deployments
 }
 
 // plainName is the name of a deployment that a title, which renders no code
@@ -113,6 +109,9 @@ func (i Input) clusterLines(title string) []string {
 	if len(all) > 0 && i.EstimateNote.Kubernetes.More > 0 {
 		lines = append(lines, fmt.Sprintf("The job log says what the change asks of %d more.", i.EstimateNote.Kubernetes.More))
 	}
+	if i.earlier.Asked != 0 {
+		lines = append(lines, "That is what "+i.checkLink("an earlier report", i.earlier.Asked)+" on the same commit says of Kubernetes.")
+	}
 	return lines
 }
 
@@ -129,6 +128,9 @@ func (i Input) clusterViews() ([]clusterView, string) {
 	var views []clusterView
 	all := i.clusters()
 	for _, d := range all {
+		if i.notEstimated(d.Name) {
+			d = d.NotEstimated()
+		}
 		view := clusterView{Lines: d.Lines(span)}
 		for _, w := range d.Workloads {
 			view.Rows = append(view.Rows, clusterRow{Name: w.Kind + " " + span(w.Path()), Cells: w.Cells()})
@@ -144,8 +146,34 @@ func (i Input) clusterViews() ([]clusterView, string) {
 	return views, focusfile.NodesLine(all, span)
 }
 
+// notEstimated says that no figure of the report is of what the cloud bills of
+// the deployment: it has none, the note says that this one is missing, or an
+// estimate failed and no row is of the deployment.
+func (i Input) notEstimated(deployment string) bool {
+	infrastructure := i.Ledger.Infrastructure
+	if len(infrastructure.Figures) == 0 {
+		return i.earlier.Estimated == 0
+	}
+	deployment = cmp.Or(deployment, focusfile.UnnamedDeployment)
+	if slices.ContainsFunc(i.EstimateNote.Projects, func(missing focusfile.MissingProject) bool { return missing.Project == deployment }) {
+		return true
+	}
+	return i.EstimateNote.Failed() && len(infrastructure.Projects) < maxProjects && !slices.Contains(infrastructure.Projects, deployment)
+}
+
+// cutDeployment takes the last deployment off, and counts it, until one is left.
+func (i *Input) cutDeployment() bool {
+	if len(i.clusters()) < 2 {
+		return false
+	}
+	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
+	cutLast(&held.Deployments, &held.More)
+	note.Kubernetes, i.EstimateNote = &held, &note
+	return true
+}
+
 // cutCluster takes the last workload off the longest table of a deployment, and
-// counts it, until each names one.
+// counts it, until each names one. Then the resources of other kinds give way the same.
 func (i *Input) cutCluster() bool {
 	longest, rows := -1, 1
 	for n, d := range i.clusters() {
@@ -153,12 +181,20 @@ func (i *Input) cutCluster() bool {
 			longest, rows = n, len(d.Workloads)
 		}
 	}
+	custom := longest < 0
+	if custom {
+		longest = slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return len(d.Custom) > 1 })
+	}
 	if longest < 0 {
 		return false
 	}
 	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
 	held.Deployments = slices.Clone(held.Deployments)
-	cutLast(&held.Deployments[longest].Workloads, &held.Deployments[longest].More)
+	if d := &held.Deployments[longest]; custom {
+		cutLast(&d.Custom, &d.MoreCustom)
+	} else {
+		cutLast(&d.Workloads, &d.More)
+	}
 	note.Kubernetes, i.EstimateNote = &held, &note
 	return true
 }

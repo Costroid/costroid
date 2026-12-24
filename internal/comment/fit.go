@@ -128,6 +128,7 @@ var trims = []func(*Input) bool{
 		}
 		return false
 	},
+	(*Input).cutDeployment,
 	// What is left is told elsewhere: a figure's arithmetic by the rows, and the
 	// comment's copy of the machine block by the check run or by --json.
 	func(i *Input) bool { return i.cutTrace(1) },

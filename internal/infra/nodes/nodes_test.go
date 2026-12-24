@@ -39,6 +39,11 @@ func TestANodeIsPricedAsItsProviderDoes(t *testing.T) {
 		{Named{Type: "z9-standard-4", Region: "europe-west3"}, focusfile.Node{Unpriced: focusfile.NodeUnknown}},
 		{Named{Type: "g5.xlarge", Region: "eu-central-1"}, focusfile.Node{Unpriced: focusfile.NodeDevices}},
 		{Named{Type: "a2-highgpu-1g", Region: "europe-west3"}, focusfile.Node{Unpriced: focusfile.NodeDevices}},
+		// A size or a price that the team states makes no such node one of CPU and
+		// memory, and all three do.
+		{Named{Type: "Standard_NC4as_T4_v3", Region: "westeurope", CPU: 4000, Memory: 28 * gib}, focusfile.Node{Unpriced: focusfile.NodeDevices}},
+		{Named{Type: "g5.xlarge", Region: "eu-central-1", PricePerHour: "1", Currency: "USD"}, focusfile.Node{Unpriced: focusfile.NodeDevices}},
+		{Named{Type: "g5.xlarge", Region: "eu-central-1", CPU: 4000, Memory: 16 * gib, PricePerHour: "1", Currency: "USD"}, focusfile.Node{CPU: 4000, Memory: 16 * gib, Cost: "744", Stated: true}},
 		// The team's own size and price, in part and whole.
 		{Named{Type: "Standard_D4s_v5", Region: "westeurope", CPU: 3860, Memory: 12 * gib}, focusfile.Node{CPU: 3860, Memory: 12 * gib, Cost: "218.31936"}},
 		{Named{Type: "m7g.xlarge", Region: "eu-central-1", PricePerHour: "0.11", Currency: "EUR"}, focusfile.Node{CPU: 4000, Memory: 16 * gib, Cost: "81.84", Currency: "EUR", Stated: true}},
@@ -97,11 +102,13 @@ func TestTheSizeOfANode(t *testing.T) {
 		"Standard_B32s_v2":    {cpu: 32_000, memory: 128 * gib},
 		"n2-custom-6-20480":   {cpu: 6000, memory: 20 * gib},
 		"custom-2-7680-ext":   {cpu: 2000, memory: 7680 << 20},
-		"e2-medium":           {cpu: 1000, memory: 4 * gib},
+		"e2-micro":            {cpu: 940, memory: gib},
+		"e2-medium":           {cpu: 940, memory: 4 * gib},
 		"Standard_E96s_v5":    {},
 		"Standard_E4-2s_v5":   {},
 		"Standard_DS2_v2":     {},
-		"Standard_NC4as_T4_3": {},
+		"Standard_NC4as_T4_3": {devices: true},
+		"Standard_NV6ads_v5":  {devices: true},
 		"n2-standard":         {},
 	} {
 		of := googleSize
@@ -110,6 +117,28 @@ func TestTheSizeOfANode(t *testing.T) {
 		}
 		if got, err := of(name); err != nil || got != want {
 			t.Errorf("%s: got %+v, %v, want %+v", name, got, err, want)
+		}
+	}
+}
+
+// AWS's list states no GPU for a machine with FPGAs, media accelerators or
+// Gaudi, and names each in the family of the type.
+func TestAMachineWithDevicesIsKnownByItsFamily(t *testing.T) {
+	for _, c := range []struct {
+		gpus, family string
+		want         bool
+	}{
+		{"", "General purpose", false},
+		{"NA", "Compute optimized", false},
+		{"", "", false},
+		{"0.125", "GPU instance", true},
+		{"1", "", true},
+		{"", "FPGA Instances", true},
+		{"", "Machine Learning ASIC Instances", true},
+		{"", "Media Accelerator Instances", true},
+	} {
+		if got := accelerated(c.gpus, c.family); got != c.want {
+			t.Errorf("%q of the family %q: %t", c.gpus, c.family, got)
 		}
 	}
 }
@@ -131,6 +160,9 @@ func TestANodeThatIsNotWhole(t *testing.T) {
 		"a node needs its type":             {CPU: 1000, Memory: gib},
 		"vcpu and memory_gib together":      {Type: "m7g.xlarge", Region: "eu-central-1", CPU: 1000},
 		`"m7g xlarge" is not a node's type`: {Type: "m7g xlarge", Region: "eu-central-1"},
+		`"M7g.xlarge" is not a node's type`: {Type: "M7g.xlarge", Region: "eu-central-1"},
+		`"D4s_v5" is not a node's type`:     {Type: "D4s_v5", Region: "westeurope"},
+		`"standard_d4s_v5" is not a node's`: {Type: "standard_d4s_v5", Region: "westeurope"},
 		"m7g.xlarge is a type of AWS, and the cluster's region is one of Google Cloud": {Type: "m7g.xlarge", Region: "europe-west3"},
 		"Standard_D4s_v5 is a type of Azure":                                           {Type: "Standard_D4s_v5", Region: "eu-central-1"},
 		"needs the region of its cluster":                                              {Type: "m7g.xlarge"},

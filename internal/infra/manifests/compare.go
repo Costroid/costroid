@@ -45,8 +45,12 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 	kept := min(len(moved), focusfile.MaxWorkloads)
 	d.Workloads, d.More = moved[:kept], len(moved)-kept
 	for _, of := range names(before.custom, after.custom) {
-		if before.custom[of] != after.custom[of] && len(d.Custom) < focusfile.MaxWorkloads {
+		switch {
+		case before.custom[of] == after.custom[of]:
+		case len(d.Custom) < focusfile.MaxWorkloads:
 			d.Custom = append(d.Custom, of)
+		default:
+			d.MoreCustom++
 		}
 	}
 	return d

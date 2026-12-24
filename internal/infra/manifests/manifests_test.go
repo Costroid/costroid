@@ -2,6 +2,7 @@ package manifests
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -276,6 +277,15 @@ func TestAnOperatorsResourceIsNamedAndNotCounted(t *testing.T) {
 	}
 	if got, want := d.Sentence(), "the change does not move what the pods ask for, and moves what is listed below."; got != want {
 		t.Errorf("the change reads %q, want %q", got, want)
+	}
+
+	var many strings.Builder
+	for n := range focusfile.MaxWorkloads + 2 {
+		fmt.Fprintf(&many, "---\n%s\n", strings.ReplaceAll(strings.ReplaceAll(database[:strings.Index(database, "---")], "orders", fmt.Sprintf("d%02d", n)), "N", "1"))
+	}
+	d = Compare("", read(t, ""), read(t, many.String()))
+	if line := d.Lines(func(name string) string { return name })[0]; len(d.Custom) != focusfile.MaxWorkloads || d.MoreCustom != 2 || !strings.Contains(line, "Database d09 and 2 more. An operator") {
+		t.Errorf("%d are named and %d counted: %s", len(d.Custom), d.MoreCustom, line)
 	}
 }
 

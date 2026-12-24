@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.26`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.26). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.27`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.27). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -71,6 +71,13 @@ An object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schem
 It is `costroid.result/0.25` too when it names a resource's `construct`, when an opportunity's `setting` has a name that no attribute of Terraform has, such as `Properties.EngineVersion`, or when the `quality` of its `change` is `defaulted_attribute`: a part of the figure is priced on a default, because the plan does not state a value. `construct` is the path of the CDK construct that makes the resource, as in `Shop/Orders/Resource`, and stands beside the `address` of an entry of `opportunities` or `cheaper_settings`. It is there only when the template states one.
 
 An object is [`costroid.result/0.26`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.26), whatever else it holds, when `earlier` states `failed_head_sha`. `failed_check_run_id` is then a check run on that earlier commit: an infrastructure limit failed there, and no later commit has an estimate. The rule's own result stays `unproven` with the reason `no_estimate`. An object is 0.26 too when the reason of an entry of `estimates` is `other_commit`: nothing showed that the plan was of the newest commit, so it was not priced.
+
+An object is [`costroid.result/0.27`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.27), whatever else it holds, when it states `price_of_use` or `kubernetes`:
+
+- **`price_of_use`** is what the change does to the cost of the use of its resources, whatever that use is. Each entry of `moves` names the key of the usage file and says in `price` what happens to the cost of a unit: it `starts`, it `moves` by the share in `percent`, it `varies`, so that how much it moves depends on the use, or it `ends`. The figures of `estimates` hold none of it, because no plan states the use.
+- **`kubernetes`** is what the change asks of a cluster, one entry of `deployments` for each. `least` and `most` are what all the pods ask for, before the change and after, and are apart when a workload scales. CPU is in thousandths of a vCPU, and memory in bytes. `node` says what that room is worth on the machine type that `costroid.yml` names. Room is no charge, so do not add its cost to a figure.
+
+Both can be of an earlier report on the same commit. `earlier.estimates_check_run_id` then names the check run that `price_of_use` is of, and `earlier.kubernetes_check_run_id` the one that `kubernetes` is of.
 
 ```json
 {
