@@ -2,6 +2,29 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.65 (2026-12-25)
+
+### Before you move the pin
+
+- The first run of `costroid bill anthropic` sends the last two months again, because each row now carries its product. The amounts are the same.
+- `costroid receipt` writes `receipt/v0.2`, which names the commit. A check on 1.0.0-alpha.55 or older refuses it, so move the check's pin first.
+
+### What is new
+
+- **`costroid receipt on` posts your receipt with each push.** Run it once in a clone. It shows you the exact comment and who can read it, and waits for a typed `yes`. From then on one comment on your own pull request holds the token counts of your Claude Code sessions, and later pushes edit it. `costroid receipt off` takes it back. Costroid holds no token: the comment is written by your own `gh`.
+- **`costroid bill anthropic --teams teams.csv` splits Anthropic's daily bill by team.** You say who is in which team in a file of your own. Each row carries the team, and no name leaves the job. [The guide](docs/bill.md#split-anthropics-bill-by-team) says where to keep the file on GitHub, GitLab and Azure DevOps.
+- **`costroid bill anthropic --list-people teams.csv` writes that file for you.** Run it again when somebody joins: it adds the new people and keeps every team you wrote.
+- Every row of Anthropic's bill names its product, such as `claude_code`, in the tag `anthropic/product`.
+
+### Fixed
+
+- An estimate where one unknown value decides on two parts with long names, such as the two retentions of Performance Insights, no longer loses its list of what is left out.
+
+### How we checked it
+
+- A separate program wrote one month of an invented company with eleven people in four teams, and the file it gives with teams and without. The command gives the same bytes for both. No real Anthropic key was used.
+- The hooks of `receipt on` ran on Git 2.43.0 and 2.54.0, and with Claude Code 2.1.357 against a stand-in for `gh`. No receipt has been posted with it on a real pull request yet.
+
 ## 1.0.0-alpha.64 (2026-12-25)
 
 ### Before you move the pin
