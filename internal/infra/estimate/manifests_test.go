@@ -254,6 +254,52 @@ func TestWhatStaysAndWhatIsRaisedHasItsPrice(t *testing.T) {
 	}
 }
 
+// TestWhatAnOperatorKeepsHasItsPrice counts gp3 at 0.08 for a GB and a month.
+func TestWhatAnOperatorKeepsHasItsPrice(t *testing.T) {
+	f := newFixture(t)
+	made := func(version, kind, spec string) string {
+		return "---\napiVersion: " + version + "\nkind: " + kind + "\nmetadata: {name: main, labels: {strimzi.io/cluster: main}}\nspec: {" + spec + "}\n"
+	}
+	database := func(instances, rest string) string {
+		return made("postgresql.cnpg.io/v1", "Cluster", "instances: "+instances+", storage: {size: 100Gi, storageClass: gp3}"+rest)
+	}
+	pool := func(version, replicas, storage string) string {
+		return made("kafka.strimzi.io/"+version, "KafkaNodePool", "replicas: "+replicas+", roles: [broker], storage: {"+storage+"}")
+	}
+	const (
+		tables = ", tablespaces: [{name: old, storage: {size: 50Gi, storageClass: gp3}}]"
+		stays  = "type: persistent-claim, size: 100Gi, class: gp3"
+		goes   = stays + ", deleteClaim: true"
+	)
+	kafka := made("kafka.strimzi.io/v1beta2", "Kafka", "kafka: {replicas: 3, storage: {type: persistent-claim, size: 500Gi, class: gp3}}, zookeeper: {replicas: 3, storage: {type: persistent-claim, size: 10Gi, class: gp3}}")
+	nodes := func(name string) string {
+		return "{name: " + name + ", count: 3, volumeClaimTemplates: [{metadata: {name: elasticsearch-data}, spec: {storageClassName: gp3, resources: {requests: {storage: 100Gi}}}}]}"
+	}
+	search := func(policy, set string) string {
+		return made("elasticsearch.k8s.elastic.co/v1", "Elasticsearch", policy+"nodeSets: ["+nodes(set)+"]")
+	}
+	for name, c := range map[string]struct{ before, after, want string }{
+		// Three volumes of 100 GB and three of 20.
+		"a database that would give up the volume of its log": {database("3", ", walStorage: {size: 20Gi, storageClass: gp3}"), database("3", ""), "28.8"},
+		// Two of 100 and two of 50, for the third instance goes with both of its own.
+		"one that would give up a tablespace and an instance": {database("3", tables), database("2", ""), "24"},
+		// Two brokers go with claims that say nothing of going, and so three stay.
+		"claims that are to go only from now on":   {pool("v1", "3", stays), pool("v1", "1", goes), "24"},
+		"claims that are to stay only from now on": {pool("v1", "3", goes), pool("v1", "1", stays), "8"},
+		"brokers that would keep nothing":          {pool("v1", "3", goes), pool("v1", "3", "type: ephemeral"), "24"},
+		"a pool of v1 with no size and no Kafka":   {"", pool("v1", "2", stays), "16"},
+		// The nodes that the Kafka itself states run no more.
+		"a Kafka with pools, and nodes of old": {"", kafka + pool("v1beta2", "3", stays), "24"},
+		// Three new volumes of 100, and those of the old name go with their nodes.
+		"a node set of another name":                    {search("", "hot"), search("volumeClaimDeletePolicy: DeleteOnScaledownOnly, ", "warm"), "24"},
+		"a search cluster that keeps, and is taken out": {search("volumeClaimDeletePolicy: DeleteOnScaledownOnly, ", "hot"), database("1", ""), "32"},
+	} {
+		if _, after := clustered(t, f, manifests.Cluster{Region: "eu-central-1"}, c.before, c.after, nil).Totals(); after.String() != c.want {
+			t.Errorf("%s: USD %s, want %s", name, after, c.want)
+		}
+	}
+}
+
 func hours(each string) string {
 	return decimal.MustParse(each).Mul(decimal.FromInt(monthHours)).String()
 }

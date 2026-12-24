@@ -14,6 +14,7 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 	if before == nil {
 		before = &Set{}
 	}
+	before, after = level(before, after)
 	d.Least.Before, d.Most.Before, d.EachNode.Before = before.totals()
 	d.Least.After, d.Most.After, d.EachNode.After = after.totals()
 	d.Volumes, d.LoadBalancers = volumes(before, after), focusfile.CountChange{Before: before.balancers(nil), After: after.balancers(before)}
@@ -35,7 +36,8 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 		w.Notes = notes(was, is, stood && stands)
 		if is.pods.Least < was.pods.Least && slices.ContainsFunc(before.billed.claims, func(claim volumeClaim) bool {
 			from, to := before.left(claim, after)
-			return claim.of == of && !claim.podOwn && from < to
+			lost := claim.shrunk && claim.stuck(after) // its pods stay
+			return claim.of == of && !claim.podOwn && !lost && from < to
 		}) {
 			w.Notes = append(w.Notes, focusfile.NoteKeepsVolumes)
 		}

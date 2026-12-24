@@ -3442,11 +3442,32 @@ The files for GitLab and Azure DevOps read either a plan or the manifests. For b
 - **A pod's request**, as the scheduler reads it: its containers and its sidecars together, or its largest init container where that is more, with the overhead of its runtime class. A container with a limit and no request asks for its limit. A pod with neither asks for nothing, and the comment names it.
 - **The replicas.** A HorizontalPodAutoscaler or a KEDA ScaledObject gives a least and a most, and the sentence states both.
 - **The volumes of a StatefulSet** stay when it loses pods or is taken out, and they are billed until someone deletes their claims. So the comment says no less storage for it, unless the manifest sets `persistentVolumeClaimRetentionPolicy` to delete them. Claims under another name or of another size are new ones beside the old, because the StatefulSet has to be made again for them.
+- **The databases, queues and search clusters** that three operators run, [read from their resources](#what-it-reads-of-an-operators-resources).
 - **An autoscaler on CPU use** counts in percent of the request. A pod that asks for twice the CPU at the same load is scaled out half as far, so the most is a limit and no forecast.
 
-The sum leaves out a Job and a CronJob, whose cost is in how long they run. The table still shows them, with the pods that one run starts. Where an operator makes the pods of a custom resource, such as a database's, the comment names the resource and counts nothing for it. What an admission webhook or a LimitRange adds in the cluster is in no file, so nothing says it. A Vertical Pod Autoscaler changes the requests of running pods, so the comment names what it manages.
+The sum leaves out a Job and a CronJob, whose cost is in how long they run. The table still shows them, with the pods that one run starts. Of a custom resource that another operator makes pods from, the comment names the resource and counts nothing for it. What an admission webhook or a LimitRange adds in the cluster is in no file, so nothing says it. A Vertical Pod Autoscaler changes the requests of running pods, so the comment names what it manages.
 
 Where the change moves volumes or load balancers and `costroid.yml` does not state the region, the comment names them with no price.
+
+### What it reads of an operator's resources
+
+A database that an operator runs has no StatefulSet in the manifests. Its own resource states the instances, their requests and the size of their volumes, and the comment counts from there. A CloudNativePG cluster of three instances that goes from 100 GiB to 250 GiB reads as three claims that do.
+
+| Operator | Read | What it makes |
+| --- | --- | --- |
+| [CloudNativePG](https://cloudnative-pg.io/docs/current/cloudnative-pg.v1) 1.31, `postgresql.cnpg.io/v1` | `Cluster` | A pod for each instance, with a claim for `storage`, `walStorage`, each tablespace and an ephemeral volume, and the managed services of type `LoadBalancer` |
+| | `Pooler` | The pods of PgBouncer |
+| [Strimzi](https://strimzi.io/docs/operators/latest/configuring.html) 0.45 and 1.4, `kafka.strimzi.io/v1beta2` and `v1` | `KafkaNodePool` | The nodes and their claims, one for each volume of `jbod` storage |
+| | `Kafka` | The entity operator, Cruise Control and the exporter, a load balancer for the listener of type `loadbalancer` and one for each of its brokers, and in `v1beta2` the brokers where no pool has them, and ZooKeeper |
+| | `KafkaConnect`, `KafkaMirrorMaker2`, `KafkaBridge` | Their pods |
+| [Elastic Cloud on Kubernetes](https://www.elastic.co/docs/reference/cloud-on-k8s/api-docs) 3.6, `elasticsearch.k8s.elastic.co/v1` and `kibana.k8s.elastic.co/v1` | `Elasticsearch` | The pods of each node set and their claims, 1 GiB each where the set states none |
+| | `Kibana` | Its pods |
+
+- **A size that is left out** is the operator's own. Elasticsearch and Kibana ask for 2 GiB of memory where nothing states a size. A pool of Kafka nodes in `v1beta2` takes the size of its `Kafka`. In `v1` a `Kafka` has no size to give, so the nodes of such a pool ask for nothing. A `v1beta2` `Kafka` that has pools and no `strimzi.io/node-pools` annotation is read as Strimzi 0.48 and newer read it: the nodes are those of the pools, and the `Kafka`'s own `replicas`, `storage` and `zookeeper` count for nothing. What a pool leaves out of its `template` comes from its `Kafka`, as the operator reads it.
+- **A volume that is no longer needed** goes or stays as the resource says. CloudNativePG deletes the claims of an instance with it. Strimzi keeps them unless the storage has `deleteClaim: true`. Elastic's operator deletes those of a node that goes, and with `volumeClaimDeletePolicy: DeleteOnScaledownOnly` it keeps those of a cluster that is taken out. What a claim said before the change decides, so `deleteClaim: true` in the change that takes a broker away comes too late for its volume. The comment counts on what stays.
+- **A volume that the operator does not let go** is counted as before, and a note on it says so. CloudNativePG refuses to take `walStorage` or a tablespace from a database, and Strimzi ignores a change of the type of a storage. With `resizeInUseVolumes: false`, CloudNativePG leaves the volumes that are there at their size, and a note on the larger ones says that too.
+- **A database that hibernates**, by the annotation `cnpg.io/hibernation: "on"`, has no pods and keeps its volumes.
+- **Not counted, and named instead**: an Elasticsearch that an `ElasticsearchAutoscaler` sizes, a Kibana with pods of its own for background tasks, a Kafka storage with a class for each broker, a pool that takes its size from a `Kafka` outside the manifests, a `Kafka` whose pools are outside them, a Logstash, a Beat, an Elastic Agent and what else these operators run, and a resource of another version of the API. One that only one side of the change can be counted for is named too, because its pods would seem to come or to go.
 
 ## Price a plan in the action
 

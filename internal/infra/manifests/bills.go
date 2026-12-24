@@ -29,6 +29,19 @@ type volumeClaim struct {
 	// the template of the name.
 	of       focusfile.WorkloadName
 	template string
+	// by is the resource whose operator makes the claims, and names are those
+	// that it gives them. Both are zero for a claim that Kubernetes makes.
+	by    focusfile.WorkloadName
+	names claimNames
+	// dropped says that the claims of the pods go with what they are of, and
+	// shrunk that each goes with a pod that is taken away. Kubernetes keeps
+	// both unless the manifest says otherwise.
+	dropped, shrunk bool
+	// part is what of a resource the claim holds, where its operator refuses a
+	// change that takes the part away. fixed says that the operator leaves a
+	// claim that is there at its size.
+	part  string
+	fixed bool
 	// podOwn says that the claim goes with its pod, as that of an ephemeral
 	// volume does, and none other's.
 	podOwn bool
@@ -71,6 +84,26 @@ type claimSpec struct {
 	Resources resources `yaml:"resources"`
 }
 
+// serviceSpec is what moves the price in a Service.
+type serviceSpec struct {
+	Type     string `yaml:"type"`
+	Class    string `yaml:"loadBalancerClass"`
+	Families string `yaml:"ipFamilyPolicy"`
+	Address  string `yaml:"loadBalancerIP"`
+}
+
+// made is the Service with the annotations. kept says that the cluster holds it
+// once its manifest is gone.
+func (s serviceSpec) made(annotations map[string]string, kept bool) service {
+	return service{
+		class: s.Class, families: s.Families, address: s.Address, annotations: annotations,
+		kept: kept || guarded(annotations["service.beta.kubernetes.io/aws-load-balancer-attributes"]),
+	}
+}
+
+// unnamedClaim is what a claim template is called that has no name.
+const unnamedClaim = "claim"
+
 const (
 	// defaultClass marks the storage class of the claims that name none.
 	defaultClass = "storageclass.kubernetes.io/is-default-class"
@@ -111,19 +144,23 @@ func (b *billed) bills(o object) error {
 				} `yaml:"metadata"`
 				Spec claimSpec `yaml:"spec"`
 			} `yaml:"volumeClaimTemplates"`
+			Keeps struct {
+				Deleted string `yaml:"whenDeleted"`
+				Scaled  string `yaml:"whenScaled"`
+			} `yaml:"persistentVolumeClaimRetentionPolicy"`
 		}
 		if o.Spec.Decode(&spec) != nil {
 			return errForm
 		}
 		for _, each := range spec.Claims {
-			name := cmp.Or(each.Metadata.Name, "claim")
+			name := cmp.Or(each.Metadata.Name, unnamedClaim)
 			if !(focusfile.WorkloadName{Kind: "PersistentVolumeClaim", Name: name}).IsObject() {
 				return errForm
 			}
 			if class, stated := each.Metadata.Annotations[olderClass]; stated {
 				each.Spec.Class = &class
 			}
-			if err := b.claim(volumeClaim{of: of, template: name, kept: o.kept()}, each.Spec); err != nil {
+			if err := b.claim(volumeClaim{of: of, template: name, kept: o.kept(), dropped: spec.Keeps.Deleted == "Delete", shrunk: spec.Keeps.Scaled == "Delete"}, each.Spec); err != nil {
 				return err
 			}
 		}
@@ -141,17 +178,12 @@ func (b *billed) bills(o object) error {
 			b.usual = of.Name
 		}
 	case group == "" && o.Kind == "Service":
-		var spec struct {
-			Type     string `yaml:"type"`
-			Class    string `yaml:"loadBalancerClass"`
-			Families string `yaml:"ipFamilyPolicy"`
-			Address  string `yaml:"loadBalancerIP"`
-		}
+		var spec serviceSpec
 		if o.Spec.Decode(&spec) != nil {
 			return errForm
 		}
 		if spec.Type == "LoadBalancer" {
-			b.services[of] = service{class: spec.Class, families: spec.Families, address: spec.Address, kept: o.kept() || guarded(o.Metadata.Annotations["service.beta.kubernetes.io/aws-load-balancer-attributes"]), annotations: o.Metadata.Annotations}
+			b.services[of] = spec.made(o.Metadata.Annotations, o.kept())
 		}
 	default:
 		return b.routes.takes(o)

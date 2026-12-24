@@ -56,7 +56,10 @@ type resources struct {
 	Limits   map[string]quantity `yaml:"limits"`
 }
 
+func (r resources) stated() bool { return len(r.Requests)+len(r.Limits) > 0 }
+
 type container struct {
+	Name          string    `yaml:"name"`
 	RestartPolicy string    `yaml:"restartPolicy"`
 	Resources     resources `yaml:"resources"`
 }
@@ -69,16 +72,18 @@ type podSpec struct {
 	NodeSelector   map[string]string   `yaml:"nodeSelector"`
 	Affinity       yaml.Node           `yaml:"affinity"`
 	Tolerations    []toleration        `yaml:"tolerations"`
-	Volumes        []struct {
-		Name      string `yaml:"name"`
-		Ephemeral *struct {
-			Template struct {
-				Spec claimSpec `yaml:"spec"`
-			} `yaml:"volumeClaimTemplate"`
-		} `yaml:"ephemeral"`
-	} `yaml:"volumes"`
+	Volumes        []podVolume         `yaml:"volumes"`
 	// stays says that the pod asks the cluster not to move it.
 	stays bool
+}
+
+type podVolume struct {
+	Name      string `yaml:"name"`
+	Ephemeral *struct {
+		Template struct {
+			Spec claimSpec `yaml:"spec"`
+		} `yaml:"volumeClaimTemplate"`
+	} `yaml:"ephemeral"`
 }
 
 type toleration struct {
