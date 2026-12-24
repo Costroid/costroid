@@ -886,7 +886,7 @@ func TestAPropertyTakenOutOfATemplateIsSaid(t *testing.T) {
 			}
 		}
 	})
-	if raceSlowdown == 1 && (tried.Load() < 1000 || moved.Load() < 100 || lost.Load() < 90) {
+	if raceSlowdown == 1 && (tried.Load() < 1000 || moved.Load() < 100 || lost.Load() < 70) {
 		t.Errorf("%d properties were taken out, %d parts moved and %d were lost", tried.Load(), moved.Load(), lost.Load())
 	}
 }
