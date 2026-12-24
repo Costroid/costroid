@@ -888,6 +888,9 @@ func (i Input) severalProjects() bool {
 		for _, part := range i.EstimateNote.UnpricedChanges {
 			names[part.Project] = true
 		}
+		for _, part := range i.EstimateNote.NoPrice {
+			names[part.Project] = true
+		}
 	}
 	if i.Opportunities != nil {
 		for _, entry := range i.Opportunities.Entries {

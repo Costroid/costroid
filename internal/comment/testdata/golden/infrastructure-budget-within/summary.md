@@ -1,5 +1,7 @@
 **Within budget, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, within the USD 500.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.**
 
+The infrastructure budget is judged without 1 resource of the plan that has no price.
+
 ### Costroid
 
 | Cost | Basis | Enforcement |

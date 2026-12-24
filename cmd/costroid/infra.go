@@ -627,8 +627,9 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		stated = planStatement(ci, flags.estimate, outcome)
 	}
 	var partly *focusfile.EstimateNote
-	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || of.usage != "" || flags.estimate.directory || len(parts)+byUse+free+partOf+len(unpriced)+len(billed)+len(of.use) > 0 {
-		note := focusfile.LeftOut(source, parts, byUse).WithUse(of.use, usedResources(of.use)).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed).WithUsageFile(fromHere(of.usage))
+	noPrice := partsWithNoPrice(result, flags.estimate.project)
+	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || of.usage != "" || flags.estimate.directory || len(parts)+byUse+free+partOf+len(unpriced)+len(noPrice)+len(billed)+len(of.use) > 0 {
+		note := focusfile.LeftOut(source, parts, byUse).WithUse(of.use, usedResources(of.use)).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithNoPrice(noPrice).WithBill(billed).WithUsageFile(fromHere(of.usage))
 		note.Statement, note.Directory, note.Plan = stated, flags.estimate.directory, planKind(options.Plan)
 		partly = &note
 	}
@@ -846,6 +847,20 @@ func missingParts(r *estimate.Result, project string) (parts []focusfile.Missing
 		}
 	}
 	return parts, byUse, unpriced
+}
+
+// partsWithNoPrice are the parts of the plan after the change that have no
+// price, for the comment's line on a budget.
+func partsWithNoPrice(r *estimate.Result, project string) []focusfile.NoPricePart {
+	var parts []focusfile.NoPricePart
+	for _, resource := range r.Sorted() {
+		for _, of := range resource.NoPrice {
+			parts = append(parts, focusfile.NoPricePart{
+				UnpricedPart: focusfile.UnpricedPart{Project: project, Resource: estimate.RowAddress(resource.Address), Part: of.Part}, HadPrice: of.HadPrice,
+			})
+		}
+	}
+	return parts
 }
 
 // useMoves are the moves of the price of use as the note names them.

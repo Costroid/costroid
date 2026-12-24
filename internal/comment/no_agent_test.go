@@ -31,6 +31,43 @@ func noAgentInput(t *testing.T, lines, config string, at time.Time) Input {
 	return input
 }
 
+// costroidEstimateLines is the sample estimate's row as one Costroid priced,
+// which counts no resource that has no price.
+func costroidEstimateLines(t *testing.T) string {
+	t.Helper()
+	whole := costroidUnmatchedLines(t)
+	line := strings.Replace(whole, "; unmatched resources 1 of 9", "", 1)
+	if line == whole {
+		t.Fatalf("the sample's row is not in the form this test replaces: %s", whole)
+	}
+	return line
+}
+
+// costroidUnmatchedLines is the same row with the sample's count of resources
+// that have no price.
+func costroidUnmatchedLines(t *testing.T) string {
+	t.Helper()
+	const source = `"costroid/cost_source":"hcp-terraform"`
+	line := hcpEstimateLines(t, "USD")
+	tagged := strings.Replace(line, source, `"costroid/cost_source":"infrastructure","costroid/estimate_quality":"complete"`, 1)
+	if tagged == line {
+		t.Fatalf("the sample's row is not in the form this test replaces: %s", line)
+	}
+	return tagged
+}
+
+// lostPrices is the note of a plan with seven parts that have no price, of which
+// two resources had one before the change.
+func lostPrices() focusfile.EstimateNote {
+	part := func(resource, part string, had bool) focusfile.NoPricePart {
+		return focusfile.NoPricePart{UnpricedPart: focusfile.UnpricedPart{Resource: resource, Part: part}, HadPrice: had}
+	}
+	return focusfile.LeftOut(focusfile.DefaultSource, nil, 0).WithNoPrice([]focusfile.NoPricePart{
+		part("azurerm_frontdoor.edge", "", false), part("aws_db_instance.orders", "", true), part("aws_lb.api", "capacity units", false),
+		part("aws_msk_cluster.events", "", true), part("aws_instance.a", "root volume", false), part("aws_instance.b", "root volume", false), part("aws_instance.c", "root volume", false),
+	})
+}
+
 // noAgentStates are reports of a workflow that only prices a Terraform plan:
 // under no rule, with every rule on an agent's run set beside it, over and
 // within what a pull request may add, and with no estimate at all.
@@ -66,6 +103,14 @@ func noAgentStates(t *testing.T) map[string]Input {
 	some.Unchanged = &focusfile.Unchanged{Plans: 2, Kubernetes: true}
 	part.EstimateNote = &some
 	states["no-agent-budget-on-part"] = part
+	unpriced := noAgentInput(t, costroidEstimateLines(t), budget, insidePeriod)
+	lost := lostPrices()
+	unpriced.EstimateNote = &lost
+	states["no-agent-budget-without-prices"] = unpriced
+	priced := noAgentInput(t, costroidEstimateLines(t), budget, insidePeriod)
+	whole := some.WithNoPrice(lost.NoPrice[2:3])
+	priced.EstimateNote = &whole
+	states["no-agent-budget-on-priced-part"] = priced
 	states["no-agent-withheld"] = withheld(plain)
 	states["no-agent-over-withheld"] = withheld(states["no-agent-over"])
 	return states
@@ -77,16 +122,18 @@ func noAgentStates(t *testing.T) map[string]Input {
 // to read one.
 func TestAReportWithNoAgentOpensWithTheEstimate(t *testing.T) {
 	titles := map[string]string{
-		"no-agent":                "Infrastructure, estimated: ",
-		"no-agent-run-rules":      "Infrastructure, estimated: ",
-		"no-agent-over":           "Over limit: an infrastructure estimate adds ",
-		"no-agent-within":         "Within limit, by the job's own figures: an infrastructure estimate adds ",
-		"no-agent-budget-on-part": "Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is ",
-		"no-agent-no-estimate":    "No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.",
-		"no-agent-not-available":  "No infrastructure estimate: the step before it failed or did not run",
-		"no-agent-plan-failed":    "No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.",
-		"no-agent-withheld":       "Infrastructure, estimated in USD",
-		"no-agent-over-withheld":  "Over limit: an infrastructure estimate adds more than ",
+		"no-agent":                       "Infrastructure, estimated: ",
+		"no-agent-run-rules":             "Infrastructure, estimated: ",
+		"no-agent-over":                  "Over limit: an infrastructure estimate adds ",
+		"no-agent-within":                "Within limit, by the job's own figures: an infrastructure estimate adds ",
+		"no-agent-budget-on-priced-part": "Not over budget in the priced part of this pull request, by the job's own figures: an infrastructure estimate is ",
+		"no-agent-budget-on-part":        "Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is ",
+		"no-agent-budget-without-prices": "Not over budget in what has a price, by the job's own figures: an infrastructure estimate is ",
+		"no-agent-no-estimate":           "No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.",
+		"no-agent-not-available":         "No infrastructure estimate: the step before it failed or did not run",
+		"no-agent-plan-failed":           "No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.",
+		"no-agent-withheld":              "Infrastructure, estimated in USD",
+		"no-agent-over-withheld":         "Over limit: an infrastructure estimate adds more than ",
 	}
 	for name, input := range noAgentStates(t) {
 		title := VerdictSentence(input)
@@ -285,7 +332,7 @@ func TestABudgetIsNotKeptByAMonthThatLeavesPlansOut(t *testing.T) {
 		budget  = "policy:\n  infrastructure_budget:\n    amount: \"%s\"\n    currency: USD\n"
 		limit   = "  infrastructure_increase:\n    amount: \"200\"\n    currency: USD\n"
 	)
-	lines, some := hcpEstimateLines(t, "USD"), &focusfile.Unchanged{Plans: 2}
+	lines, some := costroidEstimateLines(t), &focusfile.Unchanged{Plans: 2}
 	for name, c := range map[string]struct {
 		config    string
 		unchanged *focusfile.Unchanged
@@ -317,6 +364,93 @@ func TestABudgetIsNotKeptByAMonthThatLeavesPlansOut(t *testing.T) {
 	note.Unchanged, input.EstimateNote = some, &note
 	if title, want := VerdictSentence(input), "Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is not over the infrastructure budget. This month leaves out 2 Terraform plans. Amounts are withheld here."; title != want {
 		t.Errorf("withheld: the title is\n%q, want\n%q", title, want)
+	}
+}
+
+// TestABudgetIsJudgedWithoutWhatHasNoPrice reads the title and the line under it
+// of a budget for the month over plans with parts that have no price. The title
+// speaks of a whole resource and of a lost price, and leaves smaller parts and
+// the count of another estimator to the line. A plan with a title that speaks of
+// neither is within its limit, and no other is. A budget the rest is over
+// stays broken, and where every part has a price, neither says a word of it.
+func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
+	const (
+		config = "policy:\n  infrastructure_budget:\n    amount: \"%s\"\n    currency: USD\n"
+		figure = "an infrastructure estimate is USD 164.27 for 2026-12, "
+		held   = "Not over budget in what has a price, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget."
+		kept   = "Within budget, by the job's own figures: " + figure + "within the USD 200.00 infrastructure budget. " + uncheckedClosing
+		start  = "The infrastructure budget is judged without "
+	)
+	of := func(parts ...focusfile.NoPricePart) *focusfile.EstimateNote {
+		note := focusfile.LeftOut(focusfile.DefaultSource, nil, 0).WithNoPrice(parts)
+		return &note
+	}
+	seven, onPart := lostPrices(), lostPrices()
+	unnamed, had := *of(seven.NoPrice[2]), *of(seven.NoPrice[0])
+	unnamed.NoPrice, unnamed.NoPriceMore = nil, 1
+	had.NoPrice, had.NoPriceMore, had.HadPrice = nil, 3, 2
+	onPart.Unchanged = &focusfile.Unchanged{Plans: 2}
+	smallOnPart := *of(seven.NoPrice[3])
+	smallOnPart.Unchanged = onPart.Unchanged
+	lostPart := seven.NoPrice[4]
+	lostPart.HadPrice = true
+	own, other := costroidEstimateLines(t), hcpEstimateLines(t, "USD")
+	for name, c := range map[string]struct {
+		lines, amount string
+		note          *focusfile.EstimateNote
+		title, under  string
+	}{
+		"two lost theirs": {own, "200", &seven, held + " 7 parts of the plan have no price, and 2 of them had one before the change.",
+			start + "7 parts of the plan that have no price. 2 of them had one before the change: `aws_db_instance.orders`; and `aws_msk_cluster.events`. The rest had none: `azurerm_frontdoor.edge`; `aws_lb.api`, capacity units; `aws_instance.a`, root volume; and 2 more."},
+		"one lost its own": {own, "200", of(seven.NoPrice[0]), held + " 1 part of the plan had a price before the change and has none after it.",
+			start + "1 part of the plan that had a price before the change and has none after it: `aws_db_instance.orders`."},
+		"none had one": {own, "200", of(seven.NoPrice[2], seven.NoPrice[3]), held + " 2 parts of the plan have no price.",
+			start + "2 parts of the plan that have no price: `azurerm_frontdoor.edge`; and `aws_lb.api`, capacity units."},
+		"parts of priced resources": {own, "200", of(seven.NoPrice[3], seven.NoPrice[4]), kept,
+			start + "2 parts of the plan that have no price: `aws_lb.api`, capacity units; and `aws_instance.a`, root volume."},
+		"a part that lost its price": {own, "200", of(lostPart, seven.NoPrice[3]), held + " 2 parts of the plan have no price, and 1 of them had one before the change.",
+			start + "2 parts of the plan that have no price. 1 of them had one before the change: `aws_instance.a`, root volume. The rest had none: `aws_lb.api`, capacity units."},
+		"none is named":           {own, "200", &unnamed, held + " 1 part of the plan has no price.", start + "1 part of the plan that has no price. The estimate's log names it."},
+		"none that lost is named": {own, "200", &had, held + " 3 parts of the plan have no price, and 2 of them had one before the change.", start + "3 parts of the plan that have no price, and 2 of them had one before the change. The estimate's log names each."},
+		"another tool's estimate": {other, "200", nil, kept, start + "1 resource of the plan that has no price."},
+		"another tool's beside one of Costroid's": {other + own, "200", of(seven.NoPrice[2]), held + " 1 part of the plan has no price.",
+			start + "1 part of the plan that has no price: `azurerm_frontdoor.edge`."},
+		"Costroid's with no note": {costroidUnmatchedLines(t), "200", nil, held + " 1 resource of the plan has no price.", start + "1 resource of the plan that has no price."},
+		"over by what has a price": {own, "150", of(seven.NoPrice[0]), "Over budget: " + figure + "over the USD 150.00 infrastructure budget.",
+			start + "1 part of the plan that had a price before the change and has none after it: `aws_db_instance.orders`."},
+		"on part of the repository": {own, "200", &onPart, "Not over budget in the priced part of this pull request, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans.",
+			start + "7 parts of the plan"},
+		"smaller parts on part of the repository": {own, "200", &smallOnPart, "Not over budget in what this pull request changes, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans.",
+			start + "1 part of the plan that has no price: `aws_lb.api`, capacity units."},
+		"every part has a price": {own, "200", nil, kept, ""},
+	} {
+		input := noAgentInput(t, c.lines, fmt.Sprintf(config, c.amount), afterPeriod)
+		input.EstimateNote = c.note
+		if title := VerdictSentence(input); title != c.title {
+			t.Errorf("%s: the title is\n%q, want\n%q", name, title, c.title)
+		}
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body = visiblePart(body)
+		if under := "**" + c.title + "**\n\n" + c.under; !strings.Contains(body, under) || c.under == "" && strings.Contains(body, start) {
+			t.Errorf("%s: %q does not stand straight under the title:\n%s", name, c.under, body)
+		}
+		if lines := VerdictLines(input, "costroid.yml"); slices.ContainsFunc(lines, func(line string) bool { return strings.HasPrefix(line, start) }) != (c.under != "") {
+			t.Errorf("%s: a terminal reads %q", name, lines)
+		}
+		if within := input.PlanWithin(); within != (c.title == kept || c.note == &smallOnPart) {
+			t.Errorf("%s: the whole plan is within its limit: %t", name, within)
+		}
+		hidden := withheld(input)
+		if title := VerdictSentence(hidden); strings.Contains(title, "164.27") || strings.HasPrefix(title, "Within budget") != (c.title == kept) {
+			t.Errorf("%s, withheld: the title is %q", name, title)
+		}
+	}
+	result := policy.Result{Rule: policy.RuleInfrastructureBudget, Outcome: policy.Unproven, Reason: policy.ReasonUnverifiedRows, LimitAmount: "200", LimitCurrency: "USD"}
+	if got, want := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub), true), "Infrastructure budget: an estimate a workflow step wrote cannot satisfy a budget. What has a price is within the USD 200.00 budget."; got != want {
+		t.Errorf("the rule's own line is %q, want %q", got, want)
 	}
 }
 

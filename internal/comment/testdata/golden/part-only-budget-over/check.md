@@ -6,6 +6,8 @@ Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for part of t
 
 **Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for part of the resources, over the USD 150.00 infrastructure budget.**
 
+The infrastructure budget is judged without 1 resource of the plan that has no price.
+
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)

@@ -5965,6 +5965,55 @@ no-agent-budget-on-part	`9f2c6e1`
 no-agent-budget-on-part	`HCP Terraform cost estimation`
 no-agent-budget-on-part	`ce-W4qN7rTzK2pXv8Lc`
 no-agent-budget-on-part	`hcp-terraform`
+no-agent-budget-on-priced-part	1
+no-agent-budget-on-priced-part	118.42
+no-agent-budget-on-priced-part	164.27
+no-agent-budget-on-priced-part	2
+no-agent-budget-on-priced-part	200.00
+no-agent-budget-on-priced-part	2026-12
+no-agent-budget-on-priced-part	45.85
+no-agent-budget-on-priced-part	Estimate
+no-agent-budget-on-priced-part	Not over budget in the priced part of this pull request, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans and the Kubernetes deployments.
+no-agent-budget-on-priced-part	USD 118.42
+no-agent-budget-on-priced-part	USD 164.27
+no-agent-budget-on-priced-part	USD 200.00
+no-agent-budget-on-priced-part	USD 45.85
+no-agent-budget-on-priced-part	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-budget-on-priced-part	](https://docs.costroid.com/export)
+no-agent-budget-on-priced-part	](https://docs.costroid.com/policy)
+no-agent-budget-on-priced-part	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-budget-on-priced-part	`9f2c6e1`
+no-agent-budget-on-priced-part	`HCP Terraform cost estimation`
+no-agent-budget-on-priced-part	`azurerm_frontdoor.edge`
+no-agent-budget-on-priced-part	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-budget-on-priced-part	`infrastructure`
+no-agent-budget-without-prices	1
+no-agent-budget-without-prices	118.42
+no-agent-budget-without-prices	164.27
+no-agent-budget-without-prices	2
+no-agent-budget-without-prices	200.00
+no-agent-budget-without-prices	2026-12
+no-agent-budget-without-prices	45.85
+no-agent-budget-without-prices	7
+no-agent-budget-without-prices	Estimate
+no-agent-budget-without-prices	Not over budget in what has a price, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. 7 parts of the plan have no price, and 2 of them had one before the change.
+no-agent-budget-without-prices	USD 118.42
+no-agent-budget-without-prices	USD 164.27
+no-agent-budget-without-prices	USD 200.00
+no-agent-budget-without-prices	USD 45.85
+no-agent-budget-without-prices	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-budget-without-prices	](https://docs.costroid.com/export)
+no-agent-budget-without-prices	](https://docs.costroid.com/policy)
+no-agent-budget-without-prices	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-budget-without-prices	`9f2c6e1`
+no-agent-budget-without-prices	`HCP Terraform cost estimation`
+no-agent-budget-without-prices	`aws_db_instance.orders`
+no-agent-budget-without-prices	`aws_instance.a`
+no-agent-budget-without-prices	`aws_lb.api`
+no-agent-budget-without-prices	`aws_msk_cluster.events`
+no-agent-budget-without-prices	`azurerm_frontdoor.edge`
+no-agent-budget-without-prices	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-budget-without-prices	`infrastructure`
 no-agent-no-estimate	No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.
 no-agent-no-estimate	](https://app.costroid.com/?installation=github%3A58120394)
 no-agent-no-estimate	](https://docs.costroid.com/export)

@@ -146,6 +146,9 @@ type Resource struct {
 	// difference of After and Before, though nobody knows what the change
 	// does to their cost.
 	OneSided decimal.Decimal
+	// NoPrice are the parts it has after the change that no price answers,
+	// whether the change reaches them or not. The month's figure holds none.
+	NoPrice []NoPrice
 
 	// unpricedBefore names its parts before the change that no price
 	// answered, and notPricedBefore those its mapping does not price.
@@ -162,6 +165,45 @@ type Resource struct {
 	FromBill []FromBill
 }
 
+// NoPrice is a part of a resource with no price after the change. No name is
+// the whole resource.
+type NoPrice struct {
+	Part string
+	// HadPrice says that the part had a price before the change.
+	HadPrice bool
+}
+
+// lackPrices finds the parts that a month after the change has and that no
+// price answers. A part charged only for its use is not among them, unless it
+// had a price before the change.
+func (r *Resource) lackPrices() {
+	if r.Deleted {
+		return
+	}
+	if r.Unsupported != "" {
+		if had := len(r.Before) > 0; had || !r.waits() {
+			r.NoPrice = []NoPrice{{HadPrice: had}}
+		}
+		return
+	}
+	for _, left := range r.LeftOut {
+		if left.Elsewhere || left.Note {
+			continue
+		}
+		names := left.names()
+		had := slices.ContainsFunc(r.Before, func(part Priced) bool { return slices.Contains(names, part.Component) })
+		of := NoPrice{Part: partsInWords(names), HadPrice: had}
+		if (had || !left.ByUse) && !slices.Contains(r.NoPrice, of) {
+			r.NoPrice = append(r.NoPrice, of)
+		}
+	}
+}
+
+// waits says that all a resource leaves out is charged for its use.
+func (r Resource) waits() bool {
+	return len(r.LeftOut) > 0 && !slices.ContainsFunc(r.LeftOut, func(left LeftOut) bool { return !left.ByUse && !left.Note && !left.Elsewhere })
+}
+
 // compare finds the parts whose cost the change moves by an amount no price
 // tells. A resource or a part that is not there on one side costs nothing
 // there, which is known.
@@ -173,8 +215,7 @@ func (r *Resource) compare(creates bool) {
 		// Nothing of it is priced after the change. Where nothing was
 		// before it either, no figure moves, and one that only waits for
 		// its use is new as a matter of course.
-		waits := len(r.LeftOut) > 0 && !slices.ContainsFunc(r.LeftOut, func(left LeftOut) bool { return !left.ByUse && !left.Note && !left.Elsewhere })
-		if creates && !waits || len(r.Before) > 0 {
+		if creates && !r.waits() || len(r.Before) > 0 {
 			r.Unpriced = []string{""}
 		}
 		return
@@ -214,11 +255,7 @@ func (r Resource) lost(left LeftOut) []string {
 	if left.Elsewhere || left.Note {
 		return nil
 	}
-	names := slices.Clone(left.Parts)
-	if names == nil {
-		names = []string{left.Component}
-	}
-	return slices.DeleteFunc(names, r.hadNoPrice)
+	return slices.DeleteFunc(left.names(), r.hadNoPrice)
 }
 
 // pricedBeforeOnly names the parts with a price before the change and none
@@ -380,6 +417,15 @@ type LeftOut struct {
 	// starts is when the part's price starts, when the moment priced is
 	// before it.
 	starts time.Time
+}
+
+// names are the names of the parts the entry stands for, in a list of the
+// caller's own.
+func (l LeftOut) names() []string {
+	if l.Parts == nil {
+		return []string{l.Component}
+	}
+	return slices.Clone(l.Parts)
 }
 
 // Missing is a part's usage key and its price, when the part was left out
@@ -595,6 +641,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	out, err := r.sides(o, resource)
 	if err == nil && !slices.Contains(local, resource.Provider) {
 		out.compare(resource.Creates())
+		out.lackPrices()
 	}
 	out.reword(o.words(resource))
 	return out, err

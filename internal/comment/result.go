@@ -1200,6 +1200,7 @@ func Reconclude(block Block, approval *Approval, amounts Amounts, previous int64
 		besideEstimates: figured(block.Estimates),
 		request:         RequestNoun(AccountGitHub),
 		searches:        searches,
+		noPrice:         budgetLacks(block.Policy, lackingOf(block.Estimates)),
 	}.sentence()
 	summary := fmt.Sprintf("**%s**\n\n%s\n\nCheck run %d carries this report in full.\n", sentence, line, previous)
 	return CheckOutput{Title: sentence, Summary: summary, Text: fenced(encoded)}, nil

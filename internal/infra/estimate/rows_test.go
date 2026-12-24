@@ -264,6 +264,63 @@ func TestThePartsTheChangeAddsWithNoPriceAreNamed(t *testing.T) {
 	}
 }
 
+// TestTheMonthNamesWhatHasNoPrice changes an instance to a type the prices do
+// not hold, and holds resources of a type no mapping prices beside it: what the
+// month lacks is named whether the change reaches it or not, and says whether it
+// had a price before. Nothing is named of a resource the change removes, of one
+// of a provider that bills nothing, or of one charged only for its use.
+func TestTheMonthNamesWhatHasNoPrice(t *testing.T) {
+	f := newFixture(t)
+	change := func(address, provider, actions, before, after string) string {
+		kind, name, _ := strings.Cut(address, ".")
+		return `{"address":"` + address + `","mode":"managed","type":"` + kind + `","name":"` + name + `","provider_name":"` + provider +
+			`","change":{"actions":[` + actions + `],"before":` + before + `,"after":` + after + `,"after_unknown":{},"before_sensitive":{},"after_sensitive":{}}},`
+	}
+	const aws, local = "registry.terraform.io/hashicorp/aws", "terraform.io/builtin/terraform"
+	added := change("aws_no_such_type.new", aws, `"create"`, "null", "{}") +
+		change("aws_no_such_type.kept", aws, `"no-op"`, "{}", "{}") +
+		change("aws_no_such_type.gone", aws, `"delete"`, "{}", "null") +
+		change("aws_sqs_queue.jobs", aws, `"create"`, "null", `{"region":"eu-central-1","fifo_queue":false}`) +
+		change("terraform_data.new", local, `"create"`, "null", "{}")
+	lost := string(changedPlan(t, `"instance_type":"c7i.large"`, `"instance_type":"m7zz.large"`))
+	for name, tc := range map[string]struct {
+		plan string
+		want map[string][]NoPrice
+	}{
+		"every part has a price":                      {string(changedPlan(t)), nil},
+		"a price before the change and none after it": {lost, map[string][]NoPrice{"aws_instance.app": {{"compute", true}}}},
+		"a price after the change alone": {
+			string(changedPlan(t, `"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`)), nil,
+		},
+		"no price before the change and none after it": {
+			string(changedPlan(t, `"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`, `"instance_type":"c7i.large"`, `"instance_type":"c7zz.large"`)),
+			map[string][]NoPrice{"aws_instance.app": {{"compute", false}}},
+		},
+		"beside types with no price": {
+			strings.Replace(lost, `"resource_changes":[`, `"resource_changes":[`+added, 1),
+			map[string][]NoPrice{"aws_instance.app": {{"compute", true}}, "aws_no_such_type.new": {{}}, "aws_no_such_type.kept": {{}}},
+		},
+	} {
+		result := estimateOf(t, f, []byte(tc.plan), usageOf(t, filepath.Join("testdata", "plans", "update")))
+		got := map[string][]NoPrice{}
+		for _, resource := range result.Resources {
+			if len(resource.NoPrice) > 0 {
+				got[resource.Address] = resource.NoPrice
+			}
+			if resource.Address == "aws_sqs_queue.jobs" && !resource.ByUse {
+				t.Errorf("%s: %s is not charged for its use alone: %+v", name, resource.Address, resource)
+			}
+		}
+		if !maps.EqualFunc(got, tc.want, slices.Equal) {
+			t.Errorf("%s: %+v, want %+v", name, got, tc.want)
+		}
+	}
+	gone := Resource{Before: []Priced{{Component: "nodes"}}, Unsupported: "nodes: no price"}
+	if gone.lackPrices(); !slices.Equal(gone.NoPrice, []NoPrice{{HadPrice: true}}) {
+		t.Errorf("a resource that lost every price is %+v", gone.NoPrice)
+	}
+}
+
 // TestARowNamesItsResourceAndTheFirstItsChange prices the update plan, which
 // makes an instance smaller, takes a volume away and leaves a NAT gateway as it
 // is, for the project network. Every row names its resource and the project,

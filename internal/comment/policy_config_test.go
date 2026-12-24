@@ -115,10 +115,10 @@ func TestPolicySentencesNameEachRule(t *testing.T) {
 			withheld = tc.shown
 		}
 		verdict := policy.Verdict{Results: []policy.Result{tc.result}}
-		if got := resultSentence(tc.result, 0, true, addedBases{}, RequestNoun(AccountGitHub)); got != tc.shown {
+		if got := resultSentence(tc.result, 0, true, addedBases{}, RequestNoun(AccountGitHub), false); got != tc.shown {
 			t.Errorf("shown:\n got %s\nwant %s", got, tc.shown)
 		}
-		if got := resultSentence(verdict.WithoutAmounts().Results[0], 0, false, addedBases{}, RequestNoun(AccountGitHub)); got != withheld {
+		if got := resultSentence(verdict.WithoutAmounts().Results[0], 0, false, addedBases{}, RequestNoun(AccountGitHub), false); got != withheld {
 			t.Errorf("withheld:\n got %s\nwant %s", got, withheld)
 		}
 	}

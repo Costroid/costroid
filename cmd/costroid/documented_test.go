@@ -90,6 +90,7 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "A fork's pull request", "text"}:                     {test: thisTest, in: thisPackage},
 	{"docs/infrastructure.md", "A fork's pull request", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "What the comment adds", "markdown"}:                 {test: thisTest, in: "internal/comment"},
+	{"docs/infrastructure.md", "A budget where something has no price", "markdown"}: {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Hold what a change adds", "markdown"}:               {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Price a plan with no agent", "markdown"}:            {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "What gets no estimate", "markdown"}:                 {test: thisTest, in: "internal/comment"},

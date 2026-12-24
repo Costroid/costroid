@@ -6,6 +6,8 @@ Not over budget in what this pull request changes, by the job's own figures: an 
 
 **Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans and the Kubernetes deployments.**
 
+The infrastructure budget is judged without 1 resource of the plan that has no price.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.

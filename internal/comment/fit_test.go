@@ -111,6 +111,7 @@ func widestInput(t *testing.T) Input {
 	}
 	for n := range focusfile.MaxUnpriced {
 		note.UnpricedChanges = append(note.UnpricedChanges, focusfile.UnpricedPart{Project: project(n), Resource: address(n), Part: strings.Repeat("w", 64)})
+		note.NoPrice = append(note.NoPrice, focusfile.NoPricePart{UnpricedPart: note.UnpricedChanges[n], HadPrice: n < 3})
 	}
 	note.UsageFilesMore = 99999
 	for n := range 5 {

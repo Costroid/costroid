@@ -8,8 +8,15 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - The month of a resource that already runs can read higher than before. Its price was missing where the plan of an update stated an empty text or a 0 for a setting nobody made. `policy.infrastructure_budget` counts it now.
 - Another run on the same commit no longer clears a failed check. A re-run of the run that failed does, once it judges the rule, and so does an approval or a new commit.
+- A budget within its limit reads `Not over budget in what has a price`, and no longer `Within budget`, where a whole resource of the plan has no price or a part lost its price in the change. The check still concludes `neutral`.
+- `costroid policy` and a pull request without an agent end on 0, where they ended on 3, for an HCP Terraform estimate within its budget that found no price for some resources. The line under the title gives their number.
 - An Aurora instance on an I/O-Optimized cluster can cost more than before, where a constant names its cluster.
 - The month before and after a replacement is higher where the old resource stays and the usage file states its use. The increase is the same.
+
+### What is new
+
+- **An infrastructure budget says what it is judged without.** The comment, the check and `costroid policy` name the parts of the plan that have no price, those that had one before the change first. "Every estimate is within the budget" stood beside a month whose two dearest resources had just lost their price.
+- `costroid bill` names OpenAI's model and kind of token in `SkuPriceDetails`, so the cache rate of an OpenAI bill can be read from the daily file too.
 
 ### Fixed
 

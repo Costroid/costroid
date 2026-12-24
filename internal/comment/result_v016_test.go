@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/hcpterraform"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -196,7 +198,8 @@ func TestAV016ObjectIsReadAsItsReleaseWroteIt(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		shown := states[name]
+		// An object of that release does not count what the estimate leaves out.
+		shown := whole(states[name])
 		shown.Amounts = AmountsShown
 		if repeated.Title != VerdictSentence(shown) {
 			t.Errorf("%s: the object alone words %q, the report %q", name, repeated.Title, VerdictSentence(shown))
@@ -241,7 +244,7 @@ func TestTheInfrastructureBudgetsLinesNameItsBudgetAndNoEstimatesAmount(t *testi
 	}
 	for reason, want := range cases {
 		result := policy.Result{Rule: policy.RuleInfrastructureBudget, Outcome: want.outcome, Reason: reason, LimitAmount: "500", LimitCurrency: "USD"}
-		if got := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub)); got != want.shown {
+		if got := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub), false); got != want.shown {
 			t.Errorf("%s, shown: %q, want %q", reason, got, want.shown)
 		}
 		withheldWant := want.withheld
@@ -249,8 +252,33 @@ func TestTheInfrastructureBudgetsLinesNameItsBudgetAndNoEstimatesAmount(t *testi
 			withheldWant = want.shown
 		}
 		result.LimitAmount = ""
-		if got := resultSentence(result, 0, false, addedBases{}, RequestNoun(AccountGitHub)); got != withheldWant || amountInWords.MatchString(got) {
+		if got := resultSentence(result, 0, false, addedBases{}, RequestNoun(AccountGitHub), false); got != withheldWant || amountInWords.MatchString(got) {
 			t.Errorf("%s, withheld: %q, want %q", reason, got, withheldWant)
+		}
+	}
+}
+
+// TestAnObjectSaysWhoseResourcesHaveNoPrice reads what an infrastructure budget
+// is judged without from the estimates of a result object. Resources Costroid
+// found no price for are for the title, and those HCP Terraform counts are not,
+// so the title of a report read again is the one it had.
+func TestAnObjectSaysWhoseResourcesHaveNoPrice(t *testing.T) {
+	estimate := func(source Data, resources int) BlockEstimate {
+		return BlockEstimate{Source: source, Currency: "USD", LeftOut: &BlockEstimateLeftOut{Resources: resources, ResourcesRead: 9}}
+	}
+	verdict := &policy.Verdict{Results: []policy.Result{{Rule: policy.RuleInfrastructureBudget, Outcome: policy.Unproven, Reason: policy.ReasonUnverifiedRows, LimitCurrency: "USD"}}}
+	own, other := estimate(focusfile.DefaultSource, 1), estimate(hcpterraform.DefaultSource, 3)
+	for name, c := range map[string]struct {
+		estimates []BlockEstimate
+		want      noPrice
+	}{
+		"Costroid's":      {[]BlockEstimate{own}, noPrice{parts: 1, whole: 1, resources: true}},
+		"HCP Terraform's": {[]BlockEstimate{other}, noPrice{parts: 3, resources: true}},
+		"both":            {[]BlockEstimate{other, own, other}, noPrice{parts: 1, whole: 1, resources: true}},
+		"no count":        {[]BlockEstimate{{Source: focusfile.DefaultSource, Currency: "USD"}}, noPrice{}},
+	} {
+		if got := budgetLacks(verdict, lackingOf(c.estimates)); got != c.want {
+			t.Errorf("%s: %+v, want %+v", name, got, c.want)
 		}
 	}
 }

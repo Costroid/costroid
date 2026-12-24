@@ -1,5 +1,7 @@
 **Within budget, by the job's own figures: an infrastructure estimate is within the infrastructure budget. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.**
 
+The infrastructure budget is judged without 1 resource of the plan that has no price.
+
 ### Costroid
 
 | Basis | Catalog | Enforcement |
