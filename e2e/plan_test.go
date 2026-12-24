@@ -95,9 +95,16 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 			t.Errorf("comment: want %q in:\n%s", want, report.comment)
 		}
 	}
+	type leftOutPart struct {
+		Resource string `json:"resource"`
+		UsageKey string `json:"usage_key"`
+	}
 	var block struct {
-		Schema        string          `json:"schema"`
-		Estimates     []estimateEntry `json:"estimates"`
+		Schema    string          `json:"schema"`
+		Estimates []estimateEntry `json:"estimates"`
+		LeftOut   struct {
+			Parts []leftOutPart `json:"parts"`
+		} `json:"left_out"`
 		Opportunities struct {
 			NotRead   string         `json:"not_read"`
 			Resources map[string]int `json:"resources"`
@@ -109,9 +116,14 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 	if block.Opportunities.NotRead != "no_token" || block.Opportunities.Resources["asked"] != 2 || block.Opportunities.Resources["no_bill_id"] != 1 {
 		t.Errorf("the plan's changed resources read %+v in the result object, and the plan states the bill's id of two of the three", block.Opportunities)
 	}
-	if block.Schema != "costroid.result/0.19" || len(block.Estimates) != 1 || block.Estimates[0].Source != "infrastructure" ||
+	if block.Schema != "costroid.result/0.29" || len(block.Estimates) != 1 || block.Estimates[0].Source != "infrastructure" ||
 		block.Estimates[0].Basis != "estimate" || block.Estimates[0].Currency != "USD" || block.Estimates[0].Rows != 6 {
 		t.Errorf("the check run's result object reads %s", report.check)
+	}
+
+	// The usage file states no egress of the instance, and the estimate says so.
+	if !slices.Contains(block.LeftOut.Parts, leftOutPart{"aws_instance.app", "internet_egress_gb"}) {
+		t.Errorf("the result object leaves out %+v, and not the instance's egress", block.LeftOut.Parts)
 	}
 
 	for budget, want := range map[string]string{"\"100000\"": policy.Unproven, "\"1\"": policy.Fail} {

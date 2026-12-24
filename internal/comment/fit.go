@@ -126,12 +126,27 @@ var trims = []func(*Input) bool{
 		return true
 	},
 	func(i *Input) bool {
+		return i.cutEarlier(func(left *BlockLeftOut) bool { return cutLast(&left.Parts, &left.PartsOmitted) })
+	},
+	func(i *Input) bool {
+		return i.cutEarlier(func(left *BlockLeftOut) bool { return cutLast(&left.UnpricedChanges, &left.UnpricedChangesOmitted) })
+	},
+	func(i *Input) bool {
 		if i.EstimateNote == nil || i.EstimateNote.Use == nil || len(i.EstimateNote.Use.Moves) < 2 {
 			return false
 		}
 		copied, use := *i.EstimateNote, *i.EstimateNote.Use
 		cutLast(&use.Moves, &use.More)
 		copied.Use, i.EstimateNote = &use, &copied
+		return true
+	},
+	func(i *Input) bool {
+		if i.earlier.Use == nil || len(i.earlier.Use.Moves) < 2 {
+			return false
+		}
+		use := *i.earlier.Use
+		cutLast(&use.Moves, &use.More)
+		i.earlier.Use = &use
 		return true
 	},
 	func(i *Input) bool { return cutLast(&i.Prices.Mapped, &i.Prices.MappedOmitted) },
@@ -160,6 +175,40 @@ var trims = []func(*Input) bool{
 		i.EstimateNote = &copied
 		return true
 	},
+	func(i *Input) bool {
+		return i.cutEarlier(func(left *BlockLeftOut) bool {
+			named := len(left.UnpricedChanges)
+			left.UnpricedChanges, left.UnpricedChangesOmitted = nil, left.UnpricedChangesOmitted+named
+			return named > 0
+		})
+	},
+	// The estimate's log says each of these, so a count of them stands alone.
+	func(i *Input) bool {
+		if i.EstimateNote == nil || len(i.EstimateNote.UsageFiles) == 0 {
+			return false
+		}
+		copied := *i.EstimateNote
+		copied.UsageFiles, copied.UsageFilesMore = nil, copied.UsageFilesMore+len(copied.UsageFiles)
+		i.EstimateNote = &copied
+		return true
+	},
+	func(i *Input) bool {
+		if i.EstimateNote == nil || i.EstimateNote.BillsTogether || len(i.EstimateNote.FromBill) < 2 {
+			return false
+		}
+		copied := *i.EstimateNote
+		copied.BillsTogether = true
+		i.EstimateNote = &copied
+		return true
+	},
+	func(i *Input) bool {
+		rows := &i.Ledger.Infrastructure
+		if len(rows.Rows) == 0 {
+			return false
+		}
+		rows.Rows, rows.RowsOmitted = nil, rows.RowsOmitted+len(rows.Rows)
+		return true
+	},
 	// What is left is told elsewhere: a figure's arithmetic by the rows, and the
 	// comment's copy of the machine block by the check run or by --json.
 	func(i *Input) bool { return i.cutTrace(1) },
@@ -168,6 +217,19 @@ var trims = []func(*Input) bool{
 		i.blockApart = true
 		return first
 	},
+}
+
+// cutEarlier cuts a list of what the estimates of an earlier report leave out.
+func (i *Input) cutEarlier(cut func(*BlockLeftOut) bool) bool {
+	if i.earlier.LeftOut == nil {
+		return false
+	}
+	copied := *i.earlier.LeftOut
+	if !cut(&copied) {
+		return false
+	}
+	i.earlier.LeftOut = &copied
+	return true
 }
 
 // cutTrace takes a line off the longest trace, so that each figure keeps some of

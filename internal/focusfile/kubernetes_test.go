@@ -195,7 +195,7 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		{PricedApart, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, true},
 		{PricedPods, "The estimate leaves out the volume claims that name no storage class." + cure, NotPriced{Of: NotPricedPart, NoDefaultClass: true}, true},
 		{PricedApart, "The estimate leaves them out, and the job log says why.", NotPriced{Of: NotPricedAll}, true},
-		{PricedApart, "The estimate leaves out volumes that the change moves, and the job log says why.", NotPriced{Of: NotPricedPart}, true},
+		{PricedApart, "The estimate leaves out volumes or load balancers that the change moves, and the job log says why.", NotPriced{Of: NotPricedPart}, true},
 		{Unavailable, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, false},
 		{UnavailablePods, "There is no price for them this time.", NotPriced{Of: NotPricedPart, NoDefaultClass: true}, false},
 	} {
@@ -203,11 +203,23 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		if got, want := d.Lines(noCode)[0], "The change also asks for 10 GiB more of volumes and 1 load balancer more. "+c.says; got != want {
 			t.Errorf("%s, %+v: %q, want %q", c.priced, c.left, got, want)
 		}
-		if got := strings.HasSuffix(d.Sentence(), " The estimate leaves out volumes that the change moves."); got != c.open {
+		of := "volumes or load balancers"
+		if c.left.NoDefaultClass {
+			of = "volumes"
+		}
+		if got := strings.HasSuffix(d.Sentence(), " The estimate leaves out "+of+" that the change moves."); got != c.open {
 			t.Errorf("%s, %+v: %q", c.priced, c.left, d.Sentence())
 		}
 		if err := (Kubernetes{Deployments: []Deployment{d}}).Check(); err != nil {
 			t.Error(err)
+		}
+	}
+	for want, moved := range map[string]Deployment{
+		"volumes":        {Volumes: CountChange{After: 10 << 30}},
+		"load balancers": {LoadBalancers: CountChange{After: 1}},
+	} {
+		if moved.Priced, moved.NotPriced = PricedApart, (NotPriced{Of: NotPricedPart}); !strings.HasSuffix(moved.Sentence(), " The estimate leaves out "+want+" that the change moves.") {
+			t.Errorf("%s alone: %q", want, moved.Sentence())
 		}
 	}
 	for name, c := range map[string]struct {

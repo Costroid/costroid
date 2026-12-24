@@ -44,7 +44,8 @@ type BlockSearchesLeft struct {
 }
 
 // BlockReceiptLeftOut counts what of the work on a pull request its receipt does
-// not hold.
+// not hold. WebSearches is 0 when amounts are withheld, because the number and a
+// public price are an amount.
 type BlockReceiptLeftOut struct {
 	Sessions              int64 `json:"sessions,omitempty"`
 	SessionsUnread        int64 `json:"sessions_unread,omitempty"`
@@ -159,7 +160,7 @@ func (s Searches) block(shown bool) *BlockSearchesLeft {
 
 // blockLeftOut is what partSentences and the line of a receipt say that it does
 // not hold.
-func (r Receipt) blockLeftOut() *BlockReceiptLeftOut {
+func (r Receipt) blockLeftOut(shown bool) *BlockReceiptLeftOut {
 	left := BlockReceiptLeftOut{
 		Sessions: r.LeftOut.Sessions, SessionsUnread: r.LeftOut.SessionsUnread, SessionsInTheRun: r.Held,
 		RequestsWithoutBranch: r.LeftOut.RequestsWithoutBranch, RequestsWithoutTime: r.LeftOut.RequestsWithoutTime, RequestsUnnamed: r.LeftOut.RequestsUnnamed,
@@ -168,7 +169,19 @@ func (r Receipt) blockLeftOut() *BlockReceiptLeftOut {
 	if !r.Unlisted {
 		left.CommitsSince = r.Behind
 	}
+	if !shown {
+		return left.withoutAmounts()
+	}
 	return orNil(left)
+}
+
+func (l *BlockReceiptLeftOut) withoutAmounts() *BlockReceiptLeftOut {
+	if l == nil {
+		return nil
+	}
+	withheld := *l
+	withheld.WebSearches = 0
+	return orNil(withheld)
 }
 
 // leftOutValues are the values of an object that result/0.29 added below its top
