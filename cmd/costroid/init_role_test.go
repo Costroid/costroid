@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -141,6 +142,13 @@ func TestInitSignsInWithTheIdentityOfEachCloud(t *testing.T) {
 	ids := func(client, tenant, subscription string) []string {
 		return []string{`ARM_USE_OIDC: "true"`, "ARM_CLIENT_ID: " + client, "ARM_TENANT_ID: " + tenant, "ARM_SUBSCRIPTION_ID: " + subscription}
 	}
+	// block is a Terraform whose provider's block states the sign-in.
+	block := func(states ...string) string {
+		return "provider \"azurerm\" {\n  features {}\n  " + strings.Join(states, "\n  ") + "\n}\nresource \"azurerm_managed_disk\" \"a\" {\n}\n"
+	}
+	const declared = "variable \"use_oidc\" {\n  default = false\n}\nvariable \"secret\" {\n  default = null\n}\n" +
+		"variable \"client\" {\n  default = null\n}\nvariable \"tenant\" {\n  default = null\n}\nvariable \"subscription\" {\n  default = null\n}\n"
+	none := []string{"E: f"}
 	stored := []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"}
 	for name, c := range map[string]struct {
 		terraform, workflow string
@@ -175,6 +183,20 @@ func TestInitSignsInWithTheIdentityOfEachCloud(t *testing.T) {
 		"Azure, by the provider with no subscription": {azure, provided(ids(id, id, `""`), "", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, "With --auth oidc, init writes such a sign-in here too"},
 		"Azure, by the provider with a stored key":    {azure, provided(ids(id, id, id), "ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, ""},
 		"Azure, a provider that is told not to":       {azure, provided(ids(id, id, id), "ARM_USE_OIDC: false", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, ""},
+		"Azure, by the provider's block": {block(`use_oidc = true`, `client_id = "`+id+`"`, `tenant_id = "`+id+`"`, `subscription_id = "`+id+`"`), provided(none, "", ""),
+			[]string{"ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}\n", "ARM_USE_OIDC: \"true\"\n"},
+			[]string{`ARM_CLIENT_ID --body "` + id + `"`, `ARM_SUBSCRIPTION_ID --body "` + id + `"`, `ARM_TENANT_ID --body "` + id + `"`}, "plans with an Azure identity and stores no key, so this workflow signs in with the same identity. The commands below name it."},
+		"Azure, by the block and the env": {block(`use_oidc = true`, `subscription_id = "`+id+`"`), provided([]string{"ARM_USE_OIDC: false", "ARM_CLIENT_ID: ${{ vars.PLANS }}"}, "ARM_TENANT_ID: ${{ vars.TENANT }}", ""),
+			[]string{"ARM_CLIENT_ID: ${{ vars.PLANS }}\n", "ARM_TENANT_ID: ${{ vars.TENANT }}\n"}, []string{`ARM_SUBSCRIPTION_ID --body "` + id + `"`}, "The command below names it."},
+		"Azure, by the block's variables": {block(`use_oidc = var.use_oidc`, `client_id = var.client`, `tenant_id = var.tenant`, `subscription_id = var.subscription`, `client_secret = var.secret`) + declared,
+			provided([]string{"TF_VAR_use_oidc: true", "TF_VAR_client: ${{ secrets.CLIENT }}", "TF_VAR_tenant: ${{ secrets.TENANT }}", "TF_VAR_subscription: ${{ vars.SUBSCRIPTION }}"}, "", ""),
+			[]string{"ARM_CLIENT_ID: ${{ secrets.CLIENT }}\n", "ARM_TENANT_ID: ${{ secrets.TENANT }}\n", "ARM_SUBSCRIPTION_ID: ${{ vars.SUBSCRIPTION }}\n"}, nil, "so there is no identity to set."},
+		"Azure, by variables of a file":        {block(`use_oidc = true`, `client_id = var.client`, `tenant_id = var.tenant`, `subscription_id = var.subscription`) + declared, provided(none, "", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, "With --auth oidc, init writes such a sign-in here too"},
+		"Azure, a block with a stored key":     {block(`use_oidc = true`, `client_secret = var.secret`) + declared, provided(append(ids(id, id, id), "TF_VAR_secret: ${{ secrets.KEY }}"), "", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, ""},
+		"Azure, a block that says not to":      {block(`use_oidc = false`), provided(ids(id, id, id), "", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, ""},
+		"Azure, a block that names no client":  {block(`use_oidc = true`, `tenant_id = "`+id+`"`, `subscription_id = "`+id+`"`), provided(none, "", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, ""},
+		"Azure, no client beside the action":   {block(`use_oidc = true`, `subscription_id = "`+id+`"`), workflow("azure/login@v2", "client-id: ${{ vars.CLIENT }}", "tenant-id: ${{ vars.TENANT }}", "subscription-id: ${{ vars.SUBSCRIPTION }}"), []string{"ARM_CLIENT_ID: ${{ vars.CLIENT }}\n"}, nil, "so there is no identity to set."},
+		"Azure, a block that a shell can read": {block(`use_oidc = true`, `client_id = "$(id)"`, `tenant_id = "$${{ secrets.TENANT }}"`, `subscription_id = "`+id+`"`), provided(none, "", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, "With --auth oidc, init writes such a sign-in here too"},
 		"Google Cloud, by itself": {google, workflow("google-github-actions/auth@v3", "workload_identity_provider: "+provider),
 			[]string{"GOOGLE_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}\n"}, []string{`GOOGLE_WORKLOAD_IDENTITY_PROVIDER --body "` + provider + `"`}, "The workload identity provider's condition must accept this workflow too."},
 		"Google Cloud, as an account": {google, workflow("google-github-actions/auth@v3", "workload_identity_provider: ${{ vars.WIF }}", "service_account: "+account),
@@ -285,5 +307,18 @@ func TestThePlanActsAsTheTeamsServiceAccount(t *testing.T) {
 	const url = `"service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/plan@example.iam.gserviceaccount.com:generateAccessToken"`
 	if read := readFile(t, filepath.Join(temp, "read.json")); !strings.Contains(read, url) {
 		t.Errorf("the file names no account to act as:\n%s", read)
+	}
+}
+
+// TestStatedByAllKeepsWhatEveryBlockStates joins the blocks of two directories.
+func TestStatedByAllKeepsWhatEveryBlockStates(t *testing.T) {
+	one := map[string]string{"use_oidc": "true", "tenant_id": "a", "client_id": "b"}
+	other := map[string]string{"use_oidc": "true", "tenant_id": "c", "subscription_id": "d"}
+	want := map[string]string{"use_oidc": "true", "tenant_id": "${}", "client_id": "${}", "subscription_id": "${}"}
+	if got := statedByAll(statedByAll(nil, one), other); !maps.Equal(got, want) {
+		t.Errorf("both state %v, want %v", got, want)
+	}
+	if got := statedByAll(one, nil); !maps.Equal(got, one) {
+		t.Errorf("a directory with no block leaves %v, want %v", got, one)
 	}
 }

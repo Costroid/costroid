@@ -1392,8 +1392,13 @@ func (p *Plan) blocksOf(r Resource, path string) [][]string {
 // at path name, in the configuration of r's module. ok is false when a
 // reference goes through a value the plan does not resolve.
 func (p *Plan) targets(r Resource, path string) ([]target, bool) {
+	return p.targetsOf(r, p.refs(r, path))
+}
+
+// targetsOf is targets for references of r that are read already.
+func (p *Plan) targetsOf(r Resource, refs []string) ([]target, bool) {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	found, ok := p.follow(prefix, "", p.refs(r, path), 0)
+	found, ok := p.follow(prefix, "", refs, 0)
 	if !ok {
 		return nil, false
 	}
@@ -1434,30 +1439,71 @@ func (t target) names(r, from Resource) bool {
 // the plan does not resolve them. The references of an attribute of a block
 // are those of every instance of the block.
 func (p *Plan) RefCount(r Resource, path, resourceType string) int {
+	named, later := p.referencedAll(r, path, resourceType)
+	return len(named) + later
+}
+
+// ReferencedAll answers the attributes of each resource that RefCount counts
+// and the plan names.
+func (p *Plan) ReferencedAll(r Resource, path, resourceType string) []Object {
+	named, _ := p.referencedAll(r, path, resourceType)
+	all := make([]Object, len(named))
+	for n, other := range named {
+		all[n] = other.After
+	}
+	return all
+}
+
+// referencedAll is what RefCount counts: the resources, and how many wait for
+// the apply.
+func (p *Plan) referencedAll(r Resource, path, resourceType string) (named []Resource, later int) {
 	path = strings.ReplaceAll(indexes.ReplaceAllString(path, ""), "[].", ".")
-	found, ok := p.targets(r, path)
+	refs := p.refs(r, path)
+	if len(refs) == 0 {
+		refs = p.refsWithin(r, path)
+	}
+	found, ok := p.targetsOf(r, refs)
 	if !ok {
-		return 0
+		return nil, 0
 	}
 	// A block the configuration does not list tells of its references alone what
 	// they come to: a value that waits for the apply is one of another resource.
-	stated, count := p.unlistedAt(r, path)
+	stated, later := p.unlistedAt(r, path)
 	if len(stated) > 0 {
 		names := p.namesOf(resourceType)
 		for _, value := range stated {
-			if text, _ := value.(string); names[plainID(text)].n != 0 {
-				count++
+			text, _ := value.(string)
+			if other := names[plainID(text)]; other.n != 0 {
+				named = append(named, other)
 			}
 		}
 	}
 	for _, t := range found {
 		for _, other := range p.ofType[resourceType] {
 			if t.names(other, r) {
-				count++
+				named = append(named, other)
 			}
 		}
 	}
-	return count
+	return named, later
+}
+
+// refsWithin answers what the attributes of the blocks at path refer to. A plan
+// of Terraform states the references of some blocks, as the managed_disk of a
+// replicated VM, for all of them together. The files of a configuration and a
+// preview state those of each attribute.
+func (p *Plan) refsWithin(r Resource, path string) []string {
+	stated := p.referencesFrom(r)
+	if l := p.links[r.n]; l != nil && l.whole {
+		stated = l.references
+	}
+	var refs []string
+	for _, within := range slices.Sorted(maps.Keys(stated)) {
+		if strings.HasPrefix(within, path+".") {
+			refs = append(refs, p.refs(r, within)...)
+		}
+	}
+	return refs
 }
 
 // resolves says refs, of an attribute of r, name one resource of the plan, of whatever type: an

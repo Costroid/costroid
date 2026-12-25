@@ -1,0 +1,48 @@
+month 2026-12, 744 hours; before 0, after 1273.75536
+azurerm_linux_virtual_machine.app
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 15.776 USD = 15.776 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_linux_virtual_machine.web
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out os disk: os_disk[0].disk_size_gb is not known until apply, and the mapping gives no default
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_managed_disk.backups
+  after disk: 1 Months x 398.128 USD = 398.128 USD, 8e749846-bed2-4dc4-89ad-c78a9de59ec8/DZH88A6294B0/4E04/P40 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_managed_disk.data
+  after disk: 1 Months x 112.912 USD = 112.912 USD, ae28df93-1c6e-4fb8-88e2-7b021ce8ded6/DZHF695778DC/2EFD/P20 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_managed_disk.logs
+  after disk: 1 Months x 208.208 USD = 208.208 USD, 2eb0f417-0fbf-4419-8dd7-1ce6da8492a1/DZHC8E2B9C80/A058/P30 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_managed_disk.tables
+  after disk: 1 Months x 58.672 USD = 58.672 USD, ab37da61-b5d3-438d-8e9c-0dfa22e9f167/DZH9146BAC62/FDE6/P15 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_recovery_services_vault.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_resource_group.copy
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_site_recovery_fabric.north
+  free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ azurerm_site_recovery_replicated_vm
+azurerm_site_recovery_fabric.west
+  free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ azurerm_site_recovery_replicated_vm
+azurerm_site_recovery_replicated_vm.app
+  after replica disk: 1 Months x 57.92 USD = 57.92 USD, 2d9445fc-849d-4bc6-82af-f21680a82de2/DZH73415C5D6/4D3F/E20 LRS Disk/Consumption/0 in northeurope, complete
+  after replica disk 2: 1 Months x 115.84 USD = 115.84 USD, 5c9a811f-4ded-42f8-89ca-aaee7f833bfd/DZHD427E4541/035D/E30 LRS Disk/Consumption/0 in northeurope, complete
+  after replica of the system disk: 1 Months x 7.28 USD = 7.28 USD, 7d8ca893-cc81-4b6f-8dac-84dbc969e482/DZH6E5678EE4/4093/E6 LRS Disk/Consumption/0 in northeurope, complete
+  after protected machine: 1 Months x 26.9 USD = 26.9 USD, 82a2e983-9683-4842-82b4-bb634c60c8be/DZH318Z0BQBG/000D/VM Replicated to Azure/Consumption/0.0 in northeurope, complete
+  note on first month: Each machine is free for its first 31 days. The estimate states a month after them.
+  note on replica disk sizes: Each disk of the copy is priced at the size of the disk it copies. The pages read do not state its size.
+  left out snapshots and data transfer: The snapshots of the copy, the operations on its disks, the changes kept in the staging account and the data sent to the other region are charged by use. The estimate does not price them.
+azurerm_site_recovery_replicated_vm.db
+  after protected machine: 1 Months x 26.9 USD = 26.9 USD, 82a2e983-9683-4842-82b4-bb634c60c8be/DZH318Z0BQBG/000D/VM Replicated to Azure/Consumption/0.0 in northeurope, complete
+  note on first month: Each machine is free for its first 31 days. The estimate states a month after them.
+  left out replica disks: The disks that hold the copy are charged in the other region. The plan does not tell the size and the type of each, so they are not priced. They are priced where every managed_disk block names a disk or a VM of the plan and all have one target_replica_disk_type.
+  left out snapshots and data transfer: The snapshots of the copy, the operations on its disks, the changes kept in the staging account and the data sent to the other region are charged by use. The estimate does not price them.
+azurerm_site_recovery_replicated_vm.web
+  after protected machine: 1 Months x 26.9 USD = 26.9 USD, 82a2e983-9683-4842-82b4-bb634c60c8be/DZH318Z0BQBG/000D/VM Replicated to Azure/Consumption/0.0 in northeurope, complete
+  left out replica of the system disk: os_disk[0].disk_size_gb of one azurerm_linux_virtual_machine that managed_disk refers to is not known until apply, and the mapping gives no default
+  note on first month: Each machine is free for its first 31 days. The estimate states a month after them.
+  note on replica disk sizes: Each disk of the copy is priced at the size of the disk it copies. The pages read do not state its size.
+  left out snapshots and data transfer: The snapshots of the copy, the operations on its disks, the changes kept in the staging account and the data sent to the other region are charged by use. The estimate does not price them.

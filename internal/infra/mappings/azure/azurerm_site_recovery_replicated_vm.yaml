@@ -20,15 +20,100 @@ sources:
     retrieved: 2026-12-22
     for: the copy has costs of its own
     quote: "Storage cost is incurred for the Site Recovery replica of storage in the target location."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a managed disk's price, read from the API
+    quote: 'productName "Premium SSD Managed Disks", "Standard SSD Managed Disks", "Standard HDD Managed Disks"; skuName "P10 LRS", meterName "P10 LRS Disk"'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
+    retrieved: 2026-12-16
+    for: a disk is priced at the tier its size rounds up to
+    quote: "Azure maps the provisioned size (rounded up) to the nearest offered disk size."
 location: 'ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "location").lowerAscii().replace(" ", "")'
+tables:
+  tiers:
+    description: The number of the tier each offered size in GiB is, as P10 is the Premium SSD of 128 GiB; Standard HDD starts at S4, 32 GiB.
+    values:
+      "4": "1"
+      "8": "2"
+      "16": "3"
+      "32": "4"
+      "64": "6"
+      "128": "10"
+      "256": "15"
+      "512": "20"
+      "1024": "30"
+      "2048": "40"
+      "4096": "50"
+      "8192": "60"
+      "16384": "70"
+      "32767": "80"
+  kinds:
+    description: The tier letter of each storage account type priced by tier.
+    values:
+      Premium_LRS: P
+      Premium_ZRS: P
+      StandardSSD_LRS: E
+      StandardSSD_ZRS: E
+      Standard_LRS: S
+  products:
+    description: The product of each tier letter.
+    values:
+      P: Premium SSD Managed Disks
+      E: Standard SSD Managed Disks
+      S: Standard HDD Managed Disks
+let:
+  disks: 'configured("managed_disk") ? attr("managed_disk").size() : 0'
+  data_disks: 'ref_count("managed_disk", "azurerm_managed_disk")'
+  linux_disks: 'ref_count("managed_disk", "azurerm_linux_virtual_machine")'
+  windows_disks: 'ref_count("managed_disk", "azurerm_windows_virtual_machine")'
+  # The plan states the types of the copies and the disks they are made from,
+  # and not which belong together, so all the copies must be of one type.
+  kind: 'attr("managed_disk[0].target_replica_disk_type")'
+  told: 'disks > 0 && data_disks + linux_disks + windows_disks == disks && values("managed_disk[].target_replica_disk_type").all(t, t == kind) && kind in table("kinds")'
+  region_of_copy: 'ref_attr("target_recovery_fabric_id", "azurerm_site_recovery_fabric", "location").lowerAscii().replace(" ", "")'
 not_priced:
   - name: first month
     note: true
     reason: Each machine is free for its first 31 days. The estimate states a month after them.
   - name: replica disks
     charge: fixed
-    reason: The disks that hold the copy, their snapshots, and the data sent to the other region are charged as well. The estimate does not price them.
+    when: '!told'
+    instead_of: [replica disk, replica of the system disk]
+    reason: The disks that hold the copy are charged in the other region. The plan does not tell the size and the type of each, so they are not priced. They are priced where every managed_disk block names a disk or a VM of the plan and all have one target_replica_disk_type.
+  - name: replica disk sizes
+    note: true
+    when: told
+    reason: Each disk of the copy is priced at the size of the disk it copies. The pages read do not state its size.
+  - name: snapshots and data transfer
+    reason: The snapshots of the copy, the operations on its disks, the changes kept in the staging account and the data sent to the other region are charged by use. The estimate does not price them.
 components:
+  - name: replica disk
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    location: region_of_copy
+    when: told
+    each:
+      name: replica disk
+      blocks: 'told ? data_disks : 0'
+    where:
+      productName: 'table("products")[table("kinds")[kind]]'
+      meterName: 'table("kinds")[kind] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[kind] == "S" ? 32 : 4, ref_numbers("managed_disk", "azurerm_managed_disk", "disk_size_gb")[place("[each]")]), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + kind.split("_")[1] + " Disk"'
+    unsold: 'table("kinds")[kind] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[kind] == "S" ? 32 : 4, ref_numbers("managed_disk", "azurerm_managed_disk", "disk_size_gb")[place("[each]")]), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " disk"'
+    quantity: '1'
+  - name: replica of the system disk
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    location: region_of_copy
+    when: 'told && linux_disks + windows_disks == 1'
+    where:
+      productName: 'table("products")[table("kinds")[kind]]'
+      meterName: 'table("kinds")[kind] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[kind] == "S" ? 32 : 4, linux_disks == 1 ? ref_numbers("managed_disk", "azurerm_linux_virtual_machine", "os_disk[0].disk_size_gb")[0] : ref_numbers("managed_disk", "azurerm_windows_virtual_machine", "os_disk[0].disk_size_gb")[0]), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + kind.split("_")[1] + " Disk"'
+    unsold: 'table("kinds")[kind] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[kind] == "S" ? 32 : 4, linux_disks == 1 ? ref_numbers("managed_disk", "azurerm_linux_virtual_machine", "os_disk[0].disk_size_gb")[0] : ref_numbers("managed_disk", "azurerm_windows_virtual_machine", "os_disk[0].disk_size_gb")[0]), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " disk"'
+    quantity: '1'
   - name: protected machine
     service: Azure Site Recovery
     class: ondemand

@@ -27,7 +27,7 @@ not_priced:
     reason: Each machine is free for its first 31 days. The estimate states a month after them.
   - name: replica disks
     charge: fixed
-    reason: The disks that hold the copy, their snapshots, and the data sent to the other region are charged as well. The estimate does not price them.
+    reason: The disks that hold the copy, their snapshots, and the data sent to Azure are charged as well. A machine outside Azure states the size of none of its disks in a plan, so they are not priced.
 components:
   - name: protected machine
     service: Azure Site Recovery

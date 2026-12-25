@@ -14,5 +14,5 @@ google_container_cluster.inline
 google_container_node_pool.sized_later
   after boot disks: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type, node_config[0].disk_size_gb defaulted to 100: GKE makes 100 GiB boot disks when the plan names no size, initial_node_count defaulted to 1: the plan does not state the node count; one node in each zone is assumed
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
-  left out machine type: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, the A2 and G2 series, and f1-micro and g1-small.
+  left out machine type: The machine type is not one this release prices yet. It prices the types that Google's pages list of the general-purpose, compute-optimized, memory-optimized and storage-optimized series, the custom types of N1, N2, N2D, E2, N4, N4D and N4A, and the A2 and G2 series.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

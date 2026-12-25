@@ -1,0 +1,142 @@
+month 2026-12, 744 hours; before 0, after 149589.690232
+google_compute_instance.spot["amd"]
+  after vcpus: 5952 Hours x 0.0146 USD = 86.8992 USD, 0B6C-FBF5-413A0 in europe-west3, complete
+  after memory: 23064 GiB-Hours x 0.00167 USD = 38.51688 USD, 2FF6-CC7A-F0080 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  after local ssd: 375 GiB-Months x 0.0702 USD = 26.325 USD, AC28-68C9-2CF20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.spot["memory"]
+  after vcpus: 309504 Hours x 0.0135 USD = 4178.304 USD, EB31-AE6B-2A440 in europe-west3, complete
+  after memory: 4380672 GiB-Hours x 0.00198 USD = 8673.73056 USD, 76E9-0236-A91F0 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out upgrade premium on vcpus: europe-west3 sells no Spot Preemptible upgrade premium on a vCPU of the m2 series
+  left out upgrade premium on memory: europe-west3 sells no Spot Preemptible upgrade premium on memory of the m2 series
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["amd"]
+  after vcpus: 5952 Hours x 0.0391 USD = 232.7232 USD, 19D0-725B-9BD90 in europe-west3, complete
+  after memory: 23064 GiB-Hours x 0.00448 USD = 103.32672 USD, 84D6-F1E8-E56E0 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  after local ssd: 375 GiB-Months x 0.188 USD = 70.5 USD, F11C-553D-5E720 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["arm"]
+  after vcpus: 5952 Hours x 0.0367 USD = 218.4384 USD, 9EA7-5394-02E20 in europe-west3, complete
+  after memory: 47616 GiB-Hours x 0.00419 USD = 199.51104 USD, 154C-80E0-783D0 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["custom"]
+  after custom vcpus: 2976 Hours x 0.0366 USD = 108.9216 USD, 4665-3490-D7A30 in europe-west3, complete
+  after custom memory: 11904 GiB-Hours x 0.00416 USD = 49.52064 USD, D0FE-2B5A-32E20 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out extended memory limit: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["genoa"]
+  after vcpus: 5952 Hours x 0.0354 USD = 210.7008 USD, CD30-69CA-EAD90 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.00475 USD = 113.088 USD, 7D1C-335D-02720 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["gpus"]
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out machine type: The machine type is not one this release prices yet. It prices the types that Google's pages list of the general-purpose, compute-optimized, memory-optimized and storage-optimized series, the custom types of N1, N2, N2D, E2, N4, N4D and N4A, and the A2 and G2 series.
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["intel"]
+  after vcpus: 2976 Hours x 0.0413 USD = 122.9088 USD, 378C-D052-D8A50 in europe-west3, complete
+  after memory: 11160 GiB-Hours x 0.00471 USD = 52.5636 USD, D2E8-C1F5-13890 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  after local ssd: 375 GiB-Months x 0.19 USD = 71.25 USD, AB57-906F-63850 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["large"]
+  after vcpus: 166656 Hours x 0.0313 USD = 5216.3328 USD, A744-E143-E5B80 in europe-west3, complete
+  after memory: 4428288 GiB-Hours x 0.00782 USD = 34629.21216 USD, 4E97-4384-BAAC0 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["memory"]
+  after vcpus: 71424 Hours x 0.0449 USD = 3206.9376 USD, 4F80-2DA5-D5850 in europe-west3, complete
+  after memory: 1066598.4 GiB-Hours x 0.0066 USD = 7039.54944 USD, 483E-7A7B-29130 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["sapphire"]
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out machine type: The machine type is not one this release prices yet. It prices the types that Google's pages list of the general-purpose, compute-optimized, memory-optimized and storage-optimized series, the custom types of N1, N2, N2D, E2, N4, N4D and N4A, and the A2 and G2 series.
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["small"]
+  after vcpus: 20832 Hours x 0.0236 USD = 491.6352 USD, 4998-7167-FB260 in europe-west3, complete
+  after memory: 276768 GiB-Hours x 0.0059 USD = 1632.9312 USD, E8F1-3BCC-FEA00 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["storage"]
+  after vcpus: 5952 Hours x 0.0402 USD = 239.2704 USD, D895-D501-5E800 in europe-west3, complete
+  after memory: 46872 GiB-Hours x 0.00461 USD = 216.07992 USD, BA5B-BCBF-0A850 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  after local ssd: 3500 GiB-Months x 0.111 USD = 388.5 USD, 0D55-B7A2-F5D60 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.standard["upgrade"]
+  after vcpus: 154752 Hours x 0.0449 USD = 6948.3648 USD, 4F80-2DA5-D5850 in europe-west3, complete
+  after upgrade premium on vcpus: 154752 Hours x 0.00584 USD = 903.75168 USD, 1754-F4D9-8F790 in europe-west3, complete
+  after memory: 4380672 GiB-Hours x 0.0066 USD = 28912.4352 USD, 483E-7A7B-29130 in europe-west3, complete
+  after upgrade premium on memory: 4380672 GiB-Hours x 0.000858 USD = 3758.616576 USD, 8107-1CF7-84310 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_group_manager.web
+  after vcpus: 4464 Hours x 0.0317 USD = 141.5088 USD, BF67-08B7-B87C0 in europe-west3, complete
+  after memory: 17856 GiB-Hours x 0.0036 USD = 64.2816 USD, 9FDB-316D-E7380 in europe-west3, complete
+  after first disks: 60 GiB-Months x 0.14 USD = 8.4 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out first disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_template.web
+  priced on google_compute_instance_group_manager.web, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
+google_compute_reservation.memory
+  after vcpus: 154752 Hours x 0.0449 USD = 6948.3648 USD, 4F80-2DA5-D5850 in europe-west3, complete
+  after upgrade premium on vcpus: 154752 Hours x 0.00584 USD = 903.75168 USD, 1754-F4D9-8F790 in europe-west3, complete
+  after memory: 4380672 GiB-Hours x 0.0066 USD = 28912.4352 USD, 483E-7A7B-29130 in europe-west3, complete
+  after upgrade premium on memory: 4380672 GiB-Hours x 0.000858 USD = 3758.616576 USD, 8107-1CF7-84310 in europe-west3, complete
+  priced elsewhere machines in use: A VM that runs in the reservation is charged once, on its own google_compute_instance. The reservation is priced for the machines no VM of this plan uses.
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_reservation.storage
+  after vcpus: 5952 Hours x 0.0367 USD = 218.4384 USD, 9EA7-5394-02E20 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.00419 USD = 99.75552 USD, 154C-80E0-783D0 in europe-west3, complete
+  after local ssd: 750 GiB-Months x 0.143 USD = 107.25 USD, 3B41-5694-52E30 in europe-west3, complete
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_container_cluster.apps
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, 6B92-A835-08AB0 in global, complete
+  note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_node_pool.arm
+  after vcpus: 5952 Hours x 0.0121 USD = 72.0192 USD, FCDA-7C6B-E4930 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.00138 USD = 32.85504 USD, FB2E-1C38-4CCA0 in europe-west3, complete
+  after boot disks: 100 GiB-Months x 0.14 USD = 14 USD, 3AEC-A178-88B20 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

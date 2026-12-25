@@ -1137,7 +1137,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 				flags.settings.modules = readsModules(flags.terraform.modules, address)
 			}
 			if flags.host == githubHost && !flags.settings.hcp.plans && flags.auth != apiKeyAuth {
-				if held := identityHeld(repo.root, flags.settings.cloud); held.known() {
+				if held := identityHeld(repo.root, flags.settings.cloud, flags.settings.azure); held.known() {
 					flags.settings.held, flags.auth = held, oidcAuth
 				} else if flags.auth == "" {
 					flags.settings.held = held
