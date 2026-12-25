@@ -131,7 +131,7 @@ func TestTheAzureRulesBiteTheTemplates(t *testing.T) {
 
 // ownPlanShell runs the steps' script with what an agent and the file give it.
 func ownPlanShell(t *testing.T) *azureShell {
-	s := newAzureShell(t, "", "COSTROID_PROJECT=", "COSTROID_PRICES=")
+	s := newAzureShell(t, "", "COSTROID_PROJECT=", "COSTROID_PRICES=", "COSTROID_DIRECTORY=")
 	s.stubClouds()
 	return s
 }
@@ -237,5 +237,63 @@ func TestAzureReportsSeveralOwnPlansTogether(t *testing.T) {
 	}
 	if held := read(t, filepath.Join(together, files[0].Name())) + read(t, filepath.Join(together, files[1].Name())); !strings.Contains(held, "dev\n") || !strings.Contains(held, "prod\n") {
 		t.Errorf("the report reads %q", held)
+	}
+}
+
+// TestAzureOwnPlanShowsASavedPlan hands the step a plan as terraform saves it.
+// The JSON is made where the job initialized terraform, and is gone afterwards.
+func TestAzureOwnPlanShowsASavedPlan(t *testing.T) {
+	const later = "SYSTEM_PIPELINESTARTTIME=2126-12-25 07:00:00+03:00"
+	for name, c := range map[string]struct {
+		plan, tool string
+		env        []string
+		shown      string
+		argv, said string
+	}{
+		"where it was made":          {plan: "infra/plan.tfplan", tool: "terraform", shown: "infra show -json CHECKOUT/infra/plan.tfplan"},
+		"by the other tool":          {plan: "infra/plan.tfplan", tool: "tofu", shown: "infra show -json CHECKOUT/infra/plan.tfplan"},
+		"in the temporary one":       {plan: "TMP/p", tool: "terraform", env: []string{"COSTROID_DIRECTORY=infra"}, shown: "infra show -json TMP/p"},
+		"of this build":              {plan: "infra/plan.tfplan", tool: "terraform", env: []string{"SYSTEM_PIPELINESTARTTIME=2026-12-25 07:00:00+03:00"}, shown: "infra show -json CHECKOUT/infra/plan.tfplan"},
+		"that nothing can show":      {plan: "infra/plan.tfplan", tool: "terraform", env: []string{"STUB_SHOW=1"}, shown: "infra show -json CHECKOUT/infra/plan.tfplan", argv: "plan_unreadable", said: "no terraform or tofu of this job could show it in infra"},
+		"with no tool":               {plan: "infra/plan.tfplan", argv: "plan_unreadable", said: "no terraform or tofu of this job could show it in infra"},
+		"that an earlier build left": {plan: "infra/plan.tfplan", tool: "terraform", env: []string{later}, argv: "no_file", said: "infra/plan.tfplan is older than this build"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := ownPlanShell(t)
+			for _, tool := range []string{"terraform", "tofu"} {
+				if err := os.Remove(filepath.Join(s.bin, tool)); err != nil && !os.IsNotExist(err) {
+					t.Fatal(err)
+				}
+			}
+			if c.tool != "" {
+				s.stub(c.tool, `echo "$(basename "$PWD") $*" >> "$STUB_ROOT/shown"; echo '{"shown": true}'; exit "${STUB_SHOW:-0}"`)
+			}
+			temporary := filepath.Join(s.planShell.root, "tmp")
+			file := filepath.Join(s.checkout, c.plan)
+			if rest, found := strings.CutPrefix(c.plan, "TMP/"); found {
+				file = filepath.Join(temporary, rest)
+			}
+			write(t, file, "PK\x03\x04"+planSecret)
+			code, output := s.price(append([]string{"COSTROID_PLANS=" + strings.ReplaceAll(c.plan, "TMP", temporary)}, c.env...)...)
+			if code != 0 || !strings.Contains(output, c.said) {
+				t.Fatalf("exit %d: %s", code, output)
+			}
+			short := strings.NewReplacer(s.checkout, "CHECKOUT", temporary, "TMP")
+			if shown := strings.TrimSpace(short.Replace(s.recorded("shown"))); shown != c.shown {
+				t.Errorf("the tool ran as %q, want %q", shown, c.shown)
+			}
+			want := "infra estimate --plan TMP/costroid/plan.json --out TMP/costroid-rows/costroid-rows.jsonl \n"
+			if c.argv != "" {
+				want = "infra estimate --unavailable " + c.argv + " --out TMP/costroid-rows/costroid-rows.jsonl \n"
+			} else if read := s.recorded("read.json"); read != "{\"shown\": true}\n" {
+				t.Errorf("costroid read %q", read)
+			}
+			if argv := short.Replace(s.recorded("argv")); argv != want {
+				t.Errorf("costroid ran with\n%swant\n%s", argv, want)
+			}
+			if _, err := os.Stat(filepath.Join(temporary, "costroid")); !os.IsNotExist(err) {
+				t.Errorf("the step left the JSON of the plan: %v", err)
+			}
+		})
 	}
 }

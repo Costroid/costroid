@@ -492,7 +492,7 @@ func TestInitOnAzureDevOpsRefusesWhatItDoesNotDo(t *testing.T) {
 		{[]string{"--agent", noAgent, "--platform-url", "https://app.costroid.com"}, "the pipeline on Azure DevOps sends nothing to Costroid Platform"},
 		{[]string{"--agent", noAgent, "--skills"}, "the pipeline on Azure DevOps runs no agent"},
 		{[]string{"--agent", noAgent, "--action-ref", otherCommit}, "the Azure DevOps template installs a release by its version"},
-		{[]string{"--existing", "review.yml"}, "and the host is azure"},
+		{[]string{"--existing", "review.yml", "--agent", "claude"}, "and the host is azure"},
 	} {
 		root := t.TempDir()
 		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, append([]string{azureHost}, c.args...)...)
