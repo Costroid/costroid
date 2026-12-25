@@ -87,14 +87,26 @@ A `costroid-usage.yaml` in the repository's root is read as [the usage file](inf
 
 ### Price a plan your pipeline makes
 
-A pipeline of yours may plan pull requests already, with its own agent, its own connection and its own flags. Costroid can price that plan and make none. Leave out the pipeline that `init` writes, and copy two templates to the default branch:
+A pipeline of yours may plan pull requests already, with its own agent, its own connection and its own flags. Costroid can price that plan and make none. In the repository, run:
 
-- [`recipes/azure-own-plan.yml`](../recipes/azure-own-plan.yml) to `.azuredevops/costroid-own-plan.yml`. Its steps price the plan in the job that made it.
-- [`recipes/azure-own-plan-report.yml`](../recipes/azure-own-plan-report.yml) to `.azuredevops/costroid-own-plan-report.yml`. Its job writes the comment.
+```sh
+costroid init azure --agent none
+```
+
+Where a file in `.azuredevops` or `.azure-pipelines`, or one whose name starts with `azure-pipelines`, runs `terraform plan` or `tofu plan`, or has a Terraform task with the command `plan`, `init` writes two templates and leaves out the pipeline of Costroid's own:
+
+- `.azuredevops/costroid-own-plan.yml`, from [`recipes/azure-own-plan.yml`](../recipes/azure-own-plan.yml). Its steps price the plan in the job that made it.
+- `.azuredevops/costroid-own-plan-report.yml`, from [`recipes/azure-own-plan-report.yml`](../recipes/azure-own-plan-report.yml). Its job writes the comment.
+
+`init` changes no pipeline of yours. It prints the lines that call the two templates, with the name of your job and the file your plan is saved to. Paste them. Where your job saves no plan, `init` says so: add `-out=plan.tfplan` to its `terraform plan`.
+
+- A second run changes nothing. A template that you or an earlier release changed stays as it is until you pass `--force`.
+- `--existing PATH` names a pipeline that `init` does not find.
+- `--out .azuredevops/costroid.yml` writes the pipeline of Costroid's own, which plans once more. Where that file exists already, `init` stays with it. To change over, delete it first.
 
 Nobody has tried these two on a real organization, or on a server. [What was tested](#tested-so-far) says what stood in for one.
 
-Then add both to your pipeline. Here your job is named `plan`, and the last line of the script and the two `template` entries are new:
+Here is a pipeline whose job is named `plan`. The two `template` entries are what `init` printed:
 
 ```yaml
 jobs:
@@ -105,10 +117,11 @@ jobs:
       - bash: |
           set -euo pipefail
           terraform init -input=false
-          terraform plan -input=false -out="$AGENT_TEMPDIRECTORY/plan.tfplan"
-          terraform show -json "$AGENT_TEMPDIRECTORY/plan.tfplan" >"$AGENT_TEMPDIRECTORY/plan.json"
+          terraform plan -input=false -out=plan.tfplan
         workingDirectory: infra
       - template: /.azuredevops/costroid-own-plan.yml
+        parameters:
+          plans: infra/plan.tfplan
 
   - template: /.azuredevops/costroid-own-plan-report.yml
     parameters:
@@ -118,10 +131,10 @@ jobs:
 - **Your job runs on Linux** on x86-64, with `bash`, `curl`, CA certificates and `sha256sum`. Microsoft's `ubuntu-24.04` has them.
 - **A pipeline that has only `steps`** has no job that the report can wait for. Put the steps under `jobs`, in a job with a name, as above.
 - **Where several jobs plan,** make them one job with a matrix. The report waits for one job and reads every entry of it.
-- **The plan stays in your job.** Its JSON states each value in the clear, secrets among them, and people who can read the project can download a build's artifacts. So write it to the agent's temporary directory, which [the agent empties after each job](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables?view=azure-devops) (read 2026-12-25). The artifact that Costroid keeps holds the priced rows, as [below](#what-each-job-can-read-and-change).
+- **The plan stays in your job.** A plan states each value in the clear, secrets among them, and people who can read the project can download a build's artifacts. So publish none. The step runs `terraform show -json`, or `tofu show -json` where the plan is OpenTofu's, on the file that you saved, and deletes the JSON when it ends. That command reads the provider's files in your job and needs no credential. The artifact that Costroid keeps holds the priced rows, as [below](#what-each-job-can-read-and-change).
 - **Costroid's steps are given no credential.** They run beside your plan, so a secret that you give to a whole job as a plain variable reaches them. A connection's task and `env` on your own step do not pass one on.
 - **Your pipeline needs the two settings that Costroid's own would.** It runs as [build validation](#add-it-to-your-project) on the target branch, and its build service may contribute to pull requests. In any other build, and for a fork, the steps do nothing.
-- **A task that plans.** Where a task of an extension makes the plan, let it save one with `-out`, and add a `bash` step after it that runs the last line above in the same directory.
+- **A task that plans.** Where a task of an extension makes the plan, let it save one with `-out`, and name that file in `plans`. `init` reads it from the task's `commandOptions`.
 - **Google Cloud.** Its price list needs [a key of its own](infrastructure.md#make-a-google-api-key), which opens nothing in your project. Set `COSTROID_GCP_API_KEY` as a variable of your pipeline and leave it unmarked.
 - **A mirror.** `COSTROID_MIRROR`, with the release and its pins, stands in the `env` of the step that installs Costroid, in both files.
 - **An agent of your own.** Give the second template your `pool`, as in `pool: {name: my-pool}`.
@@ -130,15 +143,16 @@ The first template takes these parameters:
 
 | Parameter | What it says |
 | --------- | ------------ |
-| `plans` | The JSON of the plan, `$(Agent.TempDirectory)/plan.json` until you set it. It takes several, with a space between. The comment names each by its directory, or by the file where it has another name than `plan.json` |
+| `plans` | The file that `terraform plan -out` saved, by its path in the repository, or the JSON that `terraform show -json` writes. It is `$(Agent.TempDirectory)/plan.json` until you set it. It takes several, with a space between. The comment names each by its directory, or by the file where it has another name than `plan.json`, `plan.tfplan`, `tfplan` or `plan` |
+| `directory` | Where your job ran `terraform init`. Set it where the saved plan lies in another directory |
 | `project` | The plan's name in the comment. In a matrix, give each entry another through a variable, as in `project: $(COSTROID_PROJECT)`. An entry with none is named by its job |
 | `prices` | The path of [a bundle of prices](#an-agent-that-reaches-only-your-network) in the repository |
 | `cachePrices` | `false` on [an Azure DevOps Server](#azure-devops-server) |
 
-- **A plan that is missing.** Where your step failed, or a file that you name is not there, the comment says that there is no estimate and no limit counts as kept.
+- **A plan that is missing.** Where your step failed, a file that you name is not there, or a saved plan is older than the build, the comment says that there is no estimate and no limit counts as kept.
 - **Nothing to plan.** An empty `plans` says so. Where a condition skips your job, no comment is written.
 - **The usage file** is read from the repository's root, or from beside the plan where that is a directory of the repository.
-- **Other tools.** The file can also hold what `tofu show -json` prints, [a Pulumi preview](infrastructure.md#estimate-a-pulumi-stack), [a CloudFormation change set](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) or [a Bicep what-if](infrastructure.md#estimate-a-bicep-or-arm-deployment).
+- **Other tools.** The file can also hold [a Pulumi preview](infrastructure.md#estimate-a-pulumi-stack), [a CloudFormation change set](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) or [a Bicep what-if](infrastructure.md#estimate-a-bicep-or-arm-deployment).
 
 ### Kubernetes manifests
 
@@ -328,5 +342,7 @@ On 2026-12-22 the file was also held to the schema Microsoft publishes for Azure
 On 2026-12-24 the scripts for Kubernetes ran on a chart and an overlay with Helm 4.3.3 and kubectl 1.38.0, on a machine that was no agent. With the cluster's region stated, the pipeline, the GitLab job and the GitHub action each priced 200 GiB more of volumes from AWS's live price list, at USD 19.04 a month.
 
 On 2026-12-25 the script that prices a plan of your own pipeline ran on three names with AWS's live price list, on a machine that was no agent. Two were plans, and Costroid's report added them up. The third had no file, and the report named it.
+
+On the same day `init` wrote both templates into a repository whose pipeline ran `terraform plan`, and the lines it printed were pasted in. The pipeline's scripts then ran one after the other on a machine that was no agent, with Terraform 1.17.3, version 6.75.0 of the AWS provider and a local server in Azure DevOps's place. The comment was the one that a plan's JSON gives, figure for figure.
 
 Nobody has yet run it on a real organization or a server. Until someone does, these are open: that a required build stops a pull request on a change over its limit, how a closed thread looks on the page, that the sign-in with a federated connection works from the first step to the plan, and what Azure DevOps answers when the pipelines' account changes.
