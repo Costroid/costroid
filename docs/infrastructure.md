@@ -2415,6 +2415,8 @@ The agent figure and these infrastructure figures are not added together, and no
 </details>
 ```
 
+An estimate that Costroid made has a column `Part` after the resource. It names what each row prices, such as `compute`, `root volume` or `image volume io2 iops`, so the rows of one server can be told apart.
+
 The resources whose monthly cost the change moves most come first, up or down, and a `Monthly change` column states the move beside the resource's first row. When no row states a change, the table has no such column and keeps the order of the file.
 
 Each currency stands alone, and none is converted. A comment whose amounts are withheld names each figure's currency, period and source without its amount, in the folded section alone.

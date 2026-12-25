@@ -249,22 +249,22 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{if and .RowsOmitted (not .Rows) -}}
 {{.RowsOmitted}} {{if eq .RowsOmitted 1}}row is{{else}}rows are{{end}} left out for want of room.
 {{else if .ShowChanges -}}
-| {{if .ShowProjects}}Project | {{end}}Resource | Service | Period | Amount | Monthly change | Basis |
-| {{if .ShowProjects}}--- | {{end}}--- | --- | --- | --- | --- | --- |
+| {{if .ShowProjects}}Project | {{end}}Resource | {{if .ShowParts}}Part | {{end}}Service | Period | Amount | Monthly change | Basis |
+| {{if .ShowProjects}}--- | {{end}}{{if .ShowParts}}--- | {{end}}--- | --- | --- | --- | --- | --- |
 {{range .Rows -}}
-| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{.Service}} | {{.Period}} | {{.Amount}} | {{.Change}} | {{.Basis}} |
+| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{with .Part}}{{.}} | {{end}}{{.Service}} | {{.Period}} | {{.Amount}} | {{.Change}} | {{.Basis}} |
 {{end}}
 {{- else if .ShowAmounts -}}
-| {{if .ShowProjects}}Project | {{end}}Resource | Service | Period | Amount | Basis |
-| {{if .ShowProjects}}--- | {{end}}--- | --- | --- | --- | --- |
+| {{if .ShowProjects}}Project | {{end}}Resource | {{if .ShowParts}}Part | {{end}}Service | Period | Amount | Basis |
+| {{if .ShowProjects}}--- | {{end}}{{if .ShowParts}}--- | {{end}}--- | --- | --- | --- | --- |
 {{range .Rows -}}
-| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{.Service}} | {{.Period}} | {{.Amount}} | {{.Basis}} |
+| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{with .Part}}{{.}} | {{end}}{{.Service}} | {{.Period}} | {{.Amount}} | {{.Basis}} |
 {{end}}
 {{- else -}}
-| {{if .ShowProjects}}Project | {{end}}Resource | Service | Period |
-| {{if .ShowProjects}}--- | {{end}}--- | --- | --- |
+| {{if .ShowProjects}}Project | {{end}}Resource | {{if .ShowParts}}Part | {{end}}Service | Period |
+| {{if .ShowProjects}}--- | {{end}}{{if .ShowParts}}--- | {{end}}--- | --- | --- |
 {{range .Rows -}}
-| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{.Service}} | {{.Period}} |
+| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{with .Part}}{{.}} | {{end}}{{.Service}} | {{.Period}} |
 {{end}}
 {{- end}}
 {{- if and .Rows .RowsOmitted}}
