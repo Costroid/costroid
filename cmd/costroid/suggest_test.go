@@ -125,3 +125,43 @@ func TestInitOnGitLabSaysWhenAnAgentRunsTwice(t *testing.T) {
 		}
 	}
 }
+
+// TestInitOnGitLabSaysWhenThePipelinePlansAlready runs init --agent none in
+// projects whose pipeline makes no plan, one of its own and two that share
+// their lines.
+func TestInitOnGitLabSaysWhenThePipelinePlansAlready(t *testing.T) {
+	const shared = ".plan:\n  script:\n    - terraform init\n    - terraform plan -out=plan.cache\n"
+	for name, c := range map[string]struct {
+		pipeline string
+		jobs     []string
+	}{
+		"a job that only validates": {pipeline: "validate:\n  script: terraform validate\n"},
+		"a job that plans":          {pipeline: "plan:\n  script:\n    - gitlab-tofu plan\n", jobs: []string{"plan"}},
+		"two that extend one":       {pipeline: shared + "dev:\n  extends: .plan\nprod:\n  extends: [.plan, .other]\n", jobs: []string{"dev", "prod"}},
+		"one with a script of its own": {
+			pipeline: shared + "docs:\n  extends: .plan\n  script: make docs\n",
+		},
+		"one that extends itself": {pipeline: "plan:\n  extends: plan\n"},
+	} {
+		root := doctorRepository(t, map[string]string{"infra/main.tf": onAWS, gitlabCI: c.pipeline})
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent)
+		if code != 0 {
+			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
+		}
+		flat := strings.Join(strings.Fields(stderr), " ")
+		if len(c.jobs) == 0 {
+			if strings.Contains(flat, "plans once more") {
+				t.Errorf("%s: init says that the pipeline plans already:\n%s", name, stderr)
+			}
+			continue
+		}
+		if said := ownPlan(c.jobs, terraformPlan); !strings.Contains(flat, said) {
+			t.Errorf("%s: init does not say %q:\n%s", name, said, stderr)
+		}
+	}
+	_, anchor, _ := strings.Cut(ownPlan([]string{"plan"}, terraformPlan), "/gitlab-infrastructure#")
+	page := readFile(t, filepath.Join(filepath.Dir(troubleshootingPage), "gitlab-infrastructure.md"))
+	if anchor == "" || !strings.Contains(strings.ToLower(page), "\n### "+strings.ReplaceAll(anchor, "-", " ")+"\n") {
+		t.Errorf("docs/gitlab-infrastructure.md has no part %q", anchor)
+	}
+}

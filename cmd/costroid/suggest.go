@@ -72,7 +72,8 @@ var (
 )
 
 // pipelineJobs names the jobs of .gitlab-ci.yml with a line that does what
-// does says, in the order of the file.
+// does says, in the order of the file. A job has the lines of what it extends
+// in that file, but for a script of its own.
 func pipelineJobs(root string, does *regexp.Regexp) []string {
 	source, err := os.ReadFile(filepath.Join(root, gitlabCI))
 	if err != nil {
@@ -89,13 +90,43 @@ func pipelineJobs(root string, does *regexp.Regexp) []string {
 			continue
 		}
 		for _, key := range scriptKeys {
-			if script := field(job, key); script != nil && anyLine(script, does) {
+			if script := inherited(top, job, key, map[string]bool{}); script != nil && anyLine(script, does) {
 				jobs = append(jobs, name)
 				break
 			}
 		}
 	}
 	return jobs
+}
+
+// inherited is what a job sets under a key, itself or by a job it extends in
+// the same file. Of several, the last goes first, as in GitLab. A name in
+// looked set nothing, so it is not followed again.
+func inherited(top, job *yaml.Node, key string, looked map[string]bool) *yaml.Node {
+	if job == nil || job.Kind != yaml.MappingNode {
+		return nil
+	}
+	if own := field(job, key); own != nil {
+		return own
+	}
+	extends := field(job, "extends")
+	if extends == nil {
+		return nil
+	}
+	names := extends.Content
+	if extends.Kind == yaml.ScalarNode {
+		names = []*yaml.Node{extends}
+	}
+	for _, name := range slices.Backward(names) {
+		if looked[name.Value] {
+			continue
+		}
+		looked[name.Value] = true
+		if from := inherited(top, field(top, name.Value), key, looked); from != nil {
+			return from
+		}
+	}
+	return nil
 }
 
 // anyLine reports whether a line of the scalars under node matches.
@@ -145,6 +176,9 @@ func secondPlan(planner, out string) string {
 	return planner + " plans each pull request already, so with " + out + " it is planned twice. To price the plan that " + planner + " makes, leave " + out + " out and add two pieces to " + planner + ": " + cli.Documentation + "/infrastructure#in-a-workflow-that-plans-already"
 }
 
+// ownPlanName is the COSTROID_PLAN of a pipeline whose own job makes the plan.
+const ownPlanName = "own"
+
 // secondAgent says that a merge request pays for two runs, and how to pay for
 // one.
 func secondAgent(jobs []string) string {
@@ -153,4 +187,14 @@ func secondAgent(jobs []string) string {
 		runs = "run"
 	}
 	return joinNames(jobs) + " in " + gitlabCI + " " + runs + " an agent already, and the template runs another. To pay for one, put your prompt in COSTROID_PROMPT, and remove yours once the note shows on a merge request."
+}
+
+// ownPlan says that the pipeline makes a plan already, and how to have
+// Costroid price that one.
+func ownPlan(jobs []string, planned string) string {
+	makes, yours := "makes a plan", "that one"
+	if len(jobs) > 1 {
+		makes, yours = "make plans", "those"
+	}
+	return joinNames(jobs) + " in " + gitlabCI + " " + makes + " already, and costroid:" + planned + " plans once more. To price " + yours + " instead, with no credential of your cloud for Costroid, set COSTROID_PLAN to " + ownPlanName + ": " + cli.Documentation + "/gitlab-infrastructure#price-a-plan-your-pipeline-makes"
 }

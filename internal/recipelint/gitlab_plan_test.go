@@ -24,7 +24,8 @@ var planJobs = []string{"costroid:terraform", "costroid:cloudformation", "costro
 const (
 	planEnvironment = "costroid-plan"
 	terragruntJob   = "costroid:terragrunt"
-	planNeeds       = "    - job: costroid:terraform\n      optional: true\n    - job: costroid:terragrunt\n      optional: true\n    - job: costroid:pulumi\n      optional: true\n    - job: costroid:cloudformation\n      optional: true\n    - job: costroid:bicep\n      optional: true\n    - job: costroid:kubernetes\n      optional: true\n"
+	ownPlanJob      = "costroid:own"
+	planNeeds       = "    - job: costroid:terraform\n      optional: true\n    - job: costroid:terragrunt\n      optional: true\n    - job: costroid:pulumi\n      optional: true\n    - job: costroid:cloudformation\n      optional: true\n    - job: costroid:bicep\n      optional: true\n    - job: costroid:kubernetes\n      optional: true\n    - job: costroid:own\n      optional: true\n"
 	installLines    = "[.costroid-install, before_script]"
 	// planSecret stands in for what a plan holds and no one else may read.
 	planSecret = "the-database-password"
@@ -219,6 +220,22 @@ func (s *planShell) jobAfter(name string, own []string, env ...string) (int, str
 	return s.runLines(s.checkout, lines, append(given, env...)...)
 }
 
+// alone runs the script of a job that has no lines of its own before it.
+func (s *planShell) alone(name string, env ...string) (int, string) {
+	s.t.Helper()
+	_, root := gitLabTemplate(s.t)
+	job := field(root, name)
+	if field(job, "before_script") != nil {
+		s.t.Fatalf("%s has a before_script of its own", name)
+	}
+	var lines []string
+	for _, line := range sequence(field(job, "script")) {
+		lines = append(lines, line.Value)
+	}
+	given := []string{"PATH=" + s.path, "STUB_ROOT=" + s.root, "CI_PROJECT_DIR=" + s.checkout, "CI_JOB_NAME=" + name}
+	return s.runLines(s.checkout, lines, append(given, env...)...)
+}
+
 func (s *planShell) recorded(name string) string {
 	s.t.Helper()
 	data, err := os.ReadFile(filepath.Join(s.root, name))
@@ -351,6 +368,64 @@ func TestGitLabPlanJobsKeepThePlanOutOfTheCheckout(t *testing.T) {
 				s.clean(output)
 			})
 		}
+	}
+}
+
+// The job that prices a plan made elsewhere signs in to nothing and leaves the
+// plan where it found it. It prices each plan it is given, names each of
+// several, and leaves a note of each that is missing or has no price. None of
+// that fails the job, because the job that makes the plan failed already.
+func TestGitLabPricesAPlanThatAJobOfTheTeamMade(t *testing.T) {
+	const (
+		one         = "infra estimate --plan %s --out costroid-rows.jsonl \n"
+		unavailable = "infra estimate --unavailable %s --out costroid-rows.jsonl \n"
+	)
+	_, root := gitLabTemplate(t)
+	if members := chain(root, field(root, ownPlanJob)); environmentName(members) != "" || firstField(members, "id_tokens") != nil {
+		t.Errorf("%s has an environment or an ID token", ownPlanJob)
+	}
+	for name, c := range map[string]struct {
+		files string
+		held  []string
+		env   []string
+		argv  string
+		said  string
+		total string
+	}{
+		"one plan":               {files: "plan.json", held: []string{"plan.json"}, argv: fmt.Sprintf(one, "plan.json")},
+		"one with a bundle":      {files: "plan.json", held: []string{"plan.json"}, env: []string{"COSTROID_PRICES=prices"}, argv: fmt.Sprintf(one, "plan.json --prices prices")},
+		"a usage file beside it": {files: "infra/plan.json", held: []string{"infra/plan.json", "infra/costroid-usage.yaml"}, argv: fmt.Sprintf(one, "infra/plan.json --usage infra/costroid-usage.yaml")},
+		"no plan":                {files: "plan.json", argv: fmt.Sprintf(unavailable, "no_file"), said: "costroid: there is no plan.json here"},
+		"nothing to plan":        {files: "", held: []string{"plan.json"}, argv: fmt.Sprintf(unavailable, "no_project")},
+		"no price": {files: "plan.json", held: []string{"plan.json"}, env: []string{"STUB_ESTIMATE=125"},
+			argv: fmt.Sprintf(one, "plan.json") + "prices build --for-plan plan.json --cache-key \n" + fmt.Sprintf(unavailable, "prices_not_built")},
+		"no plan's JSON": {files: "plan.json", held: []string{"plan.json"}, env: []string{"STUB_ESTIMATE=125", "STUB_READABLE=125"},
+			argv: fmt.Sprintf(one, "plan.json") + "prices build --for-plan plan.json --cache-key \n" + fmt.Sprintf(unavailable, "plan_unreadable")},
+		"several, one missing": {files: "plan.json live/dev/plan.json live/prod.json", held: []string{"plan.json", "live/prod.json"}, total: "3\n", said: "costroid: there is no live/dev/plan.json here",
+			argv: "infra estimate --plan plan.json --project root --out costroid-rows/1.jsonl \n" +
+				"infra estimate --unavailable no_file --project live/dev --out costroid-rows/2.jsonl \n" +
+				"infra estimate --plan live/prod.json --project live/prod --out costroid-rows/3.jsonl \n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newPlanShell(t)
+			for _, held := range c.held {
+				path := filepath.Join(s.checkout, filepath.FromSlash(held))
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				write(t, path, "{}")
+			}
+			code, output := s.alone(ownPlanJob, append([]string{"PLAN_FILES=" + c.files}, c.env...)...)
+			if code != 0 || s.recorded("argv") != c.argv || !strings.Contains(output, c.said) {
+				t.Errorf("exit %d, costroid ran with\n%swant\n%sand the log is\n%s", code, s.recorded("argv"), c.argv, output)
+			}
+			for number := range strings.Fields(c.files) {
+				path := filepath.Join(s.checkout, "costroid-rows", fmt.Sprintf("%d.total", number+1))
+				if data, _ := os.ReadFile(path); string(data) != c.total {
+					t.Errorf("%s holds %q, want %q", path, data, c.total)
+				}
+			}
+		})
 	}
 }
 

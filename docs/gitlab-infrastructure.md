@@ -64,6 +64,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 | `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
 | `kubernetes` | `costroid:kubernetes` | `DEPLOYMENTS`, a line for each deployment. `init` sets it from [the charts and overlays it finds](#kubernetes-manifests) |
 | `terraform kubernetes` | Both of these, [apart from each other](#a-cluster-beside-terraform) | What each of the two needs |
+| `own` | `costroid:own` | The job of your pipeline that [makes the plan already](#price-a-plan-your-pipeline-makes) |
 
 Set them in the template, or in the `.gitlab-ci.yml` that includes it, where they stay when you copy a newer template:
 
@@ -85,6 +86,70 @@ If your `.gitlab-ci.yml` lists its own `stages` without `test`, `init` puts the 
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
 A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the note names the file.
+
+### Price a plan your pipeline makes
+
+A pipeline of yours may plan merge requests already, with its own image, its own sign-in and its own flags. Costroid can price that plan and make none. The job `costroid:own` then reads the plan's JSON from your job's artifacts, so it needs no credential of your cloud and none of the plan jobs above run.
+
+Three things change in the `.gitlab-ci.yml` that includes the template. Here your job is named `plan`:
+
+```yaml
+include:
+  - local: .gitlab/costroid.yml
+
+variables:
+  COSTROID_PLAN: own
+
+plan:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - terraform init -input=false
+    - terraform plan -input=false -out=plan.cache
+    - terraform show -json plan.cache >plan.json
+  artifacts:
+    access: none
+    expire_in: 1 hour
+    paths:
+      - plan.json
+
+costroid:own:
+  needs:
+    - job: plan
+      optional: true
+```
+
+- **Your job writes the plan's JSON,** with `terraform show -json`, and keeps it as an artifact. The `plan.json` that GitLab reads for its Terraform widget is another file: it holds three counts and no plan. Give yours another name where you have both, and name it in `PLAN_FILES`.
+- **Nobody can download it.** The JSON of a plan states each value in the clear, secrets among them. With `access: none`, GitLab gives the file to the pipeline's later jobs and to no person. `expire_in` deletes it after the hour.
+- **Your job runs in the merge request's pipeline.** Without `rules` of its own, a job runs in the pipelines of a branch alone, where Costroid's jobs do not run.
+- **Your stages.** `costroid:own` stands in the stage of the template's plan jobs, `test`. Where your job stands in a later one, set `stage` on `costroid:own` to that one.
+
+`PLAN_FILES` on `costroid:own` names the file, and `plan.json` is what it says until you set it. It takes several, one after the other. The note then names each by its directory, or by the file where it has another name than `plan.json`:
+
+```yaml
+costroid:own:
+  needs: ["plan:dev", "plan:prod"]
+  variables:
+    PLAN_FILES: environments/dev/plan.json environments/prod/plan.json
+```
+
+- **A plan that is missing.** Where your job failed, or a file that you name is not there, the note says that there is no estimate and no limit counts as kept.
+- **A merge request that changes no infrastructure.** Where `rules:changes` keeps your job out of the pipeline, tell `costroid:own` that there is nothing to plan, with an empty `PLAN_FILES`. Otherwise the plan counts as missing:
+
+  ```yaml
+  costroid:own:
+    rules:
+      - if: $CI_PIPELINE_SOURCE != "merge_request_event" || $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+        when: never
+      - changes: [infra/**/*]
+        when: always
+      - variables:
+          PLAN_FILES: ""
+  ```
+
+- **Other tools.** The file can also hold what `tofu show -json` prints, [a Pulumi preview](infrastructure.md#estimate-a-pulumi-stack), [a CloudFormation change set](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) or [a Bicep what-if](infrastructure.md#estimate-a-bicep-or-arm-deployment).
+- **Google Cloud.** This job is in no environment, so set `COSTROID_GCP_API_KEY` with the scope `*`.
 
 ### Kubernetes manifests
 
@@ -248,12 +313,13 @@ Where you cannot change that setting, store the secret.
 | --- | ----- | ---------- |
 | The plan's: `costroid:terraform`, `costroid:terragrunt`, `costroid:pulumi`, `costroid:cloudformation` or `costroid:bicep` | The repository, the cloud's credential and the ID token | What the credential allows: nothing, when it can only read. The CloudFormation job makes and deletes its change set |
 | `costroid:kubernetes` | The repository. No cloud credential, no ID token and no access to a cluster | Nothing |
+| `costroid:own` | The repository and the plan that your job kept. No cloud credential and no ID token | Nothing |
 | `costroid:report` | `COSTROID_GITLAB_TOKEN` and the plan job's rows. No repository and no cloud credential | Costroid's note. [`docs/permissions.md`](permissions.md#gitlab-ciyml) lists each call |
 | `costroid:ingest` | The rows. It runs only when you set `COSTROID_INGEST_URL` | Nothing in GitLab |
 | `costroid:export` | The rows and `COSTROID_PLATFORM_TOKEN`. It runs only when you set `COSTROID_PLATFORM_URL` | Nothing in GitLab |
 | `costroid:merged` | `COSTROID_PLATFORM_TOKEN` and the job's own token and ID token. It runs only in a pipeline of the default branch, when you set `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` | Nothing in GitLab |
 
-**The plan stays in its job.** A plan can hold passwords, and the members of a project can download a job's artifacts. So no artifact holds the plan. The job writes it to a directory that only its own user can read, prices it there with the credential's variables unset, and deletes the directory. For the same reason `terraform plan` prints nothing to the log but its errors, and a Pulumi preview that fails leaves out what the program said.
+**The plan stays in its job.** A plan can hold passwords, and the members of a project can download a job's artifacts. So no artifact holds the plan. The job writes it to a directory that only its own user can read, prices it there with the credential's variables unset, and deletes the directory. For the same reason `terraform plan` prints nothing to the log but its errors, and a Pulumi preview that fails leaves out what the program said. A plan of your own job is the exception: it has to pass from that job to `costroid:own`, so [your artifact carries it](#price-a-plan-your-pipeline-makes), closed to downloads and gone after the time you give it.
 
 What the job does keep:
 
@@ -373,5 +439,7 @@ The same day the script of `costroid:terraform` ran by itself with Terraform 1.1
 The commands of `costroid:pulumi` ran in its image on a small program with no cloud, and Costroid read the preview Pulumi 3.282.0 wrote.
 
 On 2026-12-24 the script of `costroid:kubernetes` ran by itself on the files of its image, with a chart and an overlay. Its note held the table that the workflow for GitHub and the pipeline for Azure DevOps gave for the same change. The same day all three priced 200 GiB more of volumes from AWS's live price list, and each stated USD 19.04 a month.
+
+On 2026-12-25 `costroid:own` ran on the same kind of server, with a runner and no network. It priced a plan that another job of the pipeline kept with `access: none`, and not even the project's owner could download that plan. When the job failed, the note said that there was no estimate. When it had nothing to plan, the pipeline passed.
 
 Nobody has yet run it on gitlab.com, signed in to a cloud from it, or run its Pulumi, CloudFormation and Bicep jobs against a cloud.

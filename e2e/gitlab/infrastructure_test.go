@@ -221,9 +221,16 @@ func (p *project) expectClaims(ran job) {
 	}
 }
 
-// expectNoPlanKept downloads every artifact a member can, and reads each log.
-// The plan's job keeps the rows and Costroid's two notes and no other file.
+// expectNoPlanKept is expectNoPlanKeptBy for the template's own plan job.
 func (p *project) expectNoPlanKept(jobs map[string]job) {
+	p.t.Helper()
+	p.expectNoPlanKeptBy(jobs, planJob)
+}
+
+// expectNoPlanKeptBy downloads every artifact of a job that a member can, and
+// reads the log of each. The job keeps the rows and Costroid's two notes and no
+// other file.
+func (p *project) expectNoPlanKeptBy(jobs map[string]job, pricing string) {
 	p.t.Helper()
 	for name, ran := range jobs {
 		if trace := p.trace(ran); strings.Contains(trace, plannedValue) {
@@ -231,14 +238,14 @@ func (p *project) expectNoPlanKept(jobs map[string]job) {
 		}
 	}
 	var archive string
-	p.must(http.MethodGet, fmt.Sprintf("%s/jobs/%d/artifacts", p.path, jobs[planJob].ID), nil, &archive)
+	p.must(http.MethodGet, fmt.Sprintf("%s/jobs/%d/artifacts", p.path, jobs[pricing].ID), nil, &archive)
 	reader, err := zip.NewReader(bytes.NewReader([]byte(archive)), int64(len(archive)))
 	if err != nil {
 		p.t.Fatal(err)
 	}
 	for _, file := range reader.File {
 		if !slices.Contains([]string{"costroid-rows.jsonl", "costroid-rows.infrastructure.json", "costroid-rows.opportunities.json"}, file.Name) {
-			p.t.Errorf("%s keeps %s", planJob, file.Name)
+			p.t.Errorf("%s keeps %s", pricing, file.Name)
 		}
 		opened, err := file.Open()
 		if err != nil {
@@ -253,6 +260,6 @@ func (p *project) expectNoPlanKept(jobs map[string]job) {
 		}
 	}
 	if len(reader.File) == 0 {
-		p.t.Errorf("%s keeps nothing", planJob)
+		p.t.Errorf("%s keeps nothing", pricing)
 	}
 }
