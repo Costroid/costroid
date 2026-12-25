@@ -44,7 +44,7 @@ func (r Reason) Sentence() string {
 
 // agentErrorFixes says what to do about each class of agent error.
 var agentErrorFixes = map[adapter.AgentError]string{
-	adapter.AgentErrorAuthentication: "check the API key the agent runs with, the api-key input in the action",
+	adapter.AgentErrorAuthentication: "check the key the agent signs in with. On your own machine, start the agent and sign in. In CI, check the secret or the variable that holds the key: GitLab keeps a protected variable from an ordinary branch",
 	adapter.AgentErrorBilling:        "check the credit balance of the provider account the API key belongs to",
 	adapter.AgentErrorRateLimit:      "run the job again later, or raise the API key's rate limit with the provider",
 	adapter.AgentErrorInvalidRequest: "check the model name and the arguments the agent runs with",

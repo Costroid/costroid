@@ -46,6 +46,7 @@ type pathStep struct {
 var newcomersPath = []pathStep{
 	{args: []string{"demo"}, endsOn: true, shows: `
 Next: costroid init github --agent claude writes the workflow that posts this.
+With --agent none, that workflow prices a Terraform plan and runs no agent.
 
 Within budget, by the job's own figures: this run cost USD 0.0391529 at list
 (Measured) of the USD 5.00 run budget. Nothing outside the job checked the
@@ -65,7 +66,7 @@ budget.
 No budget set: the recorded run cost USD 0.0391529 at list (Measured). No rule
 decides this check.
 `},
-	{args: []string{"report", "--preview", "--rows", "rows.jsonl"}, endsOn: true, shows: "\n</details>" + `
+	{args: []string{"report", "--preview", "--rows", "rows.jsonl"}, endsOn: true, shows: "\nExport to your FinOps platform or warehouse (https://docs.costroid.com/export)" + `
 
 costroid: rows.jsonl holds the demo's recorded run: no spend of yours
 
@@ -96,7 +97,7 @@ under policy in costroid.yml to enforce now.
 Over budget, warn-only: the recorded run cost USD 0.0391529 at list (Measured),
 over the USD 0.01 run budget. After the warn-only period this fails the check.
 `},
-	{args: []string{"report", "--preview", "--rows", "held.jsonl"}, endsOn: true, shows: "\n</details>" + `
+	{args: []string{"report", "--preview", "--rows", "held.jsonl"}, endsOn: true, shows: "\nExport to your FinOps platform or warehouse (https://docs.costroid.com/export)" + `
 
 costroid: held.jsonl holds the demo's recorded run: no spend of yours
 
@@ -122,8 +123,7 @@ figures, so the check is neutral.
 // printed it. Every command exits 0.
 //
 // Beyond the lines themselves it holds what makes them one conversation. No
-// line is wider than 80 columns, but the Markdown a preview prints for a
-// file. Once the rows are a recording, no sentence says this run cost: the
+// line is wider than 80 columns. Once the rows are a recording, no sentence says this run cost: the
 // run is the recorded one. No line speaks of this workflow, which the reader
 // does not have. While no costroid.yml is in the directory, no line says that
 // one sets or holds anything. And the note that says whose rows a file holds

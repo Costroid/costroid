@@ -465,7 +465,7 @@ func TestGitLabReportIsToldThatNoAgentRuns(t *testing.T) {
 	for agent, want := range map[string]string{"none": "COSTROID_AGENT_RESULT=none\n", "claude": ""} {
 		s := newShell(t)
 		s.stubAgents()
-		if code, output := s.gitlabScript("costroid:report", "COSTROID_AGENT="+agent); code != 0 {
+		if code, output := s.gitlabScript("costroid:report", "COSTROID_AGENT="+agent, noteToken); code != 0 {
 			t.Fatalf("exit %d: %s", code, output)
 		}
 		env := read(t, filepath.Join(s.root, "env"))
@@ -551,7 +551,7 @@ func TestGitLabReadsSeveralPlansTogether(t *testing.T) {
 		s := newShell(t)
 		s.stub("costroid", `printf '%s ' "$@" > "`+s.root+`/argv"; echo "$COSTROID_PLAN_RESULT" > "`+s.root+`/result"`)
 		kept(t, s, test.files)
-		code, output := s.gitlabScript("costroid:report", "COSTROID_AGENT=none")
+		code, output := s.gitlabScript("costroid:report", "COSTROID_AGENT=none", noteToken)
 		if argv, result := read(t, filepath.Join(s.root, "argv")), read(t, filepath.Join(s.root, "result")); code != 0 || argv != "report --rows costroid-rows " || result != test.result+"\n" {
 			t.Errorf("%s: exit %d, costroid ran with %q and the result %q: %s", name, code, argv, result, output)
 		}

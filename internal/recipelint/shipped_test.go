@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -92,7 +93,7 @@ func TestEveryRuleBitesAShippedRecipe(t *testing.T) {
 		{"id_tokens on the report", reportEnvironment, reportEnvironment + "  id_tokens:\n    TOKEN:\n      aud: x\n", RuleReportJob},
 		{"a checkout in the report", "    GIT_STRATEGY: empty\n", "    GIT_STRATEGY: fetch\n", RuleReportJob},
 		{"no strategy in the report", "  variables:\n    GIT_STRATEGY: empty\n", "", RuleReportJob},
-		{"forks reach the report", reportForkGuard + "    - if: $COSTROID_GITLAB_TOKEN && $COSTROID_GATE\n", "    - if: $COSTROID_GITLAB_TOKEN && $COSTROID_GATE\n", RuleReportJob},
+		{"forks reach the report", reportForkGuard + "    - if: $COSTROID_GATE\n", "    - if: $COSTROID_GATE\n", RuleReportJob},
 		{"the agent's environment", "    name: costroid-report\n", "    name: costroid-agent\n", RuleReportJob},
 		{"no environment", reportEnvironment, "", RuleReportJob},
 		{"a provider key in the report", "    GIT_STRATEGY: empty\n", "    GIT_STRATEGY: empty\n    ANTHROPIC_API_KEY: $KEY\n", RuleReportJob},
@@ -465,10 +466,32 @@ printf '%s\n' "$@" > "`+s.root+`/npm"`)
 	}
 }
 
+// noteToken is the variable the report's job posts with.
+const noteToken = "COSTROID_GITLAB_TOKEN=stub"
+
+// With no token the report's job still runs, in every merge request that asks
+// for a report, and ends as a warning whose log says what to set.
+func TestGitLabReportJobSaysThatItHasNoToken(t *testing.T) {
+	s := newShell(t)
+	s.stubAgents()
+	code, output := s.gitlabScript("costroid:report", "COSTROID_GATE=true")
+	if strconv.Itoa(code) != neutralExit || !strings.Contains(output, "costroid: no note was posted: this job has no COSTROID_GITLAB_TOKEN.") || !strings.Contains(output, "clear Protect variable") {
+		t.Errorf("exit %d: %s", code, output)
+	}
+	if _, err := os.Stat(filepath.Join(s.root, "argv")); !os.IsNotExist(err) {
+		t.Error("the report ran with no token")
+	}
+	for _, rule := range sequence(field(gitLabJob(t, "costroid:report"), "rules")) {
+		if test := field(rule, "if"); test != nil && strings.Contains(test.Value, "COSTROID_GITLAB_TOKEN") {
+			t.Errorf("a rule of the report's job waits for the token: %s", test.Value)
+		}
+	}
+}
+
 func TestGitLabReportJobPostsTheRowsItWasHanded(t *testing.T) {
 	s := newShell(t)
 	s.stubAgents()
-	code, output := s.gitlabScript("costroid:report", "COSTROID_BUDGET_USD=5")
+	code, output := s.gitlabScript("costroid:report", "COSTROID_BUDGET_USD=5", noteToken)
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, output)
 	}

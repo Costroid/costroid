@@ -28,6 +28,10 @@ func failedClaude(t *testing.T) string {
 	return claude
 }
 
+// agentKeyFix is what a run says of a key that was refused, on every host and
+// on a developer's own machine.
+const agentKeyFix = "check the key the agent signs in with. On your own machine, start the agent and sign in. In CI, check the secret or the variable that holds the key: GitLab keeps a protected variable from an ordinary branch"
+
 // TestAuthFailureNamesItsReasonAndPrintsNoCost runs an agent whose key was
 // refused, as the action does, then reports on its rows. The run names the
 // class and its fix, prints no cost for the nothing it measured, and leaves
@@ -39,7 +43,7 @@ func TestAuthFailureNamesItsReasonAndPrintsNoCost(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	said := "costroid: warning: reason agent_error: the agent ended with authentication_failed: check the API key the agent runs with, the api-key input in the action\n"
+	said := "costroid: warning: reason agent_error: the agent ended with authentication_failed: " + agentKeyFix + "\n"
 	if !strings.Contains(stderr, said) || !strings.Contains(stderr, "costroid: 0 rows in ") {
 		t.Errorf("the run does not name its reason:\n%s", stderr)
 	}
@@ -70,7 +74,7 @@ func TestAuthFailureNamesItsReasonAndPrintsNoCost(t *testing.T) {
 	validateResult(t, reported)
 	body := stub.Comments[0].Body
 	sentence := "No figure (agent_error): the agent ended in an error before it reported usage, so the run wrote no rows. No rule ran."
-	fix := "**" + sentence + "**\n\nIt ended with `authentication_failed`: check the API key the agent runs with, the api-key input in the action.\n"
+	fix := "**" + sentence + "**\n\nIt ended with `authentication_failed`: " + agentKeyFix + ".\n"
 	if !strings.Contains(body, fix) || !strings.HasPrefix(stub.Checks[0].Summary, fix) || stub.Checks[0].Title != sentence {
 		t.Errorf("no %q in\n%s", fix, body)
 	}
