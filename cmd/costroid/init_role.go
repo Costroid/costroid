@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Costroid/costroid/internal/cli"
@@ -24,7 +25,8 @@ type heldIdentity struct {
 	values map[string]string
 }
 
-// signInAction is a cloud's own action, and what its inputs name.
+// signInAction is a cloud's own action, and what its inputs name, or the
+// variables that have its Terraform provider do the same.
 type signInAction struct {
 	uses *regexp.Regexp
 	// inputs are the action's, by the variable of the recipe that holds the
@@ -34,6 +36,11 @@ type signInAction struct {
 	// stored is the input that holds a key, which opens the cloud in place of
 	// the job's token.
 	stored string
+	// asks is the variable that has the cloud's Terraform provider sign in with
+	// the job's token by itself, with no action, and keys are those that hold a
+	// key, which the provider takes first.
+	asks string
+	keys []string
 	// noun and kind are how init speaks of the identity, and trust of what
 	// decides which workflow may use it.
 	noun, kind, trust string
@@ -53,6 +60,8 @@ var signInActions = map[string]signInAction{
 		uses:   regexp.MustCompile(`(?i)^azure/login@`),
 		inputs: map[string]string{"ARM_CLIENT_ID": "client-id", "ARM_TENANT_ID": "tenant-id", "ARM_SUBSCRIPTION_ID": "subscription-id"},
 		stored: "creds",
+		asks:   "ARM_USE_OIDC",
+		keys:   []string{"ARM_CLIENT_CERTIFICATE", "ARM_CLIENT_CERTIFICATE_PATH", "ARM_CLIENT_SECRET", "ARM_CLIENT_SECRET_FILE_PATH"},
 		noun:   "an Azure identity", kind: "identity", trust: "The identity's federated credential",
 	},
 	"google": {
@@ -119,12 +128,15 @@ func identityHeld(root, cloud string) heldIdentity {
 // applies, as terraform apply plan.bin does, counts only where no other plans.
 func (a signInAction) identitiesIn(source []byte) []map[string]string {
 	var workflow struct {
+		Env  yaml.Node `yaml:"env"`
 		Jobs map[string]struct {
+			Env         yaml.Node `yaml:"env"`
 			Environment yaml.Node `yaml:"environment"`
 			Steps       []struct {
 				Uses string    `yaml:"uses"`
 				Run  string    `yaml:"run"`
 				With yaml.Node `yaml:"with"`
+				Env  yaml.Node `yaml:"env"`
 			} `yaml:"steps"`
 		} `yaml:"jobs"`
 	}
@@ -134,22 +146,36 @@ func (a signInAction) identitiesIn(source []byte) []map[string]string {
 	var planned, applied []map[string]string
 	alone := false
 	for _, job := range workflow.Jobs {
-		var opened []map[string]string
+		// What the provider signs in with by itself goes before the action, and
+		// that of a step that only plans before that of one that applies.
+		var byAction, byPlan, byApply []map[string]string
 		plans, applies := false, false
 		for _, step := range job.Steps {
-			plans = plans || makesAPlan.MatchString(step.Run) || makesAPlan.MatchString(step.Uses)
-			applies = applies || appliesOne.MatchString(step.Run) || appliesOne.MatchString(step.Uses)
-			if !a.uses.MatchString(step.Uses) {
+			plan := makesAPlan.MatchString(step.Run) || makesAPlan.MatchString(step.Uses)
+			apply := appliesOne.MatchString(step.Run) || appliesOne.MatchString(step.Uses)
+			plans, applies = plans || plan, applies || apply
+			if a.uses.MatchString(step.Uses) {
+				if values, signsIn := a.read(textsOf(&step.With)); signsIn {
+					byAction = append(byAction, values)
+				}
+			}
+			if !plan {
 				continue
 			}
-			values, signsIn := a.read(&step.With)
-			if !signsIn {
-				continue
+			if values, signsIn := a.readEnv(textsOf(&workflow.Env, &job.Env, &step.Env)); signsIn && apply {
+				byApply = append(byApply, values)
+			} else if signsIn {
+				byPlan = append(byPlan, values)
 			}
-			if !job.Environment.IsZero() {
-				values = nil
-			}
-			opened = append(opened, values)
+		}
+		opened := byAction
+		if len(byPlan) > 0 {
+			opened = byPlan
+		} else if len(byApply) > 0 {
+			opened = byApply
+		}
+		if !job.Environment.IsZero() {
+			clear(opened)
 		}
 		switch {
 		case plans && applies:
@@ -164,27 +190,53 @@ func (a signInAction) identitiesIn(source []byte) []map[string]string {
 	return applied
 }
 
+// textsOf reads the keys of mappings that hold a text, the later ones over the
+// earlier, as a step's env goes over its job's. One that is empty is not there.
+func textsOf(nodes ...*yaml.Node) map[string]string {
+	texts := map[string]string{}
+	for _, node := range nodes {
+		var stated map[string]string
+		if node.Decode(&stated) == nil {
+			maps.Copy(texts, stated)
+		}
+	}
+	maps.DeleteFunc(texts, func(_, text string) bool { return strings.TrimSpace(text) == "" })
+	return texts
+}
+
 // read takes the identity from the inputs of the action. It reports false
 // where a stored key signs in, or nothing does.
-func (a signInAction) read(with *yaml.Node) (values map[string]string, signsIn bool) {
-	if _, key := mappingPair(with, a.stored); key != nil {
+func (a signInAction) read(with map[string]string) (values map[string]string, signsIn bool) {
+	if with[a.stored] != "" {
 		return nil, false
 	}
-	values, clear := map[string]string{}, true
-	for variable, input := range a.inputs {
-		_, value := mappingPair(with, input)
-		if value == nil {
-			clear = clear && variable == a.optional
+	return a.identity(func(variable string) string { return with[a.inputs[variable]] })
+}
+
+// readEnv takes the identity from the variables of a step that has the provider
+// sign in by itself, and reports false like read.
+func (a signInAction) readEnv(env map[string]string) (values map[string]string, signsIn bool) {
+	if on, err := strconv.ParseBool(env[a.asks]); a.asks == "" || err != nil || !on || slices.ContainsFunc(a.keys, func(key string) bool { return env[key] != "" }) {
+		return nil, false
+	}
+	return a.identity(func(variable string) string { return env[variable] })
+}
+
+// identity is what of tells of each variable of the recipe, or nil where one is
+// missing or is not spelled out. It reports false where there is none at all.
+func (a signInAction) identity(of func(variable string) string) (values map[string]string, signsIn bool) {
+	values, spelled := map[string]string{}, true
+	for variable := range a.inputs {
+		text := strings.TrimSpace(of(variable))
+		if text == "" {
+			spelled = spelled && variable == a.optional
 			continue
 		}
 		signsIn = true
-		text := strings.TrimSpace(value.Value)
-		if !identityValues[variable].MatchString(text) && !ofRepository.MatchString(text) {
-			clear = false
-		}
+		spelled = spelled && (identityValues[variable].MatchString(text) || ofRepository.MatchString(text))
 		values[variable] = text
 	}
-	if !clear {
+	if !spelled {
 		values = nil
 	}
 	return values, signsIn

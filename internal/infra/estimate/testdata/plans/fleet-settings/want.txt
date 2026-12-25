@@ -1,9 +1,9 @@
 month 2026-12, 744 hours; before 0, after 498.48
 aws_ec2_fleet.half_weighted
-  unsupported: compute: instances is not set in the usage file, so the quantity is not known; the price is USD 0.217 per unit Hours; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  unsupported: compute: instances is not set in the usage file, so the quantity is not known; the price is USD 0.217 per unit Hours; root volume: root_volume_type is not set in the usage file, and the price depends on it; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
   left out compute: instances is not set in the usage file, so the quantity is not known; the price is USD 0.217 per unit Hours
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_elastic_beanstalk_environment.namesakes
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: an environment starts at its smallest size

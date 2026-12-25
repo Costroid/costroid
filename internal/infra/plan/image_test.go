@@ -1,7 +1,12 @@
 package plan
 
 import (
+	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -31,7 +36,7 @@ func TestAnImageIsTheOneThePlanRead(t *testing.T) {
 		return image
 	}
 	two := small
-	two.OtherVolumes = 1
+	two.Volumes = []ImageVolume{{"/dev/sdb", "gp3", 100, 3000, 125}}
 	for _, c := range []struct {
 		what   string
 		images []string
@@ -58,8 +63,32 @@ func TestAnImageIsTheOneThePlanRead(t *testing.T) {
 		if c.past {
 			p = p.standing()
 		}
-		if got, ok := p.MachineImage(c.id); got != c.want || ok != c.ok {
+		if got, ok := p.MachineImage(c.id); !reflect.DeepEqual(got, c.want) || ok != c.ok {
 			t.Errorf("an image %s: %+v, %v, want %+v, %v", c.what, got, ok, c.want, c.ok)
 		}
+	}
+}
+
+// TestAServerMadeAgainFromAnImageThatThePlanHolds says nothing of the volumes it
+// ran with, as the image tells the new ones. Without the image, they are named.
+func TestAServerMadeAgainFromAnImageThatThePlanHolds(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "estimate", "testdata", "plans", "image-volumes", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	again := func(data []byte) []Part {
+		p, err := Parse(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == "aws_instance.runs" })
+		return p.Resources[at].Again
+	}
+	if got := again(data); len(got) != 0 {
+		t.Errorf("with the image: %+v, want nothing", got)
+	}
+	unread := bytes.ReplaceAll(data, []byte(`"type":"aws_ami"`), []byte(`"type":"aws_ami_ids"`))
+	if got := again(unread); len(got) != 1 || got[0].Reason != ofTheImage {
+		t.Errorf("without the image: %+v, want the volume", got)
 	}
 }

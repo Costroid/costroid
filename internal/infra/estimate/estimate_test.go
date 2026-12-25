@@ -264,6 +264,33 @@ func TestTheGoldenPlansPriceAsTheirWantFilesSay(t *testing.T) {
 	})
 }
 
+// TestTheVolumesOfAnImageAreNotCalledGuessed prices servers whose image the plan
+// holds. A server that maps no device of its own gets the volumes the image
+// states, so no default was taken for them.
+func TestTheVolumesOfAnImageAreNotCalledGuessed(t *testing.T) {
+	result, _ := newFixture(t).run(t, filepath.Join("testdata", "plans", "image-volumes"))
+	seen := map[string]int{}
+	for _, resource := range result.Resources {
+		if !strings.HasPrefix(resource.Address, "aws_instance.") && !strings.HasPrefix(resource.Address, "aws_spot_instance_request.") {
+			continue
+		}
+		for _, part := range resource.After {
+			if !strings.HasPrefix(part.Component, "image volume") {
+				continue
+			}
+			seen[resource.Address]++
+			if part.Quality != mapping.Complete {
+				t.Errorf("%s: %s is %s: %q", resource.Address, part.Component, part.Quality, part.Reasons)
+			}
+		}
+	}
+	for _, address := range []string{"aws_instance.all", "aws_instance.mapped", "aws_spot_instance_request.all"} {
+		if seen[address] == 0 {
+			t.Errorf("%s has no volume of its image", address)
+		}
+	}
+}
+
 // TestTheNameOfSeveralPartsFitsTheNote names the parts that one value decides on.
 // The report refuses a note that holds a name longer than a part's can be, and
 // with it every part the estimate leaves out.

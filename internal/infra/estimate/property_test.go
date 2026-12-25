@@ -328,10 +328,10 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // managed pools, the first of which carries their fee. In a plan with
 // an Elastic IP address, so do AWS's instances, NAT gateways and load
 // balancers, whose use of the address prices it, and the health checks, which
-// are priced by what they check. An instance stays with the launch templates,
-// one of which may ask for the Spot market. Where one runs on dedicated
-// hardware, all that can stay together, because the first of them carries the
-// fee of the Region. The resources of the azapi
+// are priced by what they check. An instance and an environment of AWS Batch
+// stay with the launch templates, one of which may ask for the Spot market.
+// Where one runs on dedicated hardware, all that can stay together, because
+// the first of them carries the fee of the Region. The resources of the azapi
 // provider, which are one type whatever they make, stay together, and so do
 // those of a what-if, a change set and a preview. Each resource is priced from
 // the first tier here: TestThePartsOfAPlanFillTheTiersOfAPriceTogether holds
@@ -359,7 +359,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 			case slices.Contains([]any{"aws_subnet", "aws_db_subnet_group", "azurerm_resource_group"}, change["type"]):
 				context = append(context, change)
 			case together(change["type"].(string)) || replicated[change["address"].(string)] ||
-				templated && change["type"] == "aws_instance" ||
+				templated && slices.Contains([]any{"aws_batch_compute_environment", "aws_instance"}, change["type"]) ||
 				dedicated && slices.Contains([]any{"aws_ec2_capacity_reservation", "aws_instance", "aws_spot_instance_request"}, change["type"]) ||
 				addressed && slices.Contains([]any{"aws_alb", "aws_eip", "aws_eip_association", "aws_instance", "aws_lb", "aws_nat_gateway", "aws_route53_health_check", "aws_elb", "aws_cloudfront_distribution"}, change["type"]):
 				clusters = append(clusters, change)

@@ -2,7 +2,10 @@ package plan
 
 import (
 	"fmt"
+	"reflect"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 // MachineImage is what an AWS machine image decides of an instance that is
@@ -18,11 +21,19 @@ type MachineImage struct {
 	// root volume, and the IOPS and the throughput are 0 where it states none.
 	RootDevice, RootType               string
 	RootSize, RootIOPS, RootThroughput int
-	// OtherVolumes counts the image's volumes beside the root volume.
-	OtherVolumes int
+	// Volumes are the image's volumes beside the root volume, by their devices.
+	Volumes []ImageVolume
 	// Assumed is what was taken for granted where the plan did not read the
 	// image itself; empty where it did.
 	Assumed string
+}
+
+// ImageVolume is one volume that an instance gets from its image, on Device.
+// Size is in GB, and the IOPS and the throughput are 0 where the image states
+// none.
+type ImageVolume struct {
+	Device, Type           string
+	Size, IOPS, Throughput int
 }
 
 // MachineImage answers the AWS machine image with the id, as an aws_ami data
@@ -43,7 +54,7 @@ func (p *Plan) MachineImage(id string) (MachineImage, bool) {
 		if read.values["id"] == id {
 			return image, true
 		}
-		differ = differ || seen && image != same
+		differ = differ || seen && !reflect.DeepEqual(image, same)
 		same, seen = image, true
 	}
 	if !p.past || !seen || differ {
@@ -71,12 +82,13 @@ func machineImage(values map[string]any) MachineImage {
 		switch {
 		case size == 0 || kind == "":
 		case mapping["device_name"] != device:
-			image.OtherVolumes++
+			image.Volumes = append(image.Volumes, ImageVolume{text(mapping, "device_name"), kind, size, wholeText(ebs, "iops"), wholeText(ebs, "throughput")})
 		default:
 			image.RootDevice, image.RootType, image.RootSize = device, kind, size
 			image.RootIOPS, image.RootThroughput = wholeText(ebs, "iops"), wholeText(ebs, "throughput")
 		}
 	}
+	slices.SortFunc(image.Volumes, func(a, b ImageVolume) int { return strings.Compare(a.Device, b.Device) })
 	return image
 }
 
