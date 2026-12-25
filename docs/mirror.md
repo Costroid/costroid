@@ -73,7 +73,7 @@ Where your company's own authority signed the mirror's certificate, curl refuses
 
 ```sh
 export CURL_CA_BUNDLE=company-ca.pem
-curl -fsSLO https://mirror.example.com/costroid/v1.0.0-alpha.53/costroid-install.sh
+curl -fsSLO https://mirror.example.com/costroid/v1.0.0-alpha.64/costroid-install.sh
 COSTROID_MIRROR=https://mirror.example.com/costroid sh costroid-install.sh
 ```
 
