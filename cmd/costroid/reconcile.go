@@ -682,11 +682,7 @@ func (s *reconcileSender) refused(err error, body reconcile.Body, stderr io.Writ
 		fmt.Fprintf(stderr, "costroid: %v\n", err)
 		return false
 	case refused.later():
-		retry := ""
-		if runNumberPattern.MatchString(refused.retryAfter) {
-			retry = ", retry after " + refused.retryAfter + " s"
-		}
-		fmt.Fprintf(stderr, "costroid: warning: %v%s. Nothing in the rows is wrong, and %s is kept to send again\n", err, retry, s.out)
+		fmt.Fprintf(stderr, "costroid: warning: %v%s. Nothing in the rows is wrong, and %s is kept to send again\n", err, refused.wait(), s.out)
 		return true
 	case refused.unbound():
 		fmt.Fprintf(stderr, "costroid: warning: %v. The tenant holds no binding of %s: run costroid connect, as https://docs.costroid.com/connect shows, and %s is kept to send again\n", err, s.installation, s.out)

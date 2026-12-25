@@ -368,6 +368,8 @@ A fact can have more than one cause, and each gets its line. A merge queue's gro
 | 201 | `costroid: merge <id>, pull request <number> of <repo>: stored as <grade>`, and on a `token_verified` fact by `integration/v0.6` or later, `, from a push to the protected branch <branch>` | 0 |
 | 200 | The same line, with `already held as <grade>` and ending `, so nothing changed` | 0 |
 | 402 `PLAN_WRITES_REFUSED` | A warning. Nothing in the fact is wrong, and nothing keeps it: run the job again once the plan allows writes | 0 |
+| 429 `QUOTA_MERGES_PER_DAY` | A warning. The tenant stored as many merge facts today as it may, and nothing keeps this one: run the job again after midnight UTC. A sweep and a closure have limits of their own, `QUOTA_SWEEPS_PER_DAY` and `QUOTA_CLOSURES_PER_DAY`, and the same cure | 0 |
+| Any other 429 | A warning, with the seconds in `Retry-After`: run the job again later | 0 |
 | 409 `INSTALLATION_NOT_BOUND` | A warning that names `costroid connect`, then run the job again | 0 |
 | 409 `MERGE_FACT_CONFLICT` | The refusal line, then that the pull request already holds a different fact. A pull request merges once, so the command does not send it again. By `integration/v0.11` it adds that a `Costroid-Opportunity:` line changed after the merge makes a different fact, and a [sweep](#closures-and-sweeps) warns and exits 0 | 1 |
 | 401, 403 or 422, or 503 `INSTALLATION_PROOF_KEYS_UNAVAILABLE` still answered when the 60 s of resends end | The refusal line, then the contract's meaning of its code | 1 |
