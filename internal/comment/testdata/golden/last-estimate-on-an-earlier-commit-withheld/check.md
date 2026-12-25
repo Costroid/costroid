@@ -8,15 +8,15 @@ Not decided: this commit has no infrastructure estimate, so the infrastructure i
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Run budget: unchecked rows cannot satisfy a budget. The run is within the budget. Infrastructure increase: the rows hold no infrastructure estimate, so the rule did not run.
+Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral. Infrastructure increase: the rows hold no infrastructure estimate, so the rule did not run.
+
+This commit has no infrastructure estimate. [The last one](https://github.com/example/widgets/runs/88001) is on commit `4444444`, estimated in USD for 2026-12, over the infrastructure increase limit.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Basis | Enforcement |
 | --- | --- |
 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
-This commit has no infrastructure estimate. [The last one](https://github.com/example/widgets/runs/88001) is on commit `4444444`, estimated in USD for 2026-12, over the infrastructure increase limit.
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 

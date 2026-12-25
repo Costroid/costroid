@@ -22,16 +22,11 @@ Infrastructure, estimated, in EUR for 2026-12, from `hcp-terraform`.
 
 The estimate states no currency, so EUR is the currency the workflow stated. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
-The agent figure and these infrastructure figures are not added together. The rows carry their amounts, and so does the check run's machine block.
-
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period |
 | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 |
 
-</details>
+The agent figure and these infrastructure figures are not added together. The rows carry their amounts, and so does the check run's machine block.
 
 </details>
 

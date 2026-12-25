@@ -74,7 +74,7 @@ func basisForms() []basisForm {
 		form("set", `\b(?:Run budget|Run cost limit): AMOUNT, from `),
 		form("set", `\b(?:at most|more than) AMOUNT over the `),
 		// An infrastructure figure: its basis stands before it.
-		form("infrastructure", `\bInfrastructure, (?:`+strings.Join(words, "|")+`): AMOUNT for `),
+		form("infrastructure", `\bInfrastructure, (?:`+strings.Join(words, "|")+`): (?:the change (?:(?:adds AMOUNT a month|takes AMOUNT a month off), to|does not move the month,) )?AMOUNT for `),
 		// An estimate's monthly cost before the change, and what the change
 		// moves it by: the estimate is their basis.
 		form("infrastructure", `\bthe estimate was AMOUNT a month\b`),
@@ -83,13 +83,15 @@ func basisForms() []basisForm {
 		form("infrastructure", `: AMOUNT estimated for `),
 		// The estimate the infrastructure budget's verdict names.
 		form("infrastructure", `\ban infrastructure estimate is AMOUNT for `),
+		form("infrastructure", `: the change (?:(?:adds AMOUNT a month|takes AMOUNT a month off), to|does not move the month,) an estimate of AMOUNT for `),
 		// What the change adds to it, which the infrastructure increase's names.
 		form("infrastructure", `\ban infrastructure estimate (?:adds AMOUNT a month|takes AMOUNT a month off) for `),
-		form("infrastructure", `\bThe change (?:adds AMOUNT a month to|takes AMOUNT a month off) the estimate\b`),
 		// What a setting an opportunity's offer names would take off.
 		form("offer", `\bwould cost AMOUNT a month less at list price \(estimated `),
 		// What a cheaper setting would take off: the list price is its basis.
 		form("offer", `\bwould (?:together )?cost AMOUNT a month less at list price(?:$| with )`),
+		// The most that one of the ways to pay less, which a fold holds, takes off.
+		form("offer", `^<summary>[0-9]+ ways? to pay less, (?:the first )?by AMOUNT a month at list price</summary>$`),
 		// The unit price of what a free resource would keep away: there is no
 		// quantity, so it is no cost.
 		form("unit price", `^Data to [A-Za-z0-9]+ through (?:each of [0-9]+ )?`+"`x`"+` costs AMOUNT a GB at list price$`),
@@ -112,14 +114,6 @@ var differenceForms = []*regexp.Regexp{
 	regexp.MustCompile(`\b` + amountForm + ` over its `),
 	regexp.MustCompile(`\b` + amountForm + `(?: and [0-9]+ tokens)? (?:under|over) the cap\b`),
 }
-
-// estimateLine opens a line on one infrastructure figure with its basis, and
-// titleChange is what the change moves it by, in the sentence after it. The
-// change is based only in such a line.
-var (
-	estimateLine = regexp.MustCompile(`^Infrastructure, estimated: ` + amountForm + ` for [0-9]{4}-[0-9]{2}(?:, for the resources that change|, for part of the resources)?(?:, without .{1,200}, which ha(?:s|ve) no estimate|, and another estimate is missing)?\. `)
-	titleChange  = regexp.MustCompile(`^The change (?:adds ` + amountForm + ` a month|takes ` + amountForm + ` a month off)(?:, and (?:it changes what the use of [0-9]+ resources costs|the use of [0-9]+ resources? costs [a-z0-9.% ]+))?\.$`)
-)
 
 // pricedRow marks a row of a figure's arithmetic: a price from the catalog,
 // beside the price id that names it and the tokens or the searches it was
@@ -161,9 +155,6 @@ func unbasedAmounts(text string) []string {
 		}
 		for sentence := range strings.SplitSeq(line, ". ") {
 			rest, cost := sentence, false
-			if estimateLine.MatchString(line) {
-				rest = titleChange.ReplaceAllString(rest, "~")
-			}
 			for _, known := range forms {
 				if known.form.MatchString(rest) {
 					cost = cost || known.kind == "cost"

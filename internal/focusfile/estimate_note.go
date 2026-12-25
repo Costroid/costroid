@@ -310,6 +310,20 @@ const (
 	PlanPreview   = "preview"
 )
 
+// PlanFile is the name the guides give the file of a kind of plan, for a line
+// that cannot name the file itself.
+func PlanFile(kind string) string {
+	switch kind {
+	case PlanChangeSet:
+		return "change-set.json"
+	case PlanWhatIf:
+		return "what-if.json"
+	case PlanPreview:
+		return "preview.json"
+	}
+	return "plan.json"
+}
+
 // MissingProject is a project whose estimate is not available, and why.
 type MissingProject struct {
 	Project string `json:"project"`

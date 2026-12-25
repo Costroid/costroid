@@ -10,8 +10,6 @@ The infrastructure budget is judged without 1 resource of the plan that has no p
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure figures</summary>
 
@@ -19,18 +17,15 @@ Infrastructure, estimated, in USD for 2026-12, for part of the resources, from `
 
 The estimate states no currency, so USD is the currency the workflow stated. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
-The rows carry their amounts, and so does the check run's machine block.
-
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period |
 | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 |
 
-</details>
+The rows carry their amounts, and so does the check run's machine block.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

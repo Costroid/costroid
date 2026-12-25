@@ -3,8 +3,6 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>What the pods ask for</summary>
 
@@ -17,6 +15,8 @@ The room is priced on `m7g.xlarge` in eu-central-1, on demand at list price: 4 v
 Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

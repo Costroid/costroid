@@ -1,26 +1,26 @@
 # Title
 
-Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 
 # Summary
 
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
-
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.**
 
 1 resource is left out of the estimate.
+
+<details>
+<summary>2 ways to pay less</summary>
 
 Data to DynamoDB through `aws_nat_gateway.main` costs USD 0.052 a GB at list price. This plan has no gateway endpoint for DynamoDB in its VPC. Adding one is free, and the data then no longer passes the NAT gateway ([page](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html)). Check first: a policy that lets a caller in by its public IP address.
 
 Data to S3 through `aws_nat_gateway.main` costs USD 0.052 a GB at list price. This plan has no gateway endpoint for S3 in its VPC. Adding one is free, and the data then no longer passes the NAT gateway ([page](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)). Check first: a bucket policy that lets a caller in by its public IP address. The machine block counts 2 more like this.
 
+</details>
+
 <details>
 <summary>Infrastructure figures</summary>
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
-
-<details>
-<summary>Infrastructure rows</summary>
 
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
 
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

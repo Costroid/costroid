@@ -8,14 +8,16 @@ Within limit, by the job's own figures: an infrastructure estimate adds no more 
 
 The change adds or changes 7 parts that have no price, so the increase leaves them out: in `shop`, `aws_mq_broker.queue`; in `shop`, `aws_db_instance.orders`, storage; in `shop`, `aws_a.a`; in `shop`, `aws_a.b`; in `shop`, `aws_a.c`; and 2 more.
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure figures</summary>
 
 Infrastructure, estimated, in USD for 2026-12, from `hcp-terraform`.
 
 The estimate states no currency, so USD is the currency the workflow stated. 1 of 9 resources is unmatched, and no figure here holds its cost. 4 cost components of priced resources are left out, and no figure here holds their cost. The estimate's log names each.
+
+| Project | Resource | Service | Period |
+| --- | --- | --- | --- |
+| Not stated | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 |
 
 Left out until the usage file states their quantities:
 
@@ -28,16 +30,9 @@ Left out until the usage file states their quantities:
 
 The rows carry their amounts, and so does the check run's machine block.
 
-<details>
-<summary>Infrastructure rows</summary>
-
-| Project | Resource | Service | Period |
-| --- | --- | --- | --- |
-| Not stated | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 |
-
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

@@ -1,12 +1,10 @@
 # Title
 
-Infrastructure, estimated: USD 164.27 for 2026-12, without edge, which has no estimate. The change adds USD 45.85 a month.
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, without edge, which has no estimate.
 
 # Summary
 
-**Infrastructure, estimated: USD 164.27 for 2026-12, without edge, which has no estimate. The change adds USD 45.85 a month.**
-
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, without edge, which has no estimate.**
 
 1 resource is left out of the estimate.
 
@@ -17,6 +15,10 @@ Another infrastructure estimate: not available for `edge` (each resource of the 
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
+| Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- |
+| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
+
 Left out until the usage file states their quantities:
 
 - `azurerm_backup_protected_vm.main`, protected instance: `protected_gb`, at USD 11.70 per `Months`.
@@ -26,16 +28,9 @@ Left out until the usage file states their quantities:
 
 1 resource is known and has no charge of its own: it is free.
 
-<details>
-<summary>Infrastructure rows</summary>
-
-| Resource | Service | Period | Amount | Monthly change | Basis |
-| --- | --- | --- | --- | --- | --- |
-| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
-
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

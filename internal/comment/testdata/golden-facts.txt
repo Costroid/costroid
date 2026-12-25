@@ -207,7 +207,7 @@ another-estimate-waits	2026-12
 another-estimate-waits	45.85
 another-estimate-waits	9
 another-estimate-waits	Estimate
-another-estimate-waits	Infrastructure, estimated: USD 164.27 for 2026-12, without edge, which has no estimate. The change adds USD 45.85 a month.
+another-estimate-waits	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, without edge, which has no estimate.
 another-estimate-waits	USD 0.0224
 another-estimate-waits	USD 11.70
 another-estimate-waits	USD 118.42
@@ -338,7 +338,7 @@ avoidable-charge	2026-12
 avoidable-charge	45.85
 avoidable-charge	9
 avoidable-charge	Estimate
-avoidable-charge	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+avoidable-charge	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 avoidable-charge	USD 0.052
 avoidable-charge	USD 118.42
 avoidable-charge	USD 164.27
@@ -363,7 +363,7 @@ avoidable-charge-beside-cheaper-settings	35.70
 avoidable-charge-beside-cheaper-settings	45.85
 avoidable-charge-beside-cheaper-settings	9
 avoidable-charge-beside-cheaper-settings	Estimate
-avoidable-charge-beside-cheaper-settings	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+avoidable-charge-beside-cheaper-settings	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 avoidable-charge-beside-cheaper-settings	USD 0.052
 avoidable-charge-beside-cheaper-settings	USD 118.42
 avoidable-charge-beside-cheaper-settings	USD 164.27
@@ -447,7 +447,7 @@ avoidable-charge-more	2026-12
 avoidable-charge-more	45.85
 avoidable-charge-more	9
 avoidable-charge-more	Estimate
-avoidable-charge-more	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+avoidable-charge-more	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 avoidable-charge-more	USD 0.052
 avoidable-charge-more	USD 118.42
 avoidable-charge-more	USD 164.27
@@ -465,7 +465,7 @@ avoidable-charge-more	`ce-W4qN7rTzK2pXv8Lc`
 avoidable-charge-withheld	1
 avoidable-charge-withheld	2026-12
 avoidable-charge-withheld	9
-avoidable-charge-withheld	Infrastructure, estimated in USD for 2026-12. Amounts are withheld here.
+avoidable-charge-withheld	Infrastructure, estimated in USD for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you. Amounts are withheld here.
 avoidable-charge-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 avoidable-charge-withheld	](https://docs.costroid.com/export)
 avoidable-charge-withheld	](https://docs.costroid.com/policy)
@@ -481,7 +481,7 @@ changes-only	2026-12
 changes-only	45.85
 changes-only	9
 changes-only	Estimate
-changes-only	Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.
+changes-only	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for the resources that change. No infrastructure limit is set, so this estimate asks nothing of you.
 changes-only	USD 118.42
 changes-only	USD 164.27
 changes-only	USD 45.85
@@ -576,7 +576,7 @@ changes-only-budget-over	2026-12
 changes-only-budget-over	45.85
 changes-only-budget-over	9
 changes-only-budget-over	Estimate
-changes-only-budget-over	Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.
+changes-only-budget-over	Over budget: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.
 changes-only-budget-over	USD 118.42
 changes-only-budget-over	USD 150.00
 changes-only-budget-over	USD 164.27
@@ -611,7 +611,7 @@ changes-only-budget-under	45.85
 changes-only-budget-under	500.00
 changes-only-budget-under	9
 changes-only-budget-under	Estimate
-changes-only-budget-under	Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.
+changes-only-budget-under	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for the resources that change.
 changes-only-budget-under	USD 118.42
 changes-only-budget-under	USD 164.27
 changes-only-budget-under	USD 45.85
@@ -669,7 +669,7 @@ changes-only-increase-under	`hcp-terraform`
 changes-only-withheld	1
 changes-only-withheld	2026-12
 changes-only-withheld	9
-changes-only-withheld	Infrastructure, estimated in USD for 2026-12, for the resources that change. Amounts are withheld here.
+changes-only-withheld	Infrastructure, estimated in USD for 2026-12, for the resources that change. No infrastructure limit is set, so this estimate asks nothing of you. Amounts are withheld here.
 changes-only-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 changes-only-withheld	](https://docs.costroid.com/export)
 changes-only-withheld	](https://docs.costroid.com/policy)
@@ -1751,7 +1751,7 @@ estimate-beside-missing-projects	4
 estimate-beside-missing-projects	45.85
 estimate-beside-missing-projects	9
 estimate-beside-missing-projects	Estimate
-estimate-beside-missing-projects	Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.
+estimate-beside-missing-projects	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The use of 1 resource costs up to 100% more.
 estimate-beside-missing-projects	USD 0.0095
 estimate-beside-missing-projects	USD 118.42
 estimate-beside-missing-projects	USD 164.27
@@ -1782,7 +1782,7 @@ estimate-of-some-projects	2026-12
 estimate-of-some-projects	45.85
 estimate-of-some-projects	9
 estimate-of-some-projects	Estimate
-estimate-of-some-projects	Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month.
+estimate-of-some-projects	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate.
 estimate-of-some-projects	USD 118.42
 estimate-of-some-projects	USD 164.27
 estimate-of-some-projects	USD 45.85
@@ -1939,8 +1939,8 @@ fails-on-an-earlier-commit	5.00
 fails-on-an-earlier-commit	8
 fails-on-an-earlier-commit	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.
 fails-on-an-earlier-commit	List-equivalent, not billed
+fails-on-an-earlier-commit	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-fails-on-an-earlier-commit	Run budget: unchecked rows cannot satisfy a budget.
 fails-on-an-earlier-commit	USD 0.0000008
 fails-on-an-earlier-commit	USD 0.000136
 fails-on-an-earlier-commit	USD 0.00015605
@@ -2010,8 +2010,8 @@ fails-on-an-earlier-commit-approved	5.00
 fails-on-an-earlier-commit-approved	8
 fails-on-an-earlier-commit-approved	Failed by an infrastructure limit on an earlier commit, approved by octocat: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push.
 fails-on-an-earlier-commit-approved	List-equivalent, not billed
+fails-on-an-earlier-commit-approved	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit-approved	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-fails-on-an-earlier-commit-approved	Run budget: unchecked rows cannot satisfy a budget.
 fails-on-an-earlier-commit-approved	USD 0.0000008
 fails-on-an-earlier-commit-approved	USD 0.000136
 fails-on-an-earlier-commit-approved	USD 0.00015605
@@ -2080,8 +2080,8 @@ fails-on-an-earlier-commit-plan-refused	5.00
 fails-on-an-earlier-commit-plan-refused	8
 fails-on-an-earlier-commit-plan-refused	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.
 fails-on-an-earlier-commit-plan-refused	List-equivalent, not billed
+fails-on-an-earlier-commit-plan-refused	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit-plan-refused	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-fails-on-an-earlier-commit-plan-refused	Run budget: unchecked rows cannot satisfy a budget.
 fails-on-an-earlier-commit-plan-refused	USD 0.0000008
 fails-on-an-earlier-commit-plan-refused	USD 0.000136
 fails-on-an-earlier-commit-plan-refused	USD 0.00015605
@@ -2130,7 +2130,7 @@ fails-on-an-earlier-commit-withheld	2026-12
 fails-on-an-earlier-commit-withheld	2026-12-23
 fails-on-an-earlier-commit-withheld	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run was priced at list (List-equivalent, not billed). Run the plan on this commit, or approve it. Amounts are withheld here.
 fails-on-an-earlier-commit-withheld	List-equivalent, not billed
-fails-on-an-earlier-commit-withheld	Run budget: unchecked rows cannot satisfy a budget.
+fails-on-an-earlier-commit-withheld	Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/accuracy)
 fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/approval)
@@ -3118,7 +3118,7 @@ infrastructure-budget-over	8
 infrastructure-budget-over	9
 infrastructure-budget-over	Estimate
 infrastructure-budget-over	List-equivalent, not billed
-infrastructure-budget-over	Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.
+infrastructure-budget-over	Over budget: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.
 infrastructure-budget-over	USD 0.0000008
 infrastructure-budget-over	USD 0.000136
 infrastructure-budget-over	USD 0.00015605
@@ -3242,7 +3242,7 @@ infrastructure-budget-within	USD 4.998380275
 infrastructure-budget-within	USD 45.85
 infrastructure-budget-within	USD 5.00
 infrastructure-budget-within	USD 500.00
-infrastructure-budget-within	Within budget, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, within the USD 500.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.
+infrastructure-budget-within	Within budget, by the job's own figures: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, within the USD 500.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.
 infrastructure-budget-within	](https://app.costroid.com/?installation=github%3A58120394)
 infrastructure-budget-within	](https://docs.costroid.com/accuracy)
 infrastructure-budget-within	](https://docs.costroid.com/export)
@@ -4278,8 +4278,8 @@ keeps-a-failure	5.00
 keeps-a-failure	8
 keeps-a-failure	Failed by an earlier report on this commit: this run cost USD 0.001619725 at list (List-equivalent, not billed). A run that a comment or a review starts does not clear it.
 keeps-a-failure	List-equivalent, not billed
+keeps-a-failure	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 keeps-a-failure	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-keeps-a-failure	Run budget: unchecked rows cannot satisfy a budget.
 keeps-a-failure	USD 0.0000008
 keeps-a-failure	USD 0.000136
 keeps-a-failure	USD 0.00015605
@@ -4345,8 +4345,8 @@ keeps-a-failure-approved	5.00
 keeps-a-failure-approved	8
 keeps-a-failure-approved	Failed by an earlier report on this commit, approved by octocat: this run cost USD 0.001619725 at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push.
 keeps-a-failure-approved	List-equivalent, not billed
+keeps-a-failure-approved	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 keeps-a-failure-approved	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-keeps-a-failure-approved	Run budget: unchecked rows cannot satisfy a budget.
 keeps-a-failure-approved	USD 0.0000008
 keeps-a-failure-approved	USD 0.000136
 keeps-a-failure-approved	USD 0.00015605
@@ -4401,7 +4401,7 @@ keeps-a-failure-withheld	19
 keeps-a-failure-withheld	2026-12-23
 keeps-a-failure-withheld	Failed by an earlier report on this commit: this run was priced at list (List-equivalent, not billed). A run that a comment or a review starts does not clear it. Amounts are withheld here.
 keeps-a-failure-withheld	List-equivalent, not billed
-keeps-a-failure-withheld	Run budget: unchecked rows cannot satisfy a budget.
+keeps-a-failure-withheld	Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral.
 keeps-a-failure-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 keeps-a-failure-withheld	](https://docs.costroid.com/accuracy)
 keeps-a-failure-withheld	](https://docs.costroid.com/approval)
@@ -4517,8 +4517,8 @@ keeps-an-estimate-and-failure	5.00
 keeps-an-estimate-and-failure	8
 keeps-an-estimate-and-failure	Failed by an earlier report on this commit: this run cost USD 0.001619725 at list (List-equivalent, not billed). A run that a comment or a review starts does not clear it.
 keeps-an-estimate-and-failure	List-equivalent, not billed
+keeps-an-estimate-and-failure	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 keeps-an-estimate-and-failure	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-keeps-an-estimate-and-failure	Run budget: unchecked rows cannot satisfy a budget.
 keeps-an-estimate-and-failure	USD 0.0000008
 keeps-an-estimate-and-failure	USD 0.000136
 keeps-an-estimate-and-failure	USD 0.00015605
@@ -5076,7 +5076,7 @@ kubernetes-beside-a-plan	6.5
 kubernetes-beside-a-plan	9
 kubernetes-beside-a-plan	9.75
 kubernetes-beside-a-plan	Estimate
-kubernetes-beside-a-plan	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+kubernetes-beside-a-plan	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 kubernetes-beside-a-plan	USD 118.42
 kubernetes-beside-a-plan	USD 164.27
 kubernetes-beside-a-plan	USD 45.85
@@ -5333,7 +5333,7 @@ kubernetes-with-no-plan-reached	6.5
 kubernetes-with-no-plan-reached	9
 kubernetes-with-no-plan-reached	9.75
 kubernetes-with-no-plan-reached	Estimate
-kubernetes-with-no-plan-reached	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+kubernetes-with-no-plan-reached	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 kubernetes-with-no-plan-reached	USD 118.42
 kubernetes-with-no-plan-reached	USD 164.27
 kubernetes-with-no-plan-reached	USD 45.85
@@ -5375,8 +5375,8 @@ last-estimate-on-an-earlier-commit	5.00
 last-estimate-on-an-earlier-commit	8
 last-estimate-on-an-earlier-commit	List-equivalent, not billed
 last-estimate-on-an-earlier-commit	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+last-estimate-on-an-earlier-commit	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 last-estimate-on-an-earlier-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-last-estimate-on-an-earlier-commit	Run budget: unchecked rows cannot satisfy a budget.
 last-estimate-on-an-earlier-commit	USD 0.0000008
 last-estimate-on-an-earlier-commit	USD 0.000136
 last-estimate-on-an-earlier-commit	USD 0.00015605
@@ -5424,7 +5424,7 @@ last-estimate-on-an-earlier-commit-withheld	2026-12
 last-estimate-on-an-earlier-commit-withheld	2026-12-23
 last-estimate-on-an-earlier-commit-withheld	List-equivalent, not billed
 last-estimate-on-an-earlier-commit-withheld	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
-last-estimate-on-an-earlier-commit-withheld	Run budget: unchecked rows cannot satisfy a budget.
+last-estimate-on-an-earlier-commit-withheld	Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral.
 last-estimate-on-an-earlier-commit-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 last-estimate-on-an-earlier-commit-withheld	](https://docs.costroid.com/accuracy)
 last-estimate-on-an-earlier-commit-withheld	](https://docs.costroid.com/export)
@@ -5499,9 +5499,10 @@ left-out-of-clusters	2026-12
 left-out-of-clusters	4
 left-out-of-clusters	40.00
 left-out-of-clusters	5.85
+left-out-of-clusters	7
 left-out-of-clusters	9
 left-out-of-clusters	Estimate
-left-out-of-clusters	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 40.00 a month.
+left-out-of-clusters	Infrastructure, estimated: the change adds USD 40.00 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 left-out-of-clusters	USD 118.42
 left-out-of-clusters	USD 164.27
 left-out-of-clusters	USD 40.00
@@ -5932,7 +5933,7 @@ no-agent	2026-12
 no-agent	45.85
 no-agent	9
 no-agent	Estimate
-no-agent	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+no-agent	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 no-agent	USD 118.42
 no-agent	USD 164.27
 no-agent	USD 45.85
@@ -6074,7 +6075,7 @@ no-agent-run-rules	2026-12
 no-agent-run-rules	45.85
 no-agent-run-rules	9
 no-agent-run-rules	Estimate
-no-agent-run-rules	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+no-agent-run-rules	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 no-agent-run-rules	USD 118.42
 no-agent-run-rules	USD 164.27
 no-agent-run-rules	USD 45.85
@@ -6088,7 +6089,7 @@ no-agent-run-rules	`ce-W4qN7rTzK2pXv8Lc`
 no-agent-withheld	1
 no-agent-withheld	2026-12
 no-agent-withheld	9
-no-agent-withheld	Infrastructure, estimated in USD for 2026-12. Amounts are withheld here.
+no-agent-withheld	Infrastructure, estimated in USD for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you. Amounts are withheld here.
 no-agent-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 no-agent-withheld	](https://docs.costroid.com/export)
 no-agent-withheld	](https://docs.costroid.com/policy)
@@ -6163,8 +6164,8 @@ no-estimate-on-this-commit	5.00
 no-estimate-on-this-commit	8
 no-estimate-on-this-commit	List-equivalent, not billed
 no-estimate-on-this-commit	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+no-estimate-on-this-commit	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 no-estimate-on-this-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-no-estimate-on-this-commit	Run budget: unchecked rows cannot satisfy a budget.
 no-estimate-on-this-commit	USD 0.0000008
 no-estimate-on-this-commit	USD 0.000136
 no-estimate-on-this-commit	USD 0.00015605
@@ -8476,7 +8477,7 @@ part-only	2026-12
 part-only	45.85
 part-only	9
 part-only	Estimate
-part-only	Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources. The change adds USD 45.85 a month.
+part-only	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for part of the resources. No infrastructure limit is set, so this estimate asks nothing of you.
 part-only	USD 118.42
 part-only	USD 164.27
 part-only	USD 45.85
@@ -8571,7 +8572,7 @@ part-only-budget-over	2026-12
 part-only-budget-over	45.85
 part-only-budget-over	9
 part-only-budget-over	Estimate
-part-only-budget-over	Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for part of the resources, over the USD 150.00 infrastructure budget.
+part-only-budget-over	Over budget: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, for part of the resources, over the USD 150.00 infrastructure budget.
 part-only-budget-over	USD 118.42
 part-only-budget-over	USD 150.00
 part-only-budget-over	USD 164.27
@@ -8606,7 +8607,7 @@ part-only-budget-under	45.85
 part-only-budget-under	500.00
 part-only-budget-under	9
 part-only-budget-under	Estimate
-part-only-budget-under	Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources. The change adds USD 45.85 a month.
+part-only-budget-under	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for part of the resources.
 part-only-budget-under	USD 118.42
 part-only-budget-under	USD 164.27
 part-only-budget-under	USD 45.85
@@ -8648,7 +8649,7 @@ part-only-increase-under	2026-12
 part-only-increase-under	45.85
 part-only-increase-under	9
 part-only-increase-under	Estimate
-part-only-increase-under	Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources. The change adds USD 45.85 a month.
+part-only-increase-under	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for part of the resources.
 part-only-increase-under	USD 118.42
 part-only-increase-under	USD 164.27
 part-only-increase-under	USD 200.00
@@ -8663,7 +8664,7 @@ part-only-increase-under	`ce-W4qN7rTzK2pXv8Lc`
 part-only-withheld	1
 part-only-withheld	2026-12
 part-only-withheld	9
-part-only-withheld	Infrastructure, estimated in USD for 2026-12, for part of the resources. Amounts are withheld here.
+part-only-withheld	Infrastructure, estimated in USD for 2026-12, for part of the resources. No infrastructure limit is set, so this estimate asks nothing of you. Amounts are withheld here.
 part-only-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 part-only-withheld	](https://docs.costroid.com/export)
 part-only-withheld	](https://docs.costroid.com/policy)
@@ -8923,7 +8924,7 @@ price-of-use	45.85
 price-of-use	8
 price-of-use	9
 price-of-use	Estimate
-price-of-use	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month, and it changes what the use of 9 resources costs.
+price-of-use	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. It changes what the use of 9 resources costs. No infrastructure limit is set, so this estimate asks nothing of you.
 price-of-use	USD 118.42
 price-of-use	USD 164.27
 price-of-use	USD 45.85
@@ -11081,7 +11082,7 @@ web-searches-left-out	2026-11-06
 web-searches-left-out	2026-11-19
 web-searches-left-out	3
 web-searches-left-out	7
-web-searches-left-out	Pull request budget: unchecked rows cannot satisfy a budget.
+web-searches-left-out	Pull request budget: USD 0.0717 at list (Tokens only, web searches left out) over this pull request's runs is within the USD 0.08 budget, by the job's own figures, so this rule stays neutral.
 web-searches-left-out	Run budget: USD 0.06, from `policy.run_budget_usd` in `costroid.yml`.
 web-searches-left-out	USD 0.0083
 web-searches-left-out	USD 0.03

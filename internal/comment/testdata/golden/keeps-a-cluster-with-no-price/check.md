@@ -6,12 +6,6 @@ Within budget, by the job's own figures: this run cost USD 0.001619725 at list (
 
 **Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
-| Cost | Basis | Enforcement |
-| --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
 Infrastructure, estimated: USD 164.27 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it.
 
 Kubernetes, `production`: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out.
@@ -19,6 +13,12 @@ Kubernetes, `production`: the change asks the cluster for 4.5 vCPU and 9.75 GiB 
 Kubernetes, `staging`: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out.
 
 That is what [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit says of Kubernetes.
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+| Cost | Basis | Enforcement |
+| --- | --- | --- |
+| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
 <summary>What the pods ask for</summary>

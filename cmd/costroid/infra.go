@@ -21,6 +21,7 @@ import (
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate"
@@ -545,7 +546,15 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region %s --service '%s' --out DIR\n",
 			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge, strings.Join(result.GoogleRegions, ","), strings.Join(result.GoogleServices, ","))
 	}
-	advice := usageAdvice(result, file, ask.planPath, ask.pricesDir, of.usage)
+	planPath, pricesDir, gone := ask.planPath, ask.pricesDir, goneAfterJob(os.Getenv)
+	if gone(planPath) {
+		planPath = focusfile.PlanFile(planKind(p))
+	}
+	if gone(pricesDir) {
+		// The command builds the prices of a plan that is given none.
+		pricesDir = ""
+	}
+	advice := usageAdvice(result, file, planPath, pricesDir, of.usage)
 	if flags.out == "" {
 		printEstimate(stdout, result)
 		if advice != "" {
@@ -952,6 +961,36 @@ func usedResources(moves []focusfile.UseMove) int {
 func sayUse(stderr io.Writer, moves []focusfile.UseMove) {
 	for _, move := range focusfile.AllUse(moves) {
 		cli.Say(stderr, "costroid: at the same use, %s\n", move.Sentence(func(name string) string { return name }))
+	}
+}
+
+// monthMoves says what the change does to the month before it, so that nobody
+// has to subtract.
+func monthMoves(before, after decimal.Decimal) string {
+	stood := comment.Money("USD", before.String()) + " before it"
+	switch change := after.Sub(before); change.Sign() {
+	case 1:
+		return "the change adds " + comment.Money("USD", change.String()) + " to the " + stood
+	case -1:
+		return "the change takes " + comment.Money("USD", before.Sub(after).String()) + " off the " + stood
+	}
+	return "the change does not move the month"
+}
+
+// goneAfterJob says of a path that it is in a temp directory of a CI job, which
+// ends with the job. Anywhere else a person can still open it.
+func goneAfterJob(getenv func(string) string) func(path string) bool {
+	return func(path string) bool {
+		if path == "" || cicontext.Detect(getenv) == cicontext.NoSystem {
+			return false
+		}
+		return slices.ContainsFunc([]string{os.TempDir(), getenv("RUNNER_TEMP"), getenv("AGENT_TEMPDIRECTORY")}, func(temp string) bool {
+			if temp == "" {
+				return false
+			}
+			inside, err := filepath.Rel(temp, path)
+			return err == nil && filepath.IsLocal(inside)
+		})
 	}
 }
 
@@ -1395,8 +1434,8 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		if of := comment.Covered(r.Covers); of != "" {
 			only = " " + of
 		}
-		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s, %s before the change, from price bundle %s.\n",
-			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, comment.Money("USD", before.String()), r.BundleID)
+		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s: %s, from price bundle %s.\n",
+			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, monthMoves(before, after), r.BundleID)
 	}
 	sayFromBill(stdout, r)
 	sayNoCharge(stdout, r)

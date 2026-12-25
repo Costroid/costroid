@@ -3,8 +3,6 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure estimate</summary>
 
@@ -23,6 +21,8 @@ Costroid can price these parts once the usage file states their values:
 `costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

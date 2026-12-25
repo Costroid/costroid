@@ -3,8 +3,6 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 Kubernetes, `ankara`: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, room worth TRY 1204.28 to TRY 4446.56 a month. When it is scaled out, it asks for 6.5 vCPU and 13.75 GiB more, room worth TRY 1698.34 to TRY 6422.81 a month.
 
 Kubernetes, `frankfurt`: the change asks the cluster for 4.5 vCPU and 9.75 GiB less, room worth USD 90.68 to USD 167.40 a month. When it is scaled out, it asks for 6.5 vCPU and 13.75 GiB less, room worth USD 127.88 to USD 241.80 a month.
@@ -51,6 +49,8 @@ The room has no price here: Costroid does not know how many vCPUs and how much m
 Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

@@ -10,17 +10,17 @@ Failed by an earlier report on this commit: this run cost USD 0.001619725 at lis
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Run budget: unchecked rows cannot satisfy a budget. The run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 budget.
+Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
+
+Infrastructure, estimated: USD 164.27 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
-Infrastructure, estimated: USD 164.27 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it.
 
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>

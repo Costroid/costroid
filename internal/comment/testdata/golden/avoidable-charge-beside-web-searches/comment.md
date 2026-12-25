@@ -17,7 +17,12 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.0817 at list (Measured), USD 0.0217 and 1000000 tokens over the cap. This run's web searches took it over.
 
+<details>
+<summary>1 way to pay less</summary>
+
 Data to S3 through `aws_nat_gateway.main` costs USD 0.052 a GB at list price. This plan has no gateway endpoint for S3 in its VPC. Adding one is free, and the data then no longer passes the NAT gateway ([page](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)). Check first: a bucket policy that lets a caller in by its public IP address.
+
+</details>
 
 <details>
 <summary>This pull request's total</summary>

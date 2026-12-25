@@ -209,7 +209,7 @@ func TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart(t *testing.T) {
 	for _, want := range []string{
 		"The change also asks for 200 GiB more of volumes. The estimate prices them.",
 		// Two volumes of 100 GiB at USD 0.08 for a GB-month.
-		"The change adds USD 16.00 a month.", "| `PersistentVolumeClaim data-db-1` |", "| `PersistentVolumeClaim data-db-2` |",
+		"the change adds USD 16.00 a month, to USD ", "| `PersistentVolumeClaim data-db-1` |", "| `PersistentVolumeClaim data-db-2` |",
 	} {
 		if !strings.Contains(comment, want) {
 			t.Errorf("the comment does not say %q:\n%s", want, comment)
@@ -307,10 +307,10 @@ spec:
 			[]string{"**Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before.**", "The change also asks for 80 GiB more of volumes. The estimate leaves them out, because the volume claims name no storage class." + cure, `"of": "all",` + key},
 			[]string{"**No infrastructure estimate", "The estimate prices them"}},
 		"beside a load balancer": {balancer, "{region: eu-central-1}",
-			[]string{"**Infrastructure, estimated: USD ", "Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before. The estimate leaves out volumes that the change moves.\n", "The estimate leaves them out, because the volume claims name no storage class." + cure, `"of": "all",` + key},
+			[]string{"**Infrastructure, estimated: the change ", "Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before. The estimate leaves out volumes that the change moves.\n", "The estimate leaves them out, because the volume claims name no storage class." + cure, `"of": "all",` + key},
 			[]string{"The estimate prices them"}},
 		"with the default stated": {balancer, "{region: eu-central-1, storage_classes: {default: gp3}}",
-			[]string{"The change adds USD ", "The change also asks for 80 GiB more of volumes. The estimate prices them."},
+			[]string{"the change adds USD ", "The change also asks for 80 GiB more of volumes. The estimate prices them."},
 			[]string{"leaves out volumes", "storage_classes", "not_priced"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -353,7 +353,7 @@ func TestAMonthWithoutADeploymentKeepsNoBudget(t *testing.T) {
 		missing, never string
 	}{
 		"beside another": {map[string]string{"web.yaml": podAsking("1") + "---\n" + service}, "kubernetes: [{region: eu-central-1}]\n",
-			", without shop, which has no estimate. The change adds USD ", failed, "Within budget"},
+			", without shop, which has no estimate.**", failed, "Within budget"},
 		"beside another, with a budget": {map[string]string{"web.yaml": podAsking("1") + "---\n" + service}, budget + "kubernetes: [{region: eu-central-1}]\n",
 			"**Not decided, because another estimate is missing: an infrastructure estimate is USD ", failed, "Within budget"},
 		"alone": {map[string]string{"web.yaml": podAsking("2")}, "kubernetes: [{region: eu-central-1}]\n",

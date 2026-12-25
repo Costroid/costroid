@@ -115,7 +115,7 @@ func TestAPreviewThatFailedIsRefused(t *testing.T) {
 		`"changeSummary": {"create": 1}}`:            "",
 	} {
 		write(volume + summary)
-		if _, stdout, _ := execute(t, "infra", "estimate", "--plan", file, "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z"); !strings.Contains(stdout, "USD 0.80 a month for 2026-12 (744 hours)"+covers+", USD 0.00 before the change") {
+		if _, stdout, _ := execute(t, "infra", "estimate", "--plan", file, "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z"); !strings.Contains(stdout, "USD 0.80 a month for 2026-12 (744 hours)"+covers+": the change adds USD 0.80 to the USD 0.00 before it, ") {
 			t.Errorf("the total of a preview with %s does not say%q:\n%s", summary, covers, stdout)
 		}
 	}

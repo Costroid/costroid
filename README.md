@@ -112,7 +112,7 @@ costroid init github --agent none       # the same on each pull request, with no
 For [a server and NAT gateway](docs/infrastructure.md#a-first-figure), 2026-12-22:
 
 ```text
-USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+USD 135.102 a month for 2026-12 (744 hours): the change adds USD 135.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
 ```
 

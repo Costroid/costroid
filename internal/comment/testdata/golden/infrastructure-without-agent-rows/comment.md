@@ -3,26 +3,21 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 Infrastructure, estimated: EUR 35.008 for 2026-12, from `infrastructure`.
 
 <details>
 <summary>Infrastructure figures</summary>
-
-The agent figure and these infrastructure figures are not added together.
-
-<details>
-<summary>Infrastructure rows</summary>
 
 | Resource | Service | Period | Amount | Basis |
 | --- | --- | --- | --- | --- |
 | `aws_instance.web` | `Amazon EC2` | 2026-12 | EUR 25.488 | Estimated |
 | `aws_ebs_volume.data` | `Amazon EBS` | 2026-12 | EUR 9.52 | Estimated |
 
-</details>
+The agent figure and these infrastructure figures are not added together.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

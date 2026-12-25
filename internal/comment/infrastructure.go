@@ -135,13 +135,14 @@ type InfrastructureRow struct {
 }
 
 // infrastructureResource is the rows of one resource, which follow each other
-// in the file. change adds up what they state the change moves, nil when none
-// states it.
+// in the file. cost adds up their amounts, and change what they state the change
+// moves, nil when none states it.
 type infrastructureResource struct {
 	key     infrastructureKey
 	project Data
 	name    string
 	rows    []InfrastructureRow
+	cost    decimal.Decimal
 	change  *decimal.Decimal
 }
 
@@ -275,6 +276,7 @@ func (t *infrastructureTally) hold(key infrastructureKey, name string, row Infra
 		last = len(t.resources) - 1
 	}
 	resource := &t.resources[last]
+	resource.cost = resource.cost.Add(row.Cost)
 	if change != nil {
 		sum := *change
 		if resource.change != nil {
@@ -288,8 +290,8 @@ func (t *infrastructureTally) hold(key infrastructureKey, name string, row Infra
 }
 
 // byChange orders the resources by how far the change moves each one's
-// monthly cost, up or down. Those it moves alike keep their order, and one
-// that states no change is last.
+// monthly cost, up or down, and those it moves alike by what they cost, one
+// currency after another. One that states no change comes after those that do.
 func byChange(resources []infrastructureResource) []infrastructureResource {
 	size := func(resource infrastructureResource) decimal.Decimal {
 		if resource.change == nil {
@@ -301,7 +303,7 @@ func byChange(resources []infrastructureResource) []infrastructureResource {
 		return *resource.change
 	}
 	slices.SortStableFunc(resources, func(a, b infrastructureResource) int {
-		return cmp.Or(size(b).Cmp(size(a)), stated(b)-stated(a))
+		return cmp.Or(size(b).Cmp(size(a)), stated(b)-stated(a), cmp.Compare(a.key.currency, b.key.currency), b.cost.Cmp(a.cost))
 	})
 	return resources
 }
@@ -474,7 +476,7 @@ func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastruc
 	currencies := map[string]bool{}
 	for n, figure := range i.Figures {
 		currencies[figure.Currency] = true
-		stated := figure.statedLine(shown, open(n))
+		stated := figure.statedLine(shown)
 		switch {
 		case !open(n):
 			section.Lines = append(section.Lines, figure.line(shown))
@@ -543,12 +545,14 @@ func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastruc
 const maxOpenInfrastructure = 3
 
 // openLines are what a reviewer reads of the infrastructure without opening
-// the section: a line for each figure, with what the change moves and how much
-// is left out of it. A comment that withholds amounts has none to state, and
-// its section names each figure. titled says the verdict sentence above states
-// the one figure and what the change moves, so only what is left out of it is
-// said here. use is what the note says of the use left out.
-func (i Infrastructure) openLines(shown, titled bool, use unstatedUse) []string {
+// the section: a line for each figure, with what the change moves first and how
+// much is left out of it. A comment that withholds amounts has none to state,
+// and its section names each figure. titled says the verdict sentence above
+// states the one figure and what the change moves, so only what is left out of
+// it is said here. sentence is that verdict sentence, and what it says of the
+// change under a limit is not said twice. use is what the note says of the use
+// left out.
+func (i Infrastructure) openLines(shown, titled bool, sentence string, use unstatedUse) []string {
 	switch {
 	case !shown:
 		return nil
@@ -561,12 +565,13 @@ func (i Infrastructure) openLines(shown, titled bool, use unstatedUse) []string 
 	var lines []string
 	for _, figure := range i.Figures[:min(len(i.Figures), maxOpenInfrastructure)] {
 		line := figure.line(true)
-		change := figure.changeSentence("the estimate")
 		if len(i.Figures) == 1 {
-			change = figure.changeAndUse("the estimate", use)
-		}
-		if change != "" {
-			line += " " + change
+			if change := figure.change(); change != "" && strings.Contains(sentence, change) {
+				line = strings.Replace(line, figure.lead(), "", 1)
+			}
+			if of := figure.use(use); of != "" {
+				line += " " + of
+			}
 		}
 		if left := figure.Stated.leftOutSentence("it"); left != "" {
 			line += " " + left
@@ -579,14 +584,14 @@ func (i Infrastructure) openLines(shown, titled bool, use unstatedUse) []string 
 	return lines
 }
 
-// line names the figure's basis, amount, period and source, what it holds when
-// that is not every resource, and the currency in place of the amount when
-// amounts are withheld.
+// line names the figure's basis, what the change moves in it, its amount, period
+// and source, what it holds when that is not every resource, and the currency in
+// place of the amounts when amounts are withheld.
 func (f InfrastructureFigure) line(shown bool) string {
 	if !shown {
 		return fmt.Sprintf("Infrastructure, %s, in %s for %s%s, from %s.", basisWords[f.Basis], f.Currency, f.Period, aside(f.Stated.Covers), f.Source.Code())
 	}
-	return fmt.Sprintf("Infrastructure, %s: %s for %s%s, from %s.", basisWords[f.Basis], Money(f.Currency, f.Cost.String()), f.Period, aside(f.Stated.Covers), f.Source.Code())
+	return fmt.Sprintf("Infrastructure, %s: %s%s for %s%s, from %s.", basisWords[f.Basis], f.lead(), Money(f.Currency, f.Cost.String()), f.Period, aside(f.Stated.Covers), f.Source.Code())
 }
 
 // Covered says of which resources an estimate is that does not hold them all,
@@ -609,43 +614,49 @@ func aside(covers string) string {
 	return ""
 }
 
-// changeSentence says what the change moves in the figure, empty when the rows
-// do not say. estimate names the figure, and is empty where the sentence
-// stands right after it.
-func (f InfrastructureFigure) changeSentence(estimate string) string {
+// change says what the change does to the cost of a month, empty when the rows
+// do not say.
+func (f InfrastructureFigure) change() string {
 	if f.Stated.Prior == nil || f.Stated.Change == nil {
 		return ""
 	}
 	change := *f.Stated.Change
 	switch change.Sign() {
 	case 1:
-		return "The change adds " + Money(f.Currency, change.String()) + " a month" + spaced("to", estimate) + "."
+		return "adds " + Money(f.Currency, change.String()) + " a month"
 	case -1:
-		return "The change takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off" + spaced("", estimate) + "."
+		return "takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off"
 	}
-	return "The change does not move " + cmp.Or(estimate, "it") + "."
+	return "does not move the month"
 }
 
-// changeAndUse is changeSentence and what the change does to the use that is
-// not in the figure: more memory for a function moves no monthly charge and
-// still costs more with each run. Where the estimate does not know that, it
-// says of a change that moves nothing that the use is left out.
-func (f InfrastructureFigure) changeAndUse(estimate string, use unstatedUse) string {
-	said := f.changeSentence(estimate)
-	if said == "" {
+// lead is change before the amount of the month, because what a pull request
+// costs is what its reviewer asks first. It is empty when the rows do not say.
+func (f InfrastructureFigure) lead() string {
+	switch change := f.change(); {
+	case change == "":
 		return ""
+	case f.Stated.Change.Sign() == 0:
+		return "the change " + change + ", "
+	default:
+		return "the change " + change + ", to "
 	}
-	still := f.Stated.Change.Sign() == 0
-	open := strings.TrimSuffix(said, ".")
+}
+
+// use says what the change does to the use that is not in the figure: more
+// memory for a function moves no monthly charge and still costs more with each
+// run. Where the estimate does not know that, it says of a change that moves
+// nothing that the use is left out.
+func (f InfrastructureFigure) use(use unstatedUse) string {
 	switch {
-	case use.prices != nil && still:
-		return open + ", but " + use.prices.Said() + "."
+	case f.change() == "":
+		return ""
 	case use.prices != nil:
-		return open + ", and " + use.prices.Said() + "."
-	case use.resources > 0 && still:
-		return open + fmt.Sprintf(", and it leaves out what the use of %d %s costs.", use.resources, plural(use.resources, "resource", "resources"))
+		return capital(use.prices.Said()) + "."
+	case use.resources > 0 && f.Stated.Change.Sign() == 0:
+		return fmt.Sprintf("The estimate leaves out what the use of %d %s costs.", use.resources, plural(use.resources, "resource", "resources"))
 	}
-	return said
+	return ""
 }
 
 // unstatedUse is what an estimate's note says of the use the estimate leaves
@@ -675,18 +686,6 @@ func (i Input) unstatedUse() unstatedUse {
 		use.resources = len(resources)
 	}
 	return use
-}
-
-// spaced is a phrase about the estimate after a word that leads to it, empty
-// when the estimate is not named.
-func spaced(lead, estimate string) string {
-	switch {
-	case estimate == "":
-		return ""
-	case lead == "":
-		return " " + estimate
-	}
-	return " " + lead + " " + estimate
 }
 
 // leftOutSentence counts the resources and parts the figure, named as
@@ -719,18 +718,14 @@ func signedMoney(currency string, change decimal.Decimal) string {
 // statedLine says what the figure's rows state beside their amounts, empty
 // when they state nothing more: that the workflow stated the currency, what
 // the change moves, and how many resources no price matched. Withheld, it
-// names no amount. open says the comment states the figure and what the change
-// moves in the open, so the line leaves the change to it.
-func (f InfrastructureFigure) statedLine(shown, open bool) string {
+// names no amount. What the change moves stands in the figure's own line.
+func (f InfrastructureFigure) statedLine(shown bool) string {
 	var sentences []string
 	if f.Stated.CurrencyStated {
 		sentences = append(sentences, fmt.Sprintf("The estimate states no currency, so %s is the currency the workflow stated.", f.Currency))
 	}
 	if shown && f.Stated.Prior != nil && f.Stated.Change != nil {
 		sentences = append(sentences, "Before the change the estimate was "+Money(f.Currency, f.Stated.Prior.String())+" a month.")
-		if !open {
-			sentences = append(sentences, f.changeSentence("the estimate"))
-		}
 		if apart := f.Stated.OneSided; apart.Sign() != 0 {
 			if apart.Sign() < 0 {
 				apart = decimal.Decimal{}.Sub(apart)
@@ -794,17 +789,17 @@ const useLead = "At the same use, the change moves what a unit of it costs, and 
 // takes. A plan of Terraform is one its reader makes every day. Any other kind
 // is a file of the job's, so the sentence links to how one is made.
 func usageAdvice(kind string) string {
-	const advice = "`costroid infra usage --plan %s.json` writes a usage file with a line for each value %s does not hold."
+	const advice = "`costroid infra usage --plan %s` writes a usage file with a line for each value %s does not hold."
 	const making = " [How to make that file](https://docs.costroid.com/infrastructure#estimate-a-%s)."
 	switch kind {
 	case focusfile.PlanChangeSet:
-		return fmt.Sprintf(advice+making, "change-set", "the change set", "cloudformation-sam-or-cdk-stack")
+		return fmt.Sprintf(advice+making, focusfile.PlanFile(kind), "the change set", "cloudformation-sam-or-cdk-stack")
 	case focusfile.PlanWhatIf:
-		return fmt.Sprintf(advice+making, "what-if", "the what-if", "bicep-or-arm-deployment")
+		return fmt.Sprintf(advice+making, focusfile.PlanFile(kind), "the what-if", "bicep-or-arm-deployment")
 	case focusfile.PlanPreview:
-		return fmt.Sprintf(advice+making, "preview", "the preview", "pulumi-stack")
+		return fmt.Sprintf(advice+making, focusfile.PlanFile(kind), "the preview", "pulumi-stack")
 	}
-	return fmt.Sprintf(advice, "plan", "the plan")
+	return fmt.Sprintf(advice, focusfile.PlanFile(kind), "the plan")
 }
 
 // withMissing adds the note's parts left out to the section, the unit
