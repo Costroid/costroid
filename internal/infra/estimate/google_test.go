@@ -358,3 +358,59 @@ func TestTheFirstFiveGlobalRulesAreOfTheWholeProject(t *testing.T) {
 		t.Errorf("the first rule has %d prices and the second %d, want 1 and 0", len(a.After), len(b.After))
 	}
 }
+
+// TestATemplateGivesTheDisksAMachineDoesNotSet makes VMs of a template with a
+// boot disk, a data disk and two local SSDs. The provider takes each of the
+// three kinds from the template by itself, so a VM that sets one of them still
+// gets the others. The state of a VM that runs tells the disks it has.
+func TestATemplateGivesTheDisksAMachineDoesNotSet(t *testing.T) {
+	f := newFixture(t)
+	template := `{"id": "t", "name": "t", "machine_type": "n2-standard-2", "region": "europe-west3", "self_link": "t", "disk": [
+		{"boot": true, "disk_type": "pd-balanced", "disk_size_gb": 100, "source_image": "debian-12", "type": "PERSISTENT"},
+		{"boot": false, "disk_type": "pd-ssd", "disk_size_gb": 1000, "type": "PERSISTENT"},
+		{"boot": false, "disk_type": "local-ssd", "disk_size_gb": 375, "type": "SCRATCH"},
+		{"boot": false, "disk_type": "local-ssd", "disk_size_gb": 375, "type": "SCRATCH"}]}`
+	const (
+		boot      = `"boot_disk": [{"initialize_params": [{"image": "debian-12", "size": 50, "type": "pd-ssd"}]}]`
+		scratch   = `"scratch_disk": [{"interface": "NVME", "size": 375}]`
+		attached  = `"attached_disk": [{"source": "another"}]`
+		vm        = `{"name": "app", "zone": "europe-west3-b", "source_instance_template": "t", "machine_type": "n2-standard-2", %s}`
+		reference = `"source_instance_template": {"references": ["google_compute_instance_template.t.self_link", "google_compute_instance_template.t"]}`
+	)
+	for _, c := range []struct{ name, actions, disks, unknown, sets, want string }{
+		{"a boot disk", "create", boot, `{"scratch_disk": true, "attached_disk": true}`, `"boot_disk": [{}]`, "boot disk 50, local ssds 750; not priced: other disks"},
+		{"a local SSD", "create", scratch, `{"boot_disk": true, "attached_disk": true}`, `"scratch_disk": [{}]`, "first disk 100, local ssds 375; not priced: other disks"},
+		{"an attached disk", "create", attached, `{"boot_disk": true, "scratch_disk": true}`, `"attached_disk": [{}]`, "first disk 100, local ssds 750; not priced: attached disks"},
+		{"all three", "create", boot + ", " + scratch + ", " + attached, "", `"boot_disk": [{}], "scratch_disk": [{}], "attached_disk": [{}]`, "boot disk 50, local ssds 375; not priced: attached disks"},
+		{"a boot disk, and it runs", "no-op", boot + `, "scratch_disk": [], "attached_disk": []`, "", `"boot_disk": [{}]`, "boot disk 50"},
+	} {
+		after, before := fmt.Sprintf(vm, c.disks), ""
+		if c.actions == "no-op" {
+			before = after
+		}
+		result := estimateOf(t, f, planText(
+			planning{"google_compute_instance_template.t", "no-op", template, template, "", ""},
+			planning{"google_compute_instance_from_template.app", c.actions, before, after, c.unknown, "{" + reference + ", " + c.sets + "}"},
+		), &usage.File{})
+		var priced, left []string
+		for _, r := range result.Resources {
+			for _, part := range r.After {
+				if strings.Contains(part.Component, "disk") || strings.Contains(part.Component, "ssd") {
+					priced = append(priced, part.Component+" "+part.Quantity.String())
+				}
+			}
+			for _, part := range r.LeftOut {
+				if strings.Contains(part.Component, "disk") {
+					left = append(left, part.Component)
+				}
+			}
+		}
+		got := strings.Join(priced, ", ")
+		if len(left) > 0 {
+			got += "; not priced: " + strings.Join(left, ", ")
+		}
+		if got != c.want {
+			t.Errorf("%s of its own: %s, want %s", c.name, got, c.want)
+		}
+	}
+}
