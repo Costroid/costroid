@@ -468,7 +468,7 @@ A spreadsheet runs a cell that starts with `=`, `+`, `-`, `@`, a tab or a carria
 
 | `--format` | The file |
 | ---------- | -------- |
-| `focus-csv` | FOCUS 1.5 CSV: the row contract's 45 columns, the CSV Costroid Platform takes, with every credential named as [A credential's name](#a-credentials-name) says. 40 are FOCUS 1.5 columns, and 5 are Costroid's own, each named with the `x_` prefix FOCUS requires of a custom column |
+| `focus-csv` | FOCUS 1.5 CSV: the row contract's 46 columns, the CSV Costroid Platform takes, with every credential named as [A credential's name](#a-credentials-name) says. 41 are FOCUS 1.5 columns, and 5 are Costroid's own, each named with the `x_` prefix FOCUS requires of a custom column |
 | `vantage` | A Vantage custom provider's CSV |
 | `datadog` | A Datadog Custom Costs CSV |
 | `harness` | A Harness custom cost CSV, in FOCUS 1.1 columns |
@@ -637,7 +637,7 @@ costroid export --rows rows.jsonl --format focus-1.5 --out focus
 
 The schema declares `FocusVersion` `1.5`. Its id is derived from the version and the columns, so the same columns keep the same id.
 
-The file holds the row contract's 40 FOCUS columns, in the specification's alphabetical order, then four of the five `x_Costroid` columns. It leaves out `x_CostroidRequestKey`. Four of the FOCUS columns are new in 1.5, and each is the row's own cell. On a row an earlier release wrote, the file fills them from the row's other columns:
+The file holds 40 of the row contract's 41 FOCUS columns, in the specification's alphabetical order, then four of the five `x_Costroid` columns. It leaves out `ResourceId`, because FOCUS 1.5 asks for a `ResourceType` beside it and a row states none, and `x_CostroidRequestKey`. Four of the FOCUS columns are new in 1.5, and each is the row's own cell. On a row an earlier release wrote, the file fills them from the row's other columns:
 
 | Column | From the row |
 | ------ | ------------ |

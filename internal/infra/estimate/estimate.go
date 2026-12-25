@@ -1424,7 +1424,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	case errors.As(err, &refusal) && refusal.Kind == prices.NoMatch && part.Unsold != "":
 		return leave(unsold(o, provider, location, part))
 	case errors.As(err, &refusal) && refusal.Kind == prices.NoMatch:
-		return leave(fmt.Sprintf("in the prices of %s in %s, %s, so the price list sells no such part there", part.Service, location, refusal.Reason))
+		return leave(fmt.Sprintf("in %s, %s, so the price list sells no such part there", pricesOf(part.Service, location), refusal.Reason))
 	case errors.As(err, &refusal):
 		return leave(refusal.Reason)
 	case err != nil:
@@ -1527,10 +1527,10 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, unsold(o, provider, location, part)
 		}
 		if len(matches) == 0 {
-			return query, fmt.Sprintf("the prices of %s in %s state no %s %s, so the price list sells no such part there", part.Service, location, key, suffix)
+			return query, fmt.Sprintf("%s state no %s %s, so the price list sells no such part there", pricesOf(part.Service, location), key, suffix)
 		}
 		if len(matches) != 1 {
-			return query, fmt.Sprintf("the prices of %s in %s state %d values of %s that end in -%s, and one is needed", part.Service, location, len(matches), key, suffix)
+			return query, fmt.Sprintf("%s state %d values of %s that end in -%s, and one is needed", pricesOf(part.Service, location), len(matches), key, suffix)
 		}
 		query.Attributes[key] = matches[0]
 		if twin := twinOf(matches[0], values); twin != "" {
@@ -1547,7 +1547,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, unsold(o, provider, location, part)
 		}
 		if errors.As(err, &refusal) {
-			return query, fmt.Sprintf("the prices of %s in %s state no price of %s, so the price list sells no such part there", part.Service, location, describeWhere(query.Attributes))
+			return query, fmt.Sprintf("%s state no price of %s, so the price list sells no such part there", pricesOf(part.Service, location), describeWhere(query.Attributes))
 		}
 		if err != nil {
 			return query, err.Error()
@@ -1566,10 +1566,10 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, unsold(o, provider, location, part)
 		}
 		if len(matches) == 0 {
-			return query, fmt.Sprintf("the prices of %s in %s state no %s that starts %s for %s, so the price list sells no such part there", part.Service, location, key, start, describeWhere(query.Attributes))
+			return query, fmt.Sprintf("%s state no %s that starts %s%s, so the price list sells no such part there", pricesOf(part.Service, location), key, start, forWhere(query.Attributes))
 		}
 		if len(matches) != 1 {
-			return query, fmt.Sprintf("the prices of %s in %s state %d values of %s that start %s for %s, and one is needed", part.Service, location, len(matches), key, start, describeWhere(query.Attributes))
+			return query, fmt.Sprintf("%s state %d values of %s that start %s%s, and one is needed", pricesOf(part.Service, location), len(matches), key, start, forWhere(query.Attributes))
 		}
 		query.Attributes[key] = matches[0]
 	}
@@ -1584,7 +1584,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, unsold(o, provider, location, part)
 		}
 		if errors.As(err, &refusal) {
-			return query, fmt.Sprintf("the prices of %s in %s state no price of %s, so the price list sells no such part there", part.Service, location, describeWhere(query.Attributes))
+			return query, fmt.Sprintf("%s state no price of %s, so the price list sells no such part there", pricesOf(part.Service, location), describeWhere(query.Attributes))
 		}
 		if err != nil {
 			return query, err.Error()
@@ -1607,7 +1607,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, unsold(o, provider, location, part)
 		}
 		if len(matches) != 1 {
-			return query, fmt.Sprintf("the prices of %s in %s state %d products of a %s VM for %s, and one is needed", part.Service, location, len(matches), part.VMSystem, describeWhere(query.Attributes))
+			return query, fmt.Sprintf("%s state %d products of a %s VM for %s, and one is needed", pricesOf(part.Service, location), len(matches), part.VMSystem, describeWhere(query.Attributes))
 		}
 		query.Attributes[key] = matches[0]
 	}
@@ -1621,7 +1621,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, unsold(o, provider, location, part)
 		}
 		if errors.As(err, &refusal) {
-			return query, fmt.Sprintf("the prices of %s in %s state no price of %s, so the price list sells no such part there", part.Service, location, describeWhere(query.Attributes))
+			return query, fmt.Sprintf("%s state no price of %s, so the price list sells no such part there", pricesOf(part.Service, location), describeWhere(query.Attributes))
 		}
 		if err != nil {
 			return query, err.Error()
@@ -1642,7 +1642,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, unsold(o, provider, location, part)
 		}
 		if len(matches) != 1 {
-			return query, fmt.Sprintf("the prices of %s in %s state %d values of %s%s for %s, and one is needed", part.Service, location, len(matches), key, endingText(end, notEnd), describeWhere(query.Attributes))
+			return query, fmt.Sprintf("%s state %d values of %s%s for %s, and one is needed", pricesOf(part.Service, location), len(matches), key, endingText(end, notEnd), describeWhere(query.Attributes))
 		}
 		query.Attributes[key] = matches[0]
 	}
@@ -1735,6 +1735,23 @@ func describeWhere(attributes map[string]string) string {
 		parts = append(parts, key+"="+attributes[key])
 	}
 	return strings.Join(parts, ", ")
+}
+
+// forWhere is describeWhere after " for ", and nothing where there are none.
+func forWhere(attributes map[string]string) string {
+	if len(attributes) == 0 {
+		return ""
+	}
+	return " for " + describeWhere(attributes)
+}
+
+// pricesOf names a service's prices in a location. A price that holds
+// everywhere, as Google's for an address in use, is looked up in none.
+func pricesOf(service, location string) string {
+	if location == "" {
+		return "the prices of " + service
+	}
+	return "the prices of " + service + " in " + location
 }
 
 // skuAttr answers a product attribute of the price a part picks, as the
