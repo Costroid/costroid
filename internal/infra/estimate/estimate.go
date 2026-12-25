@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -797,11 +798,14 @@ func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource p
 
 // reads is asks with the usage as the file states it.
 func (r *Result) reads(o Options, m *mapping.Mapping, provider string, resource plan.Resource, after bool) mapping.Input {
-	p := o.Plan
+	p, now := o.Plan, resource
 	if !after {
 		p, resource = p.Stood(resource)
 	}
 	in := inPlace(p, o.Usage, resource, resource.After, r.Hours, o.At)
+	if !after {
+		in.MachineImage = r.imageReplaced(o, m, provider, now, in.MachineImage)
+	}
 	if after && resource.LeftBehind {
 		// It goes on with what it was made from, which the change may take away.
 		stood, was := p.Stood(resource)
@@ -827,6 +831,37 @@ func (r *Result) reads(o Options, m *mapping.Mapping, provider string, resource 
 		return skuAttr(o, provider, part, column)
 	}
 	return in
+}
+
+// imageReplaced is stood, which answers the machine images of what stood before
+// the change, but for an image it only takes to be like the one the plan read
+// where the resource stays on it. That one was not replaced, so the plan tells
+// as little of it before the change as it does after it.
+func (r *Result) imageReplaced(o Options, m *mapping.Mapping, provider string, resource plan.Resource, stood func(string) (plan.MachineImage, bool)) func(string) (plan.MachineImage, bool) {
+	// used are the images it runs from after the change.
+	used := sync.OnceValue(func() map[string]bool {
+		ids := map[string]bool{}
+		if resource.Deletes() {
+			return ids
+		}
+		in := r.reads(o, m, provider, resource, true)
+		read := in.MachineImage
+		in.MachineImage = func(id string) (plan.MachineImage, bool) {
+			ids[id] = true
+			return read(id)
+		}
+		// What fails here fails again where the resource is priced after the
+		// change, and is told there.
+		_, _ = m.Evaluate(in)
+		return ids
+	})
+	return func(id string) (plan.MachineImage, bool) {
+		image, ok := stood(id)
+		if ok && image.Assumed != "" && used()[id] {
+			return plan.MachineImage{}, false
+		}
+		return image, ok
+	}
 }
 
 // kept takes what fill read of the resource out of o.read, where Run set it.
