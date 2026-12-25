@@ -4628,7 +4628,10 @@
    "as": "azurerm_signalr_shared_private_link_resource"
   },
   "azure:siterecovery/fabric:Fabric": {
-   "as": "azurerm_site_recovery_fabric"
+   "as": "azurerm_site_recovery_fabric",
+   "computed": [
+    "id"
+   ]
   },
   "azure:siterecovery/networkMapping:NetworkMapping": {
    "as": "azurerm_site_recovery_network_mapping"
