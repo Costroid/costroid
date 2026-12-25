@@ -136,6 +136,7 @@ func TestInitOnGitLabSaysWhenThePipelinePlansAlready(t *testing.T) {
 		jobs     []string
 	}{
 		"a job that only validates": {pipeline: "validate:\n  script: terraform validate\n"},
+		"a job that applies a plan": {pipeline: "apply:\n  script:\n    - terraform apply -input=false plan.bin\n"},
 		"a job that plans":          {pipeline: "plan:\n  script:\n    - gitlab-tofu plan\n", jobs: []string{"plan"}},
 		"two that extend one":       {pipeline: shared + "dev:\n  extends: .plan\nprod:\n  extends: [.plan, .other]\n", jobs: []string{"dev", "prod"}},
 		"one with a script of its own": {
@@ -163,5 +164,35 @@ func TestInitOnGitLabSaysWhenThePipelinePlansAlready(t *testing.T) {
 	page := readFile(t, filepath.Join(filepath.Dir(troubleshootingPage), "gitlab-infrastructure.md"))
 	if anchor == "" || !strings.Contains(strings.ToLower(page), "\n### "+strings.ReplaceAll(anchor, "-", " ")+"\n") {
 		t.Errorf("docs/gitlab-infrastructure.md has no part %q", anchor)
+	}
+}
+
+// TestDoctorKnowsAPlanOfThePipelinesOwn follows init's advice on GitLab: with
+// COSTROID_PLAN own, the template plans no directory and signs in to no cloud,
+// so doctor asks for neither.
+func TestDoctorKnowsAPlanOfThePipelinesOwn(t *testing.T) {
+	const (
+		plan       = "plan:\n  script:\n    - terraform plan -out=plan.cache\n"
+		unplanned  = " does not plan the Terraform in "
+		credential = "the template needs your cloud's credential"
+	)
+	root := doctorRepository(t, map[string]string{"infra/main.tf": onAWS, gitlabCI: plan})
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	include := "include:\n  - local: " + initOut[gitlabHost] + "\n"
+	writeFile(t, filepath.Join(root, "network", "main.tf"), onAWS)
+	for pipeline, own := range map[string]bool{
+		include + plan: false,
+		include + "variables:\n  COSTROID_PLAN: own\n" + plan: true,
+	} {
+		writeFile(t, filepath.Join(root, gitlabCI), pipeline)
+		_, stdout, _ := runDoctor(t, root, ghHost("", ""))
+		if strings.Contains(stdout, unplanned) == own || strings.Contains(stdout, credential) == own {
+			t.Errorf("doctor on\n%s\nsays:\n%s", pipeline, stdout)
+		}
+		if said := "costroid:own prices the plan your own job makes, so the template needs no credential of your cloud, only COSTROID_GITLAB_TOKEN"; strings.Contains(stdout, said) != own {
+			t.Errorf("doctor on\n%s\nand %q:\n%s", pipeline, said, stdout)
+		}
 	}
 }

@@ -66,7 +66,7 @@ func initFix(root, host string) string {
 
 var (
 	runsAgent  = regexp.MustCompile(`\bclaude\b.*\s(?:-p|--print)\b|\bcodex\b.*\sexec\b`)
-	runsAPlan  = regexp.MustCompile(`\b(?:terraform|tofu|terragrunt)\b.*\splan\b`)
+	runsAPlan  = regexp.MustCompile(`\b(?:terraform|tofu|terragrunt)\b.*\splan(?:[\s;)]|$)`)
 	aComment   = regexp.MustCompile(`^\s*#`)
 	scriptKeys = []string{"before_script", "script"}
 )
