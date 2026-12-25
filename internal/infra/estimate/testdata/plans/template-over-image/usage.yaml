@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_batch_compute_environment.larger:
+    instance_hours: 744
+  aws_autoscaling_group.not_read:
+    root_volume_type: gp3

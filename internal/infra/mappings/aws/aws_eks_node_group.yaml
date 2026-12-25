@@ -104,6 +104,10 @@ sources:
     retrieved: 2026-12-25
     for: the attributes of the aws_ami data source that state an image's root volume and what AWS bills its instances as, from terraform providers schema -json
     sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-block-device-mapping.html
+    retrieved: 2026-12-25
+    for: a device that a launch template maps with a size alone is the image's volume in all else, which the page shows for a size
+    quote: "these updates overwrite or merge with the block device mapping of the AMI"
 usage:
   spot_price_percent:
     kind: number
@@ -116,7 +120,7 @@ usage:
   node_volume_type:
     kind: text
     values: [gp2, gp3]
-    description: The type of each node's root volume when the group names no launch template, or one that maps no root volume. AWS's pages do not state which EKS makes, and the EC2 console shows it.
+    description: The type of each node's root volume when the group names no launch template, or one that does not state it, and the plan read no image. AWS's pages do not state which EKS makes, and the EC2 console shows it.
   node_volume_gb:
     kind: number
     unit: GB
@@ -158,13 +162,13 @@ let:
   devices: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings")) == "unset" ? [] : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings")'
   disks: 'template_known ? devices.size() : 0'
   is_disk: '(by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs")).size() > 0'
-  volume_type: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
-  volume_mapped: 'is_disk ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "")) : ""'
-  volume_size: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
-  volume_iops_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
-  volume_iops: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
-  volume_throughput_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
-  volume_throughput: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  volume_type: 'type_kept ? string(beneath[0].type) : type_asked ? usage("node_volume_type") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  volume_mapped: 'is_disk ? (type_kept ? string(beneath[0].type) : (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", ""))) : ""'
+  volume_size: 'size_kept ? int(beneath[0].gb) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
+  volume_iops_or_included: 'iops_kept ? int(beneath[0].iops) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
+  volume_iops: 'iops_kept ? int(beneath[0].iops) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  volume_throughput_or_included: 'throughput_kept ? int(beneath[0].throughput) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
+  volume_throughput: 'throughput_kept ? int(beneath[0].throughput) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
   # A template can name an image of its own, and its root volume is then that
   # one's where the template maps none.
   ami: 'template_known && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "image_id") : ref_state("launch_template[].id", "aws_launch_template", "image_id")) == "known" ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "image_id") : ref_attr("launch_template[].id", "aws_launch_template", "image_id")) : ""'
@@ -186,6 +190,19 @@ let:
   image_disks: 'template_known && image.size() > 0 && devices.all(d, has(d.device_name)) ? image_volumes.size() : 0'
   image_volume: 'image_volumes[place("[each]")]'
   image_volume_type: 'string(image_volume.type)'
+  # A device the template maps keeps what the template leaves out as the image
+  # states it.
+  device: 'has(devices[place("[each]")].device_name) ? string(devices[place("[each]")].device_name) : ""'
+  image_devices: 'image.size() > 0 ? (has_root ? [{"device": image.root_device, "type": image.root_type, "gb": image.root_gb, "iops": image.root_iops, "throughput": image.root_throughput}] : []) + image.volumes : []'
+  beneath: 'image_devices.filter(v, string(v.device) == device)'
+  type_left: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")) != "known" && !(by_name ? ref_known_later("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_known_later("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type"))'
+  type_kept: 'type_left && beneath.size() > 0'
+  type_asked: 'type_left && beneath.size() == 0 && device in root_names'
+  # A template that names another type leaves the image's IOPS behind.
+  same_type: 'beneath.size() > 0 && (type_left || (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")) == string(beneath[0].type))'
+  size_kept: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")) != "known" && !(by_name ? ref_known_later("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") : ref_known_later("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")) && beneath.size() > 0'
+  iops_kept: 'same_type && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")) != "known" && !(by_name ? ref_known_later("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_known_later("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops"))'
+  throughput_kept: 'same_type && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")) != "known" && !(by_name ? ref_known_later("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_known_later("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput"))'
   cpu_credits: 'template_known && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_state("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) != "unset" ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_attr("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) : node_type.startsWith("t2.") ? "standard" : "unlimited"'
   public_address: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
   node_type: 'stands("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? template_type : "t3.medium"'
@@ -215,7 +232,7 @@ not_priced:
     reason: A device is mapped whose name the plan does not state, so it does not tell which volumes of the image each node gets. The root volume can be one that is left out.
   - name: magnetic volume requests
     charge: use
-    when: 'image_disks > 0 && image_volumes.exists(v, v.type == "standard") || template_known && devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard")'
+    when: 'image_disks > 0 && image_volumes.exists(v, v.type == "standard") || template_known && devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && (has(d.ebs[0].volume_type) ? d.ebs[0].volume_type == "standard" : has(d.device_name) && image_devices.exists(v, v.type == "standard" && string(v.device) == d.device_name)))'
     reason: Each node has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: warm pool
     when: 'configured("warm_pool_config")'

@@ -120,6 +120,10 @@ sources:
     retrieved: 2026-12-02
     for: a root_block_device that states no volume_type has the type of the image's root volume
     quote: "Defaults to the volume type that the AMI uses."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-block-device-mapping.html
+    retrieved: 2026-12-25
+    for: a device that a launch template maps with a size alone is the image's volume in all else, which the page shows for a size
+    quote: "these updates overwrite or merge with the block device mapping of the AMI"
 usage:
   spot_price_percent:
     kind: number
@@ -215,13 +219,25 @@ let:
   image_disks: '(known("id") ? !configured("launch_template") : template || !from_template) && image.size() > 0 && devices_named ? image_volumes.size() : 0'
   image_volume: 'image_volumes[place("[each]")]'
   image_volume_type: 'string(image_volume.type)'
-  template_type: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
-  template_mapped: 'is_disk ? ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ""'
-  template_size: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
-  template_iops_or_included: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
-  template_iops: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
-  template_throughput_or_included: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
-  template_throughput: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  # A device the template maps keeps what the template leaves out as the image
+  # states it.
+  image_devices: 'image.size() > 0 ? (has_root ? [{"device": image.root_device, "type": image.root_type, "gb": image.root_gb, "iops": image.root_iops, "throughput": image.root_throughput}] : []) + image.volumes : []'
+  beneath: 'image_devices.filter(v, string(v.device) == device)'
+  type_left: 'ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") != "known" && !ref_known_later("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  type_kept: 'type_left && beneath.size() > 0'
+  type_asked: 'type_left && beneath.size() == 0 && device in root_names'
+  # A template that names another type leaves the image's IOPS behind.
+  same_type: 'beneath.size() > 0 && (type_left || ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") == string(beneath[0].type))'
+  size_kept: 'ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") != "known" && !ref_known_later("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") && beneath.size() > 0'
+  iops_kept: 'same_type && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") != "known" && !ref_known_later("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  throughput_kept: 'same_type && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") != "known" && !ref_known_later("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  template_type: 'type_kept ? string(beneath[0].type) : type_asked ? usage("root_volume_type") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  template_mapped: 'is_disk ? (type_kept ? string(beneath[0].type) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "")) : ""'
+  template_size: 'size_kept ? int(beneath[0].gb) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
+  template_iops_or_included: 'iops_kept ? int(beneath[0].iops) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
+  template_iops: 'iops_kept ? int(beneath[0].iops) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  template_throughput_or_included: 'throughput_kept ? int(beneath[0].throughput) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
+  template_throughput: 'throughput_kept ? int(beneath[0].throughput) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
   template_public: 'template && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") != "unset" ? string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) : ""'
   # Whether the instance has a public address of its own: "asked" where the plan
   # does not tell and the usage file has to.
@@ -294,7 +310,7 @@ not_priced:
     reason: The instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: magnetic template volume requests
     charge: use
-    when: 'devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard")'
+    when: 'devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && (has(d.ebs[0].volume_type) ? d.ebs[0].volume_type == "standard" : has(d.device_name) && image_devices.exists(v, v.type == "standard" && string(v.device) == d.device_name)))'
     reason: A volume of the launch template is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: free data transfer
     note: true
