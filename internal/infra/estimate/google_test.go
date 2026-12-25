@@ -429,9 +429,9 @@ func TestAPartThatTakesThePlaceOfAPricedOneHadAPrice(t *testing.T) {
 		noPrice                        []NoPrice
 		unpriced                       []string
 	}{
-		{"n2-standard-2", "c4-standard-2", "156.42048 to 30", "-126.42048", []NoPrice{{Part: "machine type", HadPrice: true}}, []string{"machine type"}},
-		{"c4-standard-2", "n2-standard-2", "30 to 156.42048", "126.42048", nil, []string{"vcpus", "memory"}},
-		{"c4-standard-2", "c4-standard-4", "30 to 30", "0", []NoPrice{{Part: "machine type"}}, nil},
+		{"n2-standard-2", "c3-standard-4-lssd", "156.42048 to 30", "-126.42048", []NoPrice{{Part: "machine type", HadPrice: true}}, []string{"machine type"}},
+		{"c3-standard-4-lssd", "n2-standard-2", "30 to 156.42048", "126.42048", nil, []string{"vcpus", "memory"}},
+		{"c3-standard-4-lssd", "c3-standard-8-lssd", "30 to 30", "0", []NoPrice{{Part: "machine type"}}, nil},
 	} {
 		result := estimateOf(t, f, planText(planning{"google_compute_instance.app", "update", vm(c.before), vm(c.after), "", ""}), &usage.File{})
 		r, name := result.Resources[0], c.before+" to "+c.after

@@ -46,7 +46,7 @@ not_priced:
   - name: machine type
     when: 'told && !type_sold'
     instead_of: [vcpus, memory]
-    reason: The machine type is not one this release prices for a reservation. It prices the predefined types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and the A2 and G2 series.
+    reason: The machine type is not one this release prices for a reservation. It prices the types that Google's pages list of the general-purpose, compute-optimized, memory-optimized and storage-optimized series, and the A2 and G2 series.
   - name: gpu
     when: 'told && gpus > 0 && !(gpu in table("gpu_sku"))'
     reason: The GPU is not priced. This release prices the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
@@ -70,8 +70,21 @@ components:
     unit: Hours
     when: 'type_sold && spare > 0'
     where_starts:
-      description: 'table("core_sku")[series]'
+      description: 'table("core_sku")[machine in table("core_sku") ? machine : series]'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"vCPU of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[0]) * count * spare / reserved'
+    times: "0.01"
+  - name: upgrade premium on vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'told && type_sold && series == "m2" && spare > 0'
+    where_starts:
+      description: '"Memory Optimized Upgrade Premium for Memory-optimized Instance Core"'
+    unsold: '"upgrade premium on a vCPU of the m2 series"'
     quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[0]) * count * spare / reserved'
     times: "0.01"
   - name: memory
@@ -81,8 +94,21 @@ components:
     unit: GiB-Hours
     when: 'type_sold && spare > 0'
     where_starts:
-      description: 'table("ram_sku")[series]'
+      description: 'table("ram_sku")[machine in table("ram_sku") ? machine : series]'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"memory of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[1]) * count * spare / reserved'
+    times: "0.01"
+  - name: upgrade premium on memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'told && type_sold && series == "m2" && spare > 0'
+    where_starts:
+      description: '"Memory Optimized Upgrade Premium for Memory-optimized Instance Ram"'
+    unsold: '"upgrade premium on memory of the m2 series"'
     quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[1]) * count * spare / reserved'
     times: "0.01"
   - name: gpu
@@ -100,8 +126,10 @@ components:
     class: ondemand
     category: Storage
     unit: GiB-Months
-    when: 'type_sold && spare > 0 && ssds > 0'
+    when: 'type_sold && spare > 0 && (machine in table("machine_ssd") || ssds > 0)'
     where_starts:
-      description: '"SSD backed Local Storage in"'
+      description: 'cel.bind(k, machine in table("ssd_sku") ? machine : series, machine in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"local SSD"'
-    quantity: 'sum(values("specific_reservation[].instance_properties[].local_ssds[].disk_size_gb")) * count * spare / reserved'
+    quantity: '(machine in table("machine_ssd") ? int(table("machine_ssd")[machine]) : sum(values("specific_reservation[].instance_properties[].local_ssds[].disk_size_gb"))) * count * spare / reserved'

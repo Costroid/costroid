@@ -35,7 +35,7 @@ let:
   told: 'known("host[0].gce_instance[0].machine_type")'
   machine: 'attr("host[0].gce_instance[0].machine_type")'
   series: 'machine.split("-")[0]'
-  shaped: 'told && machine in table("shapes") && series in table("core_sku") && series in table("ram_sku")'
+  shaped: 'told && machine in table("shapes") && series in table("core_sku") && !(machine in table("core_sku"))'
   pool: 'known("host[0].gce_instance[0].pool_size") ? attr("host[0].gce_instance[0].pool_size") : 0'
   # In hundredths of a vCPU and of a GiB.
   vcpus: 'int(table("shapes")[machine].split(" ")[0])'
@@ -66,6 +66,8 @@ components:
     when: 'shaped && pool > 0'
     where_starts:
       description: 'table("core_sku")[series]'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"vCPU of the " + series + " series"'
     quantity: 'month_hours() * pool * vcpus'
     times: "0.01"
@@ -77,6 +79,8 @@ components:
     when: 'shaped && pool > 0'
     where_starts:
       description: 'table("ram_sku")[series]'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"memory of the " + series + " series"'
     quantity: 'month_hours() * pool * memory'
     times: "0.01"
@@ -88,6 +92,8 @@ components:
     when: 'shaped'
     where_starts:
       description: 'table("core_sku")[series]'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"vCPU of the " + series + " series"'
     quantity: 'usage("workstation_hours") * vcpus'
     times: "0.01"
@@ -99,6 +105,8 @@ components:
     when: 'shaped'
     where_starts:
       description: 'table("ram_sku")[series]'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"memory of the " + series + " series"'
     quantity: 'usage("workstation_hours") * memory'
     times: "0.01"
