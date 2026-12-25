@@ -9,10 +9,6 @@
 # waits for it or takes the mapping's default, and new is what it gives a
 # resource that is new. The parts under unread cost money and have no attribute
 # of the aws provider, so the estimate names them.
-#
-# The ImageId of AWS::AutoScaling::LaunchConfiguration, AWS::EC2::Instance and
-# AWS::EC2::LaunchTemplate was added by hand on 2026-12-25, here and in the
-# properties that the tests read. Nobody has compared it with the schema below.
 schema: costroid.cloudformation/v1
 sources:
   - url: https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip
@@ -20,6 +16,10 @@ sources:
     for: the properties of every type, and what AWS takes when one is not stated
     quote: "For new services, if a desired count is not specified, a default value of ``1`` is used."
     sha256: b3b0b78cc5d27c22ebdc30727e8372e72ddeacca245af3a2ac5be73fedf8f715
+  - url: https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip
+    retrieved: 2026-12-25
+    for: the images and volumes of AWS::AutoScaling::LaunchConfiguration, AWS::Batch::ComputeEnvironment, AWS::EC2::Instance, AWS::EC2::LaunchTemplate and AWS::EC2::SpotFleet
+    sha256: 2eabcf4d4a65c575d78a30b16e50668f7a7a526bfb147860f995d24db548f202
   - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_ResourceChange.html
     retrieved: 2026-12-22
     for: a change set states the properties of a resource before the change and after it
@@ -409,7 +409,15 @@ types:
       compute_resources:
         from: ComputeResources
         items:
+          ec2_configuration: {from: Ec2Configuration, items: {image_id_override: ImageIdOverride}, later: true}
+          image_id: ImageId
           instance_type: InstanceTypes
+          launch_template:
+            from: LaunchTemplate
+            items:
+              launch_template_id: {from: LaunchTemplateId, to: [aws_launch_template]}
+              launch_template_name: {from: LaunchTemplateName, to: [aws_launch_template]}
+              version: {from: Version, later: true}
           min_vcpus: MinvCpus
           type: Type
       type: Type
@@ -1073,7 +1081,23 @@ types:
       launch_specification:
         from: SpotFleetRequestConfigData.LaunchSpecifications
         items:
+          ami: ImageId
+          ebs_block_device:
+            from: BlockDeviceMappings
+            where: {Ebs: stated, DeviceName: {not: ["/dev/xvda", "/dev/sda1"]}}
+            items:
+              device_name: DeviceName
+              iops: {from: Ebs.Iops, later: true}
+              volume_size: {from: Ebs.VolumeSize, later: true}
+              volume_type: {from: Ebs.VolumeType, later: true}
           instance_type: InstanceType
+          root_block_device:
+            from: BlockDeviceMappings
+            where: {Ebs: stated, DeviceName: ["/dev/xvda", "/dev/sda1"]}
+            items:
+              iops: {from: Ebs.Iops, later: true}
+              volume_size: {from: Ebs.VolumeSize, later: true}
+              volume_type: {from: Ebs.VolumeType, later: true}
           weighted_capacity: WeightedCapacity
       launch_template_config:
         from: SpotFleetRequestConfigData.LaunchTemplateConfigs
@@ -1093,6 +1117,9 @@ types:
       spot_price: SpotFleetRequestConfigData.SpotPrice
       target_capacity: SpotFleetRequestConfigData.TargetCapacity
       target_capacity_unit_type: SpotFleetRequestConfigData.TargetCapacityUnitType
+    ignores:
+      launch_specification.ebs_block_device.throughput: "AWS::EC2::SpotFleet has no such property: only its launch template states a throughput."
+      launch_specification.root_block_device.throughput: "AWS::EC2::SpotFleet has no such property: only its launch template states a throughput."
   AWS::EC2::Subnet:
     as: aws_subnet
     settings:

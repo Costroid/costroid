@@ -157,7 +157,14 @@
  },
  "AWS::Batch::ComputeEnvironment": {
   "ComputeResources": "object",
+  "ComputeResources.Ec2Configuration": "list",
+  "ComputeResources.Ec2Configuration[].ImageIdOverride": "string",
+  "ComputeResources.ImageId": "string",
   "ComputeResources.InstanceTypes": "list",
+  "ComputeResources.LaunchTemplate": "object",
+  "ComputeResources.LaunchTemplate.LaunchTemplateId": "string",
+  "ComputeResources.LaunchTemplate.LaunchTemplateName": "string",
+  "ComputeResources.LaunchTemplate.Version": "string",
   "ComputeResources.MinvCpus": "integer",
   "ComputeResources.Type": "string",
   "Type": "string"
@@ -503,6 +510,13 @@
  "AWS::EC2::SpotFleet": {
   "SpotFleetRequestConfigData": "object",
   "SpotFleetRequestConfigData.LaunchSpecifications": "list",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].BlockDeviceMappings": "list",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].BlockDeviceMappings[].DeviceName": "string",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].BlockDeviceMappings[].Ebs": "object",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].BlockDeviceMappings[].Ebs.Iops": "integer",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].BlockDeviceMappings[].Ebs.VolumeSize": "integer",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].BlockDeviceMappings[].Ebs.VolumeType": "string",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].ImageId": "string",
   "SpotFleetRequestConfigData.LaunchSpecifications[].InstanceType": "string",
   "SpotFleetRequestConfigData.LaunchSpecifications[].WeightedCapacity": "number",
   "SpotFleetRequestConfigData.LaunchTemplateConfigs": "list",

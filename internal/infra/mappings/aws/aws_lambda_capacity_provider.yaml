@@ -24,6 +24,14 @@ usage:
     kind: number
     unit: Hours
     description: The hours that the instances run in a month, all added up.
+  root_volume_type:
+    kind: text
+    values: [gp2, gp3]
+    description: The type of each instance's root volume, which a plan does not state.
+  root_volume_gb:
+    kind: number
+    unit: GB
+    description: The size of each instance's root volume, which a plan does not state.
 let:
   allowed: 'stands("instance_requirements") && attr("instance_requirements").exists(r, r.allowed_instance_types != null) ? attr("instance_requirements")[0].allowed_instance_types : []'
   kind: 'allowed.size() == 1 && allowed[0] != null ? string(allowed[0]) : usage("instance_type")'
@@ -31,8 +39,9 @@ location: region()
 by_use: 'true'
 not_priced:
   - name: volumes
-    charge: fixed
-    reason: Each instance also has its volumes, which are not priced yet for a capacity provider.
+    charge: use
+    when: '!usage_stated("instance_hours")'
+    reason: Each instance also has its volumes, for as long as it runs. The root volume is priced once the usage file states instance_hours.
   - name: requests
     note: true
     reason: The requests to the functions are billed on each function.
@@ -59,3 +68,16 @@ components:
     where_ends:
       usageType: '"Lambda-Managed-Instances-" + kind + "-Management-Hours"'
     quantity: 'usage("instance_hours")'
+  - name: root volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("instance_hours")'
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: 'usage("root_volume_type")'
+    where_ends:
+      usageType: '"EBS:VolumeUsage." + usage("root_volume_type")'
+    quantity: 'usage("root_volume_gb") * usage("instance_hours") * 1000000 / month_hours()'
+    times: "0.000001"

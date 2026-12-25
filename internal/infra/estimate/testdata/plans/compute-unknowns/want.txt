@@ -7,9 +7,9 @@ aws_ami_from_instance.app
   no fixed monthly charge
   left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months
 aws_batch_compute_environment.kind
-  unsupported: compute: instance_type is not set in the usage file, and the price depends on it; volumes: Each instance also has its volumes, which are not priced yet for the environment; data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  unsupported: compute: instance_type is not set in the usage file, and the price depends on it; volumes: Each instance also has its volumes, for as long as it runs. They are priced once the usage file states instance_hours; data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
   left out compute: instance_type is not set in the usage file, and the price depends on it
-  left out volumes: Each instance also has its volumes, which are not priced yet for the environment.
+  left out volumes: Each instance also has its volumes, for as long as it runs. They are priced once the usage file states instance_hours.
   left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ebs_snapshot_import.tier
   unsupported: storage: storage_tier is not known until apply, and the mapping gives no default; archive storage: storage_tier is not known until apply, and the mapping gives no default; archive retrieval: storage_tier is not known until apply, and the mapping gives no default
@@ -52,16 +52,16 @@ aws_ec2_capacity_reservation.type
   left out unused capacity: instance_type is not known until apply, and the mapping gives no default
   note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
 aws_ec2_fleet.count
-  unsupported: spot compute: target_capacity_specification[0].total_target_capacity is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  unsupported: spot compute: target_capacity_specification[0].total_target_capacity is not known until apply, and the mapping gives no default; root volume: root_volume_type is not set in the usage file, and the price depends on it; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
   left out spot compute: target_capacity_specification[0].total_target_capacity is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_fleet.type
-  unsupported: compute: launch_template_config[0].override[0].instance_type is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  unsupported: compute: launch_template_config[0].override[0].instance_type is not known until apply, and the mapping gives no default; root volume: root_volume_type is not set in the usage file, and the price depends on it; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
   left out compute: launch_template_config[0].override[0].instance_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_host.type
   unsupported: host hours: instance_type is not known until apply, and the mapping gives no default
@@ -115,10 +115,10 @@ aws_imagebuilder_image_pipeline.late
 aws_imagebuilder_infrastructure_configuration.late
   free: https://aws.amazon.com/image-builder/ aws_imagebuilder_image
 aws_lambda_capacity_provider.late
-  unsupported: compute: instance_type is not set in the usage file, and the price depends on it; management fee: instance_type is not set in the usage file, and the price depends on it; volumes: Each instance also has its volumes, which are not priced yet for a capacity provider
+  unsupported: compute: instance_type is not set in the usage file, and the price depends on it; management fee: instance_type is not set in the usage file, and the price depends on it; volumes: Each instance also has its volumes, for as long as it runs. The root volume is priced once the usage file states instance_hours
   left out compute: instance_type is not set in the usage file, and the price depends on it
   left out management fee: instance_type is not set in the usage file, and the price depends on it
-  left out volumes: Each instance also has its volumes, which are not priced yet for a capacity provider.
+  left out volumes: Each instance also has its volumes, for as long as it runs. The root volume is priced once the usage file states instance_hours.
   note on requests: The requests to the functions are billed on each function.
 aws_lambdamicrovms_image.arm
   no fixed monthly charge
@@ -134,17 +134,17 @@ aws_lambdaweb_function.site
 aws_launch_template.app
   priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
 aws_spot_fleet_request.count
-  unsupported: spot compute: target_capacity is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  unsupported: spot compute: target_capacity is not known until apply, and the mapping gives no default; root volume: root_volume_type is not set in the usage file, and the price depends on it; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
   left out spot compute: target_capacity is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_spot_fleet_request.type
-  unsupported: spot compute: launch_specification[0].instance_type is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  unsupported: spot compute: launch_specification[0].instance_type is not known until apply, and the mapping gives no default; root volume: root_volume_type is not set in the usage file, and the price depends on it; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
   left out spot compute: launch_specification[0].instance_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 terraform_data.late
   free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
