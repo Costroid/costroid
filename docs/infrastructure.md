@@ -2821,7 +2821,7 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | The plan step's log says | What to do |
 | --- | --- |
 | `No valid credential sources found`, or `unable to build authorizer for Resource Manager API` | The secret is not set, or its name is not the one the workflow reads. Run `costroid doctor`, which lists the secrets that are missing. |
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity`, `AADSTS700213` or `rejected by the attribute condition` | The cloud does not trust this repository's token. Under `--auth oidc`, look at the names in what [the commands](#sign-in-with-no-stored-key) made: the repository may have been renamed since. |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity`, `AADSTS700213`, `rejected by the attribute condition` or `iam.serviceAccounts.getAccessToken` | The cloud does not trust this repository's token. `costroid doctor` reads this in the last run, and names what has to trust what. Under `--auth oidc`, look at the names in what [the commands](#sign-in-with-no-stored-key) made: the repository may have been renamed since. |
 | `No such file or directory`, for the working directory | Set `TF_DIRECTORY` to a directory of the repository. |
 | `No value for required variable` | Where the step's `env` holds `TF_VAR_<name>`, set the variable or the secret it reads. Otherwise [write one](#what-a-plan-needs-beside-its-files), or name the file that holds the value. |
 | `The state has no workspace` | `init` took the environment's name for the name of its workspace. Write the right one as `workspace` under `matrix`, or as `TF_WORKSPACE` where the workflow has one plan. `terraform workspace list` prints them. |

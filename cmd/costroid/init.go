@@ -1877,6 +1877,11 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		for _, note := range append(flags.terraform.notes(), flags.settings.notes(gitlabHost)...) {
 			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
 		}
+		if planned := cmp.Or(flags.plan, terraformPlan); planned == terraformPlan || planned == terragruntPlan {
+			if jobs := pipelineJobs(repo.root, runsAPlan); len(jobs) > 0 {
+				fmt.Fprint(said, "\n"+wrap(ownPlan(jobs, planned), usageWidth))
+			}
+		}
 	} else if flags.host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(cmp.Or(azurePlanNeeds[flags.plan], azurePlanNeeds[terraformPlan])), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 		for _, note := range append(flags.terraform.notes(), flags.settings.notes(azureHost)...) {
