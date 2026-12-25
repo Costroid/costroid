@@ -15,9 +15,10 @@ type Mode struct {
 	Words string
 }
 
-// modes are the endings OpenCode puts behind a model's name, and the service
-// tier each asks for: `opencode models --verbose` prints the model and the
-// options behind each name. Pro is a reasoning mode and no service tier: its
+// modes are the endings put behind a model's name, and the service tier each
+// asks for. OpenCode names its models so: `opencode models --verbose` prints
+// the model and the options behind each name. Microsoft Foundry's name for an
+// Anthropic model in fast mode ends in -fast, and Claude Code states it. Pro is a reasoning mode and no service tier: its
 // requests name the model itself, at the standard tier.
 var modes = []struct {
 	provider, ending, tier string
@@ -29,7 +30,7 @@ var modes = []struct {
 	{"openai", "-pro", TierStandard},
 }
 
-// Mode reads a name OpenCode gives a model in one of its modes, such as
+// Mode reads a name given to a model in one of its modes, such as
 // gpt-5.6-sol-flex. It reads none for a name the sheet prices as it stands,
 // such as o3-pro, and for one whose model the sheet does not name.
 func (c *Catalog) Mode(provider, name string) (Mode, bool) {
@@ -42,9 +43,9 @@ func (c *Catalog) Mode(provider, name string) (Mode, bool) {
 		if !ended || mode.provider != provider || !s.names(model) {
 			continue
 		}
-		words := fmt.Sprintf("OpenCode's %s is %s in the %s service tier", name, model, mode.tier)
+		words := fmt.Sprintf("%s is %s in the %s service tier", name, model, mode.tier)
 		if mode.tier == TierStandard {
-			words = fmt.Sprintf("OpenCode's %s is %s in its %s mode, at the model's own prices", name, model, strings.TrimPrefix(mode.ending, "-"))
+			words = fmt.Sprintf("%s is %s in its %s mode, at the model's own prices", name, model, strings.TrimPrefix(mode.ending, "-"))
 		}
 		return Mode{Model: model, ServiceTier: mode.tier, Words: words}, true
 	}

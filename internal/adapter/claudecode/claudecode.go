@@ -514,6 +514,7 @@ func (s *Session) modelEntry(model string, usage modelUsage, tier, where, note s
 		ID:                 s.sessionID + ":" + model,
 		Provider:           provider,
 		Model:              model,
+		ModeNamed:          true,
 		Start:              s.first,
 		End:                s.last,
 		ServiceTier:        tier,

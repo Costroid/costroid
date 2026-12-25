@@ -251,6 +251,7 @@ func TestInitOnAzureSaysWhenAPipelinePlansAlready(t *testing.T) {
 		want  []string
 	}{
 		"no pipeline":                {},
+		"the templates in place":     {files: map[string]string{"azure-pipelines.yml": "jobs:\n  - job: plan\n    steps:\n      - bash: terraform plan\n      - template: /.azuredevops/costroid-own-plan.yml\n"}, want: []string{"azure-pipelines.yml"}},
 		"a script that plans":        {files: map[string]string{"azure-pipelines.yml": "steps:\n  - bash: |\n      terraform init\n      terraform plan -out=plan.bin\n"}, want: []string{"azure-pipelines.yml"}},
 		"a script in a task":         {files: map[string]string{"azure-pipelines.yml": "steps:\n  - task: AzureCLI@2\n    inputs:\n      inlineScript: tofu plan\n"}, want: []string{"azure-pipelines.yml"}},
 		"a script that applies":      {files: map[string]string{"azure-pipelines.yml": "steps:\n  - script: terraform apply plan.bin\n"}},
@@ -269,11 +270,14 @@ func TestInitOnAzureSaysWhenAPipelinePlansAlready(t *testing.T) {
 		if len(c.want) == 0 && strings.Contains(flat, "plans once more") {
 			t.Errorf("%s: init says that a pipeline plans already:\n%s", name, stderr)
 		}
-		if len(c.want) > 0 && !strings.Contains(flat, ownAzurePlan(c.want, initOut[azureHost])) {
-			t.Errorf("%s: init does not say %q:\n%s", name, ownAzurePlan(c.want, initOut[azureHost]), stderr)
+		if len(c.want) > 0 && !strings.Contains(flat, ownAzurePlan(root, c.want, initOut[azureHost])) {
+			t.Errorf("%s: init does not say %q:\n%s", name, ownAzurePlan(root, c.want, initOut[azureHost]), stderr)
+		}
+		if done := strings.Contains(flat, "azure-pipelines.yml has Costroid price the plan it makes already."); done != (name == "the templates in place") {
+			t.Errorf("%s: that init says the plan is priced already is %v:\n%s", name, done, stderr)
 		}
 	}
-	_, anchor, _ := strings.Cut(ownAzurePlan([]string{"a"}, "b"), "/azure-devops#")
+	_, anchor, _ := strings.Cut(ownAzurePlan("", []string{"a"}, "b"), "/azure-devops#")
 	page := readFile(t, filepath.Join(filepath.Dir(troubleshootingPage), "azure-devops.md"))
 	if anchor == "" || !strings.Contains(strings.ToLower(page), "\n### "+strings.ReplaceAll(anchor, "-", " ")+"\n") {
 		t.Errorf("docs/azure-devops.md has no part %q", anchor)

@@ -50,7 +50,8 @@ type Names struct {
 // a problem says why, when its price_as is not provider/model, when no unit
 // price of the catalog names that model on that sheet, when the name reads as
 // a model of another provider than price_as names, because the two sheets do
-// not price the same token classes, and when another entry states the same
+// not price the same token classes (GitHub's sheet prices models of many
+// publishers, so any name can take a model of it), and when another entry states the same
 // name, because the two could disagree.
 func (c *Catalog) Names(entries []Entry) (Names, []EntryProblem) {
 	count := map[string]int{}
@@ -73,7 +74,7 @@ func (c *Catalog) Names(entries []Entry) (Names, []EntryProblem) {
 			problem(FieldPriceAs, "catalog %s holds no sheet for %s", c.version, parts[1])
 		case !c.sheets[parts[1]].names(parts[2]):
 			problem(FieldPriceAs, "catalog %s prices no model %s on the %s sheet", c.version, parts[2], parts[1])
-		case OwnerOf(entry.Name) != "" && OwnerOf(entry.Name) != parts[1]:
+		case OwnerOf(entry.Name) != "" && OwnerOf(entry.Name) != parts[1] && parts[1] != ProviderGitHubCopilot:
 			problem(FieldPriceAs, "%s reads as a model on the %s sheet, and price_as names the %s sheet: the two sheets do not price the same token classes", entry.Name, OwnerOf(entry.Name), parts[1])
 		default:
 			names.targets[entry.Name] = Target{Provider: parts[1], Model: parts[2]}

@@ -124,6 +124,7 @@ func TestDialectsMapTheirCountsToDisjointClasses(t *testing.T) {
 	cases := []struct {
 		name     string
 		dialect  Dialect
+		provider string
 		resource map[string]any
 		span     map[string]any
 		want     map[focus.TokenClass]int64
@@ -191,6 +192,21 @@ func TestDialectsMapTheirCountsToDisjointClasses(t *testing.T) {
 			context: 500,
 		},
 		{
+			name:     "copilot on a model GitHub served",
+			dialect:  Copilot,
+			provider: "github-copilot",
+			resource: map[string]any{"service.name": "github-copilot"},
+			span: map[string]any{
+				"gen_ai.provider.name": "github", "gen_ai.response.model": "gpt-5.6-sol", keyInput: 1252, keyOutput: 101,
+				keyCacheRead: 1000, keyCacheWrite: 201, keyReasoning: 41,
+			},
+			want: map[focus.TokenClass]int64{
+				focus.InputUncached: 51, focus.CacheRead: 1000, focus.CacheWrite30m: 201, focus.Output: 101,
+				focus.ReasoningOutput: 41, focus.CachedInputReported: 1000,
+			},
+			context: 1252,
+		},
+		{
 			name:     "opencode has no write attribute",
 			dialect:  OpenCode,
 			resource: map[string]any{"service.name": "opencode"},
@@ -209,6 +225,9 @@ func TestDialectsMapTheirCountsToDisjointClasses(t *testing.T) {
 			usage := parseSpan(t, tc.resource, tc.span)
 			if usage.Dialect != tc.dialect {
 				t.Fatalf("dialect %s", usage.Dialect)
+			}
+			if tc.provider != "" && usage.Provider != tc.provider {
+				t.Errorf("provider %s, want %s", usage.Provider, tc.provider)
 			}
 			assertClasses(t, usage.Counts, tc.want)
 			if usage.ContextInputTokens != tc.context {
