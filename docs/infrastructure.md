@@ -1385,7 +1385,7 @@ An `aws_batch_compute_environment` can name an image itself, and so can its laun
 
 Where the plan does not hold the image, the estimate takes Linux, and leaves the root volume out until the usage file states its `root_volume_type` and `root_volume_gb`. This is so for an image written as an id, read from an SSM parameter, or picked by AWS for a platform. It is also so for the plan that HCP Terraform gives to a token which may only read a run, because that plan leaves out what the data sources read.
 
-A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`, and says so.
+A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`, and says so. Where a resource stays on an image that the plan did not read, what that image gives is as unknown before the change as after it, and nothing of it is said to go.
 
 ### The Region fee of Dedicated Instances
 
