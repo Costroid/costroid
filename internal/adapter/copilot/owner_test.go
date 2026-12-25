@@ -26,12 +26,6 @@ func addCount(t *testing.T, l line, key string, n int64) {
 	l[key] = json.Number(strconv.FormatInt(held+n, 10))
 }
 
-// serveRecord gives usage record index the model named, served by GitHub.
-func serveRecord(t *testing.T, events []line, index int, model string) {
-	t.Helper()
-	renameRecord(t, events, index, model)["isByok"] = false
-}
-
 // renameRecord gives usage record index the model named, with no word of who
 // served it, and moves its counts in session.shutdown from the recorded
 // model's totals to that model's, so the file still agrees with its own
