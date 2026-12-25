@@ -98,6 +98,7 @@ func TestEveryAttributeAPriceReadsHasItsPropertyInCloudFormation(t *testing.T) {
 // noTwin are the resources of the golden plans whose price another resource
 // decides that CloudFormation has no type or no property for.
 var noTwin = map[string]string{
+	"image-volumes: aws_instance.untold":                             "CloudFormation states the root volume in the same list, and tells the two by the name that the plan does not tell",
 	"firewalls-typical: aws_wafv2_rule_group.ours":                   "a rule outside the ACL uses it, as aws_wafv2_web_acl_rule_group_association",
 	"instance-templates-running: aws_instance.batch_default":         "CloudFormation takes no $Default as a version",
 	"instance-templates-running: aws_instance.default":               "CloudFormation takes no $Default as a version",

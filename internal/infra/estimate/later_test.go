@@ -46,7 +46,9 @@ type changeOf struct {
 // its mapping read. It makes the value one that only the apply tells, then
 // gives it each value the conditions compare with. A part the resource has
 // with one of these must have a line, a price or a reason, while the value is
-// not known: a part that depends on it is never left out in silence.
+// not known: a part that depends on it is never left out in silence. The blocks
+// of something the plan may not hold are the exception, as the volumes of an
+// image: a plan that names one it did not read says nothing of them either.
 func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
 	set, err := shipped()
 	if err != nil {
@@ -182,7 +184,8 @@ func conditionsOf(m *mapping.Mapping) (paths, texts []string) {
 	return slices.Compact(paths), slices.Compact(texts)
 }
 
-// linesOf names the components with a line: a price, or a reason for none.
+// linesOf names the components with a line: a price, or a reason for none. Those
+// of blocks the plan may not hold are left aside.
 func linesOf(t *testing.T, m *mapping.Mapping, in mapping.Input) []string {
 	parts, err := m.Evaluate(in)
 	if err != nil {
@@ -190,8 +193,11 @@ func linesOf(t *testing.T, m *mapping.Mapping, in mapping.Input) []string {
 	}
 	var names []string
 	for _, part := range parts {
-		name := part.Component
+		name, optional := part.Component, false
 		for _, c := range m.Components {
+			if c.Each != nil && c.Each.Optional && strings.HasPrefix(name, c.Each.Name) {
+				optional = true
+			}
 			// The parts of the second block and on carry its number.
 			if c.Each != nil && numbered.ReplaceAllString(name, "") == c.Name {
 				name = c.Name
@@ -200,7 +206,9 @@ func linesOf(t *testing.T, m *mapping.Mapping, in mapping.Input) []string {
 				name = c.Name
 			}
 		}
-		names = append(names, name)
+		if !optional {
+			names = append(names, name)
+		}
 	}
 	return names
 }

@@ -12,6 +12,7 @@ variables:
   # With no agent, what the repository deploys with: terraform, terragrunt,
   # pulumi, cloudformation, bicep or kubernetes. The job of that name below holds
   # what to set. For a cluster beside Terraform, terraform kubernetes runs both.
+  # For a plan that a job of your own makes already, own prices that one.
   COSTROID_PLAN: terraform
   # A bundle costroid prices build wrote, by its path in the repository or the
   # image. Empty, the job builds the prices from the clouds' public price lists.
@@ -708,6 +709,70 @@ costroid:kubernetes:
       done <<<"$DEPLOYMENTS"
       exit "$failed"
 
+# Prices a plan that a job of your own pipeline makes, and makes none. It signs in
+# to no cloud. Your job keeps the plan's JSON as an artifact, and needs on this
+# job names yours, in the file that includes this one:
+# https://docs.costroid.com/gitlab-infrastructure#price-a-plan-your-pipeline-makes
+costroid:own:
+  extends: .costroid-install
+  stage: !reference [.costroid-plan, stage]
+  timeout: 15 minutes
+  variables:
+    # The JSON of the plan, as terraform show -json writes it, by its path in the
+    # repository. Name several one after the other: a name of which there is no
+    # file is a plan that is missing. Empty, there is nothing to plan.
+    PLAN_FILES: plan.json
+  cache: !reference [.costroid-plan, cache]
+  artifacts: !reference [.costroid-plan, artifacts]
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+      when: never
+    # Runs when your job failed too, and then says that there is no estimate.
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "own"
+      when: always
+  script:
+    - |
+      rm -rf costroid-rows.jsonl costroid-rows.infrastructure.json costroid-rows.opportunities.json costroid-rows
+      export XDG_CACHE_HOME="$CI_PROJECT_DIR/.costroid-prices"
+      set -- $PLAN_FILES
+      if [ $# -eq 0 ]; then
+        costroid infra estimate --unavailable no_project --out costroid-rows.jsonl
+        exit
+      fi
+      rows=costroid-rows.jsonl project= number=0 plans=$#
+      for plan in "$@"; do
+        number=$((number + 1))
+        directory=$(dirname "$plan")
+        # Of several, each keeps rows of its own, and the note names it.
+        if [ "$plans" -gt 1 ]; then
+          mkdir -p costroid-rows
+          rows="costroid-rows/$number.jsonl"
+          echo "$plans" >"costroid-rows/$number.total"
+          case $plan in
+            plan.json | tfplan.json) project=root ;;
+            */plan.json | */tfplan.json) project=$directory ;;
+            *) project=${plan%.json} ;;
+          esac
+        fi
+        # The usage file at the root is read, or else the one beside the plan.
+        usage=
+        if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
+          usage="$directory/costroid-usage.yaml"
+        fi
+        if [ ! -e "$plan" ]; then
+          echo "costroid: there is no $plan here: the job that makes it failed, did not run, keeps it as no artifact, or is not in needs of $CI_JOB_NAME" >&2
+          reason=no_file
+        elif costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows"; then
+          continue
+        else
+          reason=prices_not_built
+          costroid prices build --for-plan "$plan" --cache-key ${usage:+--usage "$usage"} >/dev/null || reason=plan_unreadable
+        fi
+        costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows"
+      done
+
 # Ingest and report run in .post, a stage every pipeline has.
 costroid:ingest:
   extends: .costroid-install
@@ -731,6 +796,8 @@ costroid:ingest:
     - job: costroid:bicep
       optional: true
     - job: costroid:kubernetes
+      optional: true
+    - job: costroid:own
       optional: true
   id_tokens:
     COSTROID_ID_TOKEN:
@@ -794,6 +861,8 @@ costroid:report:
     - job: costroid:bicep
       optional: true
     - job: costroid:kubernetes
+      optional: true
+    - job: costroid:own
       optional: true
   rules:
     # The agent's jobs run only with the label, so the report waits for it too.
@@ -902,6 +971,8 @@ costroid:export:
     - job: costroid:bicep
       optional: true
     - job: costroid:kubernetes
+      optional: true
+    - job: costroid:own
       optional: true
   rules:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event" || ($COSTROID_AGENT != "none" && $CI_MERGE_REQUEST_LABELS !~ /(^|,)costroid-agent(,|$)/)

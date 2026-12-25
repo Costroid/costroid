@@ -125,3 +125,117 @@ func TestInitOnGitLabSaysWhenAnAgentRunsTwice(t *testing.T) {
 		}
 	}
 }
+
+// TestInitOnGitLabSaysWhenThePipelinePlansAlready runs init --agent none in
+// projects whose pipeline makes no plan, one of its own and two that share
+// their lines.
+func TestInitOnGitLabSaysWhenThePipelinePlansAlready(t *testing.T) {
+	const shared = ".plan:\n  script:\n    - terraform init\n    - terraform plan -out=plan.cache\n"
+	for name, c := range map[string]struct {
+		pipeline string
+		jobs     []string
+	}{
+		"a job that only validates": {pipeline: "validate:\n  script: terraform validate\n"},
+		"a job that applies a plan": {pipeline: "apply:\n  script:\n    - terraform apply -input=false plan.bin\n"},
+		"a job that plans":          {pipeline: "plan:\n  script:\n    - gitlab-tofu plan\n", jobs: []string{"plan"}},
+		"two that extend one":       {pipeline: shared + "dev:\n  extends: .plan\nprod:\n  extends: [.plan, .other]\n", jobs: []string{"dev", "prod"}},
+		"one with a script of its own": {
+			pipeline: shared + "docs:\n  extends: .plan\n  script: make docs\n",
+		},
+		"one that extends itself": {pipeline: "plan:\n  extends: plan\n"},
+	} {
+		root := doctorRepository(t, map[string]string{"infra/main.tf": onAWS, gitlabCI: c.pipeline})
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent)
+		if code != 0 {
+			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
+		}
+		flat := strings.Join(strings.Fields(stderr), " ")
+		if len(c.jobs) == 0 {
+			if strings.Contains(flat, "plans once more") {
+				t.Errorf("%s: init says that the pipeline plans already:\n%s", name, stderr)
+			}
+			continue
+		}
+		if said := ownPlan(c.jobs, terraformPlan); !strings.Contains(flat, said) {
+			t.Errorf("%s: init does not say %q:\n%s", name, said, stderr)
+		}
+	}
+	_, anchor, _ := strings.Cut(ownPlan([]string{"plan"}, terraformPlan), "/gitlab-infrastructure#")
+	page := readFile(t, filepath.Join(filepath.Dir(troubleshootingPage), "gitlab-infrastructure.md"))
+	if anchor == "" || !strings.Contains(strings.ToLower(page), "\n### "+strings.ReplaceAll(anchor, "-", " ")+"\n") {
+		t.Errorf("docs/gitlab-infrastructure.md has no part %q", anchor)
+	}
+}
+
+// TestALineThatPlansIsToldFromOneThatUsesAPlan reads lines as teams write them.
+func TestALineThatPlansIsToldFromOneThatUsesAPlan(t *testing.T) {
+	for _, line := range []string{
+		"terraform plan",
+		"terraform -chdir=infra plan -out=plan.bin",
+		"terraform plan|tee plan.txt",
+		"terraform plan>plan.txt",
+		"terraform plan&&terraform show plan.bin",
+		`bash -c "terraform plan"`,
+		"sh -c 'cd infra && tofu plan'",
+		"(cd infra; terraform plan)",
+		"text=$(terraform plan)",
+		"text=`terraform plan`",
+		"terraform init && terraform plan",
+		"terraform workspace select live; terraform plan;",
+		"terragrunt run-all plan",
+		"terragrunt run --all plan",
+		"terragrunt --working-dir live plan",
+		"docker run --rm hashicorp/terraform:1.9 plan",
+		"gitlab-tofu plan",
+	} {
+		if !runsAPlan(line) {
+			t.Errorf("%q makes no plan", line)
+		}
+	}
+	for _, line := range []string{
+		"terraform apply plan",
+		"terraform apply plan.bin",
+		"terraform -chdir=infra apply -input=false plan",
+		"terraform show -json plan",
+		"terraform init&&terraform apply plan",
+		`bash -c "terraform apply plan"`,
+		"terraform validate",
+		"terraform workspace select plan",
+		"terraform init -backend-config=plan",
+		"cat plan",
+	} {
+		if runsAPlan(line) {
+			t.Errorf("%q makes a plan", line)
+		}
+	}
+}
+
+// TestDoctorKnowsAPlanOfThePipelinesOwn follows init's advice on GitLab: with
+// COSTROID_PLAN own, the template plans no directory and signs in to no cloud,
+// so doctor asks for neither.
+func TestDoctorKnowsAPlanOfThePipelinesOwn(t *testing.T) {
+	const (
+		plan       = "plan:\n  script:\n    - terraform plan -out=plan.cache\n"
+		unplanned  = " does not plan the Terraform in "
+		credential = "the template needs your cloud's credential"
+	)
+	root := doctorRepository(t, map[string]string{"infra/main.tf": onAWS, gitlabCI: plan})
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	include := "include:\n  - local: " + initOut[gitlabHost] + "\n"
+	writeFile(t, filepath.Join(root, "network", "main.tf"), onAWS)
+	for pipeline, own := range map[string]bool{
+		include + plan: false,
+		include + "variables:\n  COSTROID_PLAN: own\n" + plan: true,
+	} {
+		writeFile(t, filepath.Join(root, gitlabCI), pipeline)
+		_, stdout, _ := runDoctor(t, root, ghHost("", ""))
+		if strings.Contains(stdout, unplanned) == own || strings.Contains(stdout, credential) == own {
+			t.Errorf("doctor on\n%s\nsays:\n%s", pipeline, stdout)
+		}
+		if said := "costroid:own prices the plan your own job makes, so the template needs no credential of your cloud, only COSTROID_GITLAB_TOKEN"; strings.Contains(stdout, said) != own {
+			t.Errorf("doctor on\n%s\nand %q:\n%s", pipeline, said, stdout)
+		}
+	}
+}

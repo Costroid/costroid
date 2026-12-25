@@ -132,6 +132,16 @@ func TestInitSignsInWithTheIdentityOfEachCloud(t *testing.T) {
 	workflow := func(uses string, inputs ...string) string {
 		return "on: [pull_request]\njobs:\n  plan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: " + uses + "\n        with:\n          " + strings.Join(inputs, "\n          ") + "\n      - run: terraform plan\n"
 	}
+	// provided is a workflow whose Terraform signs in to Azure by itself, by what
+	// the env of the workflow, of the job and of the step hold.
+	provided := func(all []string, job, step string) string {
+		return "on: [pull_request]\nenv:\n  " + strings.Join(all, "\n  ") + "\njobs:\n  plan:\n    runs-on: ubuntu-latest\n    env:\n      A: b\n      " + job +
+			"\n    steps:\n      - run: terraform plan\n        env:\n          C: d\n          " + step + "\n"
+	}
+	ids := func(client, tenant, subscription string) []string {
+		return []string{`ARM_USE_OIDC: "true"`, "ARM_CLIENT_ID: " + client, "ARM_TENANT_ID: " + tenant, "ARM_SUBSCRIPTION_ID: " + subscription}
+	}
+	stored := []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"}
 	for name, c := range map[string]struct {
 		terraform, workflow string
 		// writes is in the workflow, commands are all that set something of the
@@ -148,6 +158,23 @@ func TestInitSignsInWithTheIdentityOfEachCloud(t *testing.T) {
 		"Azure, a stored key": {azure, workflow("azure/login@v2", "creds: ${{ secrets.AZURE_CREDENTIALS }}"), []string{"secrets.ARM_CLIENT_SECRET"}, []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"}, ""},
 		"Azure, no subscription": {azure, workflow("azure/login@v2", "client-id: "+id, "tenant-id: "+id, "allow-no-subscriptions: true"), []string{"secrets.ARM_CLIENT_SECRET"}, []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"},
 			"plans with an Azure identity and stores no key. With --auth oidc, init writes such a sign-in here too, and ARM_CLIENT_ID, ARM_SUBSCRIPTION_ID and ARM_TENANT_ID then name the identity."},
+		"Azure, by the provider": {azure, provided(ids(id, "${{ secrets.TENANT }}", "${{ vars.SUBSCRIPTION }}"), "", ""),
+			[]string{"ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}\n", "ARM_TENANT_ID: ${{ secrets.TENANT }}\n", "ARM_SUBSCRIPTION_ID: ${{ vars.SUBSCRIPTION }}\n", "ARM_USE_OIDC: \"true\"\n"},
+			[]string{`ARM_CLIENT_ID --body "` + id + `"`}, "plans with an Azure identity and stores no key, so this workflow signs in with the same identity. The command below names it."},
+		"Azure, by the provider in each place": {azure, provided([]string{"ARM_USE_OIDC: true", "ARM_CLIENT_ID: " + id}, "ARM_TENANT_ID: "+id, "ARM_SUBSCRIPTION_ID: ${{ vars.SUBSCRIPTION }}"),
+			[]string{"ARM_SUBSCRIPTION_ID: ${{ vars.SUBSCRIPTION }}\n", "ARM_USE_OIDC: \"true\"\n"},
+			[]string{`ARM_CLIENT_ID --body "` + id + `"`, `ARM_TENANT_ID --body "` + id + `"`}, "The commands below name it."},
+		"Azure, by the provider and one that applies": {azure, provided(ids("${{ vars.PLANS }}", "${{ vars.TENANT }}", "${{ vars.SUBSCRIPTION }}"), "", "") +
+			"      - run: terraform apply plan.bin\n        env:\n          ARM_CLIENT_ID: ${{ vars.APPLIES }}\n",
+			[]string{"ARM_CLIENT_ID: ${{ vars.PLANS }}\n"}, nil, "so there is no identity to set."},
+		"Azure, by the provider beside the action": {azure, strings.Replace(provided(ids("${{ vars.PLANS }}", "${{ vars.TENANT }}", "${{ vars.SUBSCRIPTION }}"), "", ""), "    steps:\n",
+			"    steps:\n      - uses: azure/login@v2\n        with:\n          client-id: ${{ vars.OTHER }}\n          tenant-id: ${{ vars.TENANT }}\n          subscription-id: ${{ vars.SUBSCRIPTION }}\n", 1),
+			[]string{"ARM_CLIENT_ID: ${{ vars.PLANS }}\n"}, nil, "so there is no identity to set."},
+		"Azure, by the provider in an environment": {azure, strings.Replace(provided(ids(id, id, id), "", ""), "    steps:\n", "    environment: production\n    steps:\n", 1),
+			[]string{"secrets.ARM_CLIENT_SECRET"}, stored, "With --auth oidc, init writes such a sign-in here too"},
+		"Azure, by the provider with no subscription": {azure, provided(ids(id, id, `""`), "", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, "With --auth oidc, init writes such a sign-in here too"},
+		"Azure, by the provider with a stored key":    {azure, provided(ids(id, id, id), "ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, ""},
+		"Azure, a provider that is told not to":       {azure, provided(ids(id, id, id), "ARM_USE_OIDC: false", ""), []string{"secrets.ARM_CLIENT_SECRET"}, stored, ""},
 		"Google Cloud, by itself": {google, workflow("google-github-actions/auth@v3", "workload_identity_provider: "+provider),
 			[]string{"GOOGLE_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}\n"}, []string{`GOOGLE_WORKLOAD_IDENTITY_PROVIDER --body "` + provider + `"`}, "The workload identity provider's condition must accept this workflow too."},
 		"Google Cloud, as an account": {google, workflow("google-github-actions/auth@v3", "workload_identity_provider: ${{ vars.WIF }}", "service_account: "+account),

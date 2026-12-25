@@ -291,7 +291,7 @@ Some resources stay whole when they are destroyed, and cost the same after the c
 
 Other charges outlast a resource and no plan sizes them, such as the final snapshot of a database, the objects of a bucket or the snapshots that a schedule took of a disk. The estimate names each in one sentence and gives no figure. [`left.yaml`](../internal/infra/mappings/left.yaml) lists most of them, each with the page or the provider release that says so. The backups of an Azure VM stay where the `recovery_service` features of the provider keep them, so the estimate reads those too.
 
-An instance that is replaced costs what it ran with in the month before, also where the change takes the `ebs_block_device` out of the file. A volume made from a snapshot that the file does not state can be one that the image maps. The plan does not say whether the new instance has it again, so it is named.
+An instance that is replaced costs what it ran with in the month before, also where the change takes the `ebs_block_device` out of the file. A volume made from a snapshot that the file does not state can be one that the image maps. Where the plan [holds the image](#the-image-of-an-instance), the image tells whether the new instance has it again. Elsewhere the plan does not say so, and the volume is named.
 
 ### What a change does to the price of use
 
@@ -791,12 +791,12 @@ Each resource type has a mapping: which prices it takes, picked by the price lis
 | `aws_codebuild_fleet` | The machines of the fleet for every minute of the month, by their size, by their vCPUs and memory, or by the instance type. | Machines the fleet adds, until the usage file counts them. Builds past the fleet that run on demand. More than 64 GB of disk on a custom instance |
 | `aws_ec2_host` | The host by the hour, for its instance family. | The licence of an operating system that AWS provides for the instances on it |
 | `aws_ec2_capacity_reservation` | The instances that are reserved and not used, by the hour, for their type and platform. The usage file states how many run in the reservation. The Region fee of a dedicated one, [once for a Region](#the-region-fee-of-dedicated-instances). | The part of a month after the reservation has ended |
-| `aws_ec2_fleet`, `aws_spot_fleet_request` | The instances the target capacity and the weights ask for, by the hour, as the one type the fleet names in the plan or in its launch template, with Spot instances at the On-Demand price as [the most they can cost](#aws-spot-prices). | Several types at once: the usage file states the one to price. Volumes. Data sent out and public IPv4 addresses |
+| `aws_ec2_fleet`, `aws_spot_fleet_request` | The instances the target capacity and the weights ask for, by the hour, as the one type the fleet names in the plan or in its launch template, with Spot instances at the On-Demand price as [the most they can cost](#aws-spot-prices). The volumes that the launch template or the launch specification maps, and the root volume of [the image](#the-image-of-an-instance). | Several types at once: the usage file states the one to price. The volumes of a fleet whose launch templates or specifications differ. Data sent out and public IPv4 addresses |
 | `aws_batch_job_definition` | The jobs that run on Fargate, at the size `container_properties` or `ecs_properties` states: their vCPU and memory hours, the Windows licence and ephemeral storage above 20 GB, by the hours the usage file states. Jobs on Fargate Spot, at the regular price as [the most they can cost](#aws-spot-prices). | Jobs on instances, which are priced on their compute environment or as instances. A new definition whose properties hold a value that only the apply tells, such as the ARN of a new role: Terraform then shows none of them, so the size is not known. Public IPv4 addresses and the data the jobs send |
-| `aws_batch_compute_environment` | The instance hours, or the vCPU and memory hours of jobs on Fargate, from the usage file, with Spot instances at the On-Demand price as [the most they can cost](#aws-spot-prices). | Volumes. Data sent out and public IPv4 addresses |
+| `aws_batch_compute_environment` | The instance hours, or the vCPU and memory hours of jobs on Fargate, from the usage file, with Spot instances at the On-Demand price as [the most they can cost](#aws-spot-prices). The volumes of the instances, for the share of the month that they run. | Data sent out and public IPv4 addresses |
 | `aws_elastic_beanstalk_environment` | The instances its settings start at the least, by the hour, their root volumes, whose size and type the settings state or else the usage file, and the hours of the load balancer. A classic load balancer unless the settings name another. | What passes the load balancer. Settings of a saved configuration. Data sent out and public IPv4 addresses |
 | `aws_ecs_express_gateway_service` | The vCPU and memory hours of the tasks its scaling keeps at the least, on x86 or Arm. The hours of the load balancers, which services share, from the usage file. | What passes the load balancer. Data sent out, logs |
-| `aws_lambda_capacity_provider` | The instance hours at EC2's price, and what Lambda adds to manage them, from the usage file. | The volumes of the instances |
+| `aws_lambda_capacity_provider` | The instance hours at EC2's price, and what Lambda adds to manage them, from the usage file. Their root volumes for the same hours, at the type and size that the usage file states. | Volumes beside the root volume |
 | `aws_lambdamicrovms_microvm`, `aws_lambdamicrovms_image` | The vCPU and memory hours of a machine, and what its snapshots or those of an image write, read and hold, from the usage file. | The week an image is billed for at least |
 | `aws_lambdaweb_function` | The requests, and the vCPU and memory hours, from the usage file. | Data sent out |
 | `aws_ami_copy`, `aws_ami_from_instance`, `aws_ebs_snapshot_import` | The storage of the snapshots, from the usage file. For an import, in the standard or the archive tier, and data restored from the archive tier. | The data a copy from another Region sends |
@@ -1100,7 +1100,7 @@ Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are fre
 
 `usage("nodes", attr("min_count"), "the pool scales, and is priced at min_count")` takes the usage file's value when one is given, at `assumed_usage`, and the mapping's default otherwise, at `defaulted_attribute` with the reason.
 
-`each` prices a part once for every block of a list, as an instance's extra volumes. `each: {name: volume, blocks: 'attr("ebs_block_device").size()'}` counts the blocks, and the part's other expressions write `[each]` for the block's place, as `attr("ebs_block_device[each].volume_size")`. The parts are named `volume gp3 iops`, `volume 2 gp3 iops` and so on. A block with a value the plan does not know is named alone, and the others are priced.
+`each` prices a part once for every block of a list, as an instance's extra volumes. `each: {name: volume, blocks: 'attr("ebs_block_device").size()'}` counts the blocks, and the part's other expressions write `[each]` for the block's place, as `attr("ebs_block_device[each].volume_size")`. The parts are named `volume gp3 iops`, `volume 2 gp3 iops` and so on. A block with a value the plan does not know is named alone, and the others are priced. For a list that is not a path, such as the volumes of a machine image, `place("[each]")` is the block's place, from 0. `optional: true` in `each` is for blocks of something the plan may not hold: while their count waits for the apply, nothing is named.
 
 A mapping states an expression that several of its parts read once, under `let`, and the parts read it by name. An Auto Scaling group's mapping states `instances: 'known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "...")'`, and each volume's quantity is `volume_size * instances`. A name can read other names, in any order. It is read only when a part comes to it, so a value the plan does not know lowers the quality of the parts that use it and of no other. A name that reads itself, a name no expression reads, and a name a `cel.bind` or a list macro would hide are refused when the mappings load.
 
@@ -1369,18 +1369,23 @@ data "aws_ami" "linux" {
 }
 ```
 
-The estimate then takes from the image, for an `aws_instance`, an `aws_spot_instance_request`, an `aws_autoscaling_group` and an `aws_eks_node_group`:
+The estimate then takes from the image, for an `aws_instance`, an `aws_spot_instance_request`, an `aws_autoscaling_group`, an `aws_eks_node_group`, an `aws_ec2_fleet`, an `aws_spot_fleet_request` and an `aws_batch_compute_environment`:
 
 - the size and type of the root volume, and its IOPS and throughput above what the price of a gp3 volume includes
+- each further volume that the image maps, as `image volume`, `image volume 2` and so on, with its IOPS and throughput in the same way
 - the operating system and the software of the hour, such as Windows or SQL Server, by the operation that AWS bills the image's instances as
 
 The `operating_system` of the usage file goes before the image. A size or a type that the configuration states goes before both.
 
 A `root_block_device` of an `aws_instance` or an `aws_spot_instance_request` that states a size and no type has the image's type. Where the image has more IOPS or throughput than gp3 includes and the block states none, the plan does not tell which the instance gets, and the estimate says so. A block that states no size waits for `root_volume_gb`.
 
+A volume of the image is not there where the configuration maps its device: an `ebs_block_device` of the instance or a mapping of its launch template takes its place, and `no_device` takes it away. An instance that already runs keeps the volumes that the state lists. The plan does not tell which volumes of the image are left where a device is mapped whose name waits for the apply, or where an instance uses a launch template that the plan does not hold. The estimate then names them without a price.
+
+An `aws_batch_compute_environment` can name an image itself, and so can its launch template. Where both do, the plan does not tell which one runs, and the estimate reads neither. The volumes of an environment, and those of an `aws_lambda_capacity_provider`, are there while its instances run. So 100 GB for `instance_hours` of a quarter of the month is priced as 25 GB for the whole month. State those hours as a whole number: with a part of an hour, the volumes are left out and named.
+
 Where the plan does not hold the image, the estimate takes Linux, and leaves the root volume out until the usage file states its `root_volume_type` and `root_volume_gb`. This is so for an image written as an id, read from an SSM parameter, or picked by AWS for a platform. It is also so for the plan that HCP Terraform gives to a token which may only read a run, because that plan leaves out what the data sources read.
 
-A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`, and says so.
+A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`, and says so. Where a resource stays on an image that the plan did not read, what that image gives is as unknown before the change as after it, and nothing of it is said to go.
 
 ### The Region fee of Dedicated Instances
 
@@ -1774,8 +1779,8 @@ resources:
 | `public_ipv4_addresses` | `aws_instance`, `aws_autoscaling_group`, `aws_eks_node_group`, `aws_lb`, `aws_alb`, `aws_elb` | The public IPv4 addresses the resource has on average in a month, read when the plan does not tell them. No fallback |
 | `node_volume_type` | `aws_eks_node_group` | `gp2` or `gp3`, the type of each node's root volume in a group with no launch template, or with one that maps none. No fallback |
 | `node_volume_gb` | `aws_eks_node_group` | The size in GB of each node's root volume, where the launch template maps none. No fallback |
-| `root_volume_type` | `aws_instance`, `aws_spot_instance_request`, `aws_autoscaling_group`, `aws_elastic_beanstalk_environment` | `gp2` or `gp3`, the type of each instance's root volume, where the plan does not tell it. No fallback |
-| `root_volume_gb` | `aws_instance`, `aws_spot_instance_request`, `aws_autoscaling_group`, `aws_elastic_beanstalk_environment` | The size in GB of each instance's root volume, where the plan does not tell it. No fallback |
+| `root_volume_type` | `aws_instance`, `aws_spot_instance_request`, `aws_autoscaling_group`, `aws_ec2_fleet`, `aws_spot_fleet_request`, `aws_batch_compute_environment`, `aws_elastic_beanstalk_environment`, `aws_lambda_capacity_provider` | `gp2` or `gp3`, the type of each instance's root volume, where the plan does not tell it. No fallback |
+| `root_volume_gb` | `aws_instance`, `aws_spot_instance_request`, `aws_autoscaling_group`, `aws_ec2_fleet`, `aws_spot_fleet_request`, `aws_batch_compute_environment`, `aws_elastic_beanstalk_environment`, `aws_lambda_capacity_provider` | The size in GB of each instance's root volume, where the plan does not tell it. No fallback |
 | `auto_mode_instances` | `aws_eks_cluster` | The On-Demand instances EKS Auto Mode runs on average in a month, a whole number. No fallback |
 | `auto_mode_spot_instances` | `aws_eks_cluster` | The Spot instances EKS Auto Mode runs on average in a month, a whole number. No fallback |
 | `auto_mode_instance_type` | `aws_eks_cluster` | The type of those instances, such as `m7i.large`. No fallback |
@@ -2708,6 +2713,7 @@ A workflow of yours may plan pull requests with no stored key already. `init` th
 | ----- | -------------------- | ------------------------- |
 | AWS | `aws-actions/configure-aws-credentials` | `role-to-assume` |
 | Azure | `azure/login` | `client-id`, `tenant-id` and `subscription-id` |
+| Azure, by its Terraform provider | A step that plans, with `ARM_USE_OIDC` set to `true` in the `env` of the step, its job or the workflow | `ARM_CLIENT_ID`, `ARM_TENANT_ID` and `ARM_SUBSCRIPTION_ID` |
 | Google Cloud | `google-github-actions/auth` | `workload_identity_provider`, and `service_account` where it names one |
 
 Your cloud must accept the new workflow too. A trust that accepts the repository's pull requests does. A trust that names a workflow or a branch refuses it, and the plan then fails to sign in. Add the new workflow to the trust, or go back to a stored key:
@@ -2821,7 +2827,7 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | The plan step's log says | What to do |
 | --- | --- |
 | `No valid credential sources found`, or `unable to build authorizer for Resource Manager API` | The secret is not set, or its name is not the one the workflow reads. Run `costroid doctor`, which lists the secrets that are missing. |
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity`, `AADSTS700213` or `rejected by the attribute condition` | The cloud does not trust this repository's token. Under `--auth oidc`, look at the names in what [the commands](#sign-in-with-no-stored-key) made: the repository may have been renamed since. |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity`, `AADSTS700213`, `rejected by the attribute condition` or `iam.serviceAccounts.getAccessToken` | The cloud does not trust this repository's token. `costroid doctor` reads this in the last run, and names what has to trust what. Under `--auth oidc`, look at the names in what [the commands](#sign-in-with-no-stored-key) made: the repository may have been renamed since. |
 | `No such file or directory`, for the working directory | Set `TF_DIRECTORY` to a directory of the repository. |
 | `No value for required variable` | Where the step's `env` holds `TF_VAR_<name>`, set the variable or the secret it reads. Otherwise [write one](#what-a-plan-needs-beside-its-files), or name the file that holds the value. |
 | `The state has no workspace` | `init` took the environment's name for the name of its workspace. Write the right one as `workspace` under `matrix`, or as `TF_WORKSPACE` where the workflow has one plan. `terraform workspace list` prints them. |

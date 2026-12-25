@@ -765,6 +765,7 @@ func repositoryLines(ctx context.Context, root string, host doctorHost, flows []
 		lines = append(lines, signInLines(flows, variables)...)
 	}
 	lines = append(lines, variableLines(variables, err)...)
+	lines = append(lines, trustLines(ctx, root, host, flows)...)
 	return append(lines, visibilityLines(ctx, root, host, flows)...)
 }
 
