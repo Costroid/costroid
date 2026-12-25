@@ -220,8 +220,10 @@ func TestAJobsLogNamesNoFileThatIsGoneWithIt(t *testing.T) {
 
 // TestInfraEstimateNamesInfraUsageWhenAPartWaits holds the estimate to one
 // line that names the command, on stdout under the table and on stderr with
-// --out, and to none when the usage file states what the plan does not.
+// --out, and to none when the usage file states what the plan does not. It runs
+// as on a machine, because the bundle is in a temp directory.
 func TestInfraEstimateNamesInfraUsageWhenAPartWaits(t *testing.T) {
+	clearCI(t)
 	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "typical")
 	t.Chdir(t.TempDir())
 	copyInto(t, plan, "my plan.json")
