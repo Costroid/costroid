@@ -106,7 +106,7 @@ Run the query and the container after midnight UTC. The counts go in through sta
 
 ```sh
 psql --csv --file orders.sql > orders.csv &&
-  docker run --rm --interactive --env-file /etc/costroid/units.env ghcr.io/costroid/costroid:1.0.0-alpha.53 units send --metric METRIC_ID --counts - < orders.csv
+  docker run --rm --interactive --env-file /etc/costroid/units.env ghcr.io/costroid/costroid:1.0.0-alpha.64 units send --metric METRIC_ID --counts - < orders.csv
 ```
 
 `&&` keeps the counts back when the query fails. A pipe would not.

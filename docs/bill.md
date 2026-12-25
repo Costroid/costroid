@@ -77,7 +77,7 @@ No Azure agent has run this recipe yet. Its commands ran on Ubuntu 24.04 on 2026
 4. Add a line to your scheduler. This one is for cron, at 06:23 each day:
 
    ```sh
-   23 6 * * * docker run --rm --env-file /etc/costroid/bills.env ghcr.io/costroid/costroid:1.0.0-alpha.53 bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc"
+   23 6 * * * docker run --rm --env-file /etc/costroid/bills.env ghcr.io/costroid/costroid:1.0.0-alpha.64 bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc"
    ```
 
 5. Run the command once by hand.
