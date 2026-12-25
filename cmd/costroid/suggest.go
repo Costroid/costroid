@@ -65,16 +65,24 @@ func initFix(root, host string) string {
 }
 
 var (
-	runsAgent  = regexp.MustCompile(`\bclaude\b.*\s(?:-p|--print)\b|\bcodex\b.*\sexec\b`)
-	runsAPlan  = regexp.MustCompile(`\b(?:terraform|tofu|terragrunt)\b.*\splan\b`)
+	runsAgent = regexp.MustCompile(`\bclaude\b.*\s(?:-p|--print)\b|\bcodex\b.*\sexec\b`).MatchString
+	// planTool finds the first command that follows each name of a tool that
+	// plans, past its options.
+	planTool   = regexp.MustCompile(`\b(?:terraform|tofu|terragrunt)\b.*?\s["']?(apply|console|destroy|fmt|force-unlock|get|graph|import|init|metadata|modules|output|plan|providers|refresh|show|state|taint|test|untaint|validate|version|workspace)(?:[\s;|&<>()"'` + "`" + `]|$)`)
 	aComment   = regexp.MustCompile(`^\s*#`)
 	scriptKeys = []string{"before_script", "script"}
 )
 
+// runsAPlan reports whether a line makes a plan. One that applies or shows a
+// file named plan makes none.
+func runsAPlan(line string) bool {
+	return slices.ContainsFunc(planTool.FindAllStringSubmatch(line, -1), func(found []string) bool { return found[1] == "plan" })
+}
+
 // pipelineJobs names the jobs of .gitlab-ci.yml with a line that does what
 // does says, in the order of the file. A job has the lines of what it extends
 // in that file, but for a script of its own.
-func pipelineJobs(root string, does *regexp.Regexp) []string {
+func pipelineJobs(root string, does func(line string) bool) []string {
 	source, err := os.ReadFile(filepath.Join(root, gitlabCI))
 	if err != nil {
 		return nil
@@ -130,10 +138,10 @@ func inherited(top, job *yaml.Node, key string, looked map[string]bool) *yaml.No
 }
 
 // anyLine reports whether a line of the scalars under node matches.
-func anyLine(node *yaml.Node, does *regexp.Regexp) bool {
+func anyLine(node *yaml.Node, does func(line string) bool) bool {
 	if node.Kind == yaml.ScalarNode {
 		for line := range strings.Lines(node.Value) {
-			if !aComment.MatchString(line) && does.MatchString(line) {
+			if !aComment.MatchString(line) && does(line) {
 				return true
 			}
 		}
@@ -158,7 +166,7 @@ func plansAlready(root, out string) string {
 }
 
 // runs reports whether a run step of a workflow does what does says.
-func runs(node *yaml.Node, does *regexp.Regexp) bool {
+func runs(node *yaml.Node, does func(line string) bool) bool {
 	if node == nil {
 		return false
 	}

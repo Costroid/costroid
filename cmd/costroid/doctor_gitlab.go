@@ -227,7 +227,10 @@ func gitlabVariableLines(root string, templates []installTemplate) []finding {
 	lines := gitlabStageLines(root, templates[0])
 	if templates[0].agent == noAgent {
 		lines = append(lines, gitlabSettingLines(root, templates[0])...)
-		if gitlabPlanOf(root, templates[0]) == kubernetesPlan {
+		switch gitlabPlanOf(root, templates[0]) {
+		case ownPlanName:
+			return append(lines, ok("on GitLab doctor reads no CI/CD variables; costroid:own prices the plan your own job makes, so the template needs no credential of your cloud, only %s scoped to the environment costroid-report, with Protect variable cleared, as https://docs.costroid.com/recipes#give-the-report-a-token says", gitLabTokenVariable))
+		case kubernetesPlan:
 			return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs %s scoped to the environment costroid-report, with Protect variable cleared, as https://docs.costroid.com/recipes#give-the-report-a-token says", gitLabTokenVariable))
 		}
 		return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, each with Protect variable cleared, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable))
