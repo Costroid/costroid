@@ -2,7 +2,7 @@
 
 These recipes run a coding agent on a pull request under a cap and record what it cost. They use the repository's own token. They need no App, no server and no account.
 
-Each GitHub recipe pins Costroid's action to the commit of `v1.0.0-alpha.53`, and the GitLab template installs the same release. The action installs the release its own commit belongs to. It checks that release's `SHA256SUMS` by its signature, then the binary against it, on `amd64` and `arm64` runners alike, so a GitHub repository sets one secret, the provider key, and names no version and no checksum. Set `COSTROID_VERSION` and `COSTROID_SHA256` only to install a different release. [`docs/verify.md`](verify.md) says what the action checks.
+Each GitHub recipe pins Costroid's action to the commit of `v1.0.0-alpha.64`, and the GitLab template installs the same release. The action installs the release its own commit belongs to. It checks that release's `SHA256SUMS` by its signature, then the binary against it, on `amd64` and `arm64` runners alike, so a GitHub repository sets one secret, the provider key, and names no version and no checksum. Set `COSTROID_VERSION` and `COSTROID_SHA256` only to install a different release. [`docs/verify.md`](verify.md) says what the action checks.
 
 ## Claude Code
 
@@ -332,8 +332,8 @@ Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on Novembe
 | `hashicorp/setup-terraform` | v4.0.1 | `dfe3c3f87815947d99a8997f908cb6525fc44e9e` |
 | `opentofu/setup-opentofu` | v2.0.2 | `a1320f892987e89d278cc92dc5adc984fb93aca4` |
 | `step-security/harden-runner` | v2.22.3 | `46b06cea07f9e64621fdf066ba77ac6915163d43` |
-| `Costroid/costroid/action` | v1.0.0-alpha.53 | `2ab2799e658d04f8f63e42e5935016fc7f029d6b` |
-| `Costroid/costroid/.github/workflows/report.yml` | v1.0.0-alpha.53 | `2ab2799e658d04f8f63e42e5935016fc7f029d6b` |
+| `Costroid/costroid/action` | v1.0.0-alpha.64 | `48e1f151bf48d2a25f5da483623d073fe774aebc` |
+| `Costroid/costroid/.github/workflows/report.yml` | v1.0.0-alpha.64 | `48e1f151bf48d2a25f5da483623d073fe774aebc` |
 | `anthropics/claude-code-action` | v1.0.248 | `1d6de8cb0c237e7c15e9e1bdf973826ebae490cc` |
 | `actions/upload-artifact`   | v7.0.2  | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | v8.0.2  | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
