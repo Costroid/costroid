@@ -270,6 +270,9 @@ var moduleOutput = regexp.MustCompile(`^(module\.[A-Za-z_][A-Za-z0-9_-]*)(\[(?:[
 // outputOf splits module.net["a"].subnets[0]: the call and its instance, the
 // output and the rest.
 func outputOf(ref string) (call addressStep, output, rest string, ok bool) {
+	if !strings.HasPrefix(ref, "module.") {
+		return addressStep{}, "", "", false
+	}
 	match := moduleOutput.FindStringSubmatch(ref)
 	if match == nil {
 		return addressStep{}, "", "", false

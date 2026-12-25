@@ -50,6 +50,8 @@ type changeOf struct {
 // of something the plan may not hold are the exception, as the volumes of an
 // image: a plan that names one it did not read says nothing of them either.
 func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
+	// It reads every golden on one processor, so others take theirs meanwhile.
+	t.Parallel()
 	set, err := shipped()
 	if err != nil {
 		t.Fatal(err)

@@ -12,7 +12,9 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"slices"
@@ -83,28 +85,37 @@ func PriceList(t testing.TB) *awstest.PriceList {
 }
 
 // RetailPrices serves the Azure prices in the shape of the Retail Prices
-// API, a part for each service and region.
+// API, a part for each service and region. A server changes none of the
+// prices it serves, so the files are parsed once for a test program.
 func RetailPrices(t testing.TB) *azuretest.Server {
 	t.Helper()
+	parts, err := retailParts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &azuretest.Server{Parts: maps.Clone(parts)}
+}
+
+var retailParts = sync.OnceValues(func() (map[[2]string][]map[string]any, error) {
 	parts := map[[2]string][]map[string]any{}
 	names, err := fs.Glob(files, "prices/azure/*.json")
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	for _, name := range names {
 		data, err := files.ReadFile(name)
 		if err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		var items []map[string]any
 		decoder := json.NewDecoder(strings.NewReader(string(data)))
 		decoder.UseNumber()
 		if err := decoder.Decode(&items); err != nil {
-			t.Fatalf("%s: %v", name, err)
+			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		region := strings.TrimSuffix(path.Base(name), ".json")
 		if !slices.Contains(AzureRegions, region) {
-			t.Fatalf("%s is not a region the bundle is built for", name)
+			return nil, fmt.Errorf("%s is not a region the bundle is built for", name)
 		}
 		for _, item := range items {
 			service, _ := item["serviceName"].(string)
@@ -113,13 +124,13 @@ func RetailPrices(t testing.TB) *azuretest.Server {
 				stated = ""
 			}
 			if !slices.Contains(AzureServices, service) || item["armRegionName"] != stated {
-				t.Fatalf("%s holds a price of %q in %v, which the bundle is not built for", name, service, item["armRegionName"])
+				return nil, fmt.Errorf("%s holds a price of %q in %v, which the bundle is not built for", name, service, item["armRegionName"])
 			}
 			parts[[2]string{service, stated}] = append(parts[[2]string{service, stated}], item)
 		}
 	}
-	return &azuretest.Server{Parts: parts}
-}
+	return parts, nil
+})
 
 // CatalogAPI serves the Google SKUs in the shape of the Cloud Billing
 // Catalog API.

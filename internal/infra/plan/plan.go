@@ -955,10 +955,70 @@ func descend(value any, s step) any {
 // through.
 const maxInputDepth = 8
 
-// reference matches what an expression refers to that names a resource, as
-// aws_subnet.a, aws_subnet.a[0].id or data.aws_subnet.b.id: the resource,
-// and its instance key when it names one.
-var reference = regexp.MustCompile(`^((?:data\.)?[a-z][a-z0-9_]*\.[A-Za-z_][A-Za-z0-9_-]*)(\[(?:[0-9]+|"(?:[^"\\]|\\.)*")\])?(?:\.|$)`)
+// resourceOf reads what an expression refers to that names a resource, as
+// aws_subnet.a, aws_subnet.a[0].id or data.aws_subnet.b.id: the resource, and
+// its instance key in its brackets when it names one. An estimate asks this of
+// the same few references thousands of times, so it is no regular expression;
+// its test holds it to the one it stands for.
+func resourceOf(ref string) (address, key string, ok bool) {
+	if rest, isData := strings.CutPrefix(ref, "data."); isData {
+		if address, key, ok = namedAt(rest); ok {
+			return "data." + address, key, true
+		}
+	}
+	return namedAt(ref)
+}
+
+// namedAt reads type.name or type.name[key] at the start of ref, where a dot
+// or nothing follows it.
+func namedAt(ref string) (address, key string, ok bool) {
+	lower := func(c byte) bool { return 'a' <= c && c <= 'z' }
+	digit := func(c byte) bool { return '0' <= c && c <= '9' }
+	end := 0
+	skip := func(in func(c byte) bool) {
+		for end < len(ref) && in(ref[end]) {
+			end++
+		}
+	}
+	if ref == "" || !lower(ref[0]) {
+		return "", "", false
+	}
+	skip(func(c byte) bool { return lower(c) || digit(c) || c == '_' })
+	if end == len(ref) || ref[end] != '.' {
+		return "", "", false
+	}
+	end++
+	letter := func(c byte) bool { return lower(c|0x20) || c == '_' }
+	if end == len(ref) || !letter(ref[end]) {
+		return "", "", false
+	}
+	skip(func(c byte) bool { return letter(c) || digit(c) || c == '-' })
+	address = ref[:end]
+	if end < len(ref) && ref[end] == '[' {
+		from := end
+		end++
+		if end < len(ref) && ref[end] == '"' {
+			end++
+			for end < len(ref) && ref[end] != '"' {
+				if ref[end] == '\\' {
+					if end++; end == len(ref) || ref[end] == '\n' {
+						return "", "", false
+					}
+				}
+				end++
+			}
+			end++
+		} else if skip(digit); end == from+1 {
+			return "", "", false
+		}
+		if end >= len(ref) || ref[end] != ']' {
+			return "", "", false
+		}
+		end++
+		key = ref[from:end]
+	}
+	return address, key, end == len(ref) || ref[end] == '.'
+}
 
 // neutral are references that name no resource and pick an instance of one
 // another reference names, as count.index does.
@@ -2014,17 +2074,17 @@ func (p *Plan) follow(prefix, inside string, refs []string, depth int) ([]target
 			}
 			continue
 		}
-		match := reference.FindStringSubmatch(ref)
-		if match == nil || strings.HasPrefix(ref, "module.") || strings.HasPrefix(ref, "local.") {
+		address, key, named := resourceOf(ref)
+		if !named || strings.HasPrefix(ref, "module.") || strings.HasPrefix(ref, "local.") {
 			return nil, false
 		}
-		base := prefix + match[1]
+		base := prefix + address
 		if !slices.Contains(bases, base) {
 			bases = append(bases, base)
 			byKey[base] = ownKey
 		}
-		if match[2] != "" {
-			keyed[base] = append(keyed[base], match[2])
+		if key != "" {
+			keyed[base] = append(keyed[base], key)
 		}
 	}
 	out := through

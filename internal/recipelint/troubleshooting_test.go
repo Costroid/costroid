@@ -94,9 +94,13 @@ func shapePattern(shape string) *regexp.Regexp {
 // the source, so the page cannot quote a line that was reworded or never existed.
 func TestTroubleshootingQuotesOnlyLinesTheCodePrints(t *testing.T) {
 	shapes, sources := printedShapes(t)
+	var patterns []*regexp.Regexp
+	for shape := range shapes {
+		patterns = append(patterns, shapePattern(shape))
+	}
 	held := func(line string) bool {
-		for shape := range shapes {
-			match := shapePattern(shape).FindStringSubmatch(line)
+		for _, pattern := range patterns {
+			match := pattern.FindStringSubmatch(line)
 			if match == nil {
 				continue
 			}

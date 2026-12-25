@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -27,8 +28,15 @@ var resultV010SchemaPath = filepath.Join("testdata", "result-v0.10.schema.json")
 //	git show df18465:result/v0.10/result.schema.json | sha256sum
 const resultV010SchemaSHA256 = "5f70e2f42484ae21581710cf2f315a9aff24a9fe60f2a34d244a8d94fb402ba0"
 
+// compiledSchemas are the schemas compileSchemaFile has read, by their files.
+// A schema checks any number of objects at once.
+var compiledSchemas sync.Map
+
 func compileSchemaFile(t *testing.T, path string) *jsonschema.Schema {
 	t.Helper()
+	if schema, ok := compiledSchemas.Load(path); ok {
+		return schema.(*jsonschema.Schema)
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
@@ -46,6 +54,7 @@ func compileSchemaFile(t *testing.T, path string) *jsonschema.Schema {
 	if err != nil {
 		t.Fatal(err)
 	}
+	compiledSchemas.Store(path, schema)
 	return schema
 }
 
