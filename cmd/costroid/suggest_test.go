@@ -167,6 +167,49 @@ func TestInitOnGitLabSaysWhenThePipelinePlansAlready(t *testing.T) {
 	}
 }
 
+// TestALineThatPlansIsToldFromOneThatUsesAPlan reads lines as teams write them.
+func TestALineThatPlansIsToldFromOneThatUsesAPlan(t *testing.T) {
+	for _, line := range []string{
+		"terraform plan",
+		"terraform -chdir=infra plan -out=plan.bin",
+		"terraform plan|tee plan.txt",
+		"terraform plan>plan.txt",
+		"terraform plan&&terraform show plan.bin",
+		`bash -c "terraform plan"`,
+		"sh -c 'cd infra && tofu plan'",
+		"(cd infra; terraform plan)",
+		"text=$(terraform plan)",
+		"text=`terraform plan`",
+		"terraform init && terraform plan",
+		"terraform workspace select live; terraform plan;",
+		"terragrunt run-all plan",
+		"terragrunt run --all plan",
+		"terragrunt --working-dir live plan",
+		"docker run --rm hashicorp/terraform:1.9 plan",
+		"gitlab-tofu plan",
+	} {
+		if !runsAPlan(line) {
+			t.Errorf("%q makes no plan", line)
+		}
+	}
+	for _, line := range []string{
+		"terraform apply plan",
+		"terraform apply plan.bin",
+		"terraform -chdir=infra apply -input=false plan",
+		"terraform show -json plan",
+		"terraform init&&terraform apply plan",
+		`bash -c "terraform apply plan"`,
+		"terraform validate",
+		"terraform workspace select plan",
+		"terraform init -backend-config=plan",
+		"cat plan",
+	} {
+		if runsAPlan(line) {
+			t.Errorf("%q makes a plan", line)
+		}
+	}
+}
+
 // TestDoctorKnowsAPlanOfThePipelinesOwn follows init's advice on GitLab: with
 // COSTROID_PLAN own, the template plans no directory and signs in to no cloud,
 // so doctor asks for neither.
