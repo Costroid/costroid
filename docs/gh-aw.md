@@ -70,7 +70,7 @@ Some records are not the agent's own requests:
 - A record with a 4xx or 5xx status and no tokens writes no row. One that carried tokens is kept, because the provider counted them.
 - A record from `gemini`, `opencode` or `unknown` writes no row, because the catalog holds no price for those providers. A warning counts them.
 
-A request Copilot served (`provider: copilot`) is priced at the list rate of the model's own provider, read from the model's name: `claude-` is Anthropic, and `gpt-`, `o1`, `o3` and `o4` are OpenAI. Any other model writes no row, with a warning. The proxy states Copilot's input with the cached tokens when Copilot's response lumps them in, and without them when it splits them out, and the record does not say which. Input large enough to hold the cached tokens and writes is read as holding them. No Copilot run has been recorded, so this reading is unverified, and each Copilot row's description says so.
+A request GitHub served through Copilot (`provider: copilot`) is priced at GitHub's own list, the catalog's `github-copilot` sheet, and its row names GitHub as the provider. A cache write takes the one price GitHub's list states for a write. Where the list states none for the model, the writes count as uncached input, and the row says so. The proxy states Copilot's input with the cached tokens when Copilot's response lumps them in, and without them when it splits them out, and the record does not say which. Input large enough to hold the cached tokens and writes is read as holding them. No Copilot run has been recorded, so this reading is unverified, and each Copilot row's description says so.
 
 ## Basis
 

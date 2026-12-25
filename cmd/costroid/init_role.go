@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"maps"
 	"os"
 	"path"
@@ -38,7 +39,9 @@ type signInAction struct {
 	stored string
 	// asks is the variable that has the cloud's Terraform provider sign in with
 	// the job's token by itself, with no action, and keys are those that hold a
-	// key, which the provider takes first.
+	// key, which the provider takes first. The provider's block states each of
+	// these, and of the recipe's variables, under the name after ARM_, and what
+	// it states goes over the variable.
 	asks string
 	keys []string
 	// noun and kind are how init speaks of the identity, and trust of what
@@ -94,8 +97,9 @@ var (
 
 // identityHeld finds the identity that the workflows of the repository plan
 // with in a cloud. Where they name several, or one the file does not spell
-// out, it names the first workflow and no value.
-func identityHeld(root, cloud string) heldIdentity {
+// out, it names the first workflow and no value. block is what the block of the
+// cloud's Terraform provider states, where that signs in by itself.
+func identityHeld(root, cloud string, block map[string]string) heldIdentity {
 	action, known := signInActions[cloud]
 	entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(defaultWorkflows)))
 	if !known || err != nil {
@@ -110,7 +114,7 @@ func identityHeld(root, cloud string) heldIdentity {
 		if err != nil || !startsOnPush(source) {
 			continue
 		}
-		for _, values := range action.identitiesIn(source) {
+		for _, values := range action.identitiesIn(source, block) {
 			switch {
 			case held.workflow == "":
 				held = heldIdentity{path.Join(defaultWorkflows, entry.Name()), cloud, values}
@@ -126,7 +130,7 @@ func identityHeld(root, cloud string) heldIdentity {
 // each nil where the file does not spell it out. A job of an environment signs
 // in as that environment, so its identity need not trust another job. A job that
 // applies, as terraform apply plan.bin does, counts only where no other plans.
-func (a signInAction) identitiesIn(source []byte) []map[string]string {
+func (a signInAction) identitiesIn(source []byte, block map[string]string) []map[string]string {
 	var workflow struct {
 		Env  yaml.Node `yaml:"env"`
 		Jobs map[string]struct {
@@ -162,7 +166,7 @@ func (a signInAction) identitiesIn(source []byte) []map[string]string {
 			if !plan {
 				continue
 			}
-			if values, signsIn := a.readEnv(textsOf(&workflow.Env, &job.Env, &step.Env)); signsIn && apply {
+			if values, signsIn := a.readEnv(textsOf(&workflow.Env, &job.Env, &step.Env), block); signsIn && apply {
 				byApply = append(byApply, values)
 			} else if signsIn {
 				byPlan = append(byPlan, values)
@@ -214,12 +218,60 @@ func (a signInAction) read(with map[string]string) (values map[string]string, si
 }
 
 // readEnv takes the identity from the variables of a step that has the provider
-// sign in by itself, and reports false like read.
-func (a signInAction) readEnv(env map[string]string) (values map[string]string, signsIn bool) {
-	if on, err := strconv.ParseBool(env[a.asks]); a.asks == "" || err != nil || !on || slices.ContainsFunc(a.keys, func(key string) bool { return env[key] != "" }) {
+// sign in by itself, and from the provider's block where they lack one. It
+// reports false like read, and where neither names a client, with which the
+// provider goes on to the sign-in of the command line.
+func (a signInAction) readEnv(env, block map[string]string) (values map[string]string, signsIn bool) {
+	if a.asks == "" {
 		return nil, false
 	}
-	return a.identity(func(variable string) string { return env[variable] })
+	argument := func(variable string) string { return block[strings.ToLower(strings.TrimPrefix(variable, "ARM_"))] }
+	// stated is what the block states for a variable. It is empty for one of
+	// Terraform that the workflow does not give, which may have no value.
+	stated := func(variable string) string {
+		text := argument(variable)
+		if name, ok := strings.CutPrefix(text, "${var."); ok {
+			return env["TF_VAR_"+strings.TrimSuffix(name, "}")]
+		}
+		return text
+	}
+	on, err := strconv.ParseBool(stated(a.asks))
+	if err != nil {
+		on, err = strconv.ParseBool(env[a.asks])
+	}
+	if err != nil || !on || slices.ContainsFunc(a.keys, func(key string) bool { return cmp.Or(stated(key), env[key]) != "" }) {
+		return nil, false
+	}
+	// The env goes first: the new workflow gives what the team's gives, and the
+	// block goes over both.
+	of := func(variable string) string { return cmp.Or(env[variable], stated(variable), argument(variable)) }
+	if of("ARM_CLIENT_ID") == "" {
+		return nil, false
+	}
+	return a.identity(of)
+}
+
+// statedByAll joins what the provider's block of one more directory states to
+// what those before it state. One that they do not all state alike is ${}.
+func statedByAll(before, block map[string]string) map[string]string {
+	if before == nil {
+		return block
+	}
+	if block == nil {
+		return before
+	}
+	joined := maps.Clone(before)
+	for name, text := range block {
+		if joined[name] != text {
+			joined[name] = "${}"
+		}
+	}
+	for name := range before {
+		if block[name] == "" {
+			joined[name] = "${}"
+		}
+	}
+	return joined
 }
 
 // identity is what of tells of each variable of the recipe, or nil where one is

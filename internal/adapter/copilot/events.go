@@ -37,9 +37,13 @@ const (
 	providerGoogle    = catalog.ProviderGoogle
 )
 
-// copilotServedNote says how a request Copilot served, not the user's own
-// provider key, was priced.
-const copilotServedNote = "Copilot served this request; priced at the list rate of the model's own provider"
+// copilotServedNote says how a request GitHub served, and not the user's own
+// provider, was priced.
+const copilotServedNote = "GitHub served this request; priced at GitHub's list rate for the model"
+
+// unsaidNote is on a request whose record names neither GitHub nor the user's
+// own provider: Copilot CLI writes it so for a provider of providers.json.
+const unsaidNote = "Copilot CLI does not say who served this request; priced at the list rate of the model's own provider"
 
 // googleWriteNote says how a request's cache writes on a Google model were
 // counted.
@@ -91,14 +95,17 @@ func (c counts) plus(other counts) counts {
 // usageRecord is a session.usage_record's usage: one model request.
 type usageRecord struct {
 	counts
-	Model           string      `json:"model"`
-	Duration        json.Number `json:"duration"`
-	IsByok          *bool       `json:"isByok"`
-	ByokKind        string      `json:"byokKind"`
-	ModelProvider   string      `json:"modelProvider"`
-	APICallID       string      `json:"apiCallId"`
-	AICreditsStatus string      `json:"aiCreditsStatus"`
-	CacheTTLSeconds int64       `json:"cachePolicyTtlSeconds"`
+	Model    string      `json:"model"`
+	Duration json.Number `json:"duration"`
+	IsByok   *bool       `json:"isByok"`
+	ByokKind string      `json:"byokKind"`
+	Provider struct {
+		Kind string `json:"kind"`
+	} `json:"provider"`
+	ModelProvider   string `json:"modelProvider"`
+	APICallID       string `json:"apiCallId"`
+	AICreditsStatus string `json:"aiCreditsStatus"`
+	CacheTTLSeconds int64  `json:"cachePolicyTtlSeconds"`
 	Accounting      struct {
 		UsageID string `json:"usageId"`
 	} `json:"accounting"`
@@ -133,6 +140,10 @@ type sessionFile struct {
 	shutdowns []shutdown
 	// cut says the file ends inside a line, as a stopped run can leave it.
 	cut bool
+	// asked is when the turn that is open asked for its model request, zero
+	// once the request's usage record lands. aborted is what it held when the
+	// run was stopped.
+	asked, aborted time.Time
 }
 
 // readSessionFile reads every line of events.jsonl. A line that is not JSON
@@ -194,6 +205,7 @@ func (f *sessionFile) read(line []byte) error {
 			return fmt.Errorf("session.usage_record: the timestamp %q is not an RFC 3339 time", e.Timestamp)
 		}
 		record.Usage.end = end
+		f.asked = time.Time{}
 		f.records = append(f.records, record.Usage)
 	case "assistant.message":
 		// A message is never usage, so one that does not decode stops nothing.
@@ -203,6 +215,12 @@ func (f *sessionFile) read(line []byte) error {
 		if last := len(f.records) - 1; last >= 0 && json.Unmarshal(e.Data, &message) == nil {
 			f.records[last].searches += message.ServerTools.searches()
 		}
+	case "assistant.turn_start":
+		// A turn makes one model request. A time that does not parse stops
+		// nothing: a turn is never usage.
+		f.asked, _ = time.Parse(time.RFC3339Nano, e.Timestamp)
+	case "abort":
+		f.aborted = f.asked
 	case "session.shutdown":
 		var totals shutdown
 		if err := json.Unmarshal(e.Data, &totals); err != nil {
@@ -245,6 +263,9 @@ func readEvents(events io.Reader, keyed bool, names catalog.Names) (adapter.Repo
 			return adapter.Report{}, nil, err
 		}
 		report.AgentStated, report.Warnings = stated(file.shutdowns[0], file.records)
+		if !file.aborted.IsZero() {
+			report.Warnings = append(report.Warnings, fmt.Sprintf("the run was stopped with a model request in flight, sent at %s: Copilot CLI writes usage only when a request completes, so its tokens reach no row", file.aborted.UTC().Format(time.RFC3339Nano)))
+		}
 	} else {
 		report.Warnings = append(report.Warnings, "the session file holds no session.shutdown: the run ended before Copilot CLI closed the session, so its usage records were not checked against Copilot's own totals, a request in flight at the end reached no row, and Copilot stated no credits for the run")
 	}
@@ -381,11 +402,20 @@ func unpricedModels(missed []unpriced) string {
 	return "the models " + strings.Join(models[:len(models)-1], ", ") + " and " + models[len(models)-1]
 }
 
+// served says whether GitHub served the record. Copilot CLI 1.0.103 states
+// both isByok and its own kind of provider, and 1.0.129 the kind alone.
+func (r usageRecord) served() bool {
+	if r.IsByok != nil {
+		return !*r.IsByok
+	}
+	return r.Provider.Kind == Name
+}
+
 // byok says whether the record ran on the user's own provider key. A record
 // that does not say is read from the provider variables.
 func (r usageRecord) byok(keyed bool) bool {
 	if r.IsByok == nil {
-		return keyed
+		return keyed && !r.served()
 	}
 	return *r.IsByok
 }
@@ -408,10 +438,13 @@ func (r usageRecord) keyProvider(keyed bool) string {
 
 // pricedAt is the catalog provider that prices the record, empty when no
 // sheet does. A request on the user's key is priced at its provider's sheet;
-// one Copilot served, at the sheet of the model's own provider. A model
-// prices.models names is priced at the sheet of the model it names, where no
-// provider with a sheet of its own served it.
+// one GitHub served, at GitHub's. A model prices.models names is priced at the
+// sheet of the model it names, where neither GitHub nor a provider with a
+// sheet of its own served it.
 func (r usageRecord) pricedAt(keyed bool, names catalog.Names) string {
+	if r.served() {
+		return catalog.ProviderGitHubCopilot
+	}
 	if !r.byok(keyed) {
 		return names.OwnerOf(r.Model)
 	}
@@ -457,8 +490,11 @@ func (r usageRecord) request(keyed bool, names catalog.Names) (adapter.Request, 
 		request.ID = r.Accounting.UsageID
 	}
 	var notes []string
-	if !r.byok(keyed) {
+	switch {
+	case r.served():
 		notes = append(notes, copilotServedNote)
+	case !r.byok(keyed):
+		notes = append(notes, unsaidNote)
 	}
 	if provider == providerGoogle && r.CacheWriteTokens > 0 {
 		notes = append(notes, googleWriteNote)
@@ -490,6 +526,9 @@ func (r usageRecord) tokens(provider string) (adapter.Tokens, focus.TokenClass, 
 		Output:              r.OutputTokens,
 		ReasoningOutput:     r.ReasoningTokens,
 		CachedInputReported: r.CacheReadTokens,
+	}
+	if provider == catalog.ProviderGitHubCopilot && catalog.OwnerOf(r.Model) == providerAnthropic {
+		provider = providerAnthropic
 	}
 	class := focus.CacheWrite30m
 	switch {

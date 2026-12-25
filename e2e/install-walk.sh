@@ -21,8 +21,8 @@
 #  binary    This tree's binary, built for the same release, in
 #            /usr/local/bin. In a new git repository: the commands under
 #            "First commands" of README.md, the first command under "Try it on
-#            a pull request", which writes the workflow, and costroid doctor.
-#            After each, the command its Next: line names, unless the phase
+#            a pull request", which needs a repository on GitHub and says so
+#            here, and costroid doctor. After each, the command its Next: line names, unless the phase
 #            typed it already.
 #
 # Then, on the machine the walk runs on, the line under "From the image" of

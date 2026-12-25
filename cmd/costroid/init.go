@@ -1137,7 +1137,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 				flags.settings.modules = readsModules(flags.terraform.modules, address)
 			}
 			if flags.host == githubHost && !flags.settings.hcp.plans && flags.auth != apiKeyAuth {
-				if held := identityHeld(repo.root, flags.settings.cloud); held.known() {
+				if held := identityHeld(repo.root, flags.settings.cloud, flags.settings.azure); held.known() {
 					flags.settings.held, flags.auth = held, oidcAuth
 				} else if flags.auth == "" {
 					flags.settings.held = held
@@ -1886,6 +1886,11 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(cmp.Or(azurePlanNeeds[flags.plan], azurePlanNeeds[terraformPlan])), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 		for _, note := range append(flags.terraform.notes(), flags.settings.notes(azureHost)...) {
 			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
+		}
+		if planned := cmp.Or(flags.plan, terraformPlan); planned == terraformPlan || planned == terragruntPlan {
+			if files := pipelinesPlanning(repo.root); len(files) > 0 {
+				fmt.Fprint(said, "\n"+wrap(ownAzurePlan(repo.root, files, flags.file), usageWidth))
+			}
 		}
 	} else if flags.host == gitlabHost {
 		for _, paragraph := range []string{fmt.Sprintf(gitlabAgentNeeds, variablesPage(repo.root), gitlabKeys[flags.agent]), gitlabUnprotected, fmt.Sprintf(gitlabAgentLabel, agentLabel)} {

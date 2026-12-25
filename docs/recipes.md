@@ -198,7 +198,7 @@ gh-aw compiles its own workflow, so Costroid runs after it. [`recipes/github-gh-
 
 ## Azure DevOps with no agent
 
-[`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the Terraform plan, the Pulumi preview, the CloudFormation change set or the Bicep what-if of a pull request in Azure Repos. It runs no agent. `costroid init azure --agent none` writes it, and [`docs/azure-devops.md`](azure-devops.md) goes from an empty project to the first figure. No recipe runs a coding agent there yet.
+[`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the Terraform plan, the Pulumi preview, the CloudFormation change set or the Bicep what-if of a pull request in Azure Repos. It runs no agent. `costroid init azure --agent none` writes it, and [`docs/azure-devops.md`](azure-devops.md) goes from an empty project to the first figure. Where a pipeline of yours makes the plan already, two templates [price that one](azure-devops.md#price-a-plan-your-pipeline-makes): the steps of [`recipes/azure-own-plan.yml`](../recipes/azure-own-plan.yml) in your job, and the job of [`recipes/azure-own-plan-report.yml`](../recipes/azure-own-plan-report.yml) for the comment. No recipe runs a coding agent there yet.
 
 `costroid lint-recipes` holds the file to a rule of its own beside the others: `pipeline-token`. The build's token stands in the step that runs `costroid report` and in no other, and the checkout sets `persistCredentials: false`, so no step finds the token in git's configuration.
 

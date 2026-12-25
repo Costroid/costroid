@@ -33,13 +33,13 @@ Left out until the usage file states their quantities:
 <details>
 <summary>Infrastructure rows</summary>
 
-| Project | Resource | Service | Period | Amount | Monthly change | Basis |
-| --- | --- | --- | --- | --- | --- | --- |
-| `cache` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-1` | `AmazonEC2` | MONTH | USD N | +USD N | Estimated |
-| `cache` | `PersistentVolumeClaim shop/redis-data-cache-redis-master-0` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
-| `cache` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-0` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
-| `db` | `PersistentVolumeClaim shop/data-db-postgresql-0` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
-| `ingress` | `Service ingress/ingress-ingress-nginx-controller` | `AWSELB` | MONTH | USD N | USD N | Estimated |
+| Project | Resource | Part | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `cache` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-1` | `storage` | `AmazonEC2` | MONTH | USD N | +USD N | Estimated |
+| `cache` | `PersistentVolumeClaim shop/redis-data-cache-redis-master-0` | `storage` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
+| `cache` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-0` | `storage` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
+| `db` | `PersistentVolumeClaim shop/data-db-postgresql-0` | `storage` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
+| `ingress` | `Service ingress/ingress-ingress-nginx-controller` | `hours` | `AWSELB` | MONTH | USD N | USD N | Estimated |
 
 </details>
 

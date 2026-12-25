@@ -85,6 +85,61 @@ Set them in the file. A pull request's build takes each parameter's default, so 
 
 A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the comment names the file.
 
+### Price a plan your pipeline makes
+
+A pipeline of yours may plan pull requests already, with its own agent, its own connection and its own flags. Costroid can price that plan and make none. Leave out the pipeline that `init` writes, and copy two templates to the default branch:
+
+- [`recipes/azure-own-plan.yml`](../recipes/azure-own-plan.yml) to `.azuredevops/costroid-own-plan.yml`. Its steps price the plan in the job that made it.
+- [`recipes/azure-own-plan-report.yml`](../recipes/azure-own-plan-report.yml) to `.azuredevops/costroid-own-plan-report.yml`. Its job writes the comment.
+
+Nobody has tried these two on a real organization, or on a server. [What was tested](#tested-so-far) says what stood in for one.
+
+Then add both to your pipeline. Here your job is named `plan`, and the last line of the script and the two `template` entries are new:
+
+```yaml
+jobs:
+  - job: plan
+    steps:
+      - checkout: self
+        persistCredentials: false
+      - bash: |
+          set -euo pipefail
+          terraform init -input=false
+          terraform plan -input=false -out="$AGENT_TEMPDIRECTORY/plan.tfplan"
+          terraform show -json "$AGENT_TEMPDIRECTORY/plan.tfplan" >"$AGENT_TEMPDIRECTORY/plan.json"
+        workingDirectory: infra
+      - template: /.azuredevops/costroid-own-plan.yml
+
+  - template: /.azuredevops/costroid-own-plan-report.yml
+    parameters:
+      job: plan
+```
+
+- **Your job runs on Linux** on x86-64, with `bash`, `curl`, CA certificates and `sha256sum`. Microsoft's `ubuntu-24.04` has them.
+- **A pipeline that has only `steps`** has no job that the report can wait for. Put the steps under `jobs`, in a job with a name, as above.
+- **Where several jobs plan,** make them one job with a matrix. The report waits for one job and reads every entry of it.
+- **The plan stays in your job.** Its JSON states each value in the clear, secrets among them, and people who can read the project can download a build's artifacts. So write it to the agent's temporary directory, which [the agent empties after each job](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables?view=azure-devops) (read 2026-12-25). The artifact that Costroid keeps holds the priced rows, as [below](#what-each-job-can-read-and-change).
+- **Costroid's steps are given no credential.** They run beside your plan, so a secret that you give to a whole job as a plain variable reaches them. A connection's task and `env` on your own step do not pass one on.
+- **Your pipeline needs the two settings that Costroid's own would.** It runs as [build validation](#add-it-to-your-project) on the target branch, and its build service may contribute to pull requests. In any other build, and for a fork, the steps do nothing.
+- **A task that plans.** Where a task of an extension makes the plan, let it save one with `-out`, and add a `bash` step after it that runs the last line above in the same directory.
+- **Google Cloud.** Its price list needs [a key of its own](infrastructure.md#make-a-google-api-key), which opens nothing in your project. Set `COSTROID_GCP_API_KEY` as a variable of your pipeline and leave it unmarked.
+- **A mirror.** `COSTROID_MIRROR`, with the release and its pins, stands in the `env` of the step that installs Costroid, in both files.
+- **An agent of your own.** Give the second template your `pool`, as in `pool: {name: my-pool}`.
+
+The first template takes these parameters:
+
+| Parameter | What it says |
+| --------- | ------------ |
+| `plans` | The JSON of the plan, `$(Agent.TempDirectory)/plan.json` until you set it. It takes several, with a space between. The comment names each by its directory, or by the file where it has another name than `plan.json` |
+| `project` | The plan's name in the comment. In a matrix, give each entry another through a variable, as in `project: $(COSTROID_PROJECT)`. An entry with none is named by its job |
+| `prices` | The path of [a bundle of prices](#an-agent-that-reaches-only-your-network) in the repository |
+| `cachePrices` | `false` on [an Azure DevOps Server](#azure-devops-server) |
+
+- **A plan that is missing.** Where your step failed, or a file that you name is not there, the comment says that there is no estimate and no limit counts as kept.
+- **Nothing to plan.** An empty `plans` says so. Where a condition skips your job, no comment is written.
+- **The usage file** is read from the repository's root, or from beside the plan where that is a directory of the repository.
+- **Other tools.** The file can also hold what `tofu show -json` prints, [a Pulumi preview](infrastructure.md#estimate-a-pulumi-stack), [a CloudFormation change set](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) or [a Bicep what-if](infrastructure.md#estimate-a-bicep-or-arm-deployment).
+
 ### Kubernetes manifests
 
 With `plan` set to `kubernetes`, nothing signs in to a cloud, so leave `azureConnection` and `awsConnection` empty. Leave `secrets` empty too, unless a cluster runs on Google Cloud: its price list needs a key. The job runs each command of `DEPLOYMENTS` twice, on the target branch and on the change, and compares what they print. The comment then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
@@ -127,7 +182,7 @@ To list them yourself, take `TF_DIRECTORY` out of the variables and give the job
           COSTROID_PROJECT: environments/prod
 ```
 
-`COSTROID_PROJECT` is the name in the comment, and it keeps the rows of each job apart, so give each entry another.
+`COSTROID_PROJECT` is the name in the comment, and it keeps the rows of each job apart, so give each entry another. An entry with none is named by its job.
 
 - **Environments.** Where one directory has a file of values or of the state's settings for each environment, `init` writes an entry for each. `TF_CLI_ARGS_INIT` and `TF_CLI_ARGS_PLAN` give Terraform the files, and `COSTROID_PROJECT` is the name in the comment.
 - **Workspaces.** `init` puts `TF_WORKSPACE` in each entry where one backend holds the state of every environment. The job fails on a workspace the state does not have, since Terraform would plan all of it as new.
@@ -266,9 +321,12 @@ Tests in the repository stand in for the service, and run with every change to C
 - Each script of the pipeline runs on its own, with stand-ins for Terraform, Pulumi, Helm, kubectl and the two clouds' commands.
 - One chart gives the same table on Azure DevOps, on GitLab and on GitHub, and its volumes the same price.
 - No job but the plan's names a credential, no job but the report's names the token, and no artifact holds the plan.
+- The two templates for [a plan of your own pipeline](#price-a-plan-your-pipeline-makes) install and report as the pipeline does, line for line. Their script for the prices runs on one plan, on several, on one that is missing and on none. No agent has run them, and nobody held them to Microsoft's schema.
 
 On 2026-12-22 the file was also held to the schema Microsoft publishes for Azure Pipelines, with each plan and each way to sign in. `AWSShellScript@1`, the task of AWS's extension, is not in that schema and was left out of it.
 
 On 2026-12-24 the scripts for Kubernetes ran on a chart and an overlay with Helm 4.3.3 and kubectl 1.38.0, on a machine that was no agent. With the cluster's region stated, the pipeline, the GitLab job and the GitHub action each priced 200 GiB more of volumes from AWS's live price list, at USD 19.04 a month.
+
+On 2026-12-25 the script that prices a plan of your own pipeline ran on three names with AWS's live price list, on a machine that was no agent. Two were plans, and Costroid's report added them up. The third had no file, and the report named it.
 
 Nobody has yet run it on a real organization or a server. Until someone does, these are open: that a required build stops a pull request on a change over its limit, how a closed thread looks on the page, that the sign-in with a federated connection works from the first step to the plan, and what Azure DevOps answers when the pipelines' account changes.

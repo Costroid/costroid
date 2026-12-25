@@ -110,6 +110,11 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 				settings[string(match[1])] = strings.Trim(string(match[2]), `"'`)
 			}
 		}
+		// A pipeline with no such parameter plans nothing: the templates that price
+		// a plan of another, and the ones that send a bill or a count.
+		if settings["plan"] == "" {
+			continue
+		}
 		if azureClusterJob.Match(template.source) {
 			settings["plan"] = terraformPlan + " " + kubernetesPlan
 		}

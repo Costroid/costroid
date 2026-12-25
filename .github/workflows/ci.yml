@@ -40,13 +40,14 @@ jobs:
 
   # The tests of the infrastructure estimate and those of the command each take
   # as long under the race detector as all the others together, so each has a
-  # runner of its own. Beside the others, the command's came within two minutes
-  # of the time a package has, and passed it on a slow runner.
+  # runner of its own. The command's passed the 25 minutes a package has, so
+  # they are split by the first letter of a test's name. The second half skips
+  # the pattern that the first half runs, so no test is in neither.
   race-part:
     strategy:
       fail-fast: false
       matrix:
-        part: [estimate, command, rest]
+        part: [estimate, command-1, command-2, rest]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
@@ -66,9 +67,12 @@ jobs:
         run: |
           estimate=github.com/Costroid/costroid/internal/infra/estimate
           command=github.com/Costroid/costroid/cmd/costroid
+          half='^Test[A-E]'
+          select=()
           case $PART in
             estimate) packages=$estimate ;;
-            command) packages=$command ;;
+            command-1) packages=$command select=(-run "$half") ;;
+            command-2) packages=$command select=(-skip "$half") ;;
             rest)
               all=$(go list ./...)
               packages=$(grep -vxF -e "$estimate" -e "$command" <<<"$all")
@@ -76,7 +80,7 @@ jobs:
               ;;
           esac
           # shellcheck disable=SC2086 # one argument for each package
-          go test -short -race -count=1 -timeout 25m $packages
+          go test -short -race -count=1 -timeout 25m "${select[@]}" $packages
 
   race:
     needs: race-part
@@ -85,7 +89,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Both parts passed
+      - name: Every part passed
         env:
           RESULT: ${{ needs.race-part.result }}
         run: |
@@ -349,6 +353,8 @@ jobs:
           for file in SHA256SUMS SHA256SUMS.sigstore.json costroid-install.sh; do
             curl -fsSL --retry 3 -o "dist/$file" "$RELEASE/$file"
           done
+          # 1.0.0-alpha.48 carries no trusted root of its own.
+          cp source/scripts/trusted_root.json dist/
           yq -r '.jobs.sign.steps[] | select((.run // "") | contains("--trusted-root")) | .run' source/.github/workflows/release.yml >check.sh
           if [[ ! -s check.sh ]]; then
             echo "::error::release.yml's sign job has no step that verifies under --trusted-root"

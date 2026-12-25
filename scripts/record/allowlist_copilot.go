@@ -59,6 +59,8 @@ var copilotEventPaths = []string{
 	"data.usage.isByok",
 	"data.usage.byokKind",
 	"data.usage.modelProvider",
+	"data.usage.provider",
+	"data.usage.provider.kind",
 	"data.usage.providerType",
 	"data.usage.isAuto",
 	"data.usage.accounting",

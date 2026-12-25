@@ -84,6 +84,30 @@ sources:
     retrieved: 2026-12-22
     for: how the SKUs of data between regions name a region
     quote: 'Compute Engine "Network Inter Region Data Transfer Out from Frankfurt to Virginia", "Network Inter Region Data Transfer Out from Frankfurt to Israel", "Network Inter Region Data Transfer Out from EMEA to Americas"'
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-25
+    for: the vCPUs, memory and local SSD of each predefined machine type of the C4, C4A, C4D, C3D, N4D, N4A and T2A series. The page writes 16 GiB for c3d-standard-8, and its price is that of 8 vCPUs and 32 GiB at the rates of the series
+    quote: "c4-standard-4-lssd 4 15 GiB 375 GiB ... c3d-standard-4 4 16 GiB $0.181596 / 1 hour ... c3d-standard-8 8 16 GiB $0.363192 / 1 hour"
+  - url: https://cloud.google.com/products/compute/pricing/compute-optimized
+    retrieved: 2026-12-25
+    for: the vCPUs, memory and local SSD of each machine type of the H3 and H4D series
+    quote: "h4d-highmem-192-lssd 192 1488 GiB 3750 GiB ... h3-standard-88 88 352 GiB"
+  - url: https://cloud.google.com/products/compute/pricing/memory-optimized
+    retrieved: 2026-12-25
+    for: the vCPUs and memory of each machine type of the M1, M2, M3 and M4 series. An M2 type costs 1.13 times the M1 rates, which is M1's price and the upgrade premium's
+    quote: "m1-megamem-96 96 1433.6 GiB $10.65216 / 1 hour ... m2-ultramem-208 208 5888 GiB $42.111936 / 1 hour"
+  - url: https://cloud.google.com/products/compute/pricing/storage-optimized
+    retrieved: 2026-12-25
+    for: the vCPUs, memory and local SSD of each machine type of the Z3, Z4D and Z4M series
+    quote: "z3-highmem-14-standardlssd 14 112 GiB 3,000 GiB ... z4d-highmem-8-highlssd 8 63 GiB 3,500 GiB ... z4m-highmem-16 16 122 GiB 14,000 GiB"
+  - url: https://cloud.google.com/skus/sku-groups/c4-on-demand-vms
+    retrieved: 2026-12-25
+    for: the description of the core, memory and local SSD SKUs of C4, and, on the page of each other series beside it, of C4A, C4D, C3D, N4D, N4A, T2A, H3, H4D, M3, M4, Z3, Z4D and Z4M
+    quote: 'Compute Engine "C4 Instance Core running in Frankfurt", "C4 Instance Local SSD running in Frankfurt", "C4A Arm Instance Core running in Frankfurt", "C4A Instance Local SSD running in Frankfurt"'
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-memory-optimized-vms
+    retrieved: 2026-12-25
+    for: the description of the SKUs of M1 and M2, which share a core and a memory SKU, and of the premium M2 pays on top
+    quote: 'Compute Engine "Memory-optimized Instance Core running in Frankfurt", "Memory Optimized Upgrade Premium for Memory-optimized Instance Core running in Frankfurt"'
 tables:
   shapes:
     description: The vCPUs and the memory of each predefined machine type, in hundredths of a vCPU and hundredths of a GiB, as "400 1600" for 4 vCPUs and 16 GiB. An E2 shared-core type states the fraction of a vCPU it is billed for.
@@ -141,6 +165,181 @@ tables:
       c3-standard-44: "4400 17600"
       c3-standard-88: "8800 35200"
       c3-standard-176: "17600 70400"
+      c3d-highcpu-4: "400 800"
+      c3d-highcpu-8: "800 1600"
+      c3d-highcpu-16: "1600 3200"
+      c3d-highcpu-30: "3000 6000"
+      c3d-highcpu-60: "6000 12000"
+      c3d-highcpu-90: "9000 18000"
+      c3d-highcpu-180: "18000 36000"
+      c3d-highcpu-360: "36000 72000"
+      c3d-highmem-4: "400 3200"
+      c3d-highmem-8: "800 6400"
+      c3d-highmem-16: "1600 12800"
+      c3d-highmem-30: "3000 24000"
+      c3d-highmem-60: "6000 48000"
+      c3d-highmem-90: "9000 72000"
+      c3d-highmem-180: "18000 144000"
+      c3d-highmem-360: "36000 288000"
+      c3d-standard-4: "400 1600"
+      c3d-standard-8: "800 3200"
+      c3d-standard-16: "1600 6400"
+      c3d-standard-30: "3000 12000"
+      c3d-standard-60: "6000 24000"
+      c3d-standard-90: "9000 36000"
+      c3d-standard-180: "18000 72000"
+      c3d-standard-360: "36000 144000"
+      c4-highcpu-2: "200 400"
+      c4-highcpu-4: "400 800"
+      c4-highcpu-8: "800 1600"
+      c4-highcpu-16: "1600 3200"
+      c4-highcpu-24: "2400 4800"
+      c4-highcpu-32: "3200 6400"
+      c4-highcpu-48: "4800 9600"
+      c4-highcpu-96: "9600 19200"
+      c4-highcpu-144: "14400 28800"
+      c4-highcpu-192: "19200 38400"
+      c4-highcpu-288: "28800 57600"
+      c4-highcpu-288-metal: "28800 57600"
+      c4-highmem-2: "200 1500"
+      c4-highmem-4: "400 3100"
+      c4-highmem-4-lssd: "400 3100"
+      c4-highmem-8: "800 6200"
+      c4-highmem-8-lssd: "800 6200"
+      c4-highmem-16: "1600 12400"
+      c4-highmem-16-lssd: "1600 12400"
+      c4-highmem-24: "2400 18600"
+      c4-highmem-24-lssd: "2400 18600"
+      c4-highmem-32: "3200 24800"
+      c4-highmem-32-lssd: "3200 24800"
+      c4-highmem-48: "4800 37200"
+      c4-highmem-48-lssd: "4800 37200"
+      c4-highmem-96: "9600 74400"
+      c4-highmem-96-lssd: "9600 74400"
+      c4-highmem-144: "14400 111600"
+      c4-highmem-144-lssd: "14400 111600"
+      c4-highmem-192: "19200 148800"
+      c4-highmem-192-lssd: "19200 148800"
+      c4-highmem-288: "28800 223200"
+      c4-highmem-288-lssd: "28800 223200"
+      c4-highmem-288-lssd-metal: "28800 223200"
+      c4-highmem-288-metal: "28800 223200"
+      c4-standard-2: "200 700"
+      c4-standard-4: "400 1500"
+      c4-standard-4-lssd: "400 1500"
+      c4-standard-8: "800 3000"
+      c4-standard-8-lssd: "800 3000"
+      c4-standard-16: "1600 6000"
+      c4-standard-16-lssd: "1600 6000"
+      c4-standard-24: "2400 9000"
+      c4-standard-24-lssd: "2400 9000"
+      c4-standard-32: "3200 12000"
+      c4-standard-32-lssd: "3200 12000"
+      c4-standard-48: "4800 18000"
+      c4-standard-48-lssd: "4800 18000"
+      c4-standard-96: "9600 36000"
+      c4-standard-96-lssd: "9600 36000"
+      c4-standard-144: "14400 54000"
+      c4-standard-144-lssd: "14400 54000"
+      c4-standard-192: "19200 72000"
+      c4-standard-192-lssd: "19200 72000"
+      c4-standard-288: "28800 108000"
+      c4-standard-288-lssd: "28800 108000"
+      c4-standard-288-lssd-metal: "28800 108000"
+      c4-standard-288-metal: "28800 108000"
+      c4a-highcpu-1: "100 200"
+      c4a-highcpu-2: "200 400"
+      c4a-highcpu-4: "400 800"
+      c4a-highcpu-8: "800 1600"
+      c4a-highcpu-16: "1600 3200"
+      c4a-highcpu-32: "3200 6400"
+      c4a-highcpu-48: "4800 9600"
+      c4a-highcpu-64: "6400 12800"
+      c4a-highcpu-72: "7200 14400"
+      c4a-highmem-1: "100 800"
+      c4a-highmem-2: "200 1600"
+      c4a-highmem-4: "400 3200"
+      c4a-highmem-4-lssd: "400 3200"
+      c4a-highmem-8: "800 6400"
+      c4a-highmem-8-lssd: "800 6400"
+      c4a-highmem-16: "1600 12800"
+      c4a-highmem-16-lssd: "1600 12800"
+      c4a-highmem-32: "3200 25600"
+      c4a-highmem-32-lssd: "3200 25600"
+      c4a-highmem-48: "4800 38400"
+      c4a-highmem-48-lssd: "4800 38400"
+      c4a-highmem-64: "6400 51200"
+      c4a-highmem-64-lssd: "6400 51200"
+      c4a-highmem-72: "7200 57600"
+      c4a-highmem-72-lssd: "7200 57600"
+      c4a-highmem-96-metal: "9600 76800"
+      c4a-standard-1: "100 400"
+      c4a-standard-2: "200 800"
+      c4a-standard-4: "400 1600"
+      c4a-standard-4-lssd: "400 1600"
+      c4a-standard-8: "800 3200"
+      c4a-standard-8-lssd: "800 3200"
+      c4a-standard-16: "1600 6400"
+      c4a-standard-16-lssd: "1600 6400"
+      c4a-standard-32: "3200 12800"
+      c4a-standard-32-lssd: "3200 12800"
+      c4a-standard-48: "4800 19200"
+      c4a-standard-48-lssd: "4800 19200"
+      c4a-standard-64: "6400 25600"
+      c4a-standard-64-lssd: "6400 25600"
+      c4a-standard-72: "7200 28800"
+      c4a-standard-72-lssd: "7200 28800"
+      c4d-highcpu-2: "200 300"
+      c4d-highcpu-4: "400 700"
+      c4d-highcpu-8: "800 1500"
+      c4d-highcpu-16: "1600 3000"
+      c4d-highcpu-32: "3200 6000"
+      c4d-highcpu-48: "4800 9000"
+      c4d-highcpu-64: "6400 12000"
+      c4d-highcpu-96: "9600 18000"
+      c4d-highcpu-192: "19200 36000"
+      c4d-highcpu-384: "38400 72000"
+      c4d-highcpu-384-metal: "38400 76800"
+      c4d-highmem-2: "200 1500"
+      c4d-highmem-4: "400 3100"
+      c4d-highmem-8: "800 6300"
+      c4d-highmem-8-lssd: "800 6300"
+      c4d-highmem-16: "1600 12600"
+      c4d-highmem-16-lssd: "1600 12600"
+      c4d-highmem-32: "3200 25200"
+      c4d-highmem-32-lssd: "3200 25200"
+      c4d-highmem-48: "4800 37800"
+      c4d-highmem-48-lssd: "4800 37800"
+      c4d-highmem-64: "6400 50400"
+      c4d-highmem-64-lssd: "6400 50400"
+      c4d-highmem-96: "9600 75600"
+      c4d-highmem-96-lssd: "9600 75600"
+      c4d-highmem-192: "19200 151200"
+      c4d-highmem-192-lssd: "19200 151200"
+      c4d-highmem-384: "38400 302400"
+      c4d-highmem-384-lssd: "38400 302400"
+      c4d-highmem-384-lssd-metal: "38400 307200"
+      c4d-highmem-384-metal: "38400 307200"
+      c4d-standard-2: "200 700"
+      c4d-standard-4: "400 1500"
+      c4d-standard-8: "800 3100"
+      c4d-standard-8-lssd: "800 3100"
+      c4d-standard-16: "1600 6200"
+      c4d-standard-16-lssd: "1600 6200"
+      c4d-standard-32: "3200 12400"
+      c4d-standard-32-lssd: "3200 12400"
+      c4d-standard-48: "4800 18600"
+      c4d-standard-48-lssd: "4800 18600"
+      c4d-standard-64: "6400 24800"
+      c4d-standard-64-lssd: "6400 24800"
+      c4d-standard-96: "9600 37200"
+      c4d-standard-96-lssd: "9600 37200"
+      c4d-standard-192: "19200 74400"
+      c4d-standard-192-lssd: "19200 74400"
+      c4d-standard-384: "38400 148800"
+      c4d-standard-384-lssd: "38400 148800"
+      c4d-standard-384-lssd-metal: "38400 153600"
+      c4d-standard-384-metal: "38400 153600"
       e2-highcpu-2: "200 200"
       e2-highcpu-4: "400 400"
       e2-highcpu-8: "800 800"
@@ -166,6 +365,33 @@ tables:
       g2-standard-32: "3200 12800"
       g2-standard-48: "4800 19200"
       g2-standard-96: "9600 38400"
+      h3-standard-88: "8800 35200"
+      h4d-highmem-192: "19200 148800"
+      h4d-highmem-192-lssd: "19200 148800"
+      h4d-standard-192: "19200 72000"
+      m1-megamem-96: "9600 143360"
+      m1-ultramem-40: "4000 96100"
+      m1-ultramem-80: "8000 192200"
+      m1-ultramem-160: "16000 384400"
+      m2-hypermem-416: "41600 883200"
+      m2-megamem-416: "41600 588800"
+      m2-ultramem-208: "20800 588800"
+      m2-ultramem-416: "41600 1177600"
+      m3-megamem-64: "6400 97600"
+      m3-megamem-128: "12800 195200"
+      m3-ultramem-32: "3200 97600"
+      m3-ultramem-64: "6400 195200"
+      m3-ultramem-128: "12800 390400"
+      m4-hypermem-16: "1600 24800"
+      m4-hypermem-32: "3200 49600"
+      m4-hypermem-64: "6400 99200"
+      m4-megamem-28: "2800 37200"
+      m4-megamem-56: "5600 74400"
+      m4-megamem-112: "11200 148800"
+      m4-megamem-224: "22400 297600"
+      m4-ultramem-56: "5600 148800"
+      m4-ultramem-112: "11200 297600"
+      m4-ultramem-224: "22400 595200"
       n1-highcpu-2: "200 180"
       n1-highcpu-4: "400 360"
       n1-highcpu-8: "800 720"
@@ -269,6 +495,64 @@ tables:
       n4-standard-48: "4800 19200"
       n4-standard-64: "6400 25600"
       n4-standard-80: "8000 32000"
+      n4a-highcpu-1: "100 200"
+      n4a-highcpu-2: "200 400"
+      n4a-highcpu-4: "400 800"
+      n4a-highcpu-8: "800 1600"
+      n4a-highcpu-16: "1600 3200"
+      n4a-highcpu-32: "3200 6400"
+      n4a-highcpu-48: "4800 9600"
+      n4a-highcpu-64: "6400 12800"
+      n4a-highmem-1: "100 800"
+      n4a-highmem-2: "200 1600"
+      n4a-highmem-4: "400 3200"
+      n4a-highmem-8: "800 6400"
+      n4a-highmem-16: "1600 12800"
+      n4a-highmem-32: "3200 25600"
+      n4a-highmem-48: "4800 38400"
+      n4a-highmem-64: "6400 51200"
+      n4a-standard-1: "100 400"
+      n4a-standard-2: "200 800"
+      n4a-standard-4: "400 1600"
+      n4a-standard-8: "800 3200"
+      n4a-standard-16: "1600 6400"
+      n4a-standard-32: "3200 12800"
+      n4a-standard-48: "4800 19200"
+      n4a-standard-64: "6400 25600"
+      n4d-highcpu-2: "200 400"
+      n4d-highcpu-4: "400 800"
+      n4d-highcpu-8: "800 1600"
+      n4d-highcpu-16: "1600 3200"
+      n4d-highcpu-32: "3200 6400"
+      n4d-highcpu-48: "4800 9600"
+      n4d-highcpu-64: "6400 12800"
+      n4d-highcpu-80: "8000 16000"
+      n4d-highcpu-96: "9600 19200"
+      n4d-highmem-2: "200 1600"
+      n4d-highmem-4: "400 3200"
+      n4d-highmem-8: "800 6400"
+      n4d-highmem-16: "1600 12800"
+      n4d-highmem-32: "3200 25600"
+      n4d-highmem-48: "4800 38400"
+      n4d-highmem-64: "6400 51200"
+      n4d-highmem-80: "8000 64000"
+      n4d-highmem-96: "9600 76800"
+      n4d-standard-2: "200 800"
+      n4d-standard-4: "400 1600"
+      n4d-standard-8: "800 3200"
+      n4d-standard-16: "1600 6400"
+      n4d-standard-32: "3200 12800"
+      n4d-standard-48: "4800 19200"
+      n4d-standard-64: "6400 25600"
+      n4d-standard-80: "8000 32000"
+      n4d-standard-96: "9600 38400"
+      t2a-standard-1: "100 400"
+      t2a-standard-2: "200 800"
+      t2a-standard-4: "400 1600"
+      t2a-standard-8: "800 3200"
+      t2a-standard-16: "1600 6400"
+      t2a-standard-32: "3200 12800"
+      t2a-standard-48: "4800 19200"
       t2d-standard-1: "100 400"
       t2d-standard-2: "200 800"
       t2d-standard-4: "400 1600"
@@ -277,8 +561,42 @@ tables:
       t2d-standard-32: "3200 12800"
       t2d-standard-48: "4800 19200"
       t2d-standard-60: "6000 24000"
+      z3-highmem-8-highlssd: "800 6400"
+      z3-highmem-14-standardlssd: "1400 11200"
+      z3-highmem-16-highlssd: "1600 12800"
+      z3-highmem-22-highlssd: "2200 17600"
+      z3-highmem-22-standardlssd: "2200 17600"
+      z3-highmem-32-highlssd: "3200 25600"
+      z3-highmem-44-highlssd: "4400 35200"
+      z3-highmem-44-standardlssd: "4400 35200"
+      z3-highmem-88-highlssd: "8800 70400"
+      z3-highmem-88-standardlssd: "8800 70400"
+      z3-highmem-176-standardlssd: "17600 140800"
+      z3-highmem-192-highlssd-metal: "19200 153600"
+      z4d-highmem-8-highlssd: "800 6300"
+      z4d-highmem-16-highlssd: "1600 12600"
+      z4d-highmem-16-standardlssd: "1600 12600"
+      z4d-highmem-32-highlssd: "3200 25200"
+      z4d-highmem-32-standardlssd: "3200 25200"
+      z4d-highmem-48-highlssd: "4800 37800"
+      z4d-highmem-48-standardlssd: "4800 37800"
+      z4d-highmem-64-highlssd: "6400 50400"
+      z4d-highmem-64-standardlssd: "6400 50400"
+      z4d-highmem-96-highlssd: "9600 75600"
+      z4d-highmem-96-standardlssd: "9600 75600"
+      z4d-highmem-192-highlssd: "19200 151200"
+      z4d-highmem-192-standardlssd: "19200 151200"
+      z4d-highmem-384-standardlssd: "38400 302400"
+      z4d-highmem-384-standardlssd-metal: "38400 307200"
+      z4m-highmem-16: "1600 12200"
+      z4m-highmem-32: "3200 24400"
+      z4m-highmem-48: "4800 36600"
+      z4m-highmem-192: "19200 148800"
+      z4m-highmem-192-cd: "19200 148800"
+      z4m-highmem-192-metal: "19200 153600"
+      z4m-highmem-192-metal-cd: "19200 153600"
   core_sku:
-    description: The start of the description of the SKU that prices a vCPU of a predefined machine type, by series.
+    description: The start of the description of the SKU that prices a vCPU of a predefined machine type, by series, or by machine type where a type has a SKU that is not its series'.
     values:
       n1: N1 Predefined Instance Core
       n2: N2 Instance Core
@@ -291,8 +609,42 @@ tables:
       n4: N4 Instance Core
       a2: A2 Instance Core
       g2: G2 Instance Core
+      c4: C4 Instance Core
+      c4a: C4A Arm Instance Core
+      c4d: C4D Instance Core
+      c3d: C3D Instance Core
+      n4d: N4D Instance Core
+      n4a: N4A Instance Core
+      t2a: T2A Arm Instance Core
+      h3: H3 Instance Core
+      h4d: H4D Instance Core
+      m1: Memory-optimized Instance Core
+      m3: M3 Memory-optimized Instance Core
+      m4: M4 Instance Core
+      z3: Z3 Instance Core
+      z4m: Z4M Instance Core
+      m2-ultramem-208: Memory-optimized Instance Core
+      m2-ultramem-416: Memory-optimized Instance Core
+      m2-megamem-416: Memory-optimized Instance Core
+      m2-hypermem-416: Memory-optimized Instance Core
+      m4-ultramem-224: M4Ultramem224 Instance Core
+      z4d-highmem-16-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-32-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-48-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-64-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-96-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-192-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-384-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-384-standardlssd-metal: Z4D-HIGHMEM-STANDARDLSSD Instance Core
+      z4d-highmem-8-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Core
+      z4d-highmem-16-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Core
+      z4d-highmem-32-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Core
+      z4d-highmem-48-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Core
+      z4d-highmem-64-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Core
+      z4d-highmem-96-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Core
+      z4d-highmem-192-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Core
   ram_sku:
-    description: The start of the description of the SKU that prices a GiB of memory of a predefined machine type, by series.
+    description: The start of the description of the SKU that prices a GiB of memory of a predefined machine type, by series, or by machine type where a type has a SKU that is not its series'.
     values:
       n1: N1 Predefined Instance Ram
       n2: N2 Instance Ram
@@ -305,6 +657,40 @@ tables:
       n4: N4 Instance Ram
       a2: A2 Instance Ram
       g2: G2 Instance Ram
+      c4: C4 Instance Ram
+      c4a: C4A Arm Instance Ram
+      c4d: C4D Instance Ram
+      c3d: C3D Instance Ram
+      n4d: N4D Instance Ram
+      n4a: N4A Instance Ram
+      t2a: T2A Arm Instance Ram
+      h3: H3 Instance Ram
+      h4d: H4D Instance Ram
+      m1: Memory-optimized Instance Ram
+      m3: M3 Memory-optimized Instance Ram
+      m4: M4 Instance Ram
+      z3: Z3 Instance Ram
+      z4m: Z4M Instance Ram
+      m2-ultramem-208: Memory-optimized Instance Ram
+      m2-ultramem-416: Memory-optimized Instance Ram
+      m2-megamem-416: Memory-optimized Instance Ram
+      m2-hypermem-416: Memory-optimized Instance Ram
+      m4-ultramem-224: M4Ultramem224 Instance Ram
+      z4d-highmem-16-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-32-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-48-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-64-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-96-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-192-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-384-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-384-standardlssd-metal: Z4D-HIGHMEM-STANDARDLSSD Instance Ram
+      z4d-highmem-8-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Ram
+      z4d-highmem-16-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Ram
+      z4d-highmem-32-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Ram
+      z4d-highmem-48-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Ram
+      z4d-highmem-64-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Ram
+      z4d-highmem-96-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Ram
+      z4d-highmem-192-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Ram
   custom_core_sku:
     description: The start of the description of the SKU that prices a vCPU of a custom machine type, by series. N1's custom types name no series.
     values:
@@ -313,6 +699,8 @@ tables:
       n2d: N2D AMD Custom Instance Core
       e2: E2 Custom Instance Core
       n4: N4 Custom Instance Core
+      n4d: N4D Custom Instance Core
+      n4a: N4A Custom Instance Core
   custom_ram_sku:
     description: The start of the description of the SKU that prices a GiB of memory of a custom machine type, by series.
     values:
@@ -321,6 +709,8 @@ tables:
       n2d: N2D AMD Custom Instance Ram
       e2: E2 Custom Instance Ram
       n4: N4 Custom Instance Ram
+      n4d: N4D Custom Instance Ram
+      n4a: N4A Custom Instance Ram
   extended_ram_sku:
     description: The start of the description of the SKU that prices a GiB of extended memory of a custom machine type, by series. Google names N2D's "Custom Extended Ram" in some regions and "Custom Extended Instance Ram" in others, and both start so.
     values:
@@ -426,6 +816,119 @@ tables:
       a2-ultragpu-2g: "750"
       a2-ultragpu-4g: "1500"
       a2-ultragpu-8g: "3000"
+      c4-standard-4-lssd: "375"
+      c4-standard-8-lssd: "375"
+      c4-standard-16-lssd: "750"
+      c4-standard-24-lssd: "1500"
+      c4-standard-32-lssd: "1875"
+      c4-standard-48-lssd: "3000"
+      c4-standard-96-lssd: "6000"
+      c4-standard-144-lssd: "9000"
+      c4-standard-192-lssd: "12000"
+      c4-standard-288-lssd: "18000"
+      c4-standard-288-lssd-metal: "18000"
+      c4-highmem-4-lssd: "375"
+      c4-highmem-8-lssd: "375"
+      c4-highmem-16-lssd: "750"
+      c4-highmem-24-lssd: "1500"
+      c4-highmem-32-lssd: "1875"
+      c4-highmem-48-lssd: "3000"
+      c4-highmem-96-lssd: "6000"
+      c4-highmem-144-lssd: "9000"
+      c4-highmem-192-lssd: "12000"
+      c4-highmem-288-lssd: "18000"
+      c4-highmem-288-lssd-metal: "18000"
+      c4a-standard-4-lssd: "375"
+      c4a-standard-8-lssd: "750"
+      c4a-standard-16-lssd: "1500"
+      c4a-standard-32-lssd: "2250"
+      c4a-standard-48-lssd: "3750"
+      c4a-standard-64-lssd: "5250"
+      c4a-standard-72-lssd: "6000"
+      c4a-highmem-4-lssd: "375"
+      c4a-highmem-8-lssd: "750"
+      c4a-highmem-16-lssd: "1500"
+      c4a-highmem-32-lssd: "2250"
+      c4a-highmem-48-lssd: "3750"
+      c4a-highmem-64-lssd: "5250"
+      c4a-highmem-72-lssd: "6000"
+      c4d-standard-8-lssd: "375"
+      c4d-standard-16-lssd: "375"
+      c4d-standard-32-lssd: "750"
+      c4d-standard-48-lssd: "1500"
+      c4d-standard-64-lssd: "2250"
+      c4d-standard-96-lssd: "3000"
+      c4d-standard-192-lssd: "6000"
+      c4d-standard-384-lssd: "12000"
+      c4d-standard-384-lssd-metal: "12000"
+      c4d-highmem-8-lssd: "375"
+      c4d-highmem-16-lssd: "375"
+      c4d-highmem-32-lssd: "750"
+      c4d-highmem-48-lssd: "1500"
+      c4d-highmem-64-lssd: "2250"
+      c4d-highmem-96-lssd: "3000"
+      c4d-highmem-192-lssd: "6000"
+      c4d-highmem-384-lssd: "12000"
+      c4d-highmem-384-lssd-metal: "12000"
+      h4d-highmem-192-lssd: "3750"
+      z4m-highmem-16: "14000"
+      z4m-highmem-32: "28000"
+      z4m-highmem-48: "42000"
+      z4m-highmem-192: "168000"
+      z4m-highmem-192-metal: "168000"
+      z4m-highmem-192-cd: "168000"
+      z4m-highmem-192-metal-cd: "168000"
+      z4d-highmem-16-standardlssd: "3500"
+      z4d-highmem-32-standardlssd: "7000"
+      z4d-highmem-48-standardlssd: "10500"
+      z4d-highmem-64-standardlssd: "14000"
+      z4d-highmem-96-standardlssd: "21000"
+      z4d-highmem-192-standardlssd: "42000"
+      z4d-highmem-384-standardlssd: "84000"
+      z4d-highmem-384-standardlssd-metal: "84000"
+      z4d-highmem-8-highlssd: "3500"
+      z4d-highmem-16-highlssd: "7000"
+      z4d-highmem-32-highlssd: "14000"
+      z4d-highmem-48-highlssd: "21000"
+      z4d-highmem-64-highlssd: "28000"
+      z4d-highmem-96-highlssd: "42000"
+      z4d-highmem-192-highlssd: "84000"
+      z3-highmem-14-standardlssd: "3000"
+      z3-highmem-22-standardlssd: "6000"
+      z3-highmem-44-standardlssd: "9000"
+      z3-highmem-88-standardlssd: "18000"
+      z3-highmem-176-standardlssd: "36000"
+      z3-highmem-8-highlssd: "3000"
+      z3-highmem-16-highlssd: "6000"
+      z3-highmem-22-highlssd: "9000"
+      z3-highmem-32-highlssd: "12000"
+      z3-highmem-44-highlssd: "18000"
+      z3-highmem-88-highlssd: "36000"
+      z3-highmem-192-highlssd-metal: "72000"
+  ssd_sku:
+    description: The start of the description of the SKU that prices a GiB of the local SSD a machine type holds, by series, or by machine type where one series has two. A machine type of another series holds local SSD of the SKU all VMs share.
+    values:
+      c4: C4 Instance Local SSD
+      c4a: C4A Instance Local SSD
+      c4d: C4D Instance Local SSD
+      h4d: H4D Instance Local SSD
+      z3: Z3 Instance Local SSD
+      z4m: Z4M Instance Local SSD
+      z4d-highmem-16-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-32-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-48-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-64-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-96-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-192-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-384-standardlssd: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-384-standardlssd-metal: Z4D-HIGHMEM-STANDARDLSSD Instance Local SSD
+      z4d-highmem-8-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Local SSD
+      z4d-highmem-16-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Local SSD
+      z4d-highmem-32-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Local SSD
+      z4d-highmem-48-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Local SSD
+      z4d-highmem-64-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Local SSD
+      z4d-highmem-96-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Local SSD
+      z4d-highmem-192-highlssd: Z4D-HIGHMEM-HIGHLSSD Instance Local SSD
   shared_vcpus:
     description: The vCPUs a shared-core VM shows, for each of which a Windows Server licence is charged. Its own price takes a fraction of them.
     values:

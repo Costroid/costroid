@@ -48,7 +48,10 @@ func newRelease(t *testing.T) *release {
 	r.stub("git", `printf '%s\n' "$@" > "`+r.root+`/git-argv"
 printf '%s' "$STUB_TAGS"`)
 	r.stub("cosign", `printf '%s\n' "$@" > "`+r.root+`/cosign-argv"
-if [ -n "${STUB_COSIGN_SAYS:-}" ]; then echo "$STUB_COSIGN_SAYS" >&2; fi
+if [ -n "${STUB_BLOCKED:-}" ] && [[ " $* " != *" --trusted-root "* ]]; then
+  echo "Error: trusted root is required when using new bundle format" >&2
+  exit 1
+fi
 exit ${STUB_COSIGN_EXIT:-0}`)
 	r.stub("curl", `while [ $# -gt 0 ]; do
   case $1 in --output) out=$2; shift ;; https://*) url=$1 ;; esac
@@ -130,18 +133,40 @@ func TestInstallWithNoPinTakesTheSignedSumOfTheReleaseAtTheActionsCommit(t *test
 }
 
 // A runner whose egress blocks Sigstore's host reads as that, not as a release
-// that was tampered with.
-func TestInstallSaysWhenCosignCannotReadTheTrustedRoot(t *testing.T) {
-	r := newRelease(t)
-	code, output := r.install("STUB_COSIGN_EXIT=1", "STUB_COSIGN_SAYS=Error: trusted root is required when using new bundle format")
-	if code == 0 || !strings.Contains(output, "could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v"+testVersion+" was not checked and nothing was installed") {
-		t.Fatalf("exit %d: %s", code, output)
-	}
-	if strings.Contains(output, "does not verify") {
-		t.Errorf("the line blames the release: %s", output)
-	}
-	if r.installed() || strings.Contains(r.fetched(), releaseAsset) {
-		t.Error("a binary was fetched or installed with no signature checked")
+// that was tampered with. The step takes the copy of Sigstore's trusted root
+// that the release carries, at the SHA-256 it pins, and cosign checks the same
+// signature against it.
+func TestInstallWhereCosignCannotReadTheTrustedRoot(t *testing.T) {
+	root := read(t, filepath.Join("..", "..", "scripts", "trusted_root.json"))
+	unread := "costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, "
+	copied := unread + "so it checks the signature with the copy v" + testVersion + " carries, whose SHA-256 this step holds\n"
+	for name, want := range map[string]struct {
+		root, says string
+		env        []string
+	}{
+		"the copy the step pins": {root: root, says: "costroid: installing " + testVersion + ", the release at this action's commit, checked by its signature\n"},
+		"no copy":                {says: unread + "and v" + testVersion + " carries no copy of it, so the signature on SHA256SUMS of v" + testVersion + " was not checked and nothing was installed: let the job reach that host, or name a mirror\n"},
+		"another root":           {root: "{}", says: "costroid: trusted_root.json from https://github.com/Costroid/costroid/releases/download/v" + testVersion + "/ is not the Sigstore trusted root whose SHA-256 this step holds, so nothing was installed\n"},
+		"a signature cosign refuses against the copy": {root: root, env: []string{"STUB_COSIGN_EXIT=1"},
+			says: "costroid: the signature on SHA256SUMS of v" + testVersion + " does not verify, so nothing was installed\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRelease(t)
+			if want.root != "" {
+				r.serve("trusted_root.json", want.root)
+			}
+			code, output := r.install(append(want.env, "STUB_BLOCKED=1")...)
+			if !strings.HasSuffix(output, want.says) || strings.Contains(output, copied) != (want.root != "") {
+				t.Errorf("exit %d:\n%s", code, output)
+			}
+			installs := want.root == root && want.env == nil
+			if (code == 0) != installs || r.installed() != installs || strings.Contains(r.fetched(), releaseAsset) != installs {
+				t.Errorf("exit %d, installed %v, and it fetched\n%s", code, r.installed(), r.fetched())
+			}
+			if installs && !strings.Contains(read(t, filepath.Join(r.root, "cosign-argv")), "--trusted-root\n") {
+				t.Error("cosign ran without the copy")
+			}
+		})
 	}
 }
 

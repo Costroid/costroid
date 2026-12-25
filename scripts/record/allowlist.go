@@ -10,7 +10,8 @@ import (
 // keys joined by ".", "[]" for an array's elements and "*" for a model name
 // under modelUsage. The list is the keys of the recordings committed on
 // 2026-11-01, plus the keys an adapter reads that those runs did not write:
-// cwd, Claude Code's gitBranch, Codex's thread_source and session_id, and
+// cwd, Claude Code's gitBranch, Codex's thread_source, session_id,
+// forked_from_id and the model and service tier of its thread_settings, and
 // Claude Code's error.
 var keptPaths = []string{
 	"apiBlockIndex",
@@ -249,6 +250,10 @@ var keptPaths = []string{
 	"error",
 	"payload.session_id",
 	"payload.thread_source",
+	"payload.forked_from_id",
+	"payload.thread_settings",
+	"payload.thread_settings.model",
+	"payload.thread_settings.service_tier",
 }
 
 // placeholders are kept keys whose value is replaced: a working directory by a
@@ -318,24 +323,25 @@ var (
 // kind's synthetic form, the same raw value by the same synthetic one across
 // every file of a run.
 var idPaths = map[string]*idKind{
-	"session_id":          &sessionIDs,
-	"sessionId":           &sessionIDs,
-	"thread_id":           &sessionIDs,
-	"uuid":                &sessionIDs,
-	"payload.id":          &sessionIDs,
-	"payload.thread_id":   &sessionIDs,
-	"payload.session_id":  &sessionIDs,
-	"id":                  &requestRefs,
-	"requestRef":          &requestRefs,
-	"request_id":          &requestIDs,
-	"requestId":           &requestIDs,
-	"message.id":          &messageIDs,
-	"event.message.id":    &messageIDs,
-	"parent_tool_use_id":  &toolUseIDs,
-	"payload.response_id": &responseIDs,
-	"payload.turn_id":     &turnIDs,
-	"item.id":             &itemIDs,
-	"gitBranch":           &branchNames,
+	"session_id":             &sessionIDs,
+	"sessionId":              &sessionIDs,
+	"thread_id":              &sessionIDs,
+	"uuid":                   &sessionIDs,
+	"payload.id":             &sessionIDs,
+	"payload.thread_id":      &sessionIDs,
+	"payload.session_id":     &sessionIDs,
+	"payload.forked_from_id": &sessionIDs,
+	"id":                     &requestRefs,
+	"requestRef":             &requestRefs,
+	"request_id":             &requestIDs,
+	"requestId":              &requestIDs,
+	"message.id":             &messageIDs,
+	"event.message.id":       &messageIDs,
+	"parent_tool_use_id":     &toolUseIDs,
+	"payload.response_id":    &responseIDs,
+	"payload.turn_id":        &turnIDs,
+	"item.id":                &itemIDs,
+	"gitBranch":              &branchNames,
 
 	// GitHub's list of a commit's check runs, and the result object in each.
 	"check_runs[].id":          &checkRunIDs,

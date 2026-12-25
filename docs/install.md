@@ -18,7 +18,7 @@ On a machine that reaches only your own network, the script installs from a mirr
 
 Its last line is the command to run next, `costroid demo`. When `$HOME/.local/bin` is not on your `PATH`, it names the binary by its full path, and the line above it adds the directory to `PATH` in that shell.
 
-On a network that reaches GitHub and blocks Sigstore, the script cannot check the signature and installs nothing. The commands below work there. They check the SHA-256 and no signature, so check [the signature](#the-signature) from another machine if you need it.
+On a network that reaches GitHub and blocks Sigstore's host, the script checks the signature with the copy of Sigstore's trusted root [the release carries](mirror.md#where-sigstores-host-is-blocked), and says so. A release from before that copy was added installs nothing there. The commands below then work. They check the SHA-256 and no signature, so check [the signature](#the-signature) from another machine if you need it.
 
 ## The binary
 

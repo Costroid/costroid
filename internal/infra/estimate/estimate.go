@@ -1152,6 +1152,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		RefCount: func(path, resourceType string) int {
 			return p.RefCount(resource, path, resourceType)
 		},
+		ReferencedAll: func(path, resourceType string) []plan.Object {
+			return p.ReferencedAll(resource, path, resourceType)
+		},
 	}
 }
 

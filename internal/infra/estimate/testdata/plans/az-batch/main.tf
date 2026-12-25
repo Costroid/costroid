@@ -475,6 +475,53 @@ resource "azurerm_virtual_machine_scale_set" "red_hat" {
   }
 }
 
+# The image has SQL Server in it, on Windows Server.
+resource "azurerm_virtual_machine_scale_set" "sql" {
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  name                = "example-sql"
+  upgrade_policy_mode = "Manual"
+
+  sku {
+    name     = "Standard_D4s_v5"
+    tier     = "Standard"
+    capacity = 2
+  }
+
+  storage_profile_image_reference {
+    publisher = "MicrosoftSQLServer"
+    offer     = "sql2022-ws2022"
+    sku       = "standard-gen2"
+    version   = "latest"
+  }
+
+  storage_profile_os_disk {
+    create_option     = "FromImage"
+    managed_disk_type = "Standard_LRS"
+  }
+
+  os_profile {
+    computer_name_prefix = "example"
+    admin_username       = "example"
+    admin_password       = "Example-Password-1"
+  }
+
+  os_profile_windows_config {
+    provision_vm_agent = true
+  }
+
+  network_profile {
+    name    = "main"
+    primary = true
+
+    ip_configuration {
+      name      = "main"
+      primary   = true
+      subnet_id = azurerm_subnet.main.id
+    }
+  }
+}
+
 # Runs an image a publisher sells.
 resource "azurerm_virtual_machine_scale_set" "plan" {
   resource_group_name = azurerm_resource_group.main.name

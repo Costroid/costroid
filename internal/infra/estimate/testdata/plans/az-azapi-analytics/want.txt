@@ -66,7 +66,8 @@ azapi_resource.models
 azapi_resource.protected
   after protected machine: 1 Months x 26.9 USD = 26.9 USD, 82a2e983-9683-4842-82b4-bb634c60c8be/DZH318Z0BQBG/000D/VM Replicated to Azure/Consumption/0.0 in northeurope, complete
   note on first month: Each machine is free for its first 31 days. The estimate states a month after them.
-  left out replica disks: The disks that hold the copy, their snapshots, and the data sent to the other region are charged as well. The estimate does not price them.
+  left out replica disks: The disks that hold the copy are charged in the other region. The plan does not tell the size and the type of each, so they are not priced. They are priced where every managed_disk block names a disk or a VM of the plan and all have one target_replica_disk_type.
+  left out snapshots and data transfer: The snapshots of the copy, the operations on its disks, the changes kept in the staging account and the data sent to the other region are charged by use. The estimate does not price them.
 azapi_resource.recovery
   free: https://azure.microsoft.com/en-us/pricing/details/backup/ Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers/protectedItems
 azapi_resource.scaled

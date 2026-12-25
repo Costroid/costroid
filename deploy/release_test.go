@@ -346,8 +346,8 @@ func TestReleaseNotesOpenWithTheVersionsChanges(t *testing.T) {
 
 // TestAReleaseStopsWhenThePinnedRootCannotVerifyIt runs the sign job's check
 // of SHA256SUMS against stand-ins for sudo, unshare and cosign. The release
-// goes on only when the trusted root in the repository is the one the
-// release's install script pins, and cosign verifies SHA256SUMS under that
+// goes on only when the trusted root the release carries is the one its
+// install script pins, and cosign verifies SHA256SUMS under that
 // root, at the release's tag and commit, in a network namespace of its own.
 // The check runs after the files are signed and before the job hands them on.
 func TestAReleaseStopsWhenThePinnedRootCannotVerifyIt(t *testing.T) {
@@ -386,21 +386,21 @@ func TestAReleaseStopsWhenThePinnedRootCannotVerifyIt(t *testing.T) {
 	}{
 		"the pinned root verifies SHA256SUMS": {root, installText, "0", ""},
 		"the pinned root does not verify SHA256SUMS": {root, installText, "1",
-			"::error::SHA256SUMS of v" + version + " does not verify under the pinned trusted root, so every install from a mirror would refuse it and nothing is published"},
-		"the repository holds a root the install script does not pin": {[]byte(`{"mediaType": "another root"}`), installText, "0",
-			"::error::scripts/trusted_root.json is not the trusted root costroid-install.sh pins, " + sumOf(root) + ", so nothing is published"},
+			"::error::SHA256SUMS of v" + version + " does not verify under the pinned trusted root, so every install that reads that root would refuse it and nothing is published"},
+		"the release carries a root the install script does not pin": {[]byte(`{"mediaType": "another root"}`), installText, "0",
+			"::error::trusted_root.json is not the trusted root costroid-install.sh pins, " + sumOf(root) + ", so nothing is published"},
 		"the install script pins no root": {root, trustedRootPin.ReplaceAll(installText, nil), "0",
 			"::error::costroid-install.sh pins no trusted root, so nothing is published"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			work := t.TempDir()
 			tools := filepath.Join(work, "tools")
-			for _, dir := range []string{tools, filepath.Join(work, "dist"), filepath.Join(work, "source", "scripts")} {
+			for _, dir := range []string{tools, filepath.Join(work, "dist")} {
 				if err := os.MkdirAll(dir, 0o755); err != nil {
 					t.Fatal(err)
 				}
 			}
-			write(t, filepath.Join(work, "source", "scripts", "trusted_root.json"), check.root)
+			write(t, filepath.Join(work, "dist", "trusted_root.json"), check.root)
 			write(t, filepath.Join(work, "dist", "costroid-install.sh"), check.install)
 			stub(t, tools, "sudo", `exec "$@"`+"\n")
 			stub(t, tools, "unshare", `printf '%s\n' "$@" >"$STUB_UNSHARE"
@@ -431,7 +431,7 @@ exit "$STUB_EXIT"
 				argv := string(read(t, cosigned))
 				for _, want := range []string{
 					"--bundle\ndist/SHA256SUMS.sigstore.json\n",
-					"--trusted-root\nsource/scripts/trusted_root.json\n",
+					"--trusted-root\ndist/trusted_root.json\n",
 					"--certificate-identity\n" + releaseIdentity + version + "\n",
 					"--certificate-oidc-issuer\n" + issuer + "\n",
 					"--certificate-github-workflow-sha\n" + commit + "\n",

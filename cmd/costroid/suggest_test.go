@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -237,5 +239,47 @@ func TestDoctorKnowsAPlanOfThePipelinesOwn(t *testing.T) {
 		if said := "costroid:own prices the plan your own job makes, so the template needs no credential of your cloud, only COSTROID_GITLAB_TOKEN"; strings.Contains(stdout, said) != own {
 			t.Errorf("doctor on\n%s\nand %q:\n%s", pipeline, said, stdout)
 		}
+	}
+}
+
+// TestInitOnAzureSaysWhenAPipelinePlansAlready is the same on Azure DevOps,
+// where a script or a task makes the plan. Costroid's own pipeline is not one.
+func TestInitOnAzureSaysWhenAPipelinePlansAlready(t *testing.T) {
+	const task = "jobs:\n  - job: plan\n    steps:\n      - task: %s\n        inputs:\n          command: %s\n"
+	for name, c := range map[string]struct {
+		files map[string]string
+		want  []string
+	}{
+		"no pipeline":                {},
+		"the templates in place":     {files: map[string]string{"azure-pipelines.yml": "jobs:\n  - job: plan\n    steps:\n      - bash: terraform plan\n      - template: /.azuredevops/costroid-own-plan.yml\n"}, want: []string{"azure-pipelines.yml"}},
+		"a script that plans":        {files: map[string]string{"azure-pipelines.yml": "steps:\n  - bash: |\n      terraform init\n      terraform plan -out=plan.bin\n"}, want: []string{"azure-pipelines.yml"}},
+		"a script in a task":         {files: map[string]string{"azure-pipelines.yml": "steps:\n  - task: AzureCLI@2\n    inputs:\n      inlineScript: tofu plan\n"}, want: []string{"azure-pipelines.yml"}},
+		"a script that applies":      {files: map[string]string{"azure-pipelines.yml": "steps:\n  - script: terraform apply plan.bin\n"}},
+		"a task that plans":          {files: map[string]string{".azuredevops/infra.yml": fmt.Sprintf(task, "TerraformTask@5", "plan"), "azure-pipelines-live.yml": fmt.Sprintf(task, "TerraformCLI@2", "plan")}, want: []string{".azuredevops/infra.yml", "azure-pipelines-live.yml"}},
+		"a task that only validates": {files: map[string]string{"azure-pipelines.yml": fmt.Sprintf(task, "TerraformTask@5", "validate")}},
+		"a file that is not YAML":    {files: map[string]string{"azure-pipelines.yml": "steps: [\n"}},
+	} {
+		files := map[string]string{"infra/main.tf": onAWS}
+		maps.Copy(files, c.files)
+		root := doctorRepository(t, files)
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent)
+		if code != 0 {
+			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
+		}
+		flat := strings.Join(strings.Fields(stderr), " ")
+		if len(c.want) == 0 && strings.Contains(flat, "plans once more") {
+			t.Errorf("%s: init says that a pipeline plans already:\n%s", name, stderr)
+		}
+		if len(c.want) > 0 && !strings.Contains(flat, ownAzurePlan(root, c.want, initOut[azureHost])) {
+			t.Errorf("%s: init does not say %q:\n%s", name, ownAzurePlan(root, c.want, initOut[azureHost]), stderr)
+		}
+		if done := strings.Contains(flat, "azure-pipelines.yml has Costroid price the plan it makes already."); done != (name == "the templates in place") {
+			t.Errorf("%s: that init says the plan is priced already is %v:\n%s", name, done, stderr)
+		}
+	}
+	_, anchor, _ := strings.Cut(ownAzurePlan("", []string{"a"}, "b"), "/azure-devops#")
+	page := readFile(t, filepath.Join(filepath.Dir(troubleshootingPage), "azure-devops.md"))
+	if anchor == "" || !strings.Contains(strings.ToLower(page), "\n### "+strings.ReplaceAll(anchor, "-", " ")+"\n") {
+		t.Errorf("docs/azure-devops.md has no part %q", anchor)
 	}
 }

@@ -7711,6 +7711,20 @@
         "upstream_endpoint[].user_assigned_identity_id": "string"
       }
     },
+    "azurerm_site_recovery_fabric": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "recovery_vault_name": "string",
+        "resource_group_name": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string"
+      }
+    },
     "azurerm_site_recovery_replicated_vm": {
       "schema_version": 0,
       "paths": {

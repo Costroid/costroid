@@ -34,6 +34,6 @@ resource "google_container_node_pool" "sized_later" {
   name    = "sized-later"
   cluster = google_container_cluster.inline.id
   node_config {
-    machine_type = "c4-standard-8"
+    machine_type = "c3-standard-8-lssd"
   }
 }

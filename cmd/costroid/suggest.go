@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -158,24 +159,61 @@ func plansAlready(root, out string) string {
 		return ""
 	}
 	for _, flow := range flows {
-		if flow.path != out && onPullRequest(flow.root) && runs(flow.root, runsAPlan) {
+		if flow.path != out && onPullRequest(flow.root) && runs(flow.root, runsAPlan, "run") {
 			return flow.path
 		}
 	}
 	return ""
 }
 
-// runs reports whether a run step of a workflow does what does says.
-func runs(node *yaml.Node, does func(line string) bool) bool {
+// runs reports whether a step does what does says, in a script it holds under
+// one of the keys.
+func runs(node *yaml.Node, does func(line string) bool, keys ...string) bool {
 	if node == nil {
 		return false
 	}
 	if node.Kind == yaml.MappingNode {
-		if step := field(node, "run"); step != nil && step.Kind == yaml.ScalarNode && anyLine(step, does) {
+		for _, key := range keys {
+			if step := field(node, key); step != nil && step.Kind == yaml.ScalarNode && anyLine(step, does) {
+				return true
+			}
+		}
+	}
+	return slices.ContainsFunc(node.Content, func(child *yaml.Node) bool { return runs(child, does, keys...) })
+}
+
+// azureScripts are the keys that a script stands under in Azure Pipelines, in
+// a step or in the inputs of a task.
+var azureScripts = []string{"bash", "script", "pwsh", "powershell", "inlineScript"}
+
+// pipelinesPlanning names the files of Azure Pipelines, other than Costroid's
+// own, that plan in a script or with a task for Terraform. Whether one runs on
+// a pull request is set in the project.
+func pipelinesPlanning(root string) []string {
+	var files []string
+	for _, name := range azurePipelinePaths(root) {
+		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		var document yaml.Node
+		if err != nil || templateVariable.Match(source) || yaml.Unmarshal(source, &document) != nil {
+			continue
+		}
+		if runs(&document, runsAPlan, azureScripts...) || planningTask(&document) {
+			files = append(files, name)
+		}
+	}
+	return files
+}
+
+// planningTask reports whether a step runs the command plan of a task for
+// Terraform, such as TerraformTask@5 or TerraformCLI@2.
+func planningTask(node *yaml.Node) bool {
+	if node.Kind == yaml.MappingNode {
+		task, command := field(node, "task"), field(field(node, "inputs"), "command")
+		if task != nil && command != nil && strings.HasPrefix(task.Value, "Terraform") && command.Value == "plan" {
 			return true
 		}
 	}
-	return slices.ContainsFunc(node.Content, func(child *yaml.Node) bool { return runs(child, does) })
+	return slices.ContainsFunc(node.Content, planningTask)
 }
 
 // secondPlan says that a pull request is planned twice, and how to price the
@@ -205,4 +243,30 @@ func ownPlan(jobs []string, planned string) string {
 		makes, yours = "make plans", "those"
 	}
 	return joinNames(jobs) + " in " + gitlabCI + " " + makes + " already, and costroid:" + planned + " plans once more. To price " + yours + " instead, with no credential of your cloud for Costroid, set COSTROID_PLAN to " + ownPlanName + ": " + cli.Documentation + "/gitlab-infrastructure#price-a-plan-your-pipeline-makes"
+}
+
+// ownAzureTemplate is the template of the steps that price a plan of a
+// pipeline's own.
+const ownAzureTemplate = "costroid-own-plan.yml"
+
+// ownAzurePlan says that a pipeline makes a plan already, and how to have
+// Costroid price that one. Where a pipeline names the template already, that is
+// done, and a second pipeline would write to the same comment.
+func ownAzurePlan(root string, files []string, out string) string {
+	priced := slices.DeleteFunc(slices.Clone(files), func(name string) bool {
+		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		return err != nil || !bytes.Contains(source, []byte("/"+ownAzureTemplate))
+	})
+	if len(priced) > 0 {
+		has, plans := "has", "the plan it makes"
+		if len(priced) > 1 {
+			has, plans = "have", "the plans they make"
+		}
+		return joinNames(priced) + " " + has + " Costroid price " + plans + " already. So leave " + out + " out: it would plan once more, and both would write to one comment."
+	}
+	makes, yours, them := "makes a plan", "that one", "it"
+	if len(files) > 1 {
+		makes, yours, them = "make plans", "those", "them"
+	}
+	return joinNames(files) + " " + makes + " already, and " + out + " plans once more. To price " + yours + " instead, with no credential of your cloud for Costroid, leave " + out + " out and add two templates to " + them + ": " + azurePage + "#price-a-plan-your-pipeline-makes"
 }

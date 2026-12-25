@@ -93,6 +93,9 @@ type terraformSettings struct {
 	// held is the sign-in to its cloud that a workflow of the repository plans
 	// with.
 	held heldIdentity
+	// azure is what the block of Azure's provider states, in every directory
+	// that has one: ${} where they differ.
+	azure map[string]string
 	// reads are the variables of the environment that files of Terragrunt read.
 	reads []string
 	// missing are the settings of the state that no file gives and that one
@@ -163,6 +166,9 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	for _, job := range planned {
 		job.given = append(slices.Clone(job.given), found.given[job.directory]...)
 		clouds = append(clouds, settings.ask(found.wants[job.directory], job)...)
+		if wants := found.wants[job.directory]; wants != nil {
+			settings.azure = statedByAll(settings.azure, wants.Azure)
+		}
 		for _, file := range found.local[job.directory] {
 			if !settings.hcp.plans && !slices.Contains(settings.local, file) {
 				settings.local = append(settings.local, file)

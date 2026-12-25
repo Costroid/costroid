@@ -2,6 +2,52 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.69 (2026-12-26)
+
+### Before you move the pin
+
+- A Codex run that sets `service_tier` can cost more or less than before. It was priced at the standard tier, and is now priced at the tier it asks for. At the fast tier that is twice the figure, so a cap stops the run earlier.
+- `costroid run` refuses `codex exec fork`, as it refuses `codex exec resume`. The first total of a forked thread holds the spend of the thread it was made from.
+- A Copilot run on models that GitHub serves has another figure where GitHub's price is not the publisher's, and a model that had no figure, such as `mai-code-1.1-flash`, has one. The budget now holds it, so a cap can stop a run that it let through before.
+- If you run `costroid serve`, update it first. An older server refuses the rows of a cache write that GitHub served.
+- The month can read higher where a plan holds a newer machine type of Compute Engine, a machine that Azure Site Recovery copies, an older Azure scale set with Red Hat or SQL Server in its image, or a volume on AWS that states no type. They have a price now, and `policy.infrastructure_budget` counts them.
+- The comment's table of infrastructure rows has a new column, `Part`, between the resource and its service. A script that reads the table by the place of a column has to follow.
+
+### What is new
+
+- **On Azure DevOps, Costroid prices a plan that your own pipeline makes.** Two templates do it: steps for the job that plans, and a job that writes the comment. The plan stays in its job, and Costroid's steps are given no credential. Nobody has tried them on a real organization yet. [Price a plan your pipeline makes](docs/azure-devops.md#price-a-plan-your-pipeline-makes) has them. `costroid init azure --agent none` says when a pipeline of the repository plans already.
+- **The comment names the part that each infrastructure row prices,** so the volumes of one server can be told apart.
+- **The newer machine types of Compute Engine have a price:** C3D, C4, C4A, C4D, H3, H4D, M1, M2, M3, M4, N4A, N4D, T2A, Z3, Z4D and Z4M, and custom types of N4A and N4D. An instance, an instance group, a GKE node pool, a reservation, a Dataproc cluster and a Cloud Workstations configuration use them. The local SSD that a type comes with is priced too.
+- **The disks that Azure Site Recovery keeps have a price,** in the region that the machine is copied to.
+- The older `azurerm_virtual_machine_scale_set` pays for Red Hat and for SQL Server in its image, as a VM does.
+- `costroid init github` finds an Azure sign-in that the provider's block states with `use_oidc = true`.
+- `docs/adapters.md` names the newest version of each agent that was checked, and what held.
+- Costroid installs on a network that reaches GitHub and blocks Sigstore's host, with the release's signature still checked. Each release carries `trusted_root.json`, Sigstore's trusted root, and the install script, the action and the recipes for GitLab, Azure DevOps and Jenkins read it there when cosign cannot read it from Sigstore. [Where Sigstore's host is blocked](docs/mirror.md#where-sigstores-host-is-blocked) says how.
+
+### Fixed
+
+- Codex runs at the fast, flex or another service tier were priced at the standard tier. Each request now has the price of the tier that the run asked for, and its row says so.
+- OpenCode's names for a model in a mode, such as `gpt-5.6-sol-flex`, were priced at the sheet's highest price. They now have the model's price at that tier.
+- Requests that GitHub served to Copilot CLI, or through gh-aw, were priced at the list of the model's publisher. They now have GitHub's own list prices, and their rows name GitHub as the provider.
+- Copilot CLI's names for Claude models, such as `claude-opus-5.6`, drew a warning that the catalog has no price for them.
+- Microsoft Foundry's names for a model in fast mode, such as `claude-opus-5-5-fast`, were priced at the sheet's highest price. They now have the model's fast price.
+- A Copilot CLI run that was stopped at the cap now says when a request was in flight, whose tokens reach no row.
+- A volume to which a launch template gives a size and no type has a price: that of the image's type, with the image's IOPS and throughput. Where the plan read no image, `root_volume_type` in the usage file states it.
+- An `ebs_block_device` of an instance that states no type is priced as `gp2`, the provider's default. Where the image holds the same device, it stays without a price and is named.
+- `costroid doctor` asked for a cloud's credential in an Azure pipeline that plans nothing.
+- On Azure DevOps, a matrix written by hand whose entries set no `COSTROID_PROJECT` gave the comment one entry's figures as the whole, so a limit could pass that the sum breaks. With two sample plans the comment said USD 4282.88 for the month, and says USD 15989.17 now. An entry with no name takes that of its job. The matrix that `costroid init` writes names its entries and was right. Copy `recipes/azure-pipelines.yml` again if yours has no names.
+- On GitLab, Azure DevOps and Jenkins, a network that blocks Sigstore's host is no longer reported as a signature that does not verify.
+- The install script says when curl does not trust the certificate of a mirror, and [the mirror's page](docs/mirror.md#a-certificate-of-your-own) shows how to name your own authority.
+
+### How we checked it
+
+- The newest Claude Code, Codex, Copilot CLI and OpenCode ran under `costroid run` against a server on the same machine with known token counts. No provider was reached.
+- Claude Code's fast mode and Copilot CLI signed in to GitHub ran against a server on the same machine that answers in their place. What GitHub charges was not seen.
+- The volumes of launch templates were priced on a plan that Terraform made with an invented image of three volumes. At AWS's prices for Frankfurt, the plan where the gap was found had missed USD 11.42 a month: three root volumes of 40 GB.
+- The machine types are those that Google's price pages listed on 2026-12-25. Their figures were checked by hand from invented prices.
+- The templates for Azure DevOps ran as scripts, on one plan, on several and on one that is missing. No real organization, no cloud account and no real sign-in was used.
+- The install pages were followed on 1.0.0-alpha.64 as published, on Linux and macOS, from a mirror, on a GitLab and with the image. No release before this one carries `trusted_root.json`, so the install that reads it was tried with the file served beside that release.
+
 ## 1.0.0-alpha.68 (2026-12-26)
 
 ### Before you move the pin

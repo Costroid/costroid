@@ -1,0 +1,161 @@
+# Writes the comment on a plan that costroid-own-plan.yml priced in a job of your
+# pipeline. Copy to .azuredevops/costroid-own-plan-report.yml and add it to your
+# pipeline's jobs, in the stage of the job that plans.
+# https://docs.costroid.com/azure-devops#price-a-plan-your-pipeline-makes
+# shows both in a pipeline.
+
+parameters:
+  # The name of your job that plans.
+  - name: job
+    type: string
+    default: plan
+  # The agent, as your pipeline names it. One of your own runs Linux on x86-64 and
+  # holds bash, curl, CA certificates and sha256sum.
+  - name: pool
+    type: object
+    default:
+      vmImage: ubuntu-24.04
+
+jobs:
+  # Holds the build's own token, no cloud credential and nothing of the branch.
+  # Its result is the verdict: a change over a limit you set fails the build.
+  # When the figures cannot show that a change is within its limit, the build
+  # passes with a warning, and the comment says why.
+  - job: costroid_report
+    displayName: Comment on the pull request
+    dependsOn: ${{ parameters.job }}
+    condition: and(not(canceled()), ne(dependencies.${{ parameters.job }}.result, 'Skipped'), eq(variables['Build.Reason'], 'PullRequest'), ne(variables['System.PullRequest.IsFork'], 'True'))
+    pool: ${{ parameters.pool }}
+    timeoutInMinutes: 5
+    variables:
+      planResult: $[ dependencies.${{ parameters.job }}.result ]
+    steps:
+      - checkout: none
+      - bash: |
+          set -euo pipefail
+          fail() { echo "costroid: $1" >&2; exit 1; }
+          fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+          release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+          cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+          from=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+            release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+            cosign_release=$release
+            from=" from $release"
+          fi
+          scratch=$(mktemp -d "$AGENT_TEMPDIRECTORY/install.XXXXXX")
+          fetch cosign-linux-amd64 "$cosign_release" ||
+            fail "could not download cosign ${COSIGN_VERSION}$from"
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
+            fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+          chmod 0755 "$scratch/cosign-linux-amd64"
+          fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+          fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+          # signed runs cosign on SHA256SUMS. With no --trusted-root, cosign reads
+          # Sigstore's from Sigstore's own host.
+          signed() {
+            "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+              --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >"$scratch/cosign.log" 2>&1
+          }
+          refused() {
+            cat "$scratch/cosign.log" >&2
+            fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+          }
+          root=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+            root="$scratch/trusted_root.json"
+          elif ! signed; then
+            grep -q "trusted root is required" "$scratch/cosign.log" || refused
+            unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
+            fetch trusted_root.json "$release" 2>/dev/null ||
+              fail "$unread, and v${COSTROID_VERSION} carries no copy of it, so its signature was not checked and nothing was installed: let the job reach that host, or name a mirror in COSTROID_MIRROR"
+            echo "costroid: $unread, so it checks the signature with the copy v${COSTROID_VERSION} carries, at its pinned SHA-256" >&2
+            root="$scratch/trusted_root.json"
+          fi
+          if [ -n "$root" ]; then
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $root" | sha256sum -c >/dev/null 2>&1 ||
+              fail "trusted_root.json$from does not match its pinned SHA-256"
+            signed --trusted-root "$root" || refused
+          fi
+          cat "$scratch/cosign.log" >&2
+          fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
+            fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+          mkdir -p "$AGENT_TEMPDIRECTORY/bin"
+          install -m 0755 "$scratch/costroid-linux-amd64" "$AGENT_TEMPDIRECTORY/bin/costroid"
+          echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY/bin"
+          rm -rf "$scratch"
+          echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+        displayName: Install Costroid
+        env:
+          # The release to install, and the commit its tag names. Its binary is checked
+          # against the release's SHA256SUMS, once cosign shows Costroid's release
+          # workflow signed that file at this tag and this commit. Change both together.
+          COSTROID_VERSION: 1.0.0-alpha.64
+          COSTROID_COMMIT: 48e1f151bf48d2a25f5da483623d073fe774aebc
+          # An https URL that holds a folder for each release, named by its tag, with
+          # the release's files, cosign and Sigstore's trusted root. Set, the install
+          # reads every file from there and reaches no other host.
+          # https://docs.costroid.com/mirror has the list.
+          COSTROID_MIRROR: ""
+          # cosign as sigstore/cosign-installer v4.1.2 pins it.
+          COSIGN_VERSION: v3.0.6
+          COSIGN_SHA256: c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
+          # Sigstore's trusted root, as version 14 of the targets.json of Sigstore's
+          # TUF repository lists it. cosign checks the signature against it from a
+          # mirror, and where the job cannot read it from Sigstore's own host.
+          SIGSTORE_TRUSTED_ROOT_SHA256: 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
+      - task: DownloadBuildArtifacts@1
+        displayName: Take the rows
+        inputs:
+          buildType: current
+          downloadType: specific
+          itemPattern: costroid-rows-*/**
+          downloadPath: $(Agent.TempDirectory)/rows
+      - bash: |
+          set -euo pipefail
+          rows=$(find "$AGENT_TEMPDIRECTORY/rows" -name costroid-rows.jsonl -type f | sort --version-sort | tail -n 1)
+          [ -n "$rows" ] || { echo "costroid: the plan's job left no rows" >&2; exit 1; }
+          # Several plans each left an artifact. Of one that was run again, the
+          # newest counts, and its files stand last in the order of the names.
+          if [[ $rows =~ costroid-rows-[0-9a-f]{16}-[0-9]+/costroid-rows\.jsonl$ ]]; then
+            together="$AGENT_TEMPDIRECTORY/costroid-together"
+            mkdir -p "$together"
+            while IFS= read -r file; do
+              artifact=$(basename "$(dirname "$file")")
+              rm -f "$together/${artifact%-*}".*
+              for kept in "$(dirname "$file")"/costroid-rows.*; do
+                cp "$kept" "$together/${artifact%-*}.${kept##*/costroid-rows.}"
+              done
+            done < <(find "$AGENT_TEMPDIRECTORY/rows" -name costroid-rows.jsonl -type f | sort --version-sort)
+            rows=$together
+            # A plan whose job ended before it could keep anything is missing, and
+            # the figures of the others are not the whole.
+            export COSTROID_PLAN_RESULT=success
+            case ${PLANRESULT:-} in Failed | Canceled) export COSTROID_PLAN_RESULT=failure ;; esac
+          fi
+          code=0
+          costroid report --rows "$rows" --agent-result none --exit-on-verdict || code=$?
+          if [ "$code" -eq 3 ]; then
+            echo "##vso[task.logissue type=warning]Costroid could not show that this change is within a limit. The comment on the pull request says why."
+            code=0
+          fi
+          exit "$code"
+        displayName: Report
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+  # A build that skips every job succeeds, so a fork's says that nothing was
+  # checked.
+  - job: costroid_fork
+    displayName: Say that a fork is not priced
+    condition: and(eq(variables['Build.Reason'], 'PullRequest'), eq(variables['System.PullRequest.IsFork'], 'True'))
+    pool: ${{ parameters.pool }}
+    steps:
+      - checkout: none
+      - bash: echo "##vso[task.logissue type=warning]This pull request comes from a fork, so Costroid ran no plan, priced nothing and holds it to no limit."
+        displayName: Not priced

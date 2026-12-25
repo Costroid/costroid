@@ -8,21 +8,16 @@ import (
 	"github.com/Costroid/costroid/internal/focus"
 )
 
-// The providers a record can name that the catalog prices, and Copilot, which
-// serves models of both.
+// The providers a record can name that the catalog prices, and Copilot, the
+// name of a request GitHub served, which GitHub's own sheet prices.
 const (
 	providerAnthropic = catalog.ProviderAnthropic
 	providerOpenAI    = catalog.ProviderOpenAI
-	providerGoogle    = catalog.ProviderGoogle
 	providerCopilot   = "copilot"
 )
 
 // copilotNote says how a Copilot request's rows were priced.
-const copilotNote = "Copilot served this request; priced at the list rate of the model's own provider; how its input counts cached tokens is unverified"
-
-// googleWriteNote says how a request's cache writes on a Google model were
-// counted.
-const googleWriteNote = "Google's sheet prices no cache write, so this request's cache writes are counted as uncached input"
+const copilotNote = "GitHub served this request; priced at GitHub's list rate for the model; how its input counts cached tokens is unverified"
 
 // request maps one record. priced is false when the catalog holds no sheet
 // for the record's provider, so no row can state a price for it.
@@ -56,16 +51,9 @@ func (r record) request() (adapter.Request, bool, error) {
 	case providerOpenAI:
 		request.Tokens, request.AssumedWrite, request.ContextInputTokens, err = counts.openAI()
 	case providerCopilot:
-		owner := catalog.OwnerOf(r.Model)
-		if owner == "" {
-			return request, false, nil
-		}
-		request.Provider = owner
+		request.Provider = catalog.ProviderGitHubCopilot
 		request.Note = joinNotes(request.Note, copilotNote)
-		if owner == providerGoogle && counts.cacheWrite > 0 {
-			request.Note = joinNotes(request.Note, googleWriteNote)
-		}
-		request.Tokens, request.AssumedWrite, request.ContextInputTokens = counts.copilot(owner)
+		request.Tokens, request.AssumedWrite, request.ContextInputTokens = counts.copilot(catalog.OwnerOf(r.Model))
 	default:
 		return request, false, nil
 	}
@@ -140,9 +128,8 @@ func (c tokenCounts) openAI() (adapter.Tokens, focus.TokenClass, int64, error) {
 // them in, without them when it splits them out, and the record does not say
 // which. Input that can hold the cached tokens and writes is read as holding
 // them, as OpenAI's does; smaller input can only be the split form. Writes
-// take the default lifetime of the model's own provider. Google's sheet
-// prices no cache write, so a write on a Google model counts as uncached
-// input.
+// take five minutes on an Anthropic model, and 30 on any other. GitHub's price
+// list states one price for a write, whatever its lifetime.
 func (c tokenCounts) copilot(owner string) (adapter.Tokens, focus.TokenClass, int64) {
 	uncached := c.input
 	if c.cacheRead+c.cacheWrite <= c.input {
@@ -155,14 +142,10 @@ func (c tokenCounts) copilot(owner string) (adapter.Tokens, focus.TokenClass, in
 		ReasoningOutput: c.reasoning,
 	}
 	class := focus.CacheWrite30m
-	switch owner {
-	case providerGoogle:
-		class = ""
-		tokens.InputUncached += c.cacheWrite
-	case providerAnthropic:
+	if owner == providerAnthropic {
 		class = focus.CacheWrite5m
 		tokens.CacheWrite5m = c.cacheWrite
-	default:
+	} else {
 		tokens.CacheWrite30m = c.cacheWrite
 	}
 	return tokens, assumed(c.cacheWrite, class), uncached + c.cacheRead + c.cacheWrite

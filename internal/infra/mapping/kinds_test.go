@@ -74,6 +74,35 @@ func TestRefStateTellsANestedAttribute(t *testing.T) {
 	}
 }
 
+// TestRefKnownLaterTellsAnApplysValueFromTheProviders is known_later of an
+// attribute inside a block of the resource a path refers to.
+func TestRefKnownLaterTellsAnApplysValueFromTheProviders(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'ref_known_later("pool", "example_pool", "mode[0].kind") ? "later" : "not later"'}`, `quantity: "1"`)
+	known, unknown := pool(t, `{"mode": [{"kind": "spot"}]}`, `{}`), pool(t, `{"mode": [{}]}`, `{"mode": [{"kind": true}]}`)
+	for _, test := range []struct {
+		name       string
+		referenced plan.Object
+		held       bool
+		refers     string
+		want       string
+	}{
+		{"a value the apply tells", unknown, true, "mode[0].kind", "later"},
+		{"a value the provider fills in", unknown, true, "", "not later"},
+		{"a known value that refers to something", known, true, "mode[0].kind", "not later"},
+		{"a pool that the plan does not hold", unknown, false, "mode[0].kind", "not later"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			Referenced: func(string, string) (plan.Object, bool) { return test.referenced, test.held },
+			RefRefers:  func(_, _, attribute string) bool { return attribute == test.refers }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := parts[0].Where["Kind"]; got != test.want || parts[0].Quality != Complete {
+			t.Errorf("%s: %q at %s, want %q", test.name, got, parts[0].Quality, test.want)
+		}
+	}
+}
+
 // TestRefCountCountsTheResourcesAnAttributeNames counts what the plan's
 // RefCount answers, and 0 with no reader; an attribute that is neither a
 // text nor a list is refused when the mapping loads.
@@ -103,6 +132,41 @@ func TestRefCountCountsTheResourcesAnAttributeNames(t *testing.T) {
 		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: '`+quantity+`'`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", quantity, err, want)
 		}
+	}
+}
+
+// TestRefNumbersListsANumberOfEachResource adds up what the resources an
+// attribute names state, and leaves the part unpriced where one waits for the
+// apply or holds a fraction. With no reader the list is empty.
+func TestRefNumbersListsANumberOfEachResource(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'sum(ref_numbers("pool", "example_pool", "size"))'`)
+	known, later, half := object(t, `{"size": 64}`, `{}`), object(t, `{}`, `{"size": true}`), object(t, `{"size": 0.5}`, `{}`)
+	for _, c := range []struct {
+		named      []plan.Object
+		want, fail string
+	}{
+		{[]plan.Object{known, known, known}, "192", ""},
+		{nil, "0", ""},
+		{[]plan.Object{known, later}, "", "size of one example_pool that pool refers to is not known until apply"},
+		{[]plan.Object{object(t, `{}`, `{}`)}, "", "size of one example_pool that pool refers to is not set"},
+		{[]plan.Object{half}, "", "size of one example_pool that pool refers to is not a whole number"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, ReferencedAll: func(string, string) []plan.Object { return c.named }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.fail != "" {
+			if !strings.Contains(parts[0].Unsupported, c.fail) {
+				t.Errorf("%v: %q, want %q", c.named, parts[0].Unsupported, c.fail)
+			}
+			continue
+		}
+		if parts[0].Quantity.String() != c.want || parts[0].Quality != Complete {
+			t.Errorf("ref_numbers: %s at %s, want %s", parts[0].Quantity, parts[0].Quality, c.want)
+		}
+	}
+	if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'sum(ref_numbers("pool", "example_pool", "name"))'`)); err == nil || !strings.Contains(err.Error(), "no number attribute name of example_pool") {
+		t.Errorf("a text: %v", err)
 	}
 }
 

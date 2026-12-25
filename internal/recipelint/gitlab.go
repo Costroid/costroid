@@ -137,15 +137,19 @@ func (l *linter) mirror(root *yaml.Node) {
 		}
 	}
 	for _, holder := range holders {
-		for _, item := range entries(field(holder, "variables")) {
-			if item.key.Value != mirrorVariable || item.value.Value == "" {
-				continue
-			}
-			authority, https := strings.CutPrefix(item.value.Value, "https://")
-			authority, _, _ = strings.Cut(authority, "/")
-			if !https || strings.Contains(authority, "@") {
-				l.add(item.value, RuleMirror, "%s reads %q: name an https URL with no user or password, which the job's log shows, or nothing", mirrorVariable, item.value.Value)
-			}
+		l.mirrorIn(field(holder, "variables"))
+	}
+}
+
+func (l *linter) mirrorIn(variables *yaml.Node) {
+	for _, item := range entries(variables) {
+		if item.key.Value != mirrorVariable || item.value.Value == "" {
+			continue
+		}
+		authority, https := strings.CutPrefix(item.value.Value, "https://")
+		authority, _, _ = strings.Cut(authority, "/")
+		if !https || strings.Contains(authority, "@") {
+			l.add(item.value, RuleMirror, "%s reads %q: name an https URL with no user or password, which the job's log shows, or nothing", mirrorVariable, item.value.Value)
 		}
 	}
 }

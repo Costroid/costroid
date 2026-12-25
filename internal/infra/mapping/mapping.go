@@ -1339,6 +1339,10 @@ const (
 	// attribute's references name, as a NAT gateway's addresses in nat_ips.
 	refCountFunction = "ref_count"
 	refCountNumber   = "ref_count_number"
+	// ref_numbers(path, type, attribute) lists the attribute of each resource
+	// ref_count counts, as the sizes of the disks a replica's blocks name.
+	refNumbersFunction = "ref_numbers"
+	refNumbersList     = "ref_numbers_list"
 	// values(path) lists what an attribute of the blocks of a list holds, as
 	// the periods of an alarm's metrics at metric_query[].metric[].period.
 	valuesFunction = "values"
@@ -1368,6 +1372,10 @@ const (
 	// attribute of the resource the path refers to.
 	refStateFunction = "ref_state"
 	refStateText     = "ref_state_text"
+	// ref_known_later(path, type, attribute) is known_later of an attribute of
+	// the resource that the attribute at path refers to.
+	refKnownLaterFunction = "ref_known_later"
+	refLaterPath          = "ref_known_later_path"
 	// ref_moves(path, type, attribute) says the change gives the resource the
 	// path refers to another value there. A setting this one takes over from it
 	// then shows its old value until the apply.
@@ -1486,8 +1494,10 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(rankFunction, 1, topLevelMacro(paths, rankFunction, rankAmong)),
 			cel.GlobalMacro(firstFunction, 1, topLevelMacro(paths, firstFunction, firstAmong)),
 			cel.GlobalMacro(refStateFunction, 3, refAttributeMacro(schema, paths, refStateFunction, refStateText)),
+			cel.GlobalMacro(refKnownLaterFunction, 3, refAttributeMacro(schema, paths, refKnownLaterFunction, refLaterPath)),
 			cel.GlobalMacro(refMovesFunction, 3, refAttributeMacro(schema, paths, refMovesFunction, refMovesTo)),
 			cel.GlobalMacro(refCountFunction, 2, refCountMacro(schema, paths)),
+			cel.GlobalMacro(refNumbersFunction, 3, refNumbersMacro(schema, paths)),
 			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema, referredByFunction, referredByCount)),
 			cel.GlobalMacro(referredByFunction, 3, referredByMacro(schema, referredByFunction, referredByCount)),
 			cel.GlobalMacro(referrerFunction, 2, referredByMacro(schema, referrerFunction, referrerAddress)),
@@ -1513,6 +1523,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("ref_attr_list_path_type_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.ListType(cel.DynType)}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
 		cel.Function(refCountNumber,
 			cel.Overload("ref_count_number_path_type", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(refNumbersList,
+			cel.Overload("ref_numbers_list_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.LateFunctionBinding())),
 		cel.Function(configuredSet,
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(refMovesTo,
@@ -1534,6 +1546,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("referred_by_count_type_path_default", []*cel.Type{cel.StringType, cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(refStateText,
 			cel.Overload("ref_state_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(refLaterPath,
+			cel.Overload("ref_known_later_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(skuNumber,
 			cel.Overload("sku_attr_number_component_column", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(tableOf,
@@ -1967,27 +1981,54 @@ func refAttrMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 	}
 }
 
-// refCountMacro turns ref_count(path, type) into the count of the plan's
-// resources of the type the attribute's references name, checking that
-// the attribute is a text or a list the resource's schema defines and that
+// referencesOf checks the first two arguments of ref_count and ref_numbers:
+// the attribute is a text or a list the resource's schema defines, and
 // schema.json holds the type.
+func referencesOf(eh parser.ExprHelper, schema schemaFile, paths map[string]string, function string, args []ast.Expr) (other string, err *common.Error) {
+	path, err := literal(eh, function, args)
+	if err != nil {
+		return "", err
+	}
+	if kind := paths[indexes.ReplaceAllString(path, "[]")]; kind != "string" && kind != "list" {
+		return "", eh.NewError(args[0].ID(), fmt.Sprintf("the provider's schema defines no text or list attribute %s that refers to resources", path))
+	}
+	other, err = literal(eh, function, args[1:])
+	if err != nil {
+		return "", err
+	}
+	if _, ok := schema.Types[other]; !ok {
+		return "", eh.NewError(args[1].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
+	}
+	return other, nil
+}
+
+// refCountMacro turns ref_count(path, type) into the count of the plan's
+// resources of the type the attribute's references name.
 func refCountMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		path, err := literal(eh, refCountFunction, args)
-		if err != nil {
+		if _, err := referencesOf(eh, schema, paths, refCountFunction, args); err != nil {
 			return nil, err
-		}
-		if kind := paths[indexes.ReplaceAllString(path, "[]")]; kind != "string" && kind != "list" {
-			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("the provider's schema defines no text or list attribute %s that refers to resources", path))
-		}
-		other, err := literal(eh, refCountFunction, args[1:])
-		if err != nil {
-			return nil, err
-		}
-		if _, ok := schema.Types[other]; !ok {
-			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
 		}
 		return eh.NewCall(refCountNumber, args...), nil
+	}
+}
+
+// refNumbersMacro turns ref_numbers(path, type, attribute) into the list of
+// what a number of each of those resources is.
+func refNumbersMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		other, err := referencesOf(eh, schema, paths, refNumbersFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		attribute, err := literal(eh, refNumbersFunction, args[2:])
+		if err != nil {
+			return nil, err
+		}
+		if schema.Types[other].Paths[indexes.ReplaceAllString(attribute, "[]")] != "number" {
+			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no number attribute %s of %s", attribute, other))
+		}
+		return eh.NewCall(refNumbersList, args...), nil
 	}
 }
 
@@ -2685,6 +2726,8 @@ type Input struct {
 	// the attribute at path name, which ref_count() answers: 0 when the plan
 	// does not resolve them.
 	RefCount func(path, resourceType string) int
+	// ReferencedAll answers those resources, which ref_numbers() reads.
+	ReferencedAll func(path, resourceType string) []plan.Object
 }
 
 // Value is a usage value: a number or a text, and where it was stated.
@@ -3090,6 +3133,7 @@ var helpers = sync.OnceValue(func() map[string]helper {
 			}
 			return types.Int(e.in.RefCount(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
+		refNumbersList: (*evaluation).refNumbers,
 		configuredSet: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.has(string(args[0].(types.String)), func(name string) bool {
 				return e.in.Configured != nil && e.in.Configured(name)
@@ -3160,6 +3204,16 @@ var helpers = sync.OnceValue(func() map[string]helper {
 				e.out(fmt.Sprintf("%s of the %s that %s refers to", attribute, other, path), value)
 			}
 			return types.String("unset")
+		},
+		refLaterPath: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
+			other, attribute := string(args[1].(types.String)), e.at(args[2])
+			path := e.refersTo(e.at(args[0]), other)
+			object, ok := e.referenced(path, other)
+			if !ok {
+				return types.False
+			}
+			value, err := object.Get(attribute)
+			return types.Bool(err == nil && value.State == plan.Unknown && e.in.RefRefers != nil && e.in.RefRefers(path, other, attributeOf(attribute)))
 		},
 		skuNumber: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.skuAttr(string(args[0].(types.String)), string(args[1].(types.String)))
@@ -3500,6 +3554,40 @@ func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
 	}
 	e.degrade(DefaultedAttribute, fmt.Sprintf("%s, so %s defaulted to %s", why, attribute, written(args[3])))
 	return args[3]
+}
+
+// refNumbers answers a number of each resource of a type that the references
+// at a path name. One that is not known leaves the part unpriced.
+func (e *evaluation) refNumbers(_ string, args ...ref.Val) ref.Val {
+	path, other, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
+	numbers := []ref.Val{}
+	if e.in.ReferencedAll == nil {
+		return types.NewRefValList(types.DefaultTypeAdapter, numbers)
+	}
+	for _, object := range e.in.ReferencedAll(path, other) {
+		value, err := object.Get(attribute)
+		e.out(fmt.Sprintf("%s of one %s that %s refers to", attribute, other, path), value)
+		if err != nil {
+			e.failed = err.Error()
+			return errStop
+		}
+		if value.State != plan.Known || value.Raw == nil {
+			state := "is not set"
+			if value.State == plan.Unknown {
+				state = "is not known until apply"
+			}
+			e.failed = fmt.Sprintf("%s of one %s that %s refers to %s, and the mapping gives no default", attribute, other, path, state)
+			return errStop
+		}
+		e.sensitive = e.sensitive || value.Sensitive
+		number := native(value.Raw)
+		if number.Type() != types.IntType {
+			e.failed = fmt.Sprintf("%s of one %s that %s refers to is not a whole number", attribute, other, path)
+			return errStop
+		}
+		numbers = append(numbers, number)
+	}
+	return types.NewRefValList(types.DefaultTypeAdapter, numbers)
 }
 
 // refKinds are the kinds ref_attr reads, by the function the macro turns it
