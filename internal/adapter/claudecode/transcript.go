@@ -311,7 +311,7 @@ func (b *requestBuilder) addResponse(id string, line sessionLine) error {
 	}
 	request, seen := b.byID[id]
 	if !seen {
-		request = &adapter.Request{ID: id, Provider: provider, Grain: adapter.PerRequest}
+		request = &adapter.Request{ID: id, Provider: provider, ModeNamed: true, Grain: adapter.PerRequest}
 		b.byID[id] = request
 		b.order = append(b.order, id)
 		b.places[id] = place{dir: line.cwd, branch: line.branch}
