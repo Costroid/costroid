@@ -25,6 +25,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A root volume of an image is named when a launch template maps a device whose name waits for the apply. It was left out with no line.
 - `costroid doctor` no longer asks for a credential of your cloud, or for the directories to plan, where your GitLab pipeline makes the plan itself with `COSTROID_PLAN: own`.
 - `costroid init` no longer takes a job that applies a saved plan for one that makes a plan.
+- A server or a group that stays on a machine image that the plan did not read is no longer said to lose the volumes of another image that the plan did read.
 
 ### How we checked it
 
