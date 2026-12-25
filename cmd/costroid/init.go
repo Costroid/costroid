@@ -45,7 +45,7 @@ to.`,
 		"costroid init github --agent claude-code-action --auth subscription",
 		"costroid init github --agent none --auth AUTH [--force]",
 		"costroid init github --agent none [--platform-url URL] [--receipts]",
-		"costroid init azure --agent none [--out PATH] [--force]",
+		"costroid init azure --agent none [--out PATH | --existing PATH] [--force]",
 		"costroid init --ci jenkins [--out PATH] [--force]",
 		"costroid init github [--action-ref SHA] [--post-review] [--receipts]",
 		"costroid init github --existing PATH [--action-ref SHA] [--post-review]",
@@ -77,7 +77,7 @@ to.`,
 		{"--key-env NAME", "the environment variable that holds the agent's key, for --pr"},
 		{"--keep-org-secret", "set no repository secret, so the run reads the organization's, for --pr"},
 		{"--auth AUTH", "how the agent signs in: api-key or subscription; or oidc, to sign a plan in to your cloud with no stored key"},
-		{"--existing PATH", "a workflow to print a patch for"},
+		{"--existing PATH", "a workflow to print a patch for, or on azure the pipeline whose plan is priced"},
 		{"--budget-usd AMOUNT", "the cap in USD --existing adds to claude_args that hold none"},
 		{"--report-workflow", "write the --existing patch's report job as one call to Costroid's report workflow"},
 	},
@@ -88,7 +88,11 @@ or --out, a path inside the repository. It refuses to replace a file without
 --force. It writes costroid.yml, with every key it reads commented out, only
 when there is none. On GitLab it adds the template to the include of
 .gitlab-ci.yml, and writes that file when there is none. On Azure DevOps it
-writes .azuredevops/costroid.yml, and names the steps left there.
+writes .azuredevops/costroid.yml, and names the steps left there. Where a
+pipeline there runs terraform plan already, it writes two templates in
+.azuredevops that price that plan, and prints the lines that call them. It
+changes no pipeline. --existing PATH names one that init does not find, and
+--out .azuredevops/costroid.yml has the pipeline of Costroid's own.
 
 It holds the recipe to the rules of lint-recipes before it writes it. Then it
 prints what each push can spend and the commands that are left. It runs none
@@ -525,7 +529,7 @@ func initRepository(find locate, build buildInfo, recipes fs.FS, pr prSettings, 
 	for _, workflow := range flags.later {
 		cli.Say(stderr, "costroid: %s runs an agent too: once this patch is in, costroid init github --existing %s prints the one for it\n", workflow, workflow)
 	}
-	if flags.existing != "" {
+	if flags.existing != "" && flags.host != azureHost {
 		return printExistingPatch(repo, flags, release, recipes, stdout, stderr)
 	}
 	return writeRecipe(repo, flags, release, recipes, pr, stdout, stderr)
@@ -632,7 +636,9 @@ func (f initFlags) check() error {
 		return fmt.Errorf("the host is github, gitlab or azure, not %q", f.host)
 	case f.auth != "" && f.auth != apiKeyAuth && f.auth != subscriptionAuth && f.auth != oidcAuth:
 		return fmt.Errorf("--auth is %s, %s or %s, not %q", apiKeyAuth, subscriptionAuth, oidcAuth, f.auth)
-	case f.existing != "" && (f.out != "" || f.force):
+	case f.host == azureHost && f.existing != "" && f.out != "":
+		return errors.New("--existing on azure writes two templates that the pipeline calls by their paths, so --out does not apply")
+	case f.host != azureHost && f.existing != "" && (f.out != "" || f.force):
 		return errors.New("--existing writes nothing, so --out and --force do not apply")
 	case f.existing != "" && f.auth != "":
 		return errors.New("--existing keeps the sign-in the workflow has, so --auth does not apply")
@@ -695,7 +701,13 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 	}
 	agents := initRecipes[flags.host]
 	switched := false
-	if flags.existing != "" {
+	if flags.host == azureHost && flags.existing != "" {
+		placed, err := repo.place(flags.existing)
+		if err != nil {
+			return flags, false, err
+		}
+		flags.agent, flags.existing = cmp.Or(flags.agent, noAgent), placed
+	} else if flags.existing != "" {
 		placed, err := repo.place(flags.existing)
 		if err != nil {
 			return flags, false, err
@@ -731,6 +743,8 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 		}
 	}
 	switch {
+	case flags.existing != "" && flags.host == azureHost && flags.agent == noAgent && flags.budgetUSD == "" && !flags.reportWorkflow:
+		return flags, false, cli.Mistaken("init", flags.checkHost())
 	case flags.existing != "" && flags.host != githubHost:
 		return flags, false, cli.Mistaken("init", fmt.Errorf("--existing reads a GitHub workflow that runs claude-code-action or codex-action, and the host is %s", flags.host))
 	case flags.existing != "" && flags.agent != "" && actionFor(flags.agent).uses == "":
@@ -1088,6 +1102,9 @@ type written struct {
 }
 
 func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, pr prSettings, stdout, stderr io.Writer) int {
+	if flags.pricesOwnPlan(repo) {
+		return writeOwnPlan(repo, flags, release, recipes, stderr)
+	}
 	// What init says about what it wrote and what is left goes to standard
 	// error, as its patch's notes do, and --quiet drops it. At a terminal a
 	// line under costroid's name is wrapped for the person there.
