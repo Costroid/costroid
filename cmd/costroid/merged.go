@@ -152,7 +152,8 @@ and the job's id, joined by hyphens.`)}},
 		{Heading: "When the platform does not take a fact", Body: []cli.Block{cli.Text(`A server error or a lost connection is sent again every 2 s for up to 60 s.
 On 402 or 409 INSTALLATION_NOT_BOUND nothing in the fact is wrong, and
 nothing keeps it: merged warns and exits 0, and the job sends it when it runs
-again. On 409 MERGE_FACT_CONFLICT the pull request already holds a different
+again. A 429 that names a daily limit, such as QUOTA_MERGES_PER_DAY, does the
+same, and a job run after midnight UTC sends it. On 409 MERGE_FACT_CONFLICT the pull request already holds a different
 fact, and merged does not send it again. https://docs.costroid.com/export lists every answer.`)}},
 		{Heading: "What it prints", Body: []cli.Block{cli.Text(`--json prints, on standard output, one object per fact sent: its merge id,
 its pull request, the status the platform answered, the fact's run_identity
@@ -170,8 +171,8 @@ then each closure's id and document, and reaches nothing but the job's host.`)}}
 	}},
 	Exits: []cli.Row{
 		{"0", `every fact and closure was stored or already held, or
-there was nothing to send, or the platform answered 402 or
-409 INSTALLATION_NOT_BOUND`},
+there was nothing to send, or the platform answered 402,
+409 INSTALLATION_NOT_BOUND or 429 past a daily limit`},
 		{"1", `the platform refused a fact, a closure, a withdrawal or a
 sweep, and the line names its code`},
 		cli.UsageExit,
@@ -309,7 +310,7 @@ type mergedSend struct {
 	// reports reads the comment a report left, nil on a host whose job token
 	// cannot.
 	reports reportHost
-	// held is set when the platform answered 402 or an unbound installation,
+	// held is set when the platform answered 402, a spent day or an unbound installation,
 	// which nothing in a fact can change.
 	held           bool
 	pace           verdictPace
@@ -865,6 +866,10 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 	switch meaning, known := mergeRefusals[refused.code]; {
 	case refused.status == http.StatusPaymentRequired:
 		fmt.Fprintf(s.stderr, "costroid: warning: %v. Nothing in the merge fact is wrong, and nothing keeps it: run this job again once the plan allows writes\n", refused)
+		s.held = true
+		return 0
+	case refused.spentDay():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v. The tenant stored as many merge facts today as it may, and nothing keeps this one: run this job again after midnight UTC\n", refused)
 		s.held = true
 		return 0
 	case refused.unbound():

@@ -365,6 +365,12 @@ func (r *refusal) later() bool {
 	return r.status == http.StatusPaymentRequired || r.status == http.StatusTooManyRequests
 }
 
+// spentDay reports a statement refused because the tenant stored as many of
+// its kind today as it may. The count starts again at midnight UTC.
+func (r *refusal) spentDay() bool {
+	return r.status == http.StatusTooManyRequests && strings.HasPrefix(r.code, "QUOTA_") && strings.HasSuffix(r.code, "_PER_DAY")
+}
+
 // unauthorized reports a request refused for the token: 401 or 403.
 func (r *refusal) unauthorized() bool {
 	return r.status == http.StatusUnauthorized || r.status == http.StatusForbidden

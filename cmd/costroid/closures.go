@@ -459,12 +459,15 @@ func (s *mergedSend) sendSweep(ctx context.Context, run sweepRun, plan sweepPlan
 }
 
 // closureRefused states a refusal of a closure, a withdrawal, a list or a
-// sweep, and returns its exit code. 402 and an unbound installation keep
-// nothing from the next run.
+// sweep, and returns its exit code. 402, a spent day and an unbound
+// installation keep nothing from the next run.
 func (s *mergedSend) closureRefused(refused *refusal) int {
 	switch meaning, known := closureRefusals[refused.code]; {
 	case refused.status == http.StatusPaymentRequired:
 		fmt.Fprintf(s.stderr, "costroid: warning: %v. Nothing in it is wrong: run this job again once the plan allows writes\n", refused)
+		return 0
+	case refused.spentDay():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v. The tenant stored as many of these today as it may: run this job again after midnight UTC\n", refused)
 		return 0
 	case refused.unbound():
 		fmt.Fprintf(s.stderr, "costroid: warning: %v. %s, as https://docs.costroid.com/connect shows, then run this job again\n", refused, bindingCure(s.installation))

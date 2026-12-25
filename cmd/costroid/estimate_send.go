@@ -109,6 +109,8 @@ func (p platform) sendStatement(ctx context.Context, sent sentBatch, installatio
 	switch {
 	case errors.As(err, &refused) && refused.unbound():
 		fmt.Fprintf(stderr, "costroid: warning: %v. %s, as https://docs.costroid.com/connect shows. The platform is not told that %s\n", err, bindingCure(installation), saidOf(stated))
+	case errors.As(err, &refused) && refused.spentDay():
+		fmt.Fprintf(stderr, "costroid: warning: %v. The tenant stored as many estimate statements today as it may, so the platform is not told that %s: run this job again after midnight UTC\n", err, saidOf(stated))
 	case err != nil:
 		fmt.Fprintf(stderr, "costroid: warning: %v. The platform is not told that %s\n", err, saidOf(stated))
 	default:

@@ -659,8 +659,9 @@ func TestMergedSendsAgainOnAServerError(t *testing.T) {
 }
 
 // TestMergedStatesEachRefusal holds each refusal of integration/v0.5 to its
-// line and its exit code, in export's scheme: 402 and 409
-// INSTALLATION_NOT_BOUND warn and exit 0, every other refusal exits 1.
+// line and its exit code, in export's scheme: 402, 409
+// INSTALLATION_NOT_BOUND and a daily limit warn and exit 0, every other
+// refusal exits 1.
 func TestMergedStatesEachRefusal(t *testing.T) {
 	refused := "costroid: Costroid Platform refused merge 903114-1482: "
 	for _, check := range []struct {
@@ -671,6 +672,8 @@ func TestMergedStatesEachRefusal(t *testing.T) {
 	}{
 		{402, "PLAN_WRITES_REFUSED", 0, "costroid: warning: Costroid Platform refused merge 903114-1482: 402 PLAN_WRITES_REFUSED. Nothing in the merge fact is wrong, and nothing keeps it: run this job again once the plan allows writes"},
 		{409, "INSTALLATION_NOT_BOUND", 0, "costroid: warning: Costroid Platform refused merge 903114-1482: 409 INSTALLATION_NOT_BOUND. The tenant holds no binding of github-owner:7204411: run costroid connect, as https://docs.costroid.com/connect shows, then run this job again"},
+		{429, "QUOTA_MERGES_PER_DAY", 0, "costroid: warning: Costroid Platform refused merge 903114-1482: 429 QUOTA_MERGES_PER_DAY. The tenant stored as many merge facts today as it may, and nothing keeps this one: run this job again after midnight UTC"},
+		{429, "SLOW_DOWN", 1, refused + "429 SLOW_DOWN"},
 		{401, "AUTH_TOKEN_INVALID", 1, refused + "401 AUTH_TOKEN_INVALID. The token is absent, unknown, expired or revoked. Nothing was stored"},
 		{403, "AUTH_TOKEN_SCOPE", 1, refused + "403 AUTH_TOKEN_SCOPE. The token lacks merges:write. Nothing was stored"},
 		{403, "RUN_TOKEN_INVALID", 1, refused + "403 RUN_TOKEN_INVALID. The run token fails verification. Nothing was stored"},

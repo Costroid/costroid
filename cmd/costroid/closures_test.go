@@ -504,6 +504,25 @@ func TestMergedClosureRefusalsAreTheContracts(t *testing.T) {
 	}
 }
 
+// TestADailyLimitWarnsAndSendsNoSweep answers a closure, and then the sweep,
+// with the 429 of a day that is spent. merged says when to run the job again
+// and exits 0, and a sweep whose closure was not taken is not sent.
+func TestADailyLimitWarnsAndSendsNoSweep(t *testing.T) {
+	atSweepNow(t)
+	for call, test := range map[string]struct{ code, what string }{
+		"PUT /closures/903114-1483": {"QUOTA_CLOSURES_PER_DAY", "closure 903114-1483"},
+		"PUT /sweeps/" + sweepID:    {"QUOTA_SWEEPS_PER_DAY", "sweep " + sweepID},
+	} {
+		stub := newV09MergeStub(t)
+		stub.closures.answers = map[string][]turn{call: {{http.StatusTooManyRequests, `{"error":{"code":"` + test.code + `","message":"::error::forged"}}`}}}
+		code, _, stderr := stub.merged(t, stub.pushEnv(t, sweepHost(t), tipCommit))
+		want := "costroid: warning: Costroid Platform refused " + test.what + ": 429 " + test.code + ". The tenant stored as many of these today as it may: run this job again after midnight UTC\n"
+		if code != 0 || !strings.Contains(stderr, want) || strings.Contains(stderr, "forged") || len(stub.closures.sweeps) != 0 {
+			t.Errorf("%s: exit %d, %d sweeps, stderr %q, want %q", call, code, len(stub.closures.sweeps), stderr, want)
+		}
+	}
+}
+
 // TestMergedSweepsToTheInstantGitHubAnswered ends the sweep at the Date of
 // GitHub's first answer to the closed list when the runner's clock runs ahead
 // of it, and at the runner's now when GitHub's clock runs ahead.
