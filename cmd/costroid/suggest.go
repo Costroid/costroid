@@ -92,6 +92,7 @@ func pipelineJobs(root string, does func(line string) bool) []string {
 	if err != nil {
 		return nil
 	}
+	withoutAliases(top, map[*yaml.Node]bool{})
 	var jobs []string
 	for i := 0; i+1 < len(top.Content); i += 2 {
 		name, job := top.Content[i].Value, top.Content[i+1]
@@ -99,7 +100,7 @@ func pipelineJobs(root string, does func(line string) bool) []string {
 			continue
 		}
 		for _, key := range scriptKeys {
-			if script := inherited(top, job, key, map[string]bool{}); script != nil && anyLine(script, does) {
+			if script := inherited(top, job, key, map[string]bool{}); slices.ContainsFunc(pipelineCommands(top, script, 0), does) {
 				jobs = append(jobs, name)
 				break
 			}
@@ -112,30 +113,45 @@ func pipelineJobs(root string, does func(line string) bool) []string {
 // the same file. Of several, the last goes first, as in GitLab. A name in
 // looked set nothing, so it is not followed again.
 func inherited(top, job *yaml.Node, key string, looked map[string]bool) *yaml.Node {
+	_, set := setBy(top, job, "", key, looked)
+	return set
+}
+
+// setBy is inherited with the name of the job that sets it, which is name for
+// the job itself.
+func setBy(top, job *yaml.Node, name, key string, looked map[string]bool) (string, *yaml.Node) {
 	if job == nil || job.Kind != yaml.MappingNode {
-		return nil
+		return "", nil
 	}
 	if own := field(job, key); own != nil {
-		return own
+		return name, own
 	}
+	for _, from := range extended(job) {
+		if looked[from] {
+			continue
+		}
+		looked[from] = true
+		if holder, set := setBy(top, field(top, from), from, key, looked); set != nil {
+			return holder, set
+		}
+	}
+	return "", nil
+}
+
+// extended names the jobs that a job extends, the one that counts most first.
+func extended(job *yaml.Node) []string {
 	extends := field(job, "extends")
 	if extends == nil {
 		return nil
 	}
-	names := extends.Content
 	if extends.Kind == yaml.ScalarNode {
-		names = []*yaml.Node{extends}
+		return []string{extends.Value}
 	}
-	for _, name := range slices.Backward(names) {
-		if looked[name.Value] {
-			continue
-		}
-		looked[name.Value] = true
-		if from := inherited(top, field(top, name.Value), key, looked); from != nil {
-			return from
-		}
+	var names []string
+	for _, name := range slices.Backward(extends.Content) {
+		names = append(names, name.Value)
 	}
-	return nil
+	return names
 }
 
 // anyLine reports whether a line of the scalars under node matches.
@@ -242,7 +258,7 @@ func ownPlan(jobs []string, planned string) string {
 	if len(jobs) > 1 {
 		makes, yours = "make plans", "those"
 	}
-	return joinNames(jobs) + " in " + gitlabCI + " " + makes + " already, and costroid:" + planned + " plans once more. To price " + yours + " instead, with no credential of your cloud for Costroid, set COSTROID_PLAN to " + ownPlanName + ": " + cli.Documentation + "/gitlab-infrastructure#price-a-plan-your-pipeline-makes"
+	return joinNames(jobs) + " in " + gitlabCI + " " + makes + " already, and costroid:" + planned + " plans once more. To price " + yours + " instead, with no credential of your cloud for Costroid, delete " + initOut[gitlabHost] + " and run " + gitlabInitCommand + ": " + cli.Documentation + "/gitlab-infrastructure#price-a-plan-your-pipeline-makes"
 }
 
 // ownAzurePlan says that a pipeline makes a plan already, and how to have

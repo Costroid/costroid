@@ -89,53 +89,53 @@ A `costroid-usage.yaml` in the repository's root is read as [the usage file](inf
 
 ### Price a plan your pipeline makes
 
-A pipeline of yours may plan merge requests already, with its own image, its own sign-in and its own flags. Costroid can price that plan and make none. The job `costroid:own` then reads the plan's JSON from your job's artifacts, so it needs no credential of your cloud and none of the plan jobs above run.
+A pipeline of yours may plan merge requests already, with its own image, its own sign-in and its own flags. Costroid can price that plan and make none. In the repository, run:
 
-Three things change in the `.gitlab-ci.yml` that includes the template. Here your job is named `plan`:
+```sh
+costroid init gitlab --agent none
+```
+
+Where a job in `.gitlab-ci.yml` runs `terraform plan` or `tofu plan`, `init` writes the template for that job. It sets `COSTROID_PLAN` to `own` and names the job, its stage and the file its plan is saved to. The job `costroid:own` then needs no credential of your cloud, and none of the plan jobs above run. `init` adds the template to the `include` of `.gitlab-ci.yml` and changes nothing else there. It prints the lines that your own job needs, with that job's name. Paste them. Here the last line of the script and `artifacts` are new:
 
 ```yaml
-include:
-  - local: .gitlab/costroid.yml
-
-variables:
-  COSTROID_PLAN: own
-
 plan:
   stage: test
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
+    - cd infra
     - terraform init -input=false
-    - terraform plan -input=false -out=plan.cache
-    - terraform show -json plan.cache >plan.json
-  artifacts:
-    access: none
-    expire_in: 1 hour
-    paths:
-      - plan.json
-
-costroid:own:
-  needs:
-    - job: plan
-      optional: true
+    - terraform plan -input=false -out=plan.tfplan
+    - !reference [.costroid-show, script]
+  artifacts: !reference [.costroid-show, artifacts]
 ```
 
-- **Your job writes the plan's JSON,** with `terraform show -json`, and keeps it as an artifact. The `plan.json` that GitLab reads for its Terraform widget is another file: it holds three counts and no plan. Give yours another name where you have both, and name it in `PLAN_FILES`.
-- **Nobody can download it.** The JSON of a plan states each value in the clear, secrets among them. With `access: none`, GitLab gives the file to the pipeline's later jobs and to no person. `expire_in` deletes it after the hour.
-- **Your job runs in the merge request's pipeline.** Without `rules` of its own, a job runs in the pipelines of a branch alone, where Costroid's jobs do not run.
-- **Your stages.** `costroid:own` stands in the stage of the template's plan jobs, `test`. Where your job stands in a later one, set `stage` on `costroid:own` to that one.
+- **The line shows the plan in your own job.** It runs `terraform show -json`, or `tofu show -json`, where your job ran `terraform init`, and needs no credential for it. A plan that it cannot show does not fail your job. The log then says why, and the note says that there is no estimate.
+- **Nobody can download the plan.** Its JSON states each value in the clear, secrets among them. It is kept in `.costroid-plans/` with `access: none`, so GitLab gives it to the pipeline's later jobs and to no person, and deletes it after an hour. Where your job has artifacts of its own, `init` prints the path to add to them.
+- **Your job runs in the merge request's pipeline.** Without `rules` of its own, a job runs in the pipelines of branches and tags alone, where Costroid's jobs do not run. `init` prints the two rules that a job without any needs.
+- **Several plans.** `init` names each job that plans merge requests, and each plan of a job's `matrix`. The note states them all, and names each by its directory, or by the file where it has another name than `plan.json`, `plan.cache`, `plan.tfplan`, `tfplan` or `plan`.
+- **A second run changes nothing.** Where you or an earlier release changed the template, `init` says so and leaves it until you pass `--force`.
+- **When Costroid plans itself.** With `--out .gitlab/costroid.yml` or `--auth oidc`, `init` writes the template with a plan job of its own. It does so too in a repository with Terragrunt, or with the manifests of a cluster beside the Terraform. To change over from a template that plans itself, delete it first.
 
-`PLAN_FILES` on `costroid:own` names the file, and `plan.json` is what it says until you set it. It takes several, one after the other. The note then names each by its directory, or by the file where it has another name than `plan.json`:
+`init` reads `.gitlab-ci.yml` alone. Where your job stands in a file that it includes, or takes the name of its plan from somewhere else, set the parts yourself in `.gitlab-ci.yml`:
 
 ```yaml
+variables:
+  COSTROID_AGENT: none
+  COSTROID_PLAN: own
+  COSTROID_PLAN_FILES: environments/dev/plan.tfplan environments/prod/plan.tfplan
+
 costroid:own:
+  stage: test
   needs: ["plan:dev", "plan:prod"]
-  variables:
-    PLAN_FILES: environments/dev/plan.json environments/prod/plan.json
 ```
 
+`COSTROID_PLAN_FILES` names the files from the repository's root. `stage` is that of your job, or a later one.
+
+A job can also write the JSON itself, with `terraform show -json plan.tfplan >plan.json`. Name that file in `COSTROID_PLAN_FILES`, and keep it as an artifact with `access: none`. The `plan.json` that GitLab reads for its Terraform widget is another file: it holds three counts and no plan.
+
 - **A plan that is missing.** Where your job failed, or a file that you name is not there, the note says that there is no estimate and no limit counts as kept.
-- **A merge request that changes no infrastructure.** Where `rules:changes` keeps your job out of the pipeline, tell `costroid:own` that there is nothing to plan, with an empty `PLAN_FILES`. Otherwise the plan counts as missing:
+- **A merge request that changes no infrastructure.** Where `rules:changes` keeps your job out of the pipeline, `init` gives `costroid:own` the same paths. By hand, tell it that there is nothing to plan, with an empty `PLAN_FILES`. Otherwise the plan counts as missing:
 
   ```yaml
   costroid:own:
@@ -148,7 +148,7 @@ costroid:own:
           PLAN_FILES: ""
   ```
 
-- **Other tools.** The file can also hold what `tofu show -json` prints, [a Pulumi preview](infrastructure.md#estimate-a-pulumi-stack), [a CloudFormation change set](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) or [a Bicep what-if](infrastructure.md#estimate-a-bicep-or-arm-deployment).
+- **Other tools.** The file can also hold [a Pulumi preview](infrastructure.md#estimate-a-pulumi-stack), [a CloudFormation change set](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) or [a Bicep what-if](infrastructure.md#estimate-a-bicep-or-arm-deployment).
 - **Google Cloud.** This job is in no environment, so set `COSTROID_GCP_API_KEY` with the scope `*`.
 
 ### Kubernetes manifests
@@ -441,5 +441,7 @@ The commands of `costroid:pulumi` ran in its image on a small program with no cl
 On 2026-12-24 the script of `costroid:kubernetes` ran by itself on the files of its image, with a chart and an overlay. Its note held the table that the workflow for GitHub and the pipeline for Azure DevOps gave for the same change. The same day all three priced 200 GiB more of volumes from AWS's live price list, and each stated USD 19.04 a month.
 
 On 2026-12-25 `costroid:own` ran on the same kind of server, with a runner and no network. It priced a plan that another job of the pipeline kept with `access: none`, and not even the project's owner could download that plan. When the job failed, the note said that there was no estimate. When it had nothing to plan, the pipeline passed.
+
+The same day `init` wrote the template for a project whose job ran `terraform plan`, and the lines it printed were pasted in. On that server the job planned with Terraform 1.17.3 and version 6.75.0 of the AWS provider, and showed its own plan. The note was the one that a JSON written by hand gives, figure for figure.
 
 Nobody has yet run it on gitlab.com, signed in to a cloud from it, or run its Pulumi, CloudFormation and Bicep jobs against a cloud.

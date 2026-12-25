@@ -14,6 +14,9 @@ variables:
   # what to set. For a cluster beside Terraform, terraform kubernetes runs both.
   # For a plan that a job of your own makes already, own prices that one.
   COSTROID_PLAN: terraform
+  # With own, the file of that plan, by its path in the repository: what terraform
+  # plan -out saved, or its JSON. Name several with a space between.
+  COSTROID_PLAN_FILES: plan.json
   # A bundle costroid prices build wrote, by its path in the repository or the
   # image. Empty, the job builds the prices from the clouds' public price lists.
   COSTROID_PRICES: ""
@@ -728,19 +731,56 @@ costroid:kubernetes:
       done <<<"$DEPLOYMENTS"
       exit "$failed"
 
+# The last line of the script of your own job that plans, as
+# - !reference [.costroid-show, script]
+# Terraform shows what -out saved where it was initialized, and needs no
+# credential. The JSON is for costroid:own, and nobody can download it. A plan
+# that cannot be shown does not fail your job.
+.costroid-show:
+  artifacts:
+    access: none
+    expire_in: 1 hour
+    paths:
+      - .costroid-plans/
+  script:
+    - |
+      (
+        [ "$CI_PIPELINE_SOURCE" = merge_request_event ] || exit 0
+        shown="$CI_PROJECT_DIR/.costroid-plans" here=$PWD
+        rm -rf "$shown"
+        for plan in $COSTROID_PLAN_FILES; do
+          case $plan in /*) saved=$plan ;; *) saved="$CI_PROJECT_DIR/$plan" ;; esac
+          # What -out saved is a zip. A job shows the plans that it made.
+          [ -e "$saved" ] && [ "$(head -c 2 "$saved")" = PK ] || continue
+          mkdir -p "$(dirname "$shown/$plan")"
+          why="it holds no terraform and no tofu"
+          for directory in "$here" "$(dirname "$saved")" "$CI_PROJECT_DIR"; do
+            cd "$directory" || continue
+            for tool in terraform tofu; do
+              command -v "$tool" >/dev/null || continue
+              if why=$("$tool" show -no-color -json "$saved" 2>&1 >"$shown/$plan.json"); then
+                echo "costroid: $plan is ready for costroid:own"
+                continue 3
+              fi
+            done
+          done
+          rm -f "$shown/$plan.json"
+          echo "costroid: this job could not show $plan: $why" >&2
+        done
+      ) || true
+
 # Prices a plan that a job of your own pipeline makes, and makes none. It signs in
-# to no cloud. Your job keeps the plan's JSON as an artifact, and needs on this
-# job names yours, in the file that includes this one:
+# to no cloud. needs on this job names yours, which ends with the script above, or
+# keeps the plan's JSON as an artifact:
 # https://docs.costroid.com/gitlab-infrastructure#price-a-plan-your-pipeline-makes
 costroid:own:
   extends: .costroid-install
   stage: !reference [.costroid-plan, stage]
   timeout: 15 minutes
   variables:
-    # The JSON of the plan, as terraform show -json writes it, by its path in the
-    # repository. Name several one after the other: a name of which there is no
-    # file is a plan that is missing. Empty, there is nothing to plan.
-    PLAN_FILES: plan.json
+    # A name of which there is no file is a plan that is missing. Empty, there is
+    # nothing to plan.
+    PLAN_FILES: $COSTROID_PLAN_FILES
   cache: !reference [.costroid-plan, cache]
   artifacts: !reference [.costroid-plan, artifacts]
   rules:
@@ -770,9 +810,9 @@ costroid:own:
           rows="costroid-rows/$number.jsonl"
           echo "$plans" >"costroid-rows/$number.total"
           case $plan in
-            plan.json | tfplan.json) project=root ;;
-            */plan.json | */tfplan.json) project=$directory ;;
-            *) project=${plan%.json} ;;
+            plan | plan.json | plan.cache | plan.tfplan | tfplan | tfplan.json) project=root ;;
+            */plan | */plan.json | */plan.cache | */plan.tfplan | */tfplan | */tfplan.json) project=$directory ;;
+            *) project=${plan%.json} project=${project%.cache} project=${project%.tfplan} ;;
           esac
         fi
         # The usage file at the root is read, or else the one beside the plan.
@@ -780,9 +820,13 @@ costroid:own:
         if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
           usage="$directory/costroid-usage.yaml"
         fi
+        [ ! -e ".costroid-plans/$plan.json" ] || plan=".costroid-plans/$plan.json"
         if [ ! -e "$plan" ]; then
           echo "costroid: there is no $plan here: the job that makes it failed, did not run, keeps it as no artifact, or is not in needs of $CI_JOB_NAME" >&2
           reason=no_file
+        elif [ "$(head -c 2 "$plan" 2>/dev/null)" = PK ]; then
+          echo "costroid: $plan is a saved plan, which only the job that made it can show: end its script with .costroid-show, and keep .costroid-plans/ as an artifact" >&2
+          reason=plan_unreadable
         elif costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows"; then
           continue
         else

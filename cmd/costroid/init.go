@@ -87,12 +87,16 @@ to.`,
 or --out, a path inside the repository. It refuses to replace a file without
 --force. It writes costroid.yml, with every key it reads commented out, only
 when there is none. On GitLab it adds the template to the include of
-.gitlab-ci.yml, and writes that file when there is none. On Azure DevOps it
-writes .azuredevops/costroid.yml, and names the steps left there. Where a
-pipeline there runs terraform plan already, it writes two templates in
-.azuredevops that price that plan, and prints the lines that call them. It
-changes no pipeline. --existing PATH names one that init does not find, and
---out .azuredevops/costroid.yml has the pipeline of Costroid's own.
+.gitlab-ci.yml, and writes that file when there is none. Where a job there
+runs terraform plan already, the template prices that plan, and init prints
+the lines the job needs. --out .gitlab/costroid.yml has a plan job of
+Costroid's own.
+
+On Azure DevOps it writes .azuredevops/costroid.yml, and names the steps left
+there. Where a pipeline there runs terraform plan already, it writes two
+templates in .azuredevops that price that plan, and prints the lines that call
+them. It changes no pipeline. --existing PATH names one that init does not
+find, and --out .azuredevops/costroid.yml has the pipeline of Costroid's own.
 
 It holds the recipe to the rules of lint-recipes before it writes it. Then it
 prints what each push can spend and the commands that are left. It runs none
@@ -544,6 +548,9 @@ type initFlags struct {
 	// plan is what the template of GitLab or of Azure Pipelines prices with
 	// no agent, which init reads from the repository.
 	plan string
+	// own are the jobs of .gitlab-ci.yml that plan, where the template prices
+	// their plan in place of one it makes.
+	own []gitlabJob
 	// directory is the one the repository runs Terraform in, or empty when init
 	// cannot tell. terraform is what init found, and settings what the recipe of
 	// GitHub takes from it.
@@ -1110,7 +1117,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	// line under costroid's name is wrapped for the person there.
 	said := cli.NotesFor(stderr)
 	name := initRecipes[flags.host][flags.agent]
-	if flags.agent == noAgent {
+	if flags.pricesOwnGitLabPlan(repo) {
+		flags.plan, flags.own = ownPlanName, gitlabPlanners(repo.root)
+	} else if flags.agent == noAgent {
 		deployed := deployedWith(repo.root)
 		if flags.host != githubHost {
 			flags.plan = cmp.Or(templatePlans[deployed], terraformPlan)
@@ -1229,7 +1238,18 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: add your plan to that one, as https://docs.costroid.com/infrastructure#beside-an-agents-workflow shows", other))
 		}
 	}
-	kept := false
+	kept, left := false, false
+	if len(flags.own) > 0 {
+		switch held, err := os.ReadFile(repo.file(out)); {
+		case errors.Is(err, fs.ErrNotExist):
+		case err != nil:
+			return cli.Fail(stderr, err)
+		case bytes.Equal(held, recipe):
+			left = true
+		case !flags.force:
+			return cli.Fail(stderr, notAsWritten([]string{shown}))
+		}
+	}
 	if flags.pr {
 		if kept, err = keptForPR(repo, shown, recipe, flags.force); err != nil {
 			return cli.Fail(stderr, err)
@@ -1268,6 +1288,8 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	}
 	if kept {
 		fmt.Fprintf(said, "costroid: %s exists as init writes it, so init commits it as it is\n", shown)
+	} else if left {
+		fmt.Fprintf(said, asWritten, shown)
 	} else {
 		switch err := createFile(repo.file(out), recipe, flags.force); {
 		case errors.Is(err, fs.ErrExist):
@@ -1277,7 +1299,10 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		}
 		fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", shown, name, release)
 	}
-	changed := []string{shown}
+	var changed []string
+	if !left {
+		changed = append(changed, shown)
+	}
 	if connect != nil {
 		if err := createFile(repo.file(filepath.FromSlash(connectWorkflow)), connect, flags.force || flags.pr); err != nil {
 			return cli.Fail(stderr, err)
@@ -1647,6 +1672,7 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 	}
 	settings = append(settings, flags.stack.lines(flags.host)...)
 	settings = append(settings, flags.beside.lines(flags.host)...)
+	settings = append(settings, ownPlanLines(flags.own)...)
 	written, err := setLines(name, source, append(settings, flags.cluster.lines(flags.host)...))
 	if err == nil && azure && len(flags.beside.deployments) > 0 {
 		return withClusterOnAzure(written, flags.file)
@@ -1885,6 +1911,11 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	}
 	if flags.host != githubHost && len(flags.cluster.deployments) > 0 {
 		fmt.Fprint(said, "\n"+wrap(flags.cluster.needs(flags.host), usageWidth))
+	} else if len(flags.own) > 0 {
+		if printOwnJobs(said, repo.root, flags.own) && !slices.Contains(changed, gitlabCI) {
+			changed = append(changed, gitlabCI)
+		}
+		fmt.Fprint(said, "\n"+wrap(ownGitLabToken, usageWidth))
 	} else if flags.host == gitlabHost && flags.agent == noAgent {
 		needs := cmp.Or(flags.settings.gitlabNeeds(), gitlabPlanNeeds[flags.plan], gitlabPlanNeeds[terraformPlan])
 		if flags.auth == oidcAuth {
@@ -1925,11 +1956,15 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	if flags.host != githubHost && len(flags.beside.deployments) > 0 {
 		fmt.Fprint(said, "\n"+wrap(flags.beside.needs(flags.host), usageWidth))
 	}
-	commands = append(commands, addingCommands(changed, flags)...)
+	if len(changed) > 0 {
+		commands = append(commands, addingCommands(changed, flags)...)
+	}
 	if flags.host == githubHost {
 		commands = append(commands, "gh pr create --fill")
 	}
-	printCommands(said, repo, hostNames[flags.host], commands)
+	if len(changed) > 0 {
+		printCommands(said, repo, hostNames[flags.host], commands)
+	}
 	if flags.host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(azureProjectSteps, changed[0]), usageWidth))
 	}
