@@ -1905,6 +1905,8 @@ types:
       - {as: azurerm_site_recovery_vmware_replicated_vm, when: {properties.providerSpecificDetails.instanceType: [InMageRcm]}}
       - when: {properties.providerSpecificDetails.instanceType: stated}
         reason: it protects a machine in a way other than from Azure to Azure or from VMware to Azure, which is not read yet
+    ignores:
+      managed_disk: a body states the disks of the copy in a form that is not read yet
     settings:
       recovery_vault_id: {parent: true, to: azurerm_recovery_services_vault}
       recovery_vault_name: {parent: true, to: azurerm_recovery_services_vault}

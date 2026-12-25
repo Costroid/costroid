@@ -30,6 +30,11 @@ type Needs struct {
 	// Configured are the providers whose block in the directory states
 	// something, each with the names of what it states.
 	Configured map[string][]string
+	// Azure is what the block of Azure's provider with no alias states, by
+	// argument: a constant as it is, a variable of the directory as
+	// ${var.name}, and anything else as ${}. It is nil where there is no such
+	// block.
+	Azure map[string]string
 	// Regionless says that a block of AWS's provider in the directory states no
 	// Region, or that there is no such block.
 	Regionless bool
@@ -221,6 +226,9 @@ func (r *needsReader) block(directory string, block *hclsyntax.Block, sources ma
 			n.Configured[source] = include(n.Configured[source], held.Type)
 		}
 		slices.Sort(n.Configured[source])
+		if source == "hashicorp/azurerm" && block.Body.Attributes["alias"] == nil {
+			n.Azure = statedIn(block.Body)
+		}
 	case "module":
 		from, ok := constantText(block.Body, "source")
 		if !ok || !strings.HasPrefix(from, "./") && !strings.HasPrefix(from, "../") && from != "." && from != ".." {
@@ -261,6 +269,30 @@ func (r *needsReader) block(directory string, block *hclsyntax.Block, sources ma
 			slices.Sort(n.Settings)
 		}
 	}
+}
+
+// statedIn is what the arguments of a block hold, as Needs.Azure words it. One
+// that is null or an empty text states nothing.
+func statedIn(body *hclsyntax.Body) map[string]string {
+	stated := map[string]string{}
+	for name, given := range body.Attributes {
+		if value, ok := constant(given.Expr); ok {
+			switch text, isText := textOf(given.Expr); {
+			case strings.HasPrefix(text, "${"):
+				stated[name] = "${}"
+			case isText:
+				stated[name] = text
+			case string(value) != "null" && string(value) != `""`:
+				stated[name] = string(value)
+			}
+			continue
+		}
+		stated[name] = "${}"
+		if of, ok := providerNamed(given.Expr); ok && strings.HasPrefix(of, "var.") && strings.Count(of, ".") == 1 {
+			stated[name] = "${" + of + "}"
+		}
+	}
+	return stated
 }
 
 // allowedValues are the ones a validation of the form contains([...], var.name)

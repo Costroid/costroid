@@ -15,7 +15,7 @@ provider "google" {
 
 resource "google_compute_instance" "newer" {
   name         = "newer"
-  machine_type = "c4-standard-4"
+  machine_type = "c3-standard-4-lssd"
   boot_disk {
     initialize_params {
       image = "debian-cloud/debian-12"

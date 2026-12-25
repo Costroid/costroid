@@ -86,6 +86,36 @@ data "terraform_remote_state" "a" {}
 	}
 }
 
+// TestReadNeedsReadsWhatAzuresProviderStates reads the block that signs in: the
+// one with no alias, in the directory of the plan.
+func TestReadNeedsReadsWhatAzuresProviderStates(t *testing.T) {
+	got, _ := needsOf(t, map[string]string{
+		"live/main.tf": `provider "azurerm" {
+  features {}
+  use_oidc        = true
+  client_id       = var.client_id
+  tenant_id       = "a tenant"
+  subscription_id = local.subscription
+  client_secret   = null
+  environment     = ""
+}
+provider "azurerm" {
+  alias     = "other"
+  tenant_id = "another"
+}
+module "app" { source = "../app" }
+`,
+		"app/main.tf": `provider "azurerm" { tenant_id = "a module's" }`,
+	}, "live")
+	want := map[string]string{"use_oidc": "true", "client_id": "${var.client_id}", "tenant_id": "a tenant", "subscription_id": "${}"}
+	if !reflect.DeepEqual(got.Azure, want) {
+		t.Errorf("the block states %v, want %v", got.Azure, want)
+	}
+	if got, _ := needsOf(t, map[string]string{"live/main.tf": `provider "azurerm" { alias = "other" }`}, "live"); got.Azure != nil {
+		t.Errorf("a block with an alias states %v", got.Azure)
+	}
+}
+
 // TestReadNeedsSaysWhatItCannotRead reads directories that lack a file, a
 // provider or a module, and ones that hold nothing to plan.
 func TestReadNeedsSaysWhatItCannotRead(t *testing.T) {

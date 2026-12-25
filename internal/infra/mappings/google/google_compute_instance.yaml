@@ -113,13 +113,13 @@ not_priced:
     elsewhere: true
     reason: An instance on a sole-tenant node is billed through the node, which google_compute_node_group prices. Its vCPUs and memory are not priced again here.
   - name: sustained use discount
-    when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && !((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false))) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"] || s in ["n1", "n2", "n2d", "c2"])))'
+    when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && !((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false))) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"] || s in ["n1", "n2", "n2d", "c2", "m1", "m2"])))'
     note: true
     reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: machine type
     when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in ["f1-micro", "g1-small"]) && !(t in table("shapes")) && !((p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku")))))'
     instead_of: [vcpus, memory, shared core instance, custom vcpus, custom memory, extended memory]
-    reason: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, the A2 and G2 series, and f1-micro and g1-small.
+    reason: The machine type is not one this release prices yet. It prices the types that Google's pages list of the general-purpose, compute-optimized, memory-optimized and storage-optimized series, the custom types of N1, N2, N2D, E2, N4, N4D and N4A, and the A2 and G2 series.
   - name: extended memory
     when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && !(s in table("extended_ram_sku")) && s in table("custom_memory_limit") && (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? mem - lim : 0)))) > 0)))'
     reason: The memory above the custom type's maximum per vCPU is priced as extended memory, which this release does not price for the series.
@@ -185,8 +185,21 @@ components:
     unit: Hours
     when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
     where_starts:
-      description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[s]))))'
+      description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[t in table("core_sku") ? t : s]))))'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "vCPU of the " + s + " series")))'
+    quantity: 'cel.bind(t, attr("machine_type"), month_hours() * int(table("shapes")[t].split(" ")[0]))'
+    times: "0.01"
+  - name: upgrade premium on vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'known("machine_type") && !(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "m2" && t in table("shapes"))))'
+    where_starts:
+      description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "Memory Optimized Upgrade Premium for Memory-optimized Instance Core")))'
+    unsold: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "upgrade premium on a vCPU of the " + s + " series")))'
     quantity: 'cel.bind(t, attr("machine_type"), month_hours() * int(table("shapes")[t].split(" ")[0]))'
     times: "0.01"
   - name: memory
@@ -196,8 +209,21 @@ components:
     unit: GiB-Hours
     when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
     where_starts:
-      description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[s]))))'
+      description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[t in table("ram_sku") ? t : s]))))'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "memory of the " + s + " series")))'
+    quantity: 'cel.bind(t, attr("machine_type"), month_hours() * int(table("shapes")[t].split(" ")[1]))'
+    times: "0.01"
+  - name: upgrade premium on memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'known("machine_type") && !(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "m2" && t in table("shapes"))))'
+    where_starts:
+      description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "Memory Optimized Upgrade Premium for Memory-optimized Instance Ram")))'
+    unsold: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "upgrade premium on memory of the " + s + " series")))'
     quantity: 'cel.bind(t, attr("machine_type"), month_hours() * int(table("shapes")[t].split(" ")[1]))'
     times: "0.01"
   - name: shared core instance
@@ -218,6 +244,8 @@ components:
     when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku"))))'
     where_starts:
       description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("custom_core_sku")[s])))'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "custom vCPU of the " + s + " series")))'
     quantity: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], month_hours() * numbers(t, "-")[0])))'
   - name: custom memory
@@ -228,6 +256,8 @@ components:
     when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku"))))'
     where_starts:
       description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("custom_ram_sku")[s])))'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "custom memory of the " + s + " series")))'
     quantity: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], month_hours() * (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? lim : mem)))))))'
     times: "0.01"
@@ -239,6 +269,8 @@ components:
     when: '!(known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && s in table("extended_ram_sku"))))'
     where_starts:
       description: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("extended_ram_sku")[s])))'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "extended memory of the " + s + " series")))'
     quantity: 'cel.bind(t, attr("machine_type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], month_hours() * (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? mem - lim : 0)))))))'
     times: "0.01"
@@ -259,7 +291,9 @@ components:
     unit: GiB-Months
     when: 'cel.bind(t, attr("machine_type"), t in table("machine_ssd") || attr("scratch_disk", []).size() > 0)'
     where_starts:
-      description: '(known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"'
+      description: 'cel.bind(t, attr("machine_type"), cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("ssd_sku")[k] : (known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"))'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     quantity: 'cel.bind(t, attr("machine_type"), t in table("machine_ssd") ? int(table("machine_ssd")[t]) : attr("scratch_disk", []).size() * attr("scratch_disk[0].size", 375))'
   - name: gpu
     service: Compute Engine

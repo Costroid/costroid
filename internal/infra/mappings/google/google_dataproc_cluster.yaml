@@ -60,9 +60,9 @@ let:
   x_count: 'known_later("cluster_config[0].preemptible_worker_config[0].num_instances") ? attr("cluster_config[0].preemptible_worker_config[0].num_instances") : attr("cluster_config[0].preemptible_worker_config[0].num_instances", 0)'
   spot: '(known_later("cluster_config[0].preemptible_worker_config[0].preemptibility") ? attr("cluster_config[0].preemptible_worker_config[0].preemptibility") : attr("cluster_config[0].preemptible_worker_config[0].preemptibility", "PREEMPTIBLE")) != "NON_PREEMPTIBLE"'
   internal: 'attr("cluster_config[0].gce_cluster_config[0].internal_ip_only", false)'
-  m_sold: 'compute && !flexible && m_type in table("shapes")'
-  w_sold: 'compute && !flexible && w_count > 0 && w_type in table("shapes")'
-  x_sold: 'compute && !flexible && !mixed && x_count > 0 && w_type in table("shapes")'
+  m_sold: 'compute && !flexible && m_type in table("shapes") && !m_type.startsWith("m2-")'
+  w_sold: 'compute && !flexible && w_count > 0 && w_type in table("shapes") && !w_type.startsWith("m2-")'
+  x_sold: 'compute && !flexible && !mixed && x_count > 0 && w_type in table("shapes") && !w_type.startsWith("m2-")'
   vcpus: 'int(table("shapes")[m_type].split(" ")[0]) * m_count + (w_count + x_count > 0 ? int(table("shapes")[w_type].split(" ")[0]) * (w_count + x_count) : 0)'
 not_priced:
   - name: virtual cluster
@@ -72,9 +72,9 @@ not_priced:
     when: 'compute && (flexible || mixed)'
     reason: Dataproc picks the machines of a flexible group from a list or a hardware class when it makes them, so the group is not priced, nor is the fee of a cluster that has one.
   - name: machine type
-    when: 'compute && !flexible && told && !(m_type in table("shapes") && (w_count + x_count == 0 || w_type in table("shapes")))'
+    when: 'compute && !flexible && told && !(m_type in table("shapes") && !m_type.startsWith("m2-") && (w_count + x_count == 0 || w_type in table("shapes") && !w_type.startsWith("m2-")))'
     instead_of: [master vcpus, master memory, master boot disks, master local ssds, worker vcpus, worker memory, worker boot disks, worker local ssds, secondary worker vcpus, secondary worker memory, secondary worker boot disks, secondary worker local ssds, management fee]
-    reason: A machine type of the cluster is not one this release prices on Dataproc. It prices the predefined types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and the vCPUs and memory of the A2 and G2 series.
+    reason: A machine type of the cluster is not one this release prices on Dataproc. It prices the types that Google's pages list of the general-purpose, compute-optimized, memory-optimized and storage-optimized series but M2, and the vCPUs and memory of the A2 and G2 series.
   - name: gpus
     when: 'compute && (known("cluster_config[0].master_config[0].accelerators") && attr("cluster_config[0].master_config[0].accelerators", []).size() > 0 || known("cluster_config[0].worker_config[0].accelerators") && attr("cluster_config[0].worker_config[0].accelerators", []).size() > 0 || told && !flexible && (m_type in table("machine_gpus") || w_count > 0 && w_type in table("machine_gpus")))'
     reason: The GPUs of the nodes are charged by the hour and are not priced here.
@@ -86,7 +86,7 @@ not_priced:
     reason: The cluster scales with load by its policy. It is priced at the nodes the plan states, and nodes added past them are not priced.
   - name: sustained use discount
     note: true
-    when: 'compute && !flexible && told && [m_type, w_count > 0 ? w_type : m_type].exists(t, ["n1", "n2", "n2d", "c2"].exists(s, t.startsWith(s + "-")))'
+    when: 'compute && !flexible && told && [m_type, w_count > 0 ? w_type : m_type].exists(t, ["n1", "n2", "n2d", "c2", "m1"].exists(s, t.startsWith(s + "-")))'
     reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: external ip free hour
     note: true
@@ -104,7 +104,9 @@ components:
     unit: Hours
     when: 'm_sold'
     where_starts:
-      description: '(m_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[m_type.split("-")[0]])'
+      description: '(m_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[m_type in table("core_sku") ? m_type : m_type.split("-")[0]])'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"vCPU of the " + m_type.split("-")[0] + " series"'
     quantity: 'month_hours() * int(table("shapes")[m_type].split(" ")[0]) * m_count'
     times: "0.01"
@@ -115,7 +117,9 @@ components:
     unit: GiB-Hours
     when: 'm_sold'
     where_starts:
-      description: '(m_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[m_type.split("-")[0]])'
+      description: '(m_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[m_type in table("ram_sku") ? m_type : m_type.split("-")[0]])'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"memory of the " + m_type.split("-")[0] + " series"'
     quantity: 'month_hours() * int(table("shapes")[m_type].split(" ")[1]) * m_count'
     times: "0.01"
@@ -135,7 +139,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && m_type in table("machine_ssd") || (known_later("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds", 0)) > 0) && m_sold'
     where_starts:
-      description: '"SSD backed Local Storage in"'
+      description: 'cel.bind(k, m_type in table("ssd_sku") ? m_type : m_type.split("-")[0], m_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     quantity: '(m_type in table("machine_ssd") ? int(table("machine_ssd")[m_type]) : 375 * (known_later("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds", 0))) * m_count'
   - name: worker vcpus
     service: Compute Engine
@@ -144,7 +150,9 @@ components:
     unit: Hours
     when: 'w_sold'
     where_starts:
-      description: '(w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[w_type.split("-")[0]])'
+      description: '(w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[w_type in table("core_sku") ? w_type : w_type.split("-")[0]])'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"vCPU of the " + w_type.split("-")[0] + " series"'
     quantity: 'month_hours() * int(table("shapes")[w_type].split(" ")[0]) * w_count'
     times: "0.01"
@@ -155,7 +163,9 @@ components:
     unit: GiB-Hours
     when: 'w_sold'
     where_starts:
-      description: '(w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[w_type.split("-")[0]])'
+      description: '(w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[w_type in table("ram_sku") ? w_type : w_type.split("-")[0]])'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '"memory of the " + w_type.split("-")[0] + " series"'
     quantity: 'month_hours() * int(table("shapes")[w_type].split(" ")[1]) * w_count'
     times: "0.01"
@@ -175,7 +185,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && w_type in table("machine_ssd") || (known_later("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds", 0)) > 0) && w_sold'
     where_starts:
-      description: '"SSD backed Local Storage in"'
+      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     quantity: '(w_type in table("machine_ssd") ? int(table("machine_ssd")[w_type]) : 375 * (known_later("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds", 0))) * w_count'
   - name: secondary worker vcpus
     service: Compute Engine
@@ -184,7 +196,9 @@ components:
     unit: Hours
     when: 'x_sold'
     where_starts:
-      description: '(spot ? "Spot Preemptible " : "") + (w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[w_type.split("-")[0]])'
+      description: '(spot ? "Spot Preemptible " : "") + (w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[w_type in table("core_sku") ? w_type : w_type.split("-")[0]])'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '(spot ? "Spot Preemptible " : "") + "vCPU of the " + w_type.split("-")[0] + " series"'
     quantity: 'month_hours() * int(table("shapes")[w_type].split(" ")[0]) * x_count'
     times: "0.01"
@@ -195,7 +209,9 @@ components:
     unit: GiB-Hours
     when: 'x_sold'
     where_starts:
-      description: '(spot ? "Spot Preemptible " : "") + (w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[w_type.split("-")[0]])'
+      description: '(spot ? "Spot Preemptible " : "") + (w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[w_type in table("ram_sku") ? w_type : w_type.split("-")[0]])'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     unsold: '(spot ? "Spot Preemptible " : "") + "memory of the " + w_type.split("-")[0] + " series"'
     quantity: 'month_hours() * int(table("shapes")[w_type].split(" ")[1]) * x_count'
     times: "0.01"
@@ -215,7 +231,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && w_type in table("machine_ssd") || (known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds", 0)) > 0) && x_sold'
     where_starts:
-      description: 'spot ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"'
+      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in")'
+    where_not_ending:
+      description: '"Galaxy Frankfurt"'
     quantity: '(w_type in table("machine_ssd") ? int(table("machine_ssd")[w_type]) : 375 * (known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds", 0))) * x_count'
   - name: management fee
     service: Compute Engine
@@ -223,7 +241,7 @@ components:
     category: Analytics
     unit: Hours
     location: '"global"'
-    when: 'compute && !flexible && !mixed && m_type in table("shapes") && (w_count + x_count == 0 || w_type in table("shapes"))'
+    when: 'compute && !flexible && !mixed && m_type in table("shapes") && !m_type.startsWith("m2-") && (w_count + x_count == 0 || w_type in table("shapes") && !w_type.startsWith("m2-"))'
     where:
       description: '"Licensing Fee for Google Cloud Dataproc (CPU cost)"'
     quantity: 'month_hours() * vcpus'
@@ -234,7 +252,7 @@ components:
     category: Analytics
     unit: Hours
     location: '"global"'
-    when: '(known_later("cluster_config[0].engine") ? attr("cluster_config[0].engine") : attr("cluster_config[0].engine", "DEFAULT")) == "LIGHTNING" && compute && !flexible && !mixed && m_type in table("shapes") && (w_count + x_count == 0 || w_type in table("shapes"))'
+    when: '(known_later("cluster_config[0].engine") ? attr("cluster_config[0].engine") : attr("cluster_config[0].engine", "DEFAULT")) == "LIGHTNING" && compute && !flexible && !mixed && m_type in table("shapes") && !m_type.startsWith("m2-") && (w_count + x_count == 0 || w_type in table("shapes") && !w_type.startsWith("m2-"))'
     where_starts:
       description: '"Licensing Fee (Lightning Engine Add-On) for Google Cloud Dataproc on VM (CPU cost)"'
     quantity: 'month_hours() * vcpus'
