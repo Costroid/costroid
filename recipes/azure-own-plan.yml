@@ -1,6 +1,7 @@
 # Prices a plan that a job of your own pipeline makes, for a repository in Azure
-# Repos. Copy to .azuredevops/costroid-own-plan.yml and add it to that job as its
-# last step. It plans nothing, and no credential of your cloud is given to it.
+# Repos. costroid init azure --agent none writes it to
+# .azuredevops/costroid-own-plan.yml and prints the lines that add it to that job
+# as its last step. It plans nothing, and is given no credential of your cloud.
 # The job runs on Linux on x86-64, with bash, curl, CA certificates and sha256sum.
 # costroid-own-plan-report.yml, beside it, writes the comment from a job of its own.
 # https://docs.costroid.com/azure-devops#price-a-plan-your-pipeline-makes
