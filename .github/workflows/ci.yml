@@ -31,6 +31,9 @@ jobs:
         run: go install "honnef.co/go/tools/cmd/staticcheck@$STATICCHECK_VERSION"
       - name: Run the checks
         run: make test
+      # A branch can hold releases that are not out yet. The log names them.
+      - name: Name the releases that wait for their tags
+        run: go test -count=1 -v -run '^TestChangelogMatchesTags$' ./internal/recipelint
       - name: Lint the recipes
         run: go run ./cmd/costroid lint-recipes recipes action/action.yml
       - name: Validate an example configuration
