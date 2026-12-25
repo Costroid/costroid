@@ -5,11 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -295,7 +298,50 @@ func unheldInput(t *testing.T, config policy.ConfigFile) Input {
 
 // goldenStates names every state the goldens hold. A state's name is its
 // directory under testdata/golden.
+//
+// The tests share the states, which are built once. TestMain says so when one
+// of them changed a state for the others.
 func goldenStates(t *testing.T) map[string]Input {
+	t.Helper()
+	sharedStates.Do(func() { sharedStates.handed, sharedStates.kept = buildGoldenStates(t), buildGoldenStates(t) })
+	if sharedStates.kept == nil {
+		t.Fatal("the first test to build the golden states could not")
+	}
+	states := maps.Clone(sharedStates.handed)
+	for name, state := range states {
+		// A ledger lists its cache figures in no order, so each test takes
+		// them in one of its own.
+		state.Ledger.Cache = slices.Clone(state.Ledger.Cache)
+		rand.Shuffle(len(state.Ledger.Cache), func(i, j int) {
+			state.Ledger.Cache[i], state.Ledger.Cache[j] = state.Ledger.Cache[j], state.Ledger.Cache[i]
+		})
+		states[name] = state
+	}
+	return states
+}
+
+// sharedStates are the golden states built twice: those the tests are handed,
+// and those nobody touches.
+var sharedStates struct {
+	sync.Once
+	handed, kept map[string]Input
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	for name, state := range sharedStates.kept {
+		handed := sharedStates.handed[name]
+		handed.Ledger.Cache, _ = handed.Ledger.cacheInOrder(true)
+		state.Ledger.Cache, _ = state.Ledger.cacheInOrder(true)
+		if !reflect.DeepEqual(handed, state) {
+			fmt.Printf("a test changed the golden state %s, which the others read too\n", name)
+			code = 1
+		}
+	}
+	os.Exit(code)
+}
+
+func buildGoldenStates(t *testing.T) map[string]Input {
 	t.Helper()
 	neutral := withVerdict(t, goldenVerdict(t, underBudget, policy.Unverified, insidePeriod))
 	// A pass needs rows a ledger checked and attributed, and spend the gateway

@@ -2,12 +2,14 @@ package recipelint
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -16,14 +18,33 @@ import (
 const estimateCSV = "BillingCurrency,ChargePeriodStart,ChargePeriodEnd,ListCost,ResourceName,ServiceName\n" +
 	"EUR,2026-12-01T00:00:00Z,2027-01-01T00:00:00Z,25.488,aws_instance.web,Amazon EC2\n"
 
-// costroidOnPath builds the binary from this checkout into the shell's PATH,
-// so the action's script runs the command it will run on a runner.
+// costroidOnPath puts the binary of this checkout on the shell's PATH, so the
+// action's script runs the command it will run on a runner. The first test
+// that asks builds it, and TestMain removes it.
 func costroidOnPath(t *testing.T, s *shell) {
 	t.Helper()
-	build := exec.Command("go", "build", "-o", filepath.Join(s.bin, "costroid"), "../../cmd/costroid")
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build costroid: %v: %s", err, output)
+	built.Do(func() {
+		if built.directory, built.err = os.MkdirTemp("", "costroid-recipelint-"); built.err != nil {
+			return
+		}
+		build := exec.Command("go", "build", "-o", filepath.Join(built.directory, "costroid"), "../../cmd/costroid")
+		if output, err := build.CombinedOutput(); err != nil {
+			built.err = fmt.Errorf("build costroid: %w: %s", err, output)
+		}
+	})
+	if built.err != nil {
+		t.Fatal(built.err)
 	}
+	if err := os.Symlink(filepath.Join(built.directory, "costroid"), filepath.Join(s.bin, "costroid")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// built is the binary of this checkout that the tests share.
+var built struct {
+	sync.Once
+	directory string
+	err       error
 }
 
 // onRunner reads a value of action.yml as the runner gives it, with runner.temp

@@ -192,6 +192,10 @@ func newShell(t *testing.T) *shell {
 
 func (s *shell) stub(name, body string) {
 	s.t.Helper()
+	// costroid may be a link to the binary that the tests share.
+	if err := os.Remove(filepath.Join(s.bin, name)); err != nil && !os.IsNotExist(err) {
+		s.t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(s.bin, name), []byte("#!/usr/bin/env bash\n"+body+"\n"), 0o755); err != nil {
 		s.t.Fatal(err)
 	}
