@@ -104,3 +104,39 @@ func TestCopilotRecordedStopAtTheCap(t *testing.T) {
 		t.Errorf("the run does not say the session was never closed: %q", result.Report.Warnings)
 	}
 }
+
+// TestStoppedWithARequestInFlight holds the warning to what the session file
+// says. Copilot CLI 1.0.129 closes its file when it is stopped: an abort, then
+// a session.shutdown whose totals leave out the request that was in flight.
+func TestStoppedWithARequestInFlight(t *testing.T) {
+	stopped := func(before ...string) []byte {
+		events := readLines(t, "events.jsonl")
+		last := len(events) - 1
+		if events[last]["type"] != "session.shutdown" {
+			t.Fatal("the recording does not end with its session.shutdown")
+		}
+		data := encodeLines(t, events[:last])
+		for _, event := range before {
+			data = append(data, event+"\n"...)
+		}
+		return append(data, encodeLines(t, events[last:])...)
+	}
+	const (
+		turn   = `{"type":"assistant.turn_start","timestamp":"2026-12-25T03:25:38.218Z","data":{"turnId":"1"}}`
+		abort  = `{"type":"abort","timestamp":"2026-12-25T03:25:38.339Z","data":{"reason":"user_initiated"}}`
+		words  = "the run was stopped with a model request in flight, sent at 2026-12-25T03:25:38.218Z"
+		flight = "in flight"
+	)
+	report := readEvents(t, stopped(turn, abort), false)
+	if len(report.Requests) != 3 {
+		t.Errorf("read %d requests, not the 3 the file states", len(report.Requests))
+	}
+	if !strings.Contains(strings.Join(report.Warnings, "\n"), words) {
+		t.Errorf("no warning says %q: %q", words, report.Warnings)
+	}
+	for name, before := range map[string][]string{"a stop between two requests": {abort}, "a run that ended by itself": nil} {
+		if warnings := strings.Join(readEvents(t, stopped(before...), false).Warnings, "\n"); strings.Contains(warnings, flight) {
+			t.Errorf("%s warns of a request in flight: %s", name, warnings)
+		}
+	}
+}
