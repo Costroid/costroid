@@ -108,6 +108,10 @@ sources:
     retrieved: 2026-12-02
     for: a root_block_device that states no volume_type has the type of the image's root volume
     quote: "Defaults to the volume type that the AMI uses."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/instance.html.markdown
+    retrieved: 2026-12-25
+    for: an ebs_block_device that states no volume_type is a gp2, unless the image holds the device
+    quote: "Defaults to `gp2`."
 usage:
   spot_price_percent:
     kind: number
@@ -183,7 +187,10 @@ let:
   image_volume: 'image_volumes[place("[each]")]'
   image_volume_type: 'string(image_volume.type)'
   disks: 'configured("ebs_block_device") ? attr("ebs_block_device").size() : 0'
-  volume_type: 'attr("ebs_block_device[each].volume_type")'
+  # A device of its own is a gp2 unless it says otherwise. One the image holds too
+  # may be the image's, which no page settles.
+  volume_on_image: 'image.size() > 0 && (string(image.root_device) == attr("ebs_block_device[each].device_name", "") || image.volumes.exists(v, string(v.device) == attr("ebs_block_device[each].device_name", "")))'
+  volume_type: 'known("ebs_block_device[each].volume_type") || known_later("ebs_block_device[each].volume_type") || volume_on_image ? attr("ebs_block_device[each].volume_type") : attr("ebs_block_device[each].volume_type", "gp2")'
   volume_mapped: 'attr("ebs_block_device[each].volume_type", "")'
   volume_size: 'attr("ebs_block_device[each].volume_size")'
   volume_iops_or_included: 'attr("ebs_block_device[each].iops", 3000)'
