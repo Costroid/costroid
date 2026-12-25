@@ -120,7 +120,7 @@ func keptForPR(repo repository, workflow string, recipe []byte, force bool) (boo
 	if untracked(repo.root, configFile) {
 		left = append(left, configFile)
 	}
-	commands := append(addingCommands(left), "gh pr create --fill")
+	commands := append(addingCommands(left, initFlags{}), "gh pr create --fill")
 	for _, secret := range secretNames(recipe) {
 		commands = append([]string{"gh secret set " + secret}, commands...)
 	}

@@ -172,7 +172,8 @@ func TestInitWritesLintCleanRecipe(t *testing.T) {
 		ran := filepath.Join(t.TempDir(), "ran")
 		bin := t.TempDir()
 		for _, tool := range []string{"gh", "git", "glab"} {
-			writeFile(t, filepath.Join(bin, tool), "#!/bin/sh\necho \"$0 $*\" >>"+ran+"\n")
+			// Reading the name of the remote changes nothing.
+			writeFile(t, filepath.Join(bin, tool), "#!/bin/sh\n[ \"$1 $3 $#\" = \"-C remote 3\" ] || echo \"$0 $*\" >>"+ran+"\n")
 			if err := os.Chmod(filepath.Join(bin, tool), 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -1843,11 +1844,19 @@ func TestGitLabInitWritesTheInclude(t *testing.T) {
 }
 
 // TestGitLabPrintedCommandsRun runs the commands init prints, from the
-// directory init ran in, and finds the three files on the pushed branch.
+// directory init ran in, and finds the three files on the pushed branch. The
+// push asks GitLab for the merge request and for the label the agent waits for.
 func TestGitLabPrintedCommandsRun(t *testing.T) {
 	root := gitRepository(t)
 	remote := t.TempDir()
 	runGit(t, remote, "init", "--quiet", "--bare")
+	runGit(t, remote, "config", "receive.advertisePushOptions", "true")
+	asked := filepath.Join(t.TempDir(), "asked")
+	hook := filepath.Join(remote, "hooks", "pre-receive")
+	writeFile(t, hook, "#!/bin/sh\necho \"$GIT_PUSH_OPTION_0 $GIT_PUSH_OPTION_1 $GIT_PUSH_OPTION_COUNT\" >'"+asked+"'\n")
+	if err := os.Chmod(hook, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	runGit(t, root, "remote", "add", "origin", remote)
 	sub := filepath.Join(root, "app")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -1870,6 +1879,48 @@ func TestGitLabPrintedCommandsRun(t *testing.T) {
 	pushed := strings.Fields(runGit(t, remote, "ls-tree", "-r", "--name-only", "try-costroid"))
 	if want := []string{".gitlab-ci.yml", ".gitlab/costroid.yml", "costroid.yml"}; !slices.Equal(pushed, want) {
 		t.Errorf("the pushed branch holds %v, want %v", pushed, want)
+	}
+	if got, want := readFile(t, asked), "merge_request.create merge_request.label="+agentLabel+" 2\n"; got != want {
+		t.Errorf("the push asks GitLab for %q, want %q", got, want)
+	}
+}
+
+// TestInitOnGitLabSaysWhatAFirstRunNeeds holds what init says of a template
+// that runs an agent to what a person new to GitLab's variables has to know:
+// where they are, each one's scope, which token, and that a protected one never
+// arrives. An address is given on gitlab.com alone.
+func TestInitOnGitLabSaysWhatAFirstRunNeeds(t *testing.T) {
+	for remote, page := range map[string]string{
+		"git@gitlab.com:acme/shop.git":               "Settings > CI/CD > Variables at https://gitlab.com/acme/shop/-/settings/ci_cd.",
+		"https://gitlab.com/acme/team/shop":          "Settings > CI/CD > Variables at https://gitlab.com/acme/team/shop/-/settings/ci_cd.",
+		"ssh://git@gitlab.com/acme/shop.git":         "Settings > CI/CD > Variables at https://gitlab.com/acme/shop/-/settings/ci_cd.",
+		"https://user:word@gitlab.com/acme/shop.git": "Settings > CI/CD > Variables at https://gitlab.com/acme/shop/-/settings/ci_cd.",
+		"git@gitlab.com:acme/a shop.git":             "Settings > CI/CD > Variables.",
+		"ssh://git@git.example.com:2222/acme/shop":   "Settings > CI/CD > Variables.",
+		"": "Settings > CI/CD > Variables.",
+	} {
+		root := gitRepository(t)
+		if remote != "" {
+			runGit(t, root, "remote", "add", "origin", remote)
+		}
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", "codex")
+		if code != 0 {
+			t.Fatalf("%q: init exited %d: %s", remote, code, stderr)
+		}
+		said := strings.Join(strings.Fields(stderr), " ")
+		for _, want := range []string{
+			"Set two CI/CD variables before the push, under " + page + " CODEX_API_KEY holds the agent's key, with costroid-agent under Environments.",
+			"a project access token with the role Reporter and the scope api, with costroid-report under Environments.",
+			"GitLab's form selects Protect variable: clear it on both.",
+			"The push opens the merge request with the label " + agentLabel + ".",
+		} {
+			if !strings.Contains(said, want) {
+				t.Errorf("%q: init does not say %q: %s", remote, want, said)
+			}
+		}
+		if strings.Contains(stderr, "word") {
+			t.Errorf("%q: init prints the remote's password", remote)
+		}
 	}
 }
 

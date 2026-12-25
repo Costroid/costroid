@@ -124,6 +124,12 @@ func (s terraformSettings) notes(host string) []string {
 	default:
 		notes = append(notes, "The plan asks for "+values(len(given))+" that no file gives, so the commands below set "+itOrThey(len(given), "it", "them")+". A list or a map is written as Terraform writes it. The value of an image or a release changes no price, so any will do.")
 	}
+	if len(s.local) > 0 && len(s.asks) > 0 {
+		for i, note := range notes {
+			notes[i] = strings.Replace(note, "no file gives", "no file in Git gives", 1)
+		}
+		notes = append(notes, "Git ignores "+firstOf(s.local)+", so the job does not have the values "+itOrThey(len(s.local), "it gives", "they give")+" on this machine.")
+	}
 	if len(not) > 0 {
 		notes = append(notes, "GitHub takes no variable named "+joinNames(not)+". Give "+itOrThey(len(not), "it", "each")+" to the plan with -var.")
 	}
@@ -153,6 +159,9 @@ func (s terraformSettings) notes(host string) []string {
 			said += " Write your own in place of the capitals in the last command that sets a variable below."
 		}
 		notes = append(notes, said)
+	}
+	if s.role.workflow != "" && s.role.arn == "" {
+		notes = append(notes, s.role.note())
 	}
 	if s.region {
 		said := "AWS's provider states no Region, so AWS_REGION names the one to plan in."

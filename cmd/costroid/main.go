@@ -598,7 +598,7 @@ func warnAccount(w io.Writer, account accountFlags) {
 	switch {
 	case *account.billing != "":
 	case cicontext.Detect(os.Getenv) == cicontext.NoSystem:
-		cli.Say(w, "costroid: note: BillingAccountId reads unknown: pass --billing-account or set %s\n", billingAccountVariable)
+		cli.Say(w, "costroid: note: BillingAccountId reads unknown, which is fine on your own machine: a ledger needs --billing-account or %s\n", billingAccountVariable)
 	default:
 		fmt.Fprintf(w, "costroid: warning: BillingAccountId reads unknown: pass --billing-account or set %s\n", billingAccountVariable)
 	}

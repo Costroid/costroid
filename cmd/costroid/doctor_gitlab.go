@@ -231,13 +231,13 @@ func gitlabVariableLines(root string, templates []installTemplate) []finding {
 	if templates[0].agent == noAgent {
 		lines = append(lines, gitlabSettingLines(root, templates[0])...)
 		if gitlabPlanOf(root, templates[0]) == kubernetesPlan {
-			return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs %s scoped to the environment costroid-report, as https://docs.costroid.com/recipes#give-the-report-a-token says", gitLabTokenVariable))
+			return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs %s scoped to the environment costroid-report, with Protect variable cleared, as https://docs.costroid.com/recipes#give-the-report-a-token says", gitLabTokenVariable))
 		}
-		return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable))
+		return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, each with Protect variable cleared, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable))
 	}
 	key := gitlabKeys[templates[0].agent]
 	if key == "" {
 		key = gitlabKeys["claude"]
 	}
-	return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs %s scoped to the environment costroid-agent and %s to costroid-report, as https://docs.costroid.com/recipes#give-the-report-a-token says", key, gitLabTokenVariable))
+	return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs %s scoped to the environment costroid-agent and %s to costroid-report, each with Protect variable cleared, as https://docs.costroid.com/recipes#give-the-report-a-token says", key, gitLabTokenVariable))
 }

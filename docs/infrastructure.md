@@ -2594,7 +2594,7 @@ Terraform needs one credential, for your cloud, to read your resources and your 
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
 2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, or one has files for several environments, it writes a job for each, and for [Terragrunt](#terragrunt) one job for every unit. Otherwise the file says `infra`, and `init` says why.
-3. Set the repository secrets and variables that `init` lists. The first are [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
+3. Set the repository secrets and variables that `init` lists. Where a workflow of yours [plans with an AWS role](#sign-in-with-no-stored-key) already, `init` uses it, and no key is left to make. Otherwise the first are [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
 `init` reads more from your repository:
@@ -2662,7 +2662,9 @@ An organization made since 2024-05-03 [allows no such key](https://docs.cloud.go
 
 ### Sign in with no stored key
 
-`--auth oidc` writes the same workflow with no key of your cloud in it:
+A workflow of yours may plan pull requests with an AWS role already, through `aws-actions/configure-aws-credentials`. `init` then signs in with that role by itself, and prints the command that names it. `--auth api-key` keeps to a stored key.
+
+In any other repository, `--auth oidc` writes the workflow with no key of your cloud in it:
 
 ```sh
 costroid init github --agent none --auth oidc
@@ -2790,7 +2792,7 @@ You may give `terraform init` and `terraform plan` more than your files say: a v
 | --- | --- | --- |
 | A file of values, such as `prod.tfvars` | `TF_CLI_ARGS_plan`, with `-var-file` and the file | Nothing |
 | A file of the state's settings, such as `prod.s3.tfbackend` | `TF_CLI_ARGS_init`, with `-backend-config` and the file | Nothing |
-| A value that no file gives | `TF_VAR_<name>` in the plan step's `env` | The repository variable `init` names, or the secret where the Terraform marks the value as sensitive or its name says so |
+| A value that no file gives. `terraform.tfvars` and `*.auto.tfvars` count, unless Git ignores them | `TF_VAR_<name>` in the plan step's `env` | The repository variable `init` names, or the secret where the Terraform marks the value as sensitive or its name says so |
 | A setting of the state that no file gives | `TF_CLI_ARGS_init`, from the repository variable `TF_CLI_ARGS_INIT` | The values, in the command `init` prints |
 | AWS's Region, where the provider states none | `AWS_REGION` | The repository variable |
 | Another service, such as Cloudflare or Datadog | Its host under `allowed-endpoints`, and the variables its provider reads | The secrets `init` names |

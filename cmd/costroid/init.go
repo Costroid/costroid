@@ -117,7 +117,9 @@ subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.
 --auth oidc, beside --agent none, signs the plan in to AWS, Azure or Google
 Cloud with the job's ID token, so the repository stores no key of your cloud.
 On GitHub the workflow reads the identity's name from repository variables. On
-GitLab the template takes it from CI/CD variables, and init names them.
+GitLab the template takes it from CI/CD variables, and init names them. Where a
+workflow of the repository plans with an AWS role already, init signs in with
+that role without the flag, and --auth api-key writes a stored key.
 https://docs.costroid.com/infrastructure#sign-in-with-no-stored-key has the
 commands that make the identity.`)}},
 		{Heading: "On Jenkins", Body: []cli.Block{cli.Text(`--ci jenkins writes costroid.jenkinsfile, a declarative pipeline that prices the
@@ -1127,6 +1129,13 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 				_, address, _ := remoteAddress(repo.root)
 				flags.settings.modules = readsModules(flags.terraform.modules, address)
 			}
+			if flags.host == githubHost && !flags.settings.hcp.plans && slices.Equal(flags.settings.clouds, []string{"aws"}) && flags.auth != apiKeyAuth {
+				if held := roleHeld(repo.root); held.arn != "" {
+					flags.settings.role, flags.auth = held, oidcAuth
+				} else if flags.auth == "" {
+					flags.settings.role = held
+				}
+			}
 			if flags.auth == oidcAuth {
 				// The job signs in to the cloud, so it is the job that plans.
 				flags.settings.hcp.plans = false
@@ -1866,7 +1875,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
 		}
 	} else if flags.host == gitlabHost {
-		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
+		for _, paragraph := range []string{fmt.Sprintf(gitlabAgentNeeds, variablesPage(repo.root), gitlabKeys[flags.agent]), gitlabUnprotected, fmt.Sprintf(gitlabAgentLabel, agentLabel)} {
+			fmt.Fprint(said, "\n"+wrap(paragraph, usageWidth))
+		}
 	} else {
 		commands = append(commands, planCommands(flags, recipe)...)
 		if flags.platformURL != "" {
@@ -1876,7 +1887,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	if flags.host != githubHost && len(flags.beside.deployments) > 0 {
 		fmt.Fprint(said, "\n"+wrap(flags.beside.needs(flags.host), usageWidth))
 	}
-	commands = append(commands, addingCommands(changed)...)
+	commands = append(commands, addingCommands(changed, flags)...)
 	if flags.host == githubHost {
 		commands = append(commands, "gh pr create --fill")
 	}
@@ -1903,7 +1914,10 @@ func printPlanNeeds(said io.Writer, flags initFlags, recipe []byte) {
 		needs, of = pulumiRecipeNeeds, pulumiRecipe
 	}
 	if flags.auth == oidcAuth {
-		needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud, flags.settings.clouds)
+		shipped := needs
+		if needs = oidcNeeds(shipped, githubHost, of, flags.settings.cloud, flags.settings.clouds); flags.settings.role.arn != "" {
+			needs = flags.settings.role.needs(shipped)
+		}
 	}
 	if len(flags.beside.deployments) > 0 {
 		fmt.Fprint(said, "\n"+wrap(bothNeeds(githubHost, of, flags.settings.listed()), usageWidth))
@@ -1923,7 +1937,11 @@ func planCommands(flags initFlags, workflow []byte) []string {
 		commands = append(commands, "gh secret set "+name)
 	}
 	for _, name := range signInVariables(workflow) {
-		commands = append(commands, "gh variable set "+name)
+		command := "gh variable set " + name
+		if arn := flags.settings.role.arn; arn != "" && name == awsRole.variables[0] {
+			command += ` --body "` + arn + `"`
+		}
+		commands = append(commands, command)
 	}
 	if state := flags.settings.missing; len(state) > 0 {
 		commands = append(commands, "gh variable set TF_CLI_ARGS_INIT --body \""+stateArguments(state)+"\"")
@@ -1944,10 +1962,52 @@ func (r repository) climb() []string {
 	return []string{"cd " + filepath.ToSlash(up)}
 }
 
-// addingCommands commit the files init wrote on a branch of their own.
-func addingCommands(changed []string) []string {
-	return []string{"git switch -c try-costroid", "git add " + strings.Join(changed, " "), `git commit -m "Add the costroid check"`, "git push --set-upstream origin try-costroid"}
+// addingCommands commit the files init wrote on a branch of their own. On
+// GitLab the push opens the merge request too, with the label the agent's job
+// waits for.
+func addingCommands(changed []string, flags initFlags) []string {
+	options := ""
+	if flags.host == gitlabHost {
+		options = "-o merge_request.create "
+		if flags.agent != noAgent {
+			options += "-o merge_request.label=" + agentLabel + " "
+		}
+	}
+	return []string{"git switch -c try-costroid", "git add " + strings.Join(changed, " "), `git commit -m "Add the costroid check"`, "git push " + options + "--set-upstream origin try-costroid"}
 }
+
+// What the GitLab template leaves to the person where it runs an agent.
+// GitLab's form for a variable selects Protect variable, and says nothing of
+// merge requests.
+const (
+	gitlabAgentNeeds  = "Set two CI/CD variables before the push, under %s. %s holds the agent's key, with costroid-agent under Environments. COSTROID_GITLAB_TOKEN holds a project access token with the role Reporter and the scope api, with costroid-report under Environments. " + cli.Documentation + "/recipes#give-the-report-a-token says which token to use on GitLab.com's Free tier."
+	gitlabUnprotected = "GitLab's form selects Protect variable: clear it on both. A protected variable does not reach the merge request of an ordinary branch: the agent then has no key, and no note is posted."
+	gitlabAgentLabel  = "The push opens the merge request with the label %s. The agent runs only on a merge request that has it."
+)
+
+// variablesPage is where a project keeps its CI/CD variables. The address is
+// known on gitlab.com alone: another GitLab can answer to the web elsewhere.
+func variablesPage(root string) string {
+	const menu = "Settings > CI/CD > Variables"
+	_, address, err := remoteAddress(root)
+	if err != nil || remoteServer(address) != "gitlab.com" {
+		return menu
+	}
+	project := address
+	if parsed, err := url.Parse(address); err == nil && parsed.Host != "" {
+		project = parsed.Path
+	} else if _, after, found := strings.Cut(address, ":"); found {
+		project = after
+	}
+	project = strings.TrimSuffix(strings.Trim(strings.TrimSpace(project), "/"), ".git")
+	if !projectOnGitLab.MatchString(project) {
+		return menu
+	}
+	return menu + " at https://gitlab.com/" + project + "/-/settings/ci_cd"
+}
+
+// projectOnGitLab is the path of a project, in its group and any subgroups.
+var projectOnGitLab = regexp.MustCompile(`^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+$`)
 
 // printCommands lists the commands init leaves, under a line on the remote
 // that a repository without one needs on hostName before the push.
@@ -2107,7 +2167,7 @@ var gitlabPlanNeeds = map[string]string{
 	templatePlans[stackRecipe]:  "This repository holds CloudFormation and no Terraform, so the job costroid:cloudformation prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in the template to your own. Then set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables, to a key that can make a change set and cannot execute one. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says what the key needs, and how to use a role in its place.",
 }
 
-const gitlabPlanToken = "Give each of them the environment scope costroid-plan, so no other job has it, and leave it unprotected. Set COSTROID_GITLAB_TOKEN with the scope costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Merge requests need no label."
+const gitlabPlanToken = "Give each of them the environment scope costroid-plan, so no other job has it. Set COSTROID_GITLAB_TOKEN too, to a project access token with the role Reporter and the scope api, with the environment scope costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token to use on GitLab.com's Free tier. GitLab's form selects Protect variable: clear it on all of them, because a merge request of an ordinary branch does not get a protected one. Merge requests need no label, and the push opens the first."
 
 // azurePlanNeeds is what the Azure Pipelines file leaves to the person for
 // each plan it prices, azureCredential what it leaves for all, and

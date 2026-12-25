@@ -871,7 +871,7 @@ const clustersKey = "kubernetes"
 
 // What is left on GitLab and on Azure Pipelines beside the deployments.
 const (
-	gitlabClusterNeeds = " Set COSTROID_GITLAB_TOKEN as a CI/CD variable with the environment scope costroid-report, and leave it unprotected. " + cli.Documentation + "/recipes#give-the-report-a-token says which token. The job reads no other credential and reaches no cluster. Merge requests need no label."
+	gitlabClusterNeeds = " Set COSTROID_GITLAB_TOKEN as a CI/CD variable with the environment scope costroid-report, and clear Protect variable, which GitLab's form selects. " + cli.Documentation + "/recipes#give-the-report-a-token says which token. The job reads no other credential and reaches no cluster. Merge requests need no label."
 	azureClusterNeeds  = " It needs no service connection and no secret, and reaches no cluster. Microsoft's agents hold helm and kubectl, and an agent of your own has to."
 )
 

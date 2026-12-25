@@ -934,7 +934,7 @@ func TestDoctorReadsAGitLabProject(t *testing.T) {
 				"ok: " + shown + ": costroid lint-recipes finds nothing",
 				"ok: " + shown + ":" + lineOf(t, filepath.Join(root, test.path), "COSTROID_VERSION") + ": Costroid pinned to " + testRelease + " at the commit COSTROID_COMMIT names",
 				"ok: claude 2.1.316 is on PATH",
-				"ok: on GitLab doctor reads no CI/CD variables; the template needs ANTHROPIC_API_KEY scoped to the environment costroid-agent and COSTROID_GITLAB_TOKEN to costroid-report",
+				"ok: on GitLab doctor reads no CI/CD variables; the template needs ANTHROPIC_API_KEY scoped to the environment costroid-agent and COSTROID_GITLAB_TOKEN to costroid-report, each with Protect variable cleared",
 				"costroid: doctor: 0 fail, 0 warn, ",
 			} {
 				if lineWith(stdout, want) == "" {
