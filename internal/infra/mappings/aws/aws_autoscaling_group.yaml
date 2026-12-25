@@ -112,6 +112,14 @@ sources:
     retrieved: 2026-12-23
     for: the device names of a root volume, so a template that maps neither leaves it to the AMI
     quote: "/dev/sda1 or /dev/xvda"
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-25
+    for: the attributes of the aws_ami data source that state an image's root volume and what AWS bills its instances as, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-central-1/index.csv
+    retrieved: 2026-12-25
+    for: the fee of Dedicated Instances, once for each hour of a Region that runs any, on its own usage type
+    quote: "$2.00 once per hour when using dedicated tenancy (instance or Capacity Reservation) in the EU Frankfurt Region"
 usage:
   spot_price_percent:
     kind: number
@@ -131,7 +139,15 @@ usage:
   operating_system:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
-    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+    description: The operating system the AMI runs, as the price list names it, where the plan did not read the AMI. A plan names the AMI and not its operating system.
+  root_volume_type:
+    kind: text
+    values: [gp2, gp3]
+    description: The type of each instance's root volume, when neither the plan nor an image it read states it. The image decides it then.
+  root_volume_gb:
+    kind: number
+    unit: GB
+    description: The size of each instance's root volume, when neither the plan nor an image it read states it.
   internet_egress_gb:
     kind: number
     unit: GB
@@ -207,15 +223,31 @@ let:
   volume_throughput: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].throughput") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
   # A launch configuration states its root volume apart from the others.
   config_root: 'config_known && ref_state("launch_configuration", "aws_launch_configuration", "root_block_device") != "unset"'
-  root_type: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type")'
-  root_mapped: 'config_root ? ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type", "") : ""'
-  root_size: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_size")'
-  root_iops_or_included: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].iops", 3000)'
-  root_iops: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].iops")'
-  root_throughput_or_included: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput", 125)'
-  root_throughput: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput")'
+  # Where neither states it, the root volume is the image's.
+  ami: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "image_id") == "known" ? ref_attr("launch_configuration", "aws_launch_configuration", "image_id") : "") : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "image_id") == "known" ? ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "image_id") : ""'
+  image: machine_image(ami)
+  # What AWS bills the hours of the image's instances as.
+  of_image: '!usage_stated("operating_system") && image.size() > 0 && string(image.operation) in table("image_systems")'
+  system: 'of_image ? table("image_systems")[string(image.operation)] : usage("operating_system", "Linux")'
+  software: 'of_image ? table("image_software")[string(image.operation)] : "NA"'
+  licence: 'of_image && string(image.operation) == "RunInstances:0800" ? "Bring your own license" : "No License required"'
+  has_root: 'image.size() > 0 && int(image.root_gb) > 0'
+  root_names: 'has_root ? [string(image.root_device)] : ["/dev/sda1", "/dev/xvda"]'
+  root_left: 'config_known ? !config_root : template_known && !devices.exists(d, !has(d.device_name) || d.device_name in root_names)'
+  root_of_image: 'root_left && has_root'
+  root_mapped: 'root_of_image ? string(image.root_type) : config_root ? ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type", "") : ""'
+  root_type: 'root_of_image ? string(image.root_type) : config_root && ref_state("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type") == "known" ? ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type") : usage("root_volume_type")'
+  root_size: 'root_of_image ? int(image.root_gb) : config_root && ref_state("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_size") == "known" ? ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_size") : usage("root_volume_gb")'
+  root_iops_or_included: 'root_of_image ? int(image.root_iops) : ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].iops", 3000)'
+  root_iops: 'root_of_image ? int(image.root_iops) : ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].iops")'
+  root_throughput_or_included: 'root_of_image ? int(image.root_throughput) : ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput", 125)'
+  root_throughput: 'root_of_image ? int(image.root_throughput) : ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput")'
   public_address: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "associate_public_ip_address") == "unset" ? "" : string(ref_attr("launch_configuration", "aws_launch_configuration", "associate_public_ip_address"))) : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") == "unset" ? "" : string(ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))'
+  # The fee of a Region is counted once among all that need it.
+  fee_group: 'source_known && tenancy == "dedicated" && instances > 0 ? "dedicated" : ""'
 location: location_of_subnets("vpc_zone_identifier")
+rank_by: fee_group
+rank_with: [aws_ec2_capacity_reservation, aws_instance, aws_spot_instance_request]
 not_priced:
   - name: instance types past the first
     note: true
@@ -240,9 +272,12 @@ not_priced:
   - name: template volumes
     when: '!source_known'
     reason: The group's instances are made from a launch template or a launch configuration that the plan does not hold, or from a version of one that it does not state, so the volumes that it maps are not known.
-  - name: root volume
-    when: 'config_known ? !config_root : template_known && !devices.exists(d, !has(d.device_name) || d.device_name in ["/dev/sda1", "/dev/xvda"])'
-    reason: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  - name: software of the image
+    when: 'image.size() > 0 && image.sold'
+    reason: The image is sold on AWS Marketplace, where its seller sets a price for the software beside the hours AWS bills. The price list does not hold it.
+  - name: volumes of the image
+    when: 'source_known && image.size() > 0 && image.other_volumes > 0'
+    reason: The image has more volumes than its root volume, and each instance gets one of each. They are not priced yet.
   - name: magnetic volume requests
     charge: use
     when: 'root_mapped == "standard" || source_known && (from_config ? devices.exists(d, has(d.volume_type) && d.volume_type == "standard") : devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard"))'
@@ -267,9 +302,15 @@ not_priced:
     elsewhere: true
     when: 'source_known && tenancy == "host"'
     reason: An instance on a Dedicated Host is billed through the host, which aws_ec2_host prices. AWS states the instance's own price as 0.
-  - name: dedicated region fee
-    when: 'source_known && tenancy == "dedicated"'
-    reason: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
+  - name: dedicated region fee of an account
+    note: true
+    when: 'fee_group == "dedicated" && rank_in_region() == 1'
+    reason: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. An account that already runs one in the Region, outside this plan, pays the fee already.
+  - name: dedicated region fee once
+    elsewhere: true
+    when: 'fee_group == "dedicated" && rank_in_region() > 1'
+    priced_on: first_in_region()
+    reason: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
 components:
   - name: compute
     service: AmazonEC2
@@ -279,11 +320,11 @@ components:
     when: 'market != "spot"'
     where:
       Instance Type: instance_type
-      Operating System: 'usage("operating_system", "Linux")'
+      Operating System: system
       Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy]'
       CapacityStatus: '"Used"'
-      Pre Installed S/W: '"NA"'
-      License Model: '"No License required"'
+      Pre Installed S/W: software
+      License Model: licence
       MarketOption: '"OnDemand"'
     quantity: 'on_demand * month_hours()'
   - name: spot compute
@@ -294,11 +335,11 @@ components:
     when: 'source_known && spot_capacity > 0'
     where:
       Instance Type: instance_type
-      Operating System: 'usage("operating_system", "Linux")'
+      Operating System: system
       Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy]'
       CapacityStatus: '"Used"'
-      Pre Installed S/W: '"NA"'
-      License Model: '"No License required"'
+      Pre Installed S/W: software
+      License Model: licence
       MarketOption: '"OnDemand"'
     quantity: 'spot * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
     times: "0.01"
@@ -307,7 +348,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: 'config_root'
+    when: 'config_root || root_left'
     where:
       Product Family: '"Storage"'
       Volume API Name: root_type
@@ -489,7 +530,7 @@ components:
     when: 'source_known && instance_type.startsWith("t") && cpu_credits == "unlimited"'
     where:
       Product Family: '"CPU Credits"'
-      Operating System: 'usage("operating_system", "Linux") == "Windows" ? "Windows" : "Linux"'
+      Operating System: 'system == "Windows" ? "Windows" : "Linux"'
     where_ends:
       usageType: '"CPUCredits:" + instance_type.split(".")[0]'
     quantity: usage("cpu_credit_vcpu_hours")
@@ -562,3 +603,15 @@ components:
       usageType: '"-AWS-Out-Bytes"'
     unsold: '"data transfer from there to " + usage("cross_region_to")'
     quantity: 'usage("cross_region_gb")'
+  - name: dedicated region fee
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'fee_group == "dedicated" && rank_in_region() == 1'
+    where:
+      Product Family: '"Fee"'
+      Group: '"EC2-Dedicated Usage"'
+    where_ends:
+      usageType: '"DedicatedUsage"'
+    quantity: month_hours()

@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 2628.1728
 google_compute_address.seed
   after unused static address: 744 Hours x 0.0172 USD = 12.7968 USD, DC8F-9C09-0D8C0 in europe-west3, complete
-  left out unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
+  note on unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
 google_compute_instance.desk
   after vcpus: 5952 Hours x 0.0586 USD = 348.7872 USD, A9C0-BADB-1C340 in europe-west3, complete
   after memory: 22320 GiB-Hours x 0.00744 USD = 166.0608 USD, 5C8C-3C2D-B3310 in europe-west3, complete

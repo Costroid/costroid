@@ -394,6 +394,8 @@ func TestAPlanAndItsReverseSwapTheirSides(t *testing.T) {
 			t.Skip()
 		}
 		changes, whole := doc.applied()
+		// A plan that goes back to an image it did not read does not tell what is in it.
+		whole = whole && filepath.Base(dir) != "image-changed"
 		file := usageOf(t, dir)
 		there, back := estimateOf(t, f, doc.with(changes), file), estimateOf(t, f, doc.with(turned(changes)), file)
 		withoutShield(there, back)

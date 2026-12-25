@@ -341,6 +341,7 @@ types:
           volume_size: {from: Ebs.VolumeSize, later: true}
           volume_type: {from: Ebs.VolumeType, later: true}
       enable_monitoring: {from: InstanceMonitoring, default: true}
+      image_id: {from: ImageId, later: true}
       instance_type: InstanceType
       name: {from: LaunchConfigurationName, later: true}
       placement_tenancy: PlacementTenancy
@@ -932,6 +933,7 @@ types:
   AWS::EC2::Instance:
     as: aws_instance
     settings:
+      ami: {from: ImageId, later: true}
       associate_public_ip_address: {from: "NetworkInterfaces[0].AssociatePublicIpAddress", later: true}
       availability_zone: {from: AvailabilityZone, later: true}
       credit_specification: {from: CreditSpecification, items: {cpu_credits: CPUCredits}}
@@ -996,6 +998,7 @@ types:
               volume_size: {from: VolumeSize, later: true}
               volume_type: {from: VolumeType, later: true}
       credit_specification: {from: LaunchTemplateData.CreditSpecification, items: {cpu_credits: CpuCredits}}
+      image_id: {from: LaunchTemplateData.ImageId, later: true}
       instance_market_options:
         from: LaunchTemplateData.InstanceMarketOptions
         items:

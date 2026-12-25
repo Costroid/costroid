@@ -78,30 +78,28 @@ aws_ecs_express_gateway_service.cpu
   left out data and logs: What the tasks send out, their public IPv4 addresses and their logs are not priced yet.
 aws_elastic_beanstalk_environment.balancer
   after compute: 744 Hours x 0.09 USD = 66.96 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 1: an environment starts at its smallest size
+  left out root volumes: root_volume_type is not set in the usage file, and the price depends on it
   left out load balancer known later: The load balancer is decided by a setting that is not known until apply.
-  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
   left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
 aws_elastic_beanstalk_environment.shape
-  unsupported: instances known later: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType; load balancer known later: The load balancer is decided by a setting that is not known until apply; root volumes: Each instance has a root volume, whose size and type the settings do not both state; data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet
+  unsupported: instances known later: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType; load balancer known later: The load balancer is decided by a setting that is not known until apply; data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet
   left out instances known later: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType.
   left out load balancer known later: The load balancer is decided by a setting that is not known until apply.
-  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
   left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
 aws_elastic_beanstalk_environment.sharing
   after compute: 744 Hours x 0.09 USD = 66.96 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 1: an environment starts at its smallest size
+  left out root volumes: root_volume_type is not set in the usage file, and the price depends on it
   left out load balancer known later: The load balancer is decided by a setting that is not known until apply.
-  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
   left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
 aws_elastic_beanstalk_environment.size
   after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out instances known later: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType.
-  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
   left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
   left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
 aws_elastic_beanstalk_environment.type
   after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out compute: instance_type is not set in the usage file, and the price depends on it
-  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out root volumes: root_volume_type is not set in the usage file, and the price depends on it
   left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
   left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
 aws_imagebuilder_image.late

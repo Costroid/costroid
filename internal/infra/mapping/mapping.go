@@ -93,7 +93,9 @@
 // rank_by, a CEL text, says which of the plan's resources of the type
 // rank_in_region() and first_in_region() count together: those that answer the
 // same text, as Google counts the forwarding rules of each kind of load
-// balancer apart. It reads no rank itself.
+// balancer apart. It reads no rank itself. rank_with names other types whose
+// resources are counted with them, as each kind of resource that runs a
+// Dedicated Instance and so makes a Region pay one fee.
 //
 // remedies names, for a kind of waste, the one setting that ends it: the
 // waste's pattern, the components that are its cost, the attribute to
@@ -225,6 +227,10 @@ type Mapping struct {
 	// RankBy, a CEL text, says which resources of the type
 	// rank_in_region() counts together: those that answer the same.
 	RankBy string `yaml:"rank_by"`
+	// RankWith names the other types whose resources rank_in_region() counts
+	// among those of this one, where their own rank_by answers the same, as
+	// all that make a Region pay a fee once.
+	RankWith []string `yaml:"rank_with"`
 	// NotPriced names the parts of the type's cost the file does not price.
 	NotPriced  []NotPriced `yaml:"not_priced"`
 	Components []Component `yaml:"components"`
@@ -953,6 +959,9 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 			return nil, fail("rank_by: %v", err)
 		}
 	}
+	if len(m.RankWith) > 0 && (m.RankBy == "" || slices.Contains(m.RankWith, m.Type)) {
+		return nil, fail("rank_with needs a rank_by, and names the types beside the file's own")
+	}
 	notPriced := map[string]bool{}
 	for n := range m.NotPriced {
 		entry := &m.NotPriced[n]
@@ -1386,7 +1395,13 @@ const (
 	planValuesFunction = "plan_values"
 	planValuesList     = "plan_values_list"
 	refReferrers       = "ref_referrers"
-	refReferrersTexts  = "ref_referrers_texts"
+	// machine_image(id) is the AWS machine image with the id, as the plan read
+	// it: operation, what AWS bills its instances as; sold, whether it is sold
+	// on AWS Marketplace; root_device, root_type, root_gb, root_iops and
+	// root_throughput, its root volume; and other_volumes, the count of the
+	// volumes beside it. It is empty where the plan did not read the image.
+	machineImageFunction = "machine_image"
+	refReferrersTexts    = "ref_referrers_texts"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -1570,6 +1585,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("ref_referrers_texts_path_type_other_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.ListType(cel.StringType), cel.LateFunctionBinding())),
 		cel.Function(planValuesList,
 			cel.Overload("plan_values_list_type_attribute_texts", []*cel.Type{cel.StringType, cel.StringType, cel.MapType(cel.StringType, cel.StringType)}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
+		cel.Function(machineImageFunction,
+			cel.Overload("machine_image_id", []*cel.Type{cel.StringType}, cel.MapType(cel.StringType, cel.DynType), cel.LateFunctionBinding())),
 		cel.Function(anyReferrerTrue,
 			cel.Overload("any_referrer_true_type_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referrerText,
@@ -2578,6 +2595,9 @@ type Input struct {
 	Subnets func(paths ...string) ([]string, bool)
 	// At is the moment the estimate prices, which at() answers.
 	At time.Time
+	// MachineImage answers the AWS machine image with the id, and whether the
+	// plan read it.
+	MachineImage func(id string) (plan.MachineImage, bool)
 	// Referenced answers the resource of the type that the attribute at
 	// path refers to, and whether the plan resolves the reference to one.
 	Referenced func(path, resourceType string) (plan.Object, bool)
@@ -3013,11 +3033,12 @@ var helpers = sync.OnceValue(func() map[string]helper {
 			}
 			return types.String(slices.Min(found))
 		},
-		referrerText:      (*evaluation).referrerAttr,
-		referrerNumber:    (*evaluation).referrerAttr,
-		anyReferrerTrue:   (*evaluation).anyReferrer,
-		refReferrersTexts: (*evaluation).refReferrers,
-		planValuesList:    (*evaluation).planValues,
+		referrerText:         (*evaluation).referrerAttr,
+		referrerNumber:       (*evaluation).referrerAttr,
+		anyReferrerTrue:      (*evaluation).anyReferrer,
+		refReferrersTexts:    (*evaluation).refReferrers,
+		planValuesList:       (*evaluation).planValues,
+		machineImageFunction: (*evaluation).machineImage,
 		atFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
@@ -3669,6 +3690,26 @@ next:
 		}
 	}
 	return types.NewRefValList(types.DefaultTypeAdapter, list)
+}
+
+// machineImage answers a machine image that the plan read, or an empty map. One
+// taken for granted lowers the part's quality.
+func (e *evaluation) machineImage(_ string, args ...ref.Val) ref.Val {
+	held := map[string]any{}
+	if e.in.MachineImage != nil {
+		if image, ok := e.in.MachineImage(string(args[0].(types.String))); ok {
+			if image.Assumed != "" {
+				e.degrade(DefaultedAttribute, image.Assumed)
+			}
+			held = map[string]any{
+				"operation": image.Operation, "sold": image.Sold,
+				"root_device": image.RootDevice, "root_type": image.RootType, "root_gb": image.RootSize,
+				"root_iops": image.RootIOPS, "root_throughput": image.RootThroughput,
+				"other_volumes": image.OtherVolumes,
+			}
+		}
+	}
+	return types.NewStringInterfaceMap(types.DefaultTypeAdapter, held)
 }
 
 // skuAttr answers a whole number a column of the price an earlier part

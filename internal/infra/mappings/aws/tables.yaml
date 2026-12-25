@@ -1,0 +1,49 @@
+schema: costroid.mapping/v1
+sources:
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-central-1/index.csv
+    retrieved: 2026-12-25
+    for: the operating system and the software of each operation that the hours of an instance are billed as, which an image states as its usage operation
+    sha256: ed48663895ce09b564ead2f4d986dd1d72e87c1b0531159c4a72533e0dcbf7fd
+tables:
+  image_systems:
+    description: The operating system of a machine image, as the price list names it, by the operation that its instances are billed as.
+    values:
+      "RunInstances": Linux
+      "RunInstances:0002": Windows
+      "RunInstances:0004": Linux
+      "RunInstances:0006": Windows
+      "RunInstances:000g": SUSE
+      "RunInstances:0010": RHEL
+      "RunInstances:0014": RHEL
+      "RunInstances:0100": Linux
+      "RunInstances:0102": Windows
+      "RunInstances:0110": RHEL
+      "RunInstances:0200": Linux
+      "RunInstances:0202": Windows
+      "RunInstances:0210": RHEL
+      "RunInstances:0800": Windows
+      "RunInstances:0g00": Ubuntu Pro
+      "RunInstances:1010": Red Hat Enterprise Linux with HA
+      "RunInstances:1014": Red Hat Enterprise Linux with HA
+      "RunInstances:1110": Red Hat Enterprise Linux with HA
+  image_software:
+    description: The software that the price of the hour holds, as the price list names it, by the same operation. NA is none.
+    values:
+      "RunInstances": NA
+      "RunInstances:0002": NA
+      "RunInstances:0004": SQL Std
+      "RunInstances:0006": SQL Std
+      "RunInstances:000g": NA
+      "RunInstances:0010": NA
+      "RunInstances:0014": SQL Std
+      "RunInstances:0100": SQL Ent
+      "RunInstances:0102": SQL Ent
+      "RunInstances:0110": SQL Ent
+      "RunInstances:0200": SQL Web
+      "RunInstances:0202": SQL Web
+      "RunInstances:0210": SQL Web
+      "RunInstances:0800": NA
+      "RunInstances:0g00": NA
+      "RunInstances:1010": NA
+      "RunInstances:1014": SQL Std
+      "RunInstances:1110": SQL Ent

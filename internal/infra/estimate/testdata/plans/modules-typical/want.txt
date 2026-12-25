@@ -18,9 +18,9 @@ module.network.aws_subnet.private[2]
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 module.shop.aws_autoscaling_group.this
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_launch_template that launch_template[].id refers to, so it is read as module.shop.aws_launch_template.this, the only one its module makes, the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 module.shop.aws_cloudwatch_log_group.this
   after log ingestion: 40 GB x 0.65 USD = 26 USD, CWSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 40, from the usage file's module.shop.aws_cloudwatch_log_group.this
@@ -36,10 +36,10 @@ module.shop.aws_lambda_function.this
 module.shop.aws_launch_template.this
   priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
 module.told_later.aws_autoscaling_group.this
-  unsupported: public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  unsupported: root volume: root_volume_type is not set in the usage file, and the price depends on it; public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 module.told_later.aws_cloudwatch_log_group.this
   unsupported: log ingestion: log_group_class is not known until apply, and the mapping gives no default; log storage: log_group_class is not known until apply, and the mapping gives no default; infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default; infrequent access storage: log_group_class is not known until apply, and the mapping gives no default; log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them

@@ -2,17 +2,17 @@ month 2026-12, 744 hours; before 0, after 3426.08
 aws_autoscaling_group.batch
   after compute: 744 Hours x 0.13 USD = 96.72 USD, EUC1SKU0056.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, mixed_instances_policy[0].launch_template[0].override defaulted to [], operating_system defaulted to Linux
   after spot compute: 744 Hours x 0.13 USD = 96.72 USD, EUC1SKU0056.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, mixed_instances_policy[0].launch_template[0].override defaulted to [], operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   note on share of spot instances: The plan states that 0 percent of the group above the policy's base is On-Demand, so all of that part runs on Spot. The Terraform provider also states 0 when on_demand_percentage_above_base_capacity is left out or known only after the apply, where AWS's own default is 100. State the share in the configuration if the group is to run On-Demand.
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.index
   after compute: 744 Hours x 1.2 USD = 892.8 USD, EUC1SKU0058.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux, instances defaulted to 1: AWS starts a group with no desired capacity at its minimum size
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.web
   after compute: 1488 Hours x 0.13 USD = 193.44 USD, EUC1SKU0056.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
@@ -23,7 +23,7 @@ aws_autoscaling_group.web
 aws_instance.files
   after compute: 744 Hours x 0.125 USD = 93 USD, EUC1SKU0057.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after volume: 1200 GB-Months x 0.1 USD = 120 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
@@ -31,7 +31,7 @@ aws_instance.pair
   after compute: 744 Hours x 0.125 USD = 93 USD, EUC1SKU0057.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after volume: 1200 GB-Months x 0.1 USD = 120 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after volume 2: 1200 GB-Months x 0.1 USD = 120 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

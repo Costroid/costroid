@@ -24,6 +24,12 @@ func TestASpotRequestIsPricedAsItsInstance(t *testing.T) {
 	f := newFixture(t)
 	read := func(t *testing.T, dir, kind string) []Resource {
 		doc := readDocument(t, dir)
+		// A request that the plan has itself stands beside no instance.
+		if changes, ok := doc["resource_changes"].([]any); ok {
+			doc["resource_changes"] = slices.DeleteFunc(changes, func(change any) bool {
+				return change.(map[string]any)["type"] == "aws_spot_instance_request"
+			})
+		}
 		data, err := json.Marshal(retyped(map[string]any(doc), kind))
 		if err != nil {
 			t.Fatal(err)

@@ -133,6 +133,7 @@ func TestAChangeSetCostsWhatTheSamePlanDoes(t *testing.T) {
 		if !bytes.Contains(data, []byte(`hashicorp/aws"`)) {
 			return
 		}
+		data = withoutImages(t, data)
 		p, err := plan.Parse(data)
 		if err != nil {
 			t.Fatal(err)
