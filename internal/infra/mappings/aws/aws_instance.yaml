@@ -124,6 +124,10 @@ sources:
     retrieved: 2026-12-25
     for: a device that a launch template maps with a size alone is the image's volume in all else, which the page shows for a size
     quote: "these updates overwrite or merge with the block device mapping of the AMI"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/instance.html.markdown
+    retrieved: 2026-12-25
+    for: an ebs_block_device that states no volume_type is a gp2, unless the image holds the device
+    quote: "Defaults to `gp2`."
 usage:
   spot_price_percent:
     kind: number
@@ -243,7 +247,10 @@ let:
   # does not tell and the usage file has to.
   public_address: 'known("associate_public_ip_address") ? string(attr("associate_public_ip_address")) : template_public in ["true", "false"] ? template_public : from_template && !template ? "asked" : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "unset" ? "false" : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" ? string(ref_attr("subnet_id", "aws_subnet", "map_public_ip_on_launch")) : !configured("network_interface") && !configured("primary_network_interface") ? "asked" : "false"'
   disks: 'configured("ebs_block_device") ? attr("ebs_block_device").size() : 0'
-  volume_type: 'attr("ebs_block_device[each].volume_type")'
+  # A device of its own is a gp2 unless it says otherwise. One the image holds too
+  # may be the image's, which no page settles.
+  volume_on_image: 'image.size() > 0 && (string(image.root_device) == attr("ebs_block_device[each].device_name", "") || image.volumes.exists(v, string(v.device) == attr("ebs_block_device[each].device_name", "")))'
+  volume_type: 'known("ebs_block_device[each].volume_type") || known_later("ebs_block_device[each].volume_type") || volume_on_image ? attr("ebs_block_device[each].volume_type") : attr("ebs_block_device[each].volume_type", "gp2")'
   volume_mapped: 'attr("ebs_block_device[each].volume_type", "")'
   volume_size: 'attr("ebs_block_device[each].volume_size")'
   volume_iops_or_included: 'attr("ebs_block_device[each].iops", 3000)'

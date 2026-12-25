@@ -32,6 +32,10 @@ sources:
     retrieved: 2026-12-25
     for: a device that a launch template maps with a size alone is the image's volume in all else, which the page shows for a size
     quote: "these updates overwrite or merge with the block device mapping of the AMI"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/instance.html.markdown
+    retrieved: 2026-12-25
+    for: an ebs_block_device that states no volume_type is a gp2, unless the image holds the device
+    quote: "Defaults to `gp2`."
 usage:
   instance_type:
     kind: text
@@ -88,7 +92,10 @@ let:
   devices: 'from_spec ? (known("launch_specification[0].ebs_block_device") || known_later("launch_specification[0].ebs_block_device") ? attr("launch_specification[0].ebs_block_device") : []) : ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings") == "unset" ? [] : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings")'
   disks: 'source_known ? devices.size() : 0'
   is_disk: 'from_spec || ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs").size() > 0'
-  volume_type: 'type_kept ? string(beneath[0].type) : type_asked ? usage("root_volume_type") : from_spec ? attr("launch_specification[0].ebs_block_device[each].volume_type") : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  # A device of its own is a gp2 unless it says otherwise. One the image holds too
+  # may be the image's, which no page settles.
+  volume_on_image: 'from_spec && image.size() > 0 && (string(image.root_device) == attr("launch_specification[0].ebs_block_device[each].device_name", "") || image.volumes.exists(v, string(v.device) == attr("launch_specification[0].ebs_block_device[each].device_name", "")))'
+  volume_type: 'type_kept ? string(beneath[0].type) : type_asked ? usage("root_volume_type") : from_spec ? (known("launch_specification[0].ebs_block_device[each].volume_type") || known_later("launch_specification[0].ebs_block_device[each].volume_type") || volume_on_image ? attr("launch_specification[0].ebs_block_device[each].volume_type") : attr("launch_specification[0].ebs_block_device[each].volume_type", "gp2")) : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
   volume_mapped: 'is_disk ? (type_kept ? string(beneath[0].type) : (from_spec ? attr("launch_specification[0].ebs_block_device[each].volume_type", "") : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", ""))) : ""'
   volume_size: 'size_kept ? int(beneath[0].gb) : from_spec ? attr("launch_specification[0].ebs_block_device[each].volume_size") : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
   volume_iops_or_included: 'iops_kept ? int(beneath[0].iops) : from_spec ? attr("launch_specification[0].ebs_block_device[each].iops", 3000) : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
