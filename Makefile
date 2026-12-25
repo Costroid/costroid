@@ -94,7 +94,7 @@ e2e:
 # the public release the recipes pin, with this tree's install script and
 # binary, and fails when the commands that fail differ from
 # e2e/testdata/install-walk.want. It needs Docker and the network, and it stays
-# out of check.
+# out of check. .github/workflows/install-walk.yml runs it once a week.
 install-walk:
 	./e2e/install-walk.sh
 

@@ -1,2 +1,8 @@
 # The commands e2e/install-walk.sh expects to fail, one a line: the image, the
 # phase, and the command as typed, with the pinned release as <version>.
+#
+# init --pr opens a pull request on GitHub, and the walk's repository has no
+# remote. It says so and changes nothing.
+alpine:3.20 binary $ costroid init github --agent claude --pr
+debian:12 binary $ costroid init github --agent claude --pr
+ubuntu:24.04 binary $ costroid init github --agent claude --pr
