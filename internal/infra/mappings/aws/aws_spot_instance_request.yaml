@@ -178,7 +178,8 @@ let:
   # The image's other volumes, without those whose device is mapped to something
   # else or that an instance that runs does not have.
   image_volumes: 'image.volumes.filter(v, !(configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.device_name) && d.device_name == v.device) || configured("ephemeral_block_device") && attr("ephemeral_block_device").exists(d, has(d.device_name) && d.device_name == v.device) || known("id") && !attr("ebs_block_device", []).exists(d, has(d.device_name) && d.device_name == v.device)))'
-  image_disks: 'image.size() > 0 ? image_volumes.size() : 0'
+  devices_named: 'attr("ebs_block_device", []).all(d, has(d.device_name)) && attr("ephemeral_block_device", []).all(d, has(d.device_name))'
+  image_disks: 'image.size() > 0 && devices_named ? image_volumes.size() : 0'
   image_volume: 'image_volumes[place("[each]")]'
   image_volume_type: 'string(image_volume.type)'
   disks: 'configured("ebs_block_device") ? attr("ebs_block_device").size() : 0'
@@ -213,10 +214,13 @@ not_priced:
     charge: use
     when: 'root_mapped == "standard"'
     reason: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+  - name: volumes of the image
+    when: 'image.size() > 0 && image.volumes.size() > 0 && !devices_named'
+    reason: The image has more volumes than its root volume. A device is mapped whose name the plan does not state, so it does not tell which of them the instance gets.
   - name: magnetic volume requests
     charge: use
     when: 'image_disks > 0 && image_volumes.exists(v, v.type == "standard") || configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.volume_type) && d.volume_type == "standard")'
-    reason: A volume of ebs_block_device is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+    reason: The instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: free data transfer
     note: true
     when: usage_stated("internet_egress_gb")

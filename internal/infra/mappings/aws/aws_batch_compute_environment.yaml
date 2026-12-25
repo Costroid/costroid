@@ -132,7 +132,7 @@ not_priced:
     reason: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   - name: template volumes
     when: 'template && !template_known'
-    reason: The instances of the environment are made from a launch template that the plan does not hold, from more than one, or from a version that it does not state, so the volumes that it maps are not known.
+    reason: The instances of the environment are made from a launch template that the plan does not hold, from more than one, or from a version that it does not state, so the volumes that it maps are not known, nor which volumes of the image are left.
   - name: volumes
     charge: use
     when: 'on_ec2 && !usage_stated("instance_hours")'
@@ -141,8 +141,8 @@ not_priced:
     when: 'image.size() > 0 && image.sold'
     reason: The image is sold on AWS Marketplace, where its seller sets a price for the software beside the hours AWS bills. The price list does not hold it.
   - name: volumes of the image
-    when: 'runs_hours && (!template || template_known) && image.size() > 0 && image.volumes.size() > 0 && !devices.all(d, has(d.device_name))'
-    reason: The image has more volumes than its root volume. The launch template maps a device whose name waits for the apply, so the plan does not say which of them each instance gets.
+    when: 'runs_hours && (!template || template_known) && !devices.all(d, has(d.device_name))'
+    reason: A device is mapped whose name the plan does not state, so it does not tell which volumes of the image each instance gets. The root volume can be one that is left out.
   - name: magnetic volume requests
     charge: use
     when: 'image_disks > 0 && image_volumes.exists(v, v.type == "standard") || runs_hours && (root_mapped == "standard" || devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard"))'

@@ -41,7 +41,7 @@ aws_instance.sized
 aws_instance.sized_fast
   after compute: 744 Hours x 0.6 USD = 446.4 USD, EUC1SKU0092.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, tenancy defaulted to default
   after root volume: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
-  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to [], availability_zone defaulted to eu-central-1
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out performance of the root volume: The image's root volume has more IOPS or throughput than the price of a gp3 volume includes. The instance's root_block_device states none, and the plan does not say whether it gets the image's.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
