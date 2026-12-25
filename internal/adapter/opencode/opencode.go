@@ -446,6 +446,7 @@ func (s *Session) request(finished step, end time.Time) (adapter.Request, error)
 		Start:              start,
 		End:                end,
 		ServiceTier:        catalog.TierStandard,
+		ModeNamed:          true,
 		Region:             catalog.RegionGlobal,
 		ContextInputTokens: counts.Input + counts.Cache.Read + counts.Cache.Write,
 		Grain:              adapter.PerRequest,

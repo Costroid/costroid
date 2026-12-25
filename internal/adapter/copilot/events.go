@@ -133,6 +133,10 @@ type sessionFile struct {
 	shutdowns []shutdown
 	// cut says the file ends inside a line, as a stopped run can leave it.
 	cut bool
+	// asked is when the turn that is open asked for its model request, zero
+	// once the request's usage record lands. aborted is what it held when the
+	// run was stopped.
+	asked, aborted time.Time
 }
 
 // readSessionFile reads every line of events.jsonl. A line that is not JSON
@@ -194,6 +198,7 @@ func (f *sessionFile) read(line []byte) error {
 			return fmt.Errorf("session.usage_record: the timestamp %q is not an RFC 3339 time", e.Timestamp)
 		}
 		record.Usage.end = end
+		f.asked = time.Time{}
 		f.records = append(f.records, record.Usage)
 	case "assistant.message":
 		// A message is never usage, so one that does not decode stops nothing.
@@ -203,6 +208,12 @@ func (f *sessionFile) read(line []byte) error {
 		if last := len(f.records) - 1; last >= 0 && json.Unmarshal(e.Data, &message) == nil {
 			f.records[last].searches += message.ServerTools.searches()
 		}
+	case "assistant.turn_start":
+		// A turn makes one model request. A time that does not parse stops
+		// nothing: a turn is never usage.
+		f.asked, _ = time.Parse(time.RFC3339Nano, e.Timestamp)
+	case "abort":
+		f.aborted = f.asked
 	case "session.shutdown":
 		var totals shutdown
 		if err := json.Unmarshal(e.Data, &totals); err != nil {
@@ -245,6 +256,9 @@ func readEvents(events io.Reader, keyed bool, names catalog.Names) (adapter.Repo
 			return adapter.Report{}, nil, err
 		}
 		report.AgentStated, report.Warnings = stated(file.shutdowns[0], file.records)
+		if !file.aborted.IsZero() {
+			report.Warnings = append(report.Warnings, fmt.Sprintf("the run was stopped with a model request in flight, sent at %s: Copilot CLI writes usage only when a request completes, so its tokens reach no row", file.aborted.UTC().Format(time.RFC3339Nano)))
+		}
 	} else {
 		report.Warnings = append(report.Warnings, "the session file holds no session.shutdown: the run ended before Copilot CLI closed the session, so its usage records were not checked against Copilot's own totals, a request in flight at the end reached no row, and Copilot stated no credits for the run")
 	}

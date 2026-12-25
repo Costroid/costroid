@@ -65,6 +65,7 @@ func (a SDKAgent) NewSession(plan adapter.Plan) adapter.Session {
 		oneJob:    cicontext.Detect(os.Getenv) != cicontext.NoSystem,
 		costBasis: costBasisOf(os.Getenv(codexAPIKeyVariable)),
 		model:     modelFrom(nil, filepath.Join(home, "config.toml")),
+		tier:      tierFrom(nil, filepath.Join(home, "config.toml")),
 		before:    rolloutTimes(home),
 		judged:    map[string]bool{},
 		waiting:   map[string]sdkMeta{},
@@ -136,6 +137,7 @@ type SDKSession struct {
 	oneJob    bool
 	costBasis focus.CostBasis
 	model     string
+	tier      string
 	// before holds the rollout files the home held when the run began.
 	before map[string]time.Time
 
@@ -197,7 +199,7 @@ func (s *SDKSession) follow() ([]adapter.Request, bool) {
 			thread.log.refuse("the rollout file could not be read")
 		}
 		for _, line := range lines {
-			thread.log.apply(line, s.model)
+			thread.log.apply(line, asked{s.model, s.tier})
 		}
 	}
 	all := s.requests()

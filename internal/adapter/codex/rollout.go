@@ -2,6 +2,7 @@ package codex
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"io"
@@ -48,13 +49,24 @@ type sessionMeta struct {
 	// subagent rather than an error.
 	ThreadSource json.RawMessage `json:"thread_source"`
 	SessionID    string          `json:"session_id"`
+	// ForkedFrom names the thread whose history this one starts with.
+	ForkedFrom string `json:"forked_from_id"`
 }
 
 type turnContext struct {
 	Model string `json:"model"`
 }
 
+// threadSettings are the settings a thread runs with from this line on.
+type threadSettings struct {
+	// ServiceTier is absent when the thread asks for no tier.
+	ServiceTier string `json:"service_tier"`
+}
+
 type usageRecord struct {
+	// Model is the request's own model, which Codex 0.180.0 states and 0.167.0
+	// did not.
+	Model      string `json:"model"`
 	ResponseID string `json:"response_id"`
 	Usage      usage  `json:"usage"`
 	Thread     usage  `json:"thread_token_usage"`
@@ -63,6 +75,8 @@ type usageRecord struct {
 type eventMessage struct {
 	Type string     `json:"type"`
 	Info *tokenInfo `json:"info"`
+	// Settings is on a thread_settings_applied event.
+	Settings json.RawMessage `json:"thread_settings"`
 }
 
 type tokenInfo struct {
@@ -78,7 +92,14 @@ type rolloutLog struct {
 	opened  bool
 	version string
 	model   string
-	start   time.Time
+	// forked says the thread starts with another's history. Its running total
+	// can then start at that thread's own.
+	forked bool
+	// tier is the service tier the thread's settings ask for, as Codex names
+	// it. settings says the file held them: without them, the run's own do.
+	tier     string
+	settings bool
+	start    time.Time
 	// tasks counts the task_started events, one per turn.
 	tasks    int
 	settled  usage
@@ -185,13 +206,24 @@ func (s *Session) requests() []adapter.Request {
 	for _, sub := range s.subagents.files {
 		all = append(all, sub.log.requests...)
 	}
-	return all
+	return s.sent(all)
+}
+
+// sent gives the standard tier to each request whose model Codex said it left
+// the service tier out for.
+func (s *Session) sent(requests []adapter.Request) []adapter.Request {
+	for i := range requests {
+		if requests[i].ServiceTier == s.omitted[requests[i].Model] {
+			requests[i].ServiceTier = catalog.TierStandard
+		}
+	}
+	return requests
 }
 
 // applyRollout reads one line of the thread's own file.
 func (s *Session) applyRollout(line []byte) {
 	s.log.thread = s.threadID
-	s.log.apply(line, s.model)
+	s.log.apply(line, asked{s.model, s.tier})
 	if s.log.version != "" {
 		s.version = s.log.version
 	}
@@ -205,7 +237,7 @@ func (s *Session) applySubagent(read subagentRead) {
 		log.refuse("the rollout file could not be read")
 	}
 	for _, line := range read.lines {
-		log.apply(line, s.model)
+		log.apply(line, asked{s.model, s.tier})
 	}
 	if log.problem != "" {
 		s.log.refuse("subagent thread " + log.thread + ": " + log.problem)
@@ -215,21 +247,21 @@ func (s *Session) applySubagent(read subagentRead) {
 // apply reads one line. Only the lines named here are parsed past their
 // envelope, and of a response item only its type and its action's, so nothing
 // a prompt or a tool wrote is ever decoded.
-func (l *rolloutLog) apply(line []byte, model string) {
+func (l *rolloutLog) apply(line []byte, asked asked) {
 	if l.problem != "" {
 		return
 	}
 	var entry rolloutEntry
 	err := json.Unmarshal(line, &entry)
 	if err == nil {
-		err = l.applyEntry(entry, model)
+		err = l.applyEntry(entry, asked)
 	}
 	if err != nil {
 		l.refuse("a rollout line could not be parsed")
 	}
 }
 
-func (l *rolloutLog) applyEntry(entry rolloutEntry, model string) error {
+func (l *rolloutLog) applyEntry(entry rolloutEntry, asked asked) error {
 	switch entry.Type {
 	case "session_meta":
 		var meta sessionMeta
@@ -248,13 +280,13 @@ func (l *rolloutLog) applyEntry(entry rolloutEntry, model string) error {
 		if err := json.Unmarshal(entry.Payload, &record); err != nil {
 			return err
 		}
-		l.settle(record.Thread, record.Usage, record.ResponseID, entry.Timestamp, model)
+		l.settle(record, entry.Timestamp, asked)
 	case "event_msg":
 		var message eventMessage
 		if err := json.Unmarshal(entry.Payload, &message); err != nil {
 			return err
 		}
-		l.applyEvent(message, entry.Timestamp, model)
+		l.applyEvent(message, entry.Timestamp, asked)
 	case "response_item":
 		var item responseItem
 		// An item is never usage, so one that does not decode stops nothing.
@@ -273,9 +305,10 @@ func (l *rolloutLog) applyEntry(entry rolloutEntry, model string) error {
 
 func (l *rolloutLog) applyMeta(meta sessionMeta) {
 	l.version = meta.CLIVersion
+	l.forked = l.forked || meta.ForkedFrom != ""
 }
 
-func (l *rolloutLog) applyEvent(message eventMessage, at time.Time, model string) {
+func (l *rolloutLog) applyEvent(message eventMessage, at time.Time, asked asked) {
 	switch message.Type {
 	case "task_started":
 		l.tasks++
@@ -283,7 +316,13 @@ func (l *rolloutLog) applyEvent(message eventMessage, at time.Time, model string
 		l.sent = at
 	case "token_count":
 		if message.Info != nil {
-			l.settle(message.Info.Total, message.Info.Last, "", at, model)
+			l.settle(usageRecord{Usage: message.Info.Last, Thread: message.Info.Total}, at, asked)
+		}
+	case "thread_settings_applied":
+		// Settings are never usage, so a line that does not decode stops nothing.
+		var settings threadSettings
+		if json.Unmarshal(message.Settings, &settings) == nil {
+			l.tier, l.settings = settings.ServiceTier, true
 		}
 	}
 }
@@ -291,7 +330,8 @@ func (l *rolloutLog) applyEvent(message eventMessage, at time.Time, model string
 // settle takes one request. A token_usage_record and its token_count state the
 // same running total, and a token_count also repeats for rate-limit updates, so
 // only a total that moved is new. Whichever line comes first settles it.
-func (l *rolloutLog) settle(total, last usage, id string, at time.Time, model string) {
+func (l *rolloutLog) settle(record usageRecord, at time.Time, asked asked) {
+	total, last := record.Thread, record.Usage
 	if l.version == "" {
 		l.refuse("the rollout file names no Codex version")
 		return
@@ -303,6 +343,11 @@ func (l *rolloutLog) settle(total, last usage, id string, at time.Time, model st
 	if last.negative() != nil {
 		l.refuse("a rollout usage record holds a count below zero")
 		return
+	}
+	if l.forked && len(l.requests) == 0 {
+		if before := total.minus(last); before.negative() == nil {
+			l.settled = before
+		}
 	}
 	if total == l.settled {
 		return
@@ -317,19 +362,21 @@ func (l *rolloutLog) settle(total, last usage, id string, at time.Time, model st
 		return
 	}
 	l.settled = total
-	request := l.request(id, last, tokens, at, model)
+	request := l.request(record, tokens, at, asked)
 	request.WebSearches, l.searches = l.searches, 0
 	l.requests = append(l.requests, request)
 	l.start = at
 	l.sent = time.Time{}
 }
 
-func (l *rolloutLog) request(id string, last usage, tokens adapter.Tokens, at time.Time, model string) adapter.Request {
+func (l *rolloutLog) request(record usageRecord, tokens adapter.Tokens, at time.Time, asked asked) adapter.Request {
+	id := record.ResponseID
 	if id == "" {
 		id = l.thread + ":request:" + strconv.Itoa(len(l.requests)+1)
 	}
-	if l.model != "" {
-		model = l.model
+	tier := asked.tier
+	if l.settings {
+		tier = l.tier
 	}
 	start := l.start
 	if start.IsZero() {
@@ -338,12 +385,13 @@ func (l *rolloutLog) request(id string, last usage, tokens adapter.Tokens, at ti
 	return adapter.Request{
 		ID:                 id,
 		Provider:           provider,
-		Model:              model,
+		Model:              cmp.Or(record.Model, l.model, asked.model),
 		Start:              start,
 		End:                at,
-		ServiceTier:        catalog.TierStandard,
+		ServiceTier:        tierOf(tier),
+		TierAsked:          true,
 		Region:             catalog.RegionGlobal,
-		ContextInputTokens: last.InputTokens,
+		ContextInputTokens: record.Usage.InputTokens,
 		Grain:              adapter.PerRequest,
 		Tokens:             tokens,
 		AssumedWrite:       assumedWrite(tokens),

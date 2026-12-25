@@ -47,10 +47,11 @@ func (Agent) ReadHome(home string, since time.Time) (adapter.Report, error) {
 	if err != nil {
 		return adapter.Report{}, fmt.Errorf("codex: list the rollout files under %s: %w", home, err)
 	}
-	model := modelFrom(nil, filepath.Join(home, "config.toml"))
+	config := filepath.Join(home, "config.toml")
+	asked := asked{modelFrom(nil, config), tierFrom(nil, config)}
 	reading := homeReading{since: since}
 	for _, name := range names {
-		if err := reading.read(filepath.Join(home, filepath.FromSlash(name)), name, model); err != nil {
+		if err := reading.read(filepath.Join(home, filepath.FromSlash(name)), name, asked); err != nil {
 			return adapter.Report{}, err
 		}
 	}
@@ -77,7 +78,7 @@ type homeFile struct {
 
 // read reads one rollout file. A file the reader refuses refuses the whole
 // reading, because it holds some of the run's figures.
-func (r *homeReading) read(path, name, model string) error {
+func (r *homeReading) read(path, name string, asked asked) error {
 	info, err := os.Stat(path)
 	if err != nil {
 		return fmt.Errorf("codex: read rollout file %s: %w", name, err)
@@ -101,7 +102,7 @@ func (r *homeReading) read(path, name, model string) error {
 	}
 	file := homeFile{name: name, log: rolloutLog{thread: meta.ID, opened: true}, subagent: string(meta.ThreadSource) == subagentSource}
 	for _, line := range lines {
-		file.log.apply(line, model)
+		file.log.apply(line, asked)
 	}
 	if file.log.problem != "" {
 		return fmt.Errorf("codex: rollout file %s: %s", name, file.log.problem)
