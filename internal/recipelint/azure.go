@@ -1,6 +1,7 @@
 package recipelint
 
 import (
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -35,17 +36,25 @@ var (
 	azureCredential = regexp.MustCompile(`^(azureSubscription|connectedServiceNameARM|ConnectedServiceName|awsCredentials|group)$`)
 )
 
-// isAzure reports a file of Azure Pipelines that states its jobs itself.
+// isAzure reports a file of Azure Pipelines that states its jobs itself, or a
+// template of steps.
 func isAzure(root *yaml.Node) bool {
-	jobs := resolve(field(root, "jobs"))
-	return jobs != nil && jobs.Kind == yaml.SequenceNode && field(root, "on") == nil
+	return field(root, "on") == nil && (len(sequence(field(root, "jobs"))) > 0 || len(sequence(field(root, "steps"))) > 0)
 }
 
 func (l *linter) azure(root *yaml.Node) {
 	variables := azureVariables(field(root, "variables"))
 	l.mirror(root)
-	for _, job := range azureItems(field(root, "jobs")) {
+	jobs := azureItems(field(root, "jobs"))
+	if steps := field(root, "steps"); steps != nil {
+		// The steps of a template run in a job of the pipeline that takes it.
+		jobs = append(jobs, root)
+	}
+	for _, job := range jobs {
 		name := field(job, "job")
+		if job == root {
+			name = field(root, "steps")
+		}
 		if name == nil {
 			continue
 		}
@@ -53,9 +62,16 @@ func (l *linter) azure(root *yaml.Node) {
 		var body strings.Builder
 		for _, step := range steps {
 			l.azureScript(step)
+			l.mirrorIn(field(step, "env"))
 			body.WriteString(azureScriptOf(step).Value + "\n")
+			// A template sets on its steps what a pipeline sets for every job.
+			if script := azureScriptOf(step).Value; workflowSHA.MatchString(script) {
+				l.cosignCommit(entry{key: name, value: job}, script, stepVariables(variables, step))
+			}
 		}
-		l.cosignCommit(entry{key: name, value: job}, body.String(), variables)
+		if !workflowSHA.MatchString(body.String()) {
+			l.cosignCommit(entry{key: name, value: job}, body.String(), variables)
+		}
 		l.azureTokens(steps)
 		if reportCommand.MatchString(body.String()) {
 			l.azureReport(name, job, steps, body.String())
@@ -98,6 +114,14 @@ func azureVariables(variables *yaml.Node) map[string]string {
 		}
 	}
 	return values
+}
+
+// stepVariables are the variables a step's script reads: the file's, and over
+// them the step's own.
+func stepVariables(variables map[string]string, step *yaml.Node) map[string]string {
+	read := maps.Clone(variables)
+	maps.Copy(read, mergeVariables(field(step, "env")))
+	return read
 }
 
 // azureScriptOf is the script of a step, empty when it runs a task that takes

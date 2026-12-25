@@ -153,3 +153,22 @@ func TestDoctorFindsAnAzurePipelineAndItsPins(t *testing.T) {
 		t.Errorf("doctor asked gh:\n%s", stdout)
 	}
 }
+
+// TestDoctorAsksNoCredentialOfAPipelineThatPlansNothing copies the templates
+// that price a plan of the team's own pipeline, which hold no setting.
+func TestDoctorAsksNoCredentialOfAPipelineThatPlansNothing(t *testing.T) {
+	root := gitRepository(t)
+	for _, name := range []string{"azure-own-plan.yml", "azure-own-plan-report.yml"} {
+		source := readFile(t, filepath.Join(repositoryRoot, "recipes", name))
+		writeFile(t, filepath.Join(root, ".azuredevops", "costroid-"+strings.TrimPrefix(name, "azure-")), source)
+	}
+	_, stdout, _ := runDoctor(t, root, &fakeHost{})
+	for _, want := range []string{"costroid-own-plan.yml: costroid lint-recipes finds nothing", "costroid-own-plan-report.yml: costroid lint-recipes finds nothing", "ok: on Azure DevOps doctor reads nothing in the project"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("doctor does not print %q:\n%s", want, stdout)
+		}
+	}
+	if strings.Contains(stdout, "names no credential") {
+		t.Errorf("doctor asks for a credential:\n%s", stdout)
+	}
+}
