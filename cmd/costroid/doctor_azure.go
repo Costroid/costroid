@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/Costroid/costroid/internal/cli"
+	"go.yaml.in/yaml/v3"
 )
 
 // azureInitCommand writes the pipeline, and azureInitFix is what doctor sends
@@ -113,6 +114,7 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 		// A pipeline with no such parameter plans nothing: the templates that price
 		// a plan of another, and the ones that send a bill or a count.
 		if settings["plan"] == "" {
+			lines = append(lines, uncalledLines(root, template.path)...)
 			continue
 		}
 		if azureClusterJob.Match(template.source) {
@@ -128,6 +130,24 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 		lines = append(lines, ok("on Azure DevOps doctor reads nothing in the project; the pipeline needs build validation on the target branch, and the build service the right to contribute to pull requests, as %s#add-it-to-your-project says", azurePage))
 	}
 	return lines
+}
+
+// uncalledLines says that no pipeline calls one of the templates for a plan of
+// a pipeline's own, so nothing runs it. Azure DevOps takes a pipeline from any
+// path, so one kept elsewhere may.
+func uncalledLines(root, template string) []finding {
+	name := path.Base(template)
+	if name != ownAzureSteps && name != ownAzureReport {
+		return nil
+	}
+	for _, file := range azurePipelinePaths(root) {
+		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+		var document yaml.Node
+		if err == nil && yaml.Unmarshal(source, &document) == nil && calls(&document, name) {
+			return nil
+		}
+	}
+	return []finding{warn("no pipeline that doctor finds here calls "+template+", so nothing runs it", "paste the lines that "+azureInitCommand+" prints into the pipeline that plans, which --existing names where init does not find it")}
 }
 
 // planSettingLines hold the settings of the pipeline's plan to the repository.

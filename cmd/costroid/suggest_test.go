@@ -242,8 +242,9 @@ func TestDoctorKnowsAPlanOfThePipelinesOwn(t *testing.T) {
 	}
 }
 
-// TestInitOnAzureSaysWhenAPipelinePlansAlready is the same on Azure DevOps,
-// where a script or a task makes the plan. Costroid's own pipeline is not one.
+// TestInitOnAzureSaysWhenAPipelinePlansAlready asks for a pipeline of
+// Costroid's own by its path, beside one where a script or a task makes the
+// plan. Costroid's own pipeline is not one.
 func TestInitOnAzureSaysWhenAPipelinePlansAlready(t *testing.T) {
 	const task = "jobs:\n  - job: plan\n    steps:\n      - task: %s\n        inputs:\n          command: %s\n"
 	for name, c := range map[string]struct {
@@ -262,7 +263,7 @@ func TestInitOnAzureSaysWhenAPipelinePlansAlready(t *testing.T) {
 		files := map[string]string{"infra/main.tf": onAWS}
 		maps.Copy(files, c.files)
 		root := doctorRepository(t, files)
-		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent)
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent, "--out", initOut[azureHost])
 		if code != 0 {
 			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
 		}

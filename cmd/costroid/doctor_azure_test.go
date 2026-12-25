@@ -162,6 +162,18 @@ func TestDoctorAsksNoCredentialOfAPipelineThatPlansNothing(t *testing.T) {
 		source := readFile(t, filepath.Join(repositoryRoot, "recipes", name))
 		writeFile(t, filepath.Join(root, ".azuredevops", "costroid-"+strings.TrimPrefix(name, "azure-")), source)
 	}
+	const uncalled = "warn: no pipeline that doctor finds here calls .azuredevops/"
+	pipeline := filepath.Join(root, "azure-pipelines.yml")
+	for source, want := range map[string]int{
+		"steps:\n  - bash: terraform plan\n": 2,
+		"jobs:\n  - job: plan\n    steps:\n      - bash: terraform plan\n      - template: /.azuredevops/costroid-own-plan.yml\n":                                                           1,
+		"jobs:\n  - job: plan\n    steps:\n      - bash: terraform plan\n      - template: /.azuredevops/costroid-own-plan.yml\n  - template: /.azuredevops/costroid-own-plan-report.yml\n": 0,
+	} {
+		writeFile(t, pipeline, source)
+		if _, stdout, _ := runDoctor(t, root, &fakeHost{}); strings.Count(stdout, uncalled) != want {
+			t.Errorf("doctor names %d templates that nothing calls, want %d:\n%s", strings.Count(stdout, uncalled), want, stdout)
+		}
+	}
 	_, stdout, _ := runDoctor(t, root, &fakeHost{})
 	for _, want := range []string{"costroid-own-plan.yml: costroid lint-recipes finds nothing", "costroid-own-plan-report.yml: costroid lint-recipes finds nothing", "ok: on Azure DevOps doctor reads nothing in the project"} {
 		if !strings.Contains(stdout, want) {

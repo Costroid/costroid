@@ -1,6 +1,6 @@
 # Writes the comment on a plan that costroid-own-plan.yml priced in a job of your
-# pipeline. Copy to .azuredevops/costroid-own-plan-report.yml and add it to your
-# pipeline's jobs, in the stage of the job that plans.
+# pipeline. costroid init azure --agent none writes it beside that file and prints
+# the lines that add it to your pipeline's jobs, in the stage of the job that plans.
 # https://docs.costroid.com/azure-devops#price-a-plan-your-pipeline-makes
 # shows both in a pipeline.
 

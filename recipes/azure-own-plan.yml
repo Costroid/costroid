@@ -1,19 +1,25 @@
 # Prices a plan that a job of your own pipeline makes, for a repository in Azure
-# Repos. Copy to .azuredevops/costroid-own-plan.yml and add it to that job as its
-# last step. It plans nothing, and no credential of your cloud is given to it.
+# Repos. costroid init azure --agent none writes it to
+# .azuredevops/costroid-own-plan.yml and prints the lines that add it to that job
+# as its last step. It plans nothing, and is given no credential of your cloud.
 # The job runs on Linux on x86-64, with bash, curl, CA certificates and sha256sum.
 # costroid-own-plan-report.yml, beside it, writes the comment from a job of its own.
 # https://docs.costroid.com/azure-devops#price-a-plan-your-pipeline-makes
 # shows both in a pipeline.
 
 parameters:
-  # The JSON of the plan, as terraform show -json writes it. Keep it in the
-  # agent's temporary directory, which the agent empties after the job. Name
-  # several with a space between: a name of which there is no file is a plan that
-  # is missing. Empty, there is nothing to plan.
+  # The file of the plan: what terraform plan -out saved, or the JSON that
+  # terraform show -json writes. Keep the JSON in the agent's temporary directory,
+  # which the agent empties after the job. Name several with a space between: a
+  # name of which there is no file is a plan that is missing. Empty, there is
+  # nothing to plan.
   - name: plans
     type: string
     default: $(Agent.TempDirectory)/plan.json
+  # Where your job ran terraform init. Empty, it is where the saved plan lies.
+  - name: directory
+    type: string
+    default: ""
   # The plan's name in the comment. Give another to each entry of a matrix, such as
   # $(COSTROID_PROJECT). An entry with none is named by its job. Several plans of
   # one job are named by their files.
@@ -127,9 +133,11 @@ steps:
   # A plan that could not be priced does not fail the job.
   - bash: |
       set -euo pipefail
-      kept="$AGENT_TEMPDIRECTORY/costroid-rows"
-      rm -rf "$kept"
+      kept="$AGENT_TEMPDIRECTORY/costroid-rows" private="$AGENT_TEMPDIRECTORY/costroid"
+      trap 'rm -rf "$private"' EXIT
+      rm -rf "$kept" "$private"
       mkdir -p "$kept"
+      mkdir -m 700 "$private"
       export XDG_CACHE_HOME="$PIPELINE_WORKSPACE/.costroid-prices"
       mkdir -p "$XDG_CACHE_HOME"
       # A named plan keeps rows of its own, under the name the report looks for.
@@ -139,6 +147,21 @@ steps:
       artifact="costroid-rows-$SYSTEM_JOBATTEMPT"
       [ -z "$COSTROID_PROJECT" ] || artifact=$(named "$COSTROID_PROJECT")
       echo "##vso[task.setvariable variable=costroidArtifact]$artifact"
+      # What -out saved is a zip. Terraform shows its JSON where it was initialized,
+      # and needs no credential. The JSON is deleted when this step ends.
+      show() {
+        [ "$(head -c 2 "$1")" = PK ] || return 0
+        saved=$(realpath "$1")
+        for tool in terraform tofu; do
+          command -v "$tool" >/dev/null || continue
+          if (cd "$2" && "$tool" show -json "$saved") >"$private/plan.json"; then plan="$private/plan.json"; return; fi
+        done
+        echo "costroid: $1 is a saved plan, and no terraform or tofu of this job could show it in $2" >&2
+        return 1
+      }
+      # An agent of your own can keep a file of an earlier build. Its clock may
+      # differ from the server's by a few minutes.
+      started=$(date -d "${SYSTEM_PIPELINESTARTTIME:-@0}" +%s 2>/dev/null) || started=0
       set -- $COSTROID_PLANS
       if [ $# -eq 0 ]; then
         touch "$kept/costroid-rows.jsonl"
@@ -148,16 +171,16 @@ steps:
       plans=$#
       for plan in "$@"; do
         project=$COSTROID_PROJECT rows="$kept/costroid-rows.jsonl"
-        directory=$(dirname "$plan")
+        directory=${COSTROID_DIRECTORY:-$(dirname "$plan")}
         # Of several, each is named by its directory, or by its file where that
-        # has another name than plan.json.
+        # has another name than plan.
         if [ "$plans" -gt 1 ]; then
           name=${plan#"$AGENT_TEMPDIRECTORY"/}
           name=${name#"$PWD"/}
           case $name in
-            plan.json | tfplan.json) name=root ;;
-            */plan.json | */tfplan.json) name=$(dirname "$name") ;;
-            *) name=${name%.json} ;;
+            plan | plan.json | plan.tfplan | tfplan | tfplan.json) name=root ;;
+            */plan | */plan.json | */plan.tfplan | */tfplan | */tfplan.json) name=$(dirname "$name") ;;
+            *) name=${name%.json} name=${name%.tfplan} ;;
           esac
           project="${COSTROID_PROJECT:+$COSTROID_PROJECT }$name"
           mkdir -p "$kept/$(named "$project")"
@@ -172,6 +195,11 @@ steps:
         if [ ! -e "$plan" ]; then
           echo "costroid: there is no $plan here: the step that makes it failed, did not run, or writes it to another place" >&2
           reason=no_file
+        elif [ "$(stat -c %Y "$plan")" -lt $((started - 300)) ]; then
+          echo "costroid: $plan is older than this build: the step that makes it failed, did not run, or writes it to another place" >&2
+          reason=no_file
+        elif ! show "$plan" "$directory"; then
+          reason=plan_unreadable
         elif costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows"; then
           continue
         else
@@ -184,6 +212,7 @@ steps:
     condition: and(succeededOrFailed(), eq(variables['Build.Reason'], 'PullRequest'), ne(variables['System.PullRequest.IsFork'], 'True'))
     env:
       COSTROID_PLANS: ${{ parameters.plans }}
+      COSTROID_DIRECTORY: ${{ parameters.directory }}
       COSTROID_PROJECT: ${{ parameters.project }}
       COSTROID_PRICES: ${{ parameters.prices }}
   # The priced rows and two notes for the report, and nothing of the plan. A job

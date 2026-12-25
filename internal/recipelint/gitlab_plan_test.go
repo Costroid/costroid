@@ -156,7 +156,7 @@ func newPlanShell(t *testing.T) *planShell {
 	if err := os.Mkdir(system, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, tool := range []string{"bash", "env", "basename", "cat", "chmod", "cp", "cut", "dirname", "find", "grep", "ls", "mkdir", "mktemp", "mv", "rm", "sed", "sha256sum", "sort", "tail", "touch", "unzip"} {
+	for _, tool := range []string{"bash", "env", "basename", "cat", "chmod", "cp", "cut", "date", "dirname", "find", "grep", "head", "ls", "mkdir", "mktemp", "mv", "realpath", "rm", "sed", "sha256sum", "sort", "stat", "tail", "touch", "unzip"} {
 		found, err := exec.LookPath(tool)
 		if err != nil {
 			t.Fatal(err)
