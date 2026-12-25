@@ -5591,7 +5591,7 @@
       "type": "object",
       "properties": {
         "parts": {
-          "description": "How many there are, a whole resource being one. It is 0 where a figure leaves resources out and each of them is charged for a use that nobody stated.",
+          "description": "How many there are, a whole resource being one. It is 0 where a figure leaves resources out and each of them is charged for a use that nobody stated, or goes with the change.",
           "type": "integer",
           "minimum": 0,
           "maximum": 1000000

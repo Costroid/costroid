@@ -22,7 +22,7 @@ var resultV032SchemaPath = filepath.Join("testdata", "result-v0.32.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.32/result.schema.json | sha256sum
-const resultV032SchemaSHA256 = "e2ee549d66f29dbf725d0a9eb2b9aa25bcc4268fb7df37136ff43c8cd74f07a8"
+const resultV032SchemaSHA256 = "90c1e6100b90206ddd51ad43e93c094ccab29480d08780853b3cd98a5d195136"
 
 // TestResultV032SchemaCopyMatchesItsDigest holds the copied result/v0.32 schema
 // to the published file byte for byte, and the keys of what the estimates leave

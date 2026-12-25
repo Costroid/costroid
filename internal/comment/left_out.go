@@ -28,7 +28,8 @@ type BlockLeftOut struct {
 // BlockNoPrice counts the parts of a plan after the change that no price matched,
 // those of them that are a whole resource and those that had a price before the
 // change, and names the first of them. Parts is 0 where a figure leaves resources
-// out and each of them is charged for a use that nobody stated.
+// out and each of them is charged for a use that nobody stated, or goes with the
+// change.
 type BlockNoPrice struct {
 	Parts     int                     `json:"parts"`
 	Resources int                     `json:"resources,omitempty"`
