@@ -2713,6 +2713,7 @@ A workflow of yours may plan pull requests with no stored key already. `init` th
 | ----- | -------------------- | ------------------------- |
 | AWS | `aws-actions/configure-aws-credentials` | `role-to-assume` |
 | Azure | `azure/login` | `client-id`, `tenant-id` and `subscription-id` |
+| Azure, by its Terraform provider | A step that plans, with `ARM_USE_OIDC` set to `true` in the `env` of the step, its job or the workflow | `ARM_CLIENT_ID`, `ARM_TENANT_ID` and `ARM_SUBSCRIPTION_ID` |
 | Google Cloud | `google-github-actions/auth` | `workload_identity_provider`, and `service_account` where it names one |
 
 Your cloud must accept the new workflow too. A trust that accepts the repository's pull requests does. A trust that names a workflow or a branch refuses it, and the plan then fails to sign in. Add the new workflow to the trust, or go back to a stored key:
