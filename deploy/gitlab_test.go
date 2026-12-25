@@ -89,6 +89,10 @@ func newRelease(t *testing.T) *release {
 done
 cp "$STUB_ROOT/release/${url##*/}" "$out"`)
 	r.script(filepath.Join(r.dir, "cosign-linux-amd64"), `printf '%s\n' "$@" > "$STUB_ROOT/cosign"
+if [ -n "$STUB_BLOCKED" ] && [[ " $* " != *" --trusted-root "* ]]; then
+  echo "Error: trusted root is required when using new bundle format" >&2
+  exit 1
+fi
 exit ${STUB_COSIGN_EXIT:-0}`)
 	r.file("costroid-linux-amd64", releaseBytes)
 	r.file("SHA256SUMS.sigstore.json", "{}")
@@ -206,6 +210,55 @@ func TestGitLabTemplateNoHandHash(t *testing.T) {
 			}
 			if _, ok := r.installed(); ok {
 				t.Fatal("a refused release was installed")
+			}
+		})
+	}
+}
+
+// TestTheGitLabTemplateChecksTheSignatureWhereSigstoresHostIsBlocked runs the
+// template's install with a cosign that cannot read Sigstore's trusted root
+// from Sigstore's own host. The job takes the copy the release carries, at the
+// template's pin, and cosign checks the same signature against it. Where the
+// release carries none, as an older release does, the job blames the network
+// and not the signature. Azure DevOps' and Jenkins' recipes install
+// with the same lines, which their own tests hold.
+func TestTheGitLabTemplateChecksTheSignatureWhereSigstoresHostIsBlocked(t *testing.T) {
+	_, file := readGitLabTemplate(t)
+	version := file.Variables["COSTROID_VERSION"]
+	unread := "costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, "
+	copied := unread + "so it checks the signature with the copy v" + version + " carries, at its pinned SHA-256\n"
+	for name, want := range map[string]struct {
+		root string
+		env  []string
+		says string
+	}{
+		"the copy the template pins": {root: string(read(t, pinnedRoot))},
+		"no copy":                    {says: unread + "and v" + version + " carries no copy of it, so its signature was not checked and nothing was installed: let the job reach that host, or name a mirror in COSTROID_MIRROR\n"},
+		"another root":               {root: `{"mediaType": "another root"}`, says: "costroid: trusted_root.json does not match its pinned SHA-256\n"},
+		"a signature cosign refuses against the copy": {root: string(read(t, pinnedRoot)), env: []string{"STUB_COSIGN_EXIT=1"},
+			says: "costroid: the signature on SHA256SUMS of v" + version + " does not verify, so nothing was installed\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRelease(t)
+			if want.root != "" {
+				r.file("trusted_root.json", want.root)
+			}
+			code, output := r.install(file, append(want.env, r.cosignPin(), "STUB_BLOCKED=1")...)
+			if told := strings.Contains(output, copied); told != (want.root != "") {
+				t.Errorf("the job says that it takes the release's copy: %v\n%s", told, output)
+			}
+			_, installed := r.installed()
+			if want.says != "" {
+				if code == 0 || installed || !strings.HasSuffix(output, want.says) {
+					t.Errorf("exit %d, installed %v, want a refusal that ends %q:\n%s", code, installed, want.says, output)
+				}
+				return
+			}
+			if code != 0 || !installed {
+				t.Fatalf("exit %d, installed %v:\n%s", code, installed, output)
+			}
+			if args := string(read(t, filepath.Join(r.root, "cosign"))); !strings.Contains(args, "--trusted-root\n") || !strings.Contains(args, releaseIdentity+version+"\n") {
+				t.Errorf("cosign ran with\n%s", args)
 			}
 		})
 	}

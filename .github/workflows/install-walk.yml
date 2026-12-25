@@ -1,0 +1,106 @@
+name: install-walk
+
+# The install pages against the release they name, as somebody who has never
+# seen Costroid follows them. Nothing in this repository notices when a
+# published release stops installing, so this runs once a week, by hand, and on
+# a pull request that changes how an install works.
+#
+# pages: e2e/install-walk.sh, in fresh ubuntu, debian and alpine containers,
+# and the image with no sign-in.
+#
+# verify: the commands of docs/verify.md on the image and on a binary, and the
+# install script on a network that drops what is sent to Sigstore's host.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/install-walk.yml
+      - e2e/install-walk.sh
+      - e2e/testdata/install-walk.want
+      - scripts/install.sh
+
+permissions: {}
+
+concurrency:
+  group: install-walk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: 1.27.5
+
+jobs:
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - run: make install-walk
+
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      attestations: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the release the pages name
+        run: |
+          version=$(sed -n 's/^  COSTROID_VERSION: //p' recipes/gitlab-ci.yml)
+          commit=$(sed -n 's/^  COSTROID_COMMIT: //p' recipes/gitlab-ci.yml)
+          image=$(gh release view "v$version" --json body --jq .body | grep -o 'ghcr\.io/costroid/costroid@sha256:[0-9a-f]\{64\}')
+          printf 'VERSION=%s\nCOMMIT=%s\nIMAGE=%s\n' "$version" "$commit" "$image" | tee -a "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Verify the image's signature
+        run: |
+          cosign verify "$IMAGE" \
+            --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v$VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+      - name: Hold the image's tag to the signed digest
+        run: |
+          tagged=$(docker buildx imagetools inspect "ghcr.io/costroid/costroid:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          if [[ $tagged != "${IMAGE#*@}" ]]; then
+            echo "::error::ghcr.io/costroid/costroid:$VERSION names $tagged, and the release notes name $IMAGE"
+            exit 1
+          fi
+      - name: Verify the provenance of a binary and of the image
+        run: |
+          gh release download "v$VERSION" --pattern costroid-linux-amd64
+          for subject in costroid-linux-amd64 "oci://$IMAGE"; do
+            echo "$subject"
+            gh attestation verify "$subject" --repo Costroid/costroid \
+              --signer-workflow Costroid/costroid/.github/workflows/build.yml \
+              --source-ref "refs/tags/v$VERSION"
+          done
+      # 192.0.2.1 belongs to nobody (RFC 5737), so nothing answers there, as
+      # behind a firewall that drops a packet and says nothing. It comes last,
+      # because the machine's resolver can keep the address for a while.
+      - name: Install where Sigstore's host is blocked
+        run: |
+          sed -e "s/^version=\$/version=$VERSION/" -e "s/^commit=\$/commit=$COMMIT/" scripts/install.sh >costroid-install.sh
+          carried=$(gh release view "v$VERSION" --json assets --jq '[.assets[].name] | index("trusted_root.json") != null')
+          echo "192.0.2.1 tuf-repo-cdn.sigstore.dev" | sudo tee -a /etc/hosts
+          code=0
+          time sh costroid-install.sh "$PWD/bin" 2>install.log || code=$?
+          cat install.log
+          if [[ $carried == true ]]; then
+            [[ $code == 0 ]] && bin/costroid version
+          else
+            echo "v$VERSION carries no trusted_root.json, so the script has to stop and say what it could not read"
+            [[ $code == 1 && ! -e bin ]] && grep -q "could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev" install.log
+          fi

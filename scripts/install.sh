@@ -9,6 +9,12 @@
 # for this machine, from the same page. The binary must match its line in
 # SHA256SUMS, and only then is it copied to DIRECTORY as costroid.
 #
+# cosign reads Sigstore's trusted root, the keys it checks a signature with,
+# from tuf-repo-cdn.sigstore.dev. Where it cannot, the script downloads the
+# copy the release carries, trusted_root.json, says so, and has cosign check
+# the same signature against that. The copy must match the SHA-256 this script
+# holds for it.
+#
 # The check runs the cosign on PATH when it is 3 or later. Otherwise the script
 # first downloads cosign-<os>-<arch> into the same temporary directory from
 # https://github.com/sigstore/cosign/releases/download/v3.0.6/, and runs it
@@ -18,10 +24,10 @@
 # With COSTROID_MIRROR set to an https URL, every file comes from
 # COSTROID_MIRROR/v<version>/ and from nowhere else: the release's files under
 # the release's names, cosign-<os>-<arch> when no cosign 3 or later is on PATH,
-# and trusted_root.json, Sigstore's trusted root, which must match the SHA-256
-# this script holds for it. cosign then checks the same signature, at the same
-# tag and commit, against that file with no network. The mirror page of the
-# documentation, docs/mirror.md, says how to fill a mirror.
+# and trusted_root.json, held to its SHA-256 as above. cosign then checks the
+# same signature, at the same tag and commit, against that file with no
+# network. The mirror page of the documentation, docs/mirror.md, says how to
+# fill a mirror.
 #
 # It asks for no privilege and changes nothing outside DIRECTORY. The temporary
 # directory is removed when it ends. Its last line is the command to run next.
@@ -42,7 +48,8 @@ cosign_version=v3.0.6
 
 # Sigstore's trusted root, trusted_root.json, as version 14 of the targets.json
 # of Sigstore's TUF repository lists it. An install from a mirror checks the
-# signature against this file alone.
+# signature against this file alone, and so does an install that cannot read
+# the root from Sigstore's own host.
 trusted_root_sha256=6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
 
 repository=https://github.com/Costroid/costroid
@@ -114,10 +121,20 @@ download() {
 
 release=$repository/releases/download/v$version
 cosign_release=https://github.com/sigstore/cosign/releases/download/$cosign_version
+from=
 if [ -n "$mirror" ]; then
   release=$mirror/v$version
   cosign_release=$release
+  from=" from $release/"
 fi
+
+# untrusted ends the script when curl's exit code $1 says that it does not
+# trust the server's certificate, which a new download would not change. That
+# is a mirror, or a network that opens TLS, with a company's own authority.
+untrusted() {
+  [ "$1" -ne 60 ] ||
+    fail "curl does not trust the certificate that answered for $2, so nothing was installed: name a file with your company's authority in CURL_CA_BUNDLE, as $repository/blob/main/docs/mirror.md#a-certificate-of-your-own shows"
+}
 
 # fetching_cosign says why the script downloads cosign, and from where.
 fetching_cosign() {
@@ -146,7 +163,10 @@ else
   fetching_cosign "cosign 3 or later is not on PATH"
 fi
 if [ -z "$cosign" ]; then
-  if ! download "cosign-$os-$arch" "$cosign_release" "$long"; then
+  code=0
+  download "cosign-$os-$arch" "$cosign_release" "$long" || code=$?
+  if [ "$code" -ne 0 ]; then
+    untrusted "$code" "$cosign_release/"
     [ -z "$mirror" ] ||
       fail "could not download cosign-$os-$arch from $release/, so nothing was installed: put cosign $cosign_version there, or install cosign 3 or later, as $repository/blob/main/docs/mirror.md shows"
     fail "could not download cosign $cosign_version, so nothing was installed: install cosign 3 or later and run this again, or install costroid by hand as $repository/blob/main/docs/install.md#the-binary shows"
@@ -158,7 +178,10 @@ if [ -z "$cosign" ]; then
 fi
 
 fetch() {
-  download "$1" "$release" "${2:-}" && return
+  code=0
+  download "$1" "$release" "${2:-}" || code=$?
+  [ "$code" -ne 0 ] || return 0
+  untrusted "$code" "$release/"
   [ -z "$mirror" ] || fail "could not download $1 of v$version from $release/, so nothing was installed"
   fail "could not download $1 of v$version"
 }
@@ -166,31 +189,45 @@ fetch() {
 echo "costroid: checking the signature on SHA256SUMS of v$version" >&2
 fetch SHA256SUMS
 fetch SHA256SUMS.sigstore.json
-# From a mirror, cosign reads Sigstore's trusted root from the file this
-# script holds the SHA-256 of, in place of Sigstore's TUF repository.
-set --
+
+# signed runs cosign on SHA256SUMS and keeps what it said. With no
+# --trusted-root, cosign reads Sigstore's from Sigstore's own host.
+signed() {
+  said=$("$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+    --certificate-identity "$repository/.github/workflows/release.yml@refs/tags/v$version" \
+    --certificate-oidc-issuer "$issuer" \
+    --certificate-github-workflow-sha "$commit" "$scratch/SHA256SUMS" 2>&1)
+}
+refused() {
+  printf '%s\n' "$said" >&2
+  fail "the signature on SHA256SUMS of v$version does not verify, so nothing was installed"
+}
+
+root=
 if [ -n "$mirror" ]; then
   fetch trusted_root.json
-  [ "$(sha256 "$scratch/trusted_root.json")" = "$trusted_root_sha256" ] ||
-    fail "trusted_root.json from $release/ is not the Sigstore trusted root whose SHA-256 this script holds, so nothing was installed"
-  set -- --trusted-root "$scratch/trusted_root.json"
-fi
-verified=yes
-said=$("$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
-  --certificate-identity "$repository/.github/workflows/release.yml@refs/tags/v$version" \
-  --certificate-oidc-issuer "$issuer" \
-  --certificate-github-workflow-sha "$commit" "$scratch/SHA256SUMS" 2>&1) || verified=
-if [ -n "$said" ]; then printf '%s\n' "$said" >&2; fi
-if [ -z "$verified" ]; then
+  root=$scratch/trusted_root.json
+elif ! signed; then
   # Without Sigstore's trusted root cosign checks nothing, so the release is
   # not at fault: a network that blocks Sigstore's host reads so.
-  case $mirror:$said in
-    :*"trusted root is required"*)
-      fail "cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v$version was not checked and nothing was installed: let this machine reach that host, install from a mirror as $repository/blob/main/docs/mirror.md shows, or install costroid by hand, with its SHA-256 checked and no signature, as $repository/blob/main/docs/install.md#the-binary shows"
-      ;;
+  case $said in
+    *"trusted root is required"*) ;;
+    *) refused ;;
   esac
-  fail "the signature on SHA256SUMS of v$version does not verify, so nothing was installed"
+  unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
+  if ! download trusted_root.json "$release" 2>/dev/null; then
+    printf '%s\n' "$said" >&2
+    fail "$unread, and v$version's copy of it could not be downloaded, so the signature on SHA256SUMS of v$version was not checked and nothing was installed: let this machine reach that host, install from a mirror as $repository/blob/main/docs/mirror.md shows, or install costroid by hand, with its SHA-256 checked and no signature, as $repository/blob/main/docs/install.md#the-binary shows"
+  fi
+  echo "costroid: $unread, so it checks the signature with the copy v$version carries, whose SHA-256 this script holds" >&2
+  root=$scratch/trusted_root.json
 fi
+if [ -n "$root" ]; then
+  [ "$(sha256 "$root")" = "$trusted_root_sha256" ] ||
+    fail "trusted_root.json from $release/ is not the Sigstore trusted root whose SHA-256 this script holds, so nothing was installed"
+  signed --trusted-root "$root" || refused
+fi
+if [ -n "$said" ]; then printf '%s\n' "$said" >&2; fi
 
 expected=$(awk -v name="$binary" '$2 == name { print $1 }' "$scratch/SHA256SUMS")
 [ -n "$expected" ] || fail "SHA256SUMS of v$version holds no line for $binary"
@@ -203,11 +240,7 @@ mkdir -p "$directory"
 cp "$scratch/$binary" "$directory/.costroid.new"
 chmod 0755 "$directory/.costroid.new"
 mv -f "$directory/.costroid.new" "$directory/costroid"
-if [ -n "$mirror" ]; then
-  echo "costroid: installed v$version from $release/ at $directory/costroid, checked by its signature" >&2
-else
-  echo "costroid: installed v$version at $directory/costroid, checked by its signature" >&2
-fi
+echo "costroid: installed v$version$from at $directory/costroid, checked by its signature" >&2
 
 next=$directory/costroid
 case :$PATH: in

@@ -8,6 +8,8 @@
 # Given no version and no sha256, it installs the release whose tag points at
 # this action's commit, and takes the SHA-256 from that release's SHA256SUMS
 # once cosign shows the release workflow signed it at that tag and commit.
+# cosign reads Sigstore's trusted root from tuf-repo-cdn.sigstore.dev. Where it
+# cannot, the step takes the copy the release carries, at the SHA-256 below.
 # Given a mirror, every file comes from <mirror>/v<version>/ and from nowhere
 # else. The version is then the workflow's, since no tag list is read, and the
 # signature binds it to the action's commit. cosign comes from the mirror at the
@@ -26,7 +28,8 @@ pin_hint="pin Costroid/costroid/action to the full commit SHA of a release tag, 
 
 # cosign v3.0.6 for each runner, as the cosign release's cosign_checksums.txt
 # lists it, and Sigstore's trusted root, as version 14 of the targets.json of
-# Sigstore's TUF repository lists it. An install from a mirror reads both.
+# Sigstore's TUF repository lists it. An install from a mirror reads both, and
+# one that cannot read the root from Sigstore's own host reads the root.
 cosign_version=v3.0.6
 declare -A cosign_sha256=(
   [amd64]=c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
@@ -218,29 +221,50 @@ find_release() {
   version=${tag#v}
 }
 
+# signed runs cosign, $1, on SHA256SUMS for the tag and the commit, and sets
+# said to what it printed. With no --trusted-root, cosign reads Sigstore's from
+# Sigstore's own host.
+signed() {
+  local cosign=$1 tag=$2 commit=$3
+  shift 3
+  said=$("$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+    --certificate-identity "https://github.com/$repository/.github/workflows/release.yml@refs/tags/$tag" \
+    --certificate-oidc-issuer "$issuer" \
+    --certificate-github-workflow-sha "$commit" \
+    "$scratch/SHA256SUMS" 2>&1)
+}
+
+refused() {
+  echo "$said" >&2
+  fail "the signature on SHA256SUMS of $1 does not verify, so nothing was installed"
+}
+
 # read_signed_sum sets sum to the binary's line of SHA256SUMS, once cosign
 # shows that the release workflow signed SHA256SUMS at the tag, from the commit.
 read_signed_sum() {
-  local commit=$1 tag=v$version cosign=cosign root said trust=()
+  local commit=$1 tag=v$version cosign=cosign root="" said unread
   fetch SHA256SUMS || fail "$tag has no SHA256SUMS"
   fetch SHA256SUMS.sigstore.json || fail "$tag has no signature for SHA256SUMS"
   if [[ -n $mirror ]]; then
     cosign=$(mirrored_cosign)
-    root=$(mirrored_trusted_root)
-    trust=(--trusted-root "$root")
-  fi
-  if ! said=$("$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "${trust[@]}" \
-    --certificate-identity "https://github.com/$repository/.github/workflows/release.yml@refs/tags/$tag" \
-    --certificate-oidc-issuer "$issuer" \
-    --certificate-github-workflow-sha "$commit" \
-    "$scratch/SHA256SUMS" 2>&1); then
-    echo "$said" >&2
+    fetch trusted_root.json
+    root=$scratch/trusted_root.json
+  elif ! signed "$cosign" "$tag" "$commit"; then
     # Without Sigstore's trusted root cosign checks nothing, so the release is
     # not at fault: a runner whose egress blocks Sigstore's host reads so.
-    if [[ -z $mirror && $said == *"trusted root is required"* ]]; then
-      fail "cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of $tag was not checked and nothing was installed: let the job reach that host, or name a mirror"
+    [[ $said == *"trusted root is required"* ]] || refused "$tag"
+    unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
+    if ! download trusted_root.json 2>/dev/null; then
+      echo "$said" >&2
+      fail "$unread, and $tag carries no copy of it, so the signature on SHA256SUMS of $tag was not checked and nothing was installed: let the job reach that host, or name a mirror"
     fi
-    fail "the signature on SHA256SUMS of $tag does not verify, so nothing was installed"
+    echo "costroid: $unread, so it checks the signature with the copy $tag carries, whose SHA-256 this step holds" >&2
+    root=$scratch/trusted_root.json
+  fi
+  if [[ -n $root ]]; then
+    echo "$trusted_root_sha256  $root" | sha256sum --check --status ||
+      fail "trusted_root.json from $(release)/ is not the Sigstore trusted root whose SHA-256 this step holds, so nothing was installed"
+    signed "$cosign" "$tag" "$commit" --trusted-root "$root" || refused "$tag"
   fi
   echo "$said" >&2
   sum=$(awk -v name="$asset" '$2 == name { print $1 }' "$scratch/SHA256SUMS")
@@ -256,15 +280,6 @@ mirrored_cosign() {
     fail "cosign $cosign_version from $(release)/ does not match its pinned SHA-256, so nothing was installed"
   chmod 0755 "$scratch/$name"
   echo "$scratch/$name"
-}
-
-# mirrored_trusted_root prints the path of Sigstore's trusted root from the
-# mirror, once it matches its pin.
-mirrored_trusted_root() {
-  fetch trusted_root.json
-  echo "$trusted_root_sha256  $scratch/trusted_root.json" | sha256sum --check --status ||
-    fail "trusted_root.json from $(release)/ is not the Sigstore trusted root whose SHA-256 this step holds, so nothing was installed"
-  echo "$scratch/trusted_root.json"
 }
 
 version=${COSTROID_VERSION:-}

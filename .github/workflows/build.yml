@@ -102,11 +102,15 @@ jobs:
         run: helm package deploy/helm/costroid --version "$VERSION" --app-version "$VERSION" --destination dist
       - name: Add the notice and the licence
         run: cp NOTICE LICENSE dist/
+      # An install that cannot read Sigstore's trusted root from Sigstore's own
+      # host reads this copy, at the SHA-256 the install holds for it.
+      - name: Add Sigstore's trusted root
+        run: cp scripts/trusted_root.json dist/
       - id: sum
         name: Sum the files
         working-directory: dist
         run: |
-          sha256sum costroid-* costroid.spdx.json NOTICE LICENSE >SHA256SUMS
+          sha256sum costroid-* costroid.spdx.json NOTICE LICENSE trusted_root.json >SHA256SUMS
           echo "files=$({ cat SHA256SUMS; sha256sum SHA256SUMS; } | base64 -w 0)" >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

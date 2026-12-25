@@ -15,7 +15,7 @@ const (
 	agentLabel   = "/(^|,)costroid-agent(,|$)/"
 	reportRule   = `    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || ($COSTROID_AGENT != "none" && $CI_MERGE_REQUEST_LABELS !~ ` + agentLabel + ")\n"
 	reportStage  = "costroid:report:\n  extends: .costroid-install\n  stage: .post\n"
-	commitFlag   = ` \` + "\n" + `        --certificate-github-workflow-sha "${COSTROID_COMMIT}"`
+	commitFlag   = ` \` + "\n" + `          --certificate-github-workflow-sha "${COSTROID_COMMIT}"`
 )
 
 func gitLabTemplate(t *testing.T) (string, *yaml.Node) {
