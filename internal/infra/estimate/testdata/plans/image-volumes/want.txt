@@ -56,17 +56,17 @@ aws_instance.all
   after root volume: 8 GB-Months x 0.08 USD = 0.64 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after root volume gp3 iops: 1000 IOPS-Months x 0.005 USD = 5 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after root volume gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 3: 500 GB-Months x 0.04 USD = 20 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 4: 50 GB-Months x 0.05 USD = 2.5 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 5: 10 GB-Months x 0.12 USD = 1.2 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 5 io1 iops: 500 IOPS-Months x 0.065 USD = 32.5 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
+  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 3: 500 GB-Months x 0.04 USD = 20 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 4: 50 GB-Months x 0.05 USD = 2.5 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 5: 10 GB-Months x 0.12 USD = 1.2 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 5 io1 iops: 500 IOPS-Months x 0.065 USD = 32.5 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out magnetic volume requests: The instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
@@ -120,17 +120,17 @@ aws_instance.runs
   after root volume: 8 GB-Months x 0.08 USD = 0.64 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after root volume gp3 iops: 1000 IOPS-Months x 0.005 USD = 5 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after root volume gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 3: 500 GB-Months x 0.04 USD = 20 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 4: 50 GB-Months x 0.05 USD = 2.5 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 5: 10 GB-Months x 0.12 USD = 1.2 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 5 io1 iops: 500 IOPS-Months x 0.065 USD = 32.5 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
+  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 3: 500 GB-Months x 0.04 USD = 20 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 4: 50 GB-Months x 0.05 USD = 2.5 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 5: 10 GB-Months x 0.12 USD = 1.2 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 5 io1 iops: 500 IOPS-Months x 0.065 USD = 32.5 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out magnetic volume requests: The instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
@@ -171,17 +171,17 @@ aws_spot_instance_request.all
   after root volume: 8 GB-Months x 0.08 USD = 0.64 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after root volume gp3 iops: 1000 IOPS-Months x 0.005 USD = 5 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after root volume gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 3: 500 GB-Months x 0.04 USD = 20 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 4: 50 GB-Months x 0.05 USD = 2.5 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 5: 10 GB-Months x 0.12 USD = 1.2 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 5 io1 iops: 500 IOPS-Months x 0.065 USD = 32.5 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
-  after image volume 2 io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ebs_block_device defaulted to [], ephemeral_block_device defaulted to []
+  after image volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 3: 500 GB-Months x 0.04 USD = 20 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 4: 50 GB-Months x 0.05 USD = 2.5 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 5: 10 GB-Months x 0.12 USD = 1.2 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 5 io1 iops: 500 IOPS-Months x 0.065 USD = 32.5 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume 2 io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
