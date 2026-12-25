@@ -2,6 +2,7 @@ package plan
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -1025,5 +1026,39 @@ func TestWhatRefersByItsKeyCountsForTheOneWithTheSameKey(t *testing.T) {
 		if from, to := p.ReferrerByKey(r, "aws_autoscaling_group", "launch_template[].id"); from != tc.from || to != tc.to {
 			t.Errorf("%s: %q read as %q, want %q as %q", tc.address, from, to, tc.from, tc.to)
 		}
+	}
+}
+
+// TestReferencedAllReadsTheAttributesOfABlock reads what the blocks of a
+// replicated VM name, where the configuration states the references of each
+// attribute and not of the blocks together.
+func TestReferencedAllReadsTheAttributesOfABlock(t *testing.T) {
+	p, err := Parse([]byte(`{"format_version":"1.2","terraform_version":"1.17.3","planned_values":{},
+"resource_changes":[
+{"address":"azurerm_managed_disk.a","mode":"managed","type":"azurerm_managed_disk","name":"a","provider_name":"registry.terraform.io/hashicorp/azurerm","change":{"actions":["create"],"before":null,"after":{"disk_size_gb":64},"after_unknown":{"id":true}}},
+{"address":"azurerm_managed_disk.b","mode":"managed","type":"azurerm_managed_disk","name":"b","provider_name":"registry.terraform.io/hashicorp/azurerm","change":{"actions":["create"],"before":null,"after":{"disk_size_gb":128},"after_unknown":{"id":true}}},
+{"address":"azurerm_site_recovery_replicated_vm.a","mode":"managed","type":"azurerm_site_recovery_replicated_vm","name":"a","provider_name":"registry.terraform.io/hashicorp/azurerm","change":{"actions":["create"],"before":null,"after":{"managed_disk":[{},{}]},"after_unknown":{"managed_disk":[{"disk_id":true},{"disk_id":true}]}}}],
+"configuration":{"root_module":{"resources":[
+{"address":"azurerm_managed_disk.a","mode":"managed","type":"azurerm_managed_disk","name":"a","expressions":{}},
+{"address":"azurerm_managed_disk.b","mode":"managed","type":"azurerm_managed_disk","name":"b","expressions":{}},
+{"address":"azurerm_site_recovery_replicated_vm.a","mode":"managed","type":"azurerm_site_recovery_replicated_vm","name":"a","expressions":{"managed_disk":[
+{"disk_id":{"references":["azurerm_managed_disk.b.id","azurerm_managed_disk.b"]}},{"disk_id":{"references":["azurerm_managed_disk.a.id","azurerm_managed_disk.a"]}}]}}]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := p.Resources[2]
+	var sizes []string
+	for _, disk := range p.ReferencedAll(r, "managed_disk", "azurerm_managed_disk") {
+		size, err := disk.Get("disk_size_gb")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sizes = append(sizes, fmt.Sprint(size.Raw))
+	}
+	if !slices.Equal(sizes, []string{"64", "128"}) || p.RefCount(r, "managed_disk", "azurerm_managed_disk") != 2 {
+		t.Errorf("the blocks name disks of %q", sizes)
+	}
+	if got := p.RefCount(r, "managed", "azurerm_managed_disk"); got != 0 {
+		t.Errorf("a name that starts the block's counts %d", got)
 	}
 }
