@@ -443,6 +443,12 @@ case "$1" in infra) for last; do :; done; echo "$6" > "$last" ;; esac`)
 	if argv := s.recorded("argv"); !strings.Contains(argv, " --usage infra/costroid-usage.yaml --out ") || strings.Contains(argv, "--project") {
 		t.Errorf("costroid ran with %s", argv)
 	}
+	// An entry of a matrix that gives no name takes that of its job.
+	east := publish("", "2", "SYSTEM_TOTALJOBSINPHASE=2", "AGENT_JOBNAME=plan east")
+	west := publish("", "2", "SYSTEM_TOTALJOBSINPHASE=2", "AGENT_JOBNAME=plan west")
+	if argv := s.recorded("argv"); east == west || !strings.Contains(argv, " --project plan west ") {
+		t.Errorf("two entries are published as %s and %s, and costroid ran with %s", east, west, argv)
+	}
 	if err := os.RemoveAll(filepath.Join(temporary, "rows")); err != nil {
 		t.Fatal(err)
 	}
