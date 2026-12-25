@@ -42,7 +42,7 @@ jobs:
           path: ${{ runner.temp }}/costroid-follow-up
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+      - uses: Costroid/costroid/action@48e1f151bf48d2a25f5da483623d073fe774aebc # v1.0.0-alpha.64
         with:
           stage: install
       - name: Post the check

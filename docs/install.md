@@ -7,7 +7,7 @@
 The release carries `costroid-install.sh`. It checks the release's signature with cosign and the binary against `SHA256SUMS` before it installs anything, to `$HOME/.local/bin`, and asks for no privilege. Read it first:
 
 ```sh
-curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.53/costroid-install.sh
+curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.64/costroid-install.sh
 cat costroid-install.sh
 sh costroid-install.sh
 ```
@@ -22,11 +22,11 @@ On a network that reaches GitHub and blocks Sigstore, the script cannot check th
 
 ## The binary
 
-The commands below install `1.0.0-alpha.53`, the release the recipes pin. It is a pre-release. Download the binary for your platform from [the release](https://github.com/Costroid/costroid/releases/tag/v1.0.0-alpha.53), check it against `SHA256SUMS`, and put it in `~/.local/bin`, where the script installs, with no `sudo`:
+The commands below install `1.0.0-alpha.64`, the release the recipes pin. It is a pre-release. Download the binary for your platform from [the release](https://github.com/Costroid/costroid/releases/tag/v1.0.0-alpha.64), check it against `SHA256SUMS`, and put it in `~/.local/bin`, where the script installs, with no `sudo`:
 
 ```sh
-curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.53/costroid-linux-amd64
-curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.53/SHA256SUMS
+curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.64/costroid-linux-amd64
+curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.64/SHA256SUMS
 grep ' costroid-linux-amd64$' SHA256SUMS | sha256sum -c
 chmod +x costroid-linux-amd64
 mkdir -p ~/.local/bin
@@ -34,16 +34,16 @@ mv costroid-linux-amd64 ~/.local/bin/costroid
 ~/.local/bin/costroid version
 ```
 
-The last line prints `costroid 1.0.0-alpha.53, catalog 0.4.8, prices read 2026-12-21`. Any directory works in place of `~/.local/bin`, such as `/usr/local/bin` with `sudo mv`. With `~/.local/bin` on your `PATH`, `costroid` alone runs it. The release holds four binaries: `costroid-linux-amd64`, `costroid-linux-arm64`, `costroid-darwin-amd64` and `costroid-darwin-arm64`. For another platform, replace `linux-amd64` in every line. On macOS, `shasum -a 256 -c` takes the place of `sha256sum -c`.
+The last line prints `costroid 1.0.0-alpha.64, catalog 0.4.9, prices read 2026-12-23`. Any directory works in place of `~/.local/bin`, such as `/usr/local/bin` with `sudo mv`. With `~/.local/bin` on your `PATH`, `costroid` alone runs it. The release holds four binaries: `costroid-linux-amd64`, `costroid-linux-arm64`, `costroid-darwin-amd64` and `costroid-darwin-arm64`. For another platform, replace `linux-amd64` in every line. On macOS, `shasum -a 256 -c` takes the place of `sha256sum -c`.
 
 ## The signature
 
 Each file is signed with cosign, keyless, by this repository's release workflow. To check the binary's signature, with cosign 3 or later:
 
 ```sh
-curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.53/costroid-linux-amd64.sigstore.json
+curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.64/costroid-linux-amd64.sigstore.json
 cosign verify-blob --bundle costroid-linux-amd64.sigstore.json \
-  --certificate-identity https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v1.0.0-alpha.53 \
+  --certificate-identity https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v1.0.0-alpha.64 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com ~/.local/bin/costroid
 ```
 
@@ -54,10 +54,10 @@ The identity is the release workflow at the release's tag, so a file signed by a
 With Go 1.27 or later:
 
 ```sh
-go install github.com/Costroid/costroid/cmd/costroid@v1.0.0-alpha.53
+go install github.com/Costroid/costroid/cmd/costroid@v1.0.0-alpha.64
 ```
 
-`go install` records the release's version, so `costroid version` prints it. The build records no commit, so `init` reads the commit the release's tag names from github.com with `git ls-remote`, pins it and says so. Where github.com is unreachable, pass the commit of `v1.0.0-alpha.53` with `--action-ref 2ab2799e658d04f8f63e42e5935016fc7f029d6b`.
+`go install` records the release's version, so `costroid version` prints it. The build records no commit, so `init` reads the commit the release's tag names from github.com with `git ls-remote`, pins it and says so. Where github.com is unreachable, pass the commit of `v1.0.0-alpha.64` with `--action-ref 48e1f151bf48d2a25f5da483623d073fe774aebc`.
 
 To build from a checkout instead, run `make build`. That build belongs to no release either.
 
@@ -66,7 +66,7 @@ To build from a checkout instead, run `make build`. That build belongs to no rel
 With Docker:
 
 ```sh
-docker run --rm ghcr.io/costroid/costroid:1.0.0-alpha.53 demo
+docker run --rm ghcr.io/costroid/costroid:1.0.0-alpha.64 demo
 ```
 
 The image runs `demo`. It holds no git, so `init` needs the binary.
