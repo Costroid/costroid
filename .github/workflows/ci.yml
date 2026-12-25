@@ -349,6 +349,8 @@ jobs:
           for file in SHA256SUMS SHA256SUMS.sigstore.json costroid-install.sh; do
             curl -fsSL --retry 3 -o "dist/$file" "$RELEASE/$file"
           done
+          # 1.0.0-alpha.48 carries no trusted root of its own.
+          cp source/scripts/trusted_root.json dist/
           yq -r '.jobs.sign.steps[] | select((.run // "") | contains("--trusted-root")) | .run' source/.github/workflows/release.yml >check.sh
           if [[ ! -s check.sh ]]; then
             echo "::error::release.yml's sign job has no step that verifies under --trusted-root"
