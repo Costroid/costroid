@@ -545,7 +545,15 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region %s --service '%s' --out DIR\n",
 			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge, strings.Join(result.GoogleRegions, ","), strings.Join(result.GoogleServices, ","))
 	}
-	advice := usageAdvice(result, file, ask.planPath, ask.pricesDir, of.usage)
+	planPath, pricesDir, gone := ask.planPath, ask.pricesDir, goneAfterJob(os.Getenv)
+	if gone(planPath) {
+		planPath = focusfile.PlanFile(planKind(p))
+	}
+	if gone(pricesDir) {
+		// The command builds the prices of a plan that is given none.
+		pricesDir = ""
+	}
+	advice := usageAdvice(result, file, planPath, pricesDir, of.usage)
 	if flags.out == "" {
 		printEstimate(stdout, result)
 		if advice != "" {
@@ -952,6 +960,23 @@ func usedResources(moves []focusfile.UseMove) int {
 func sayUse(stderr io.Writer, moves []focusfile.UseMove) {
 	for _, move := range focusfile.AllUse(moves) {
 		cli.Say(stderr, "costroid: at the same use, %s\n", move.Sentence(func(name string) string { return name }))
+	}
+}
+
+// goneAfterJob says of a path that it is in a temp directory of a CI job, which
+// ends with the job. Anywhere else a person can still open it.
+func goneAfterJob(getenv func(string) string) func(path string) bool {
+	return func(path string) bool {
+		if path == "" || cicontext.Detect(getenv) == cicontext.NoSystem {
+			return false
+		}
+		return slices.ContainsFunc([]string{os.TempDir(), getenv("RUNNER_TEMP"), getenv("AGENT_TEMPDIRECTORY")}, func(temp string) bool {
+			if temp == "" {
+				return false
+			}
+			inside, err := filepath.Rel(temp, path)
+			return err == nil && filepath.IsLocal(inside)
+		})
 	}
 }
 

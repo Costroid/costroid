@@ -187,6 +187,37 @@ func TestInfraUsageSaysWhyItWritesNothing(t *testing.T) {
 	}
 }
 
+// TestAJobsLogNamesNoFileThatIsGoneWithIt reads the same line in a job. A plan
+// and prices in the job's temp directory are named as the guides name them,
+// because nobody can open them once the job has ended. A path in the checkout
+// stays as it is, and so does one in a temp directory of a person's machine.
+func TestAJobsLogNamesNoFileThatIsGoneWithIt(t *testing.T) {
+	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "typical")
+	kept, temp := t.TempDir(), t.TempDir()
+	t.Chdir(kept)
+	copyInto(t, plan, "infra.json")
+	inTemp := filepath.Join(temp, "costroid-plan.json")
+	copyInto(t, plan, inTemp)
+	const says = "4 parts wait for a value the plan does not hold: costroid infra usage --plan "
+	for name, c := range map[string]struct {
+		system, plan, prices, want string
+	}{
+		"in a job, from its temp directory": {"GITHUB_ACTIONS", inTemp, bundle, "plan.json"},
+		"in a job, from the checkout":       {"GITHUB_ACTIONS", "infra.json", bundle, "infra.json"},
+		"on a machine":                      {"", inTemp, bundle, inTemp + " --prices " + bundle},
+	} {
+		clearCI(t)
+		t.Setenv("RUNNER_TEMP", temp)
+		if c.system != "" {
+			t.Setenv(c.system, "true")
+		}
+		code, stdout, stderr := execute(t, "infra", "estimate", "--plan", c.plan, "--prices", c.prices)
+		if want := says + c.want + " writes a usage file with a line for each.\n"; code != 0 || strings.Count(stdout, want) != 1 {
+			t.Errorf("%s: exit %d, no %q in\n%s%s", name, code, want, stdout, stderr)
+		}
+	}
+}
+
 // TestInfraEstimateNamesInfraUsageWhenAPartWaits holds the estimate to one
 // line that names the command, on stdout under the table and on stderr with
 // --out, and to none when the usage file states what the plan does not.

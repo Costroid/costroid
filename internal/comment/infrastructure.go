@@ -789,17 +789,17 @@ const useLead = "At the same use, the change moves what a unit of it costs, and 
 // takes. A plan of Terraform is one its reader makes every day. Any other kind
 // is a file of the job's, so the sentence links to how one is made.
 func usageAdvice(kind string) string {
-	const advice = "`costroid infra usage --plan %s.json` writes a usage file with a line for each value %s does not hold."
+	const advice = "`costroid infra usage --plan %s` writes a usage file with a line for each value %s does not hold."
 	const making = " [How to make that file](https://docs.costroid.com/infrastructure#estimate-a-%s)."
 	switch kind {
 	case focusfile.PlanChangeSet:
-		return fmt.Sprintf(advice+making, "change-set", "the change set", "cloudformation-sam-or-cdk-stack")
+		return fmt.Sprintf(advice+making, focusfile.PlanFile(kind), "the change set", "cloudformation-sam-or-cdk-stack")
 	case focusfile.PlanWhatIf:
-		return fmt.Sprintf(advice+making, "what-if", "the what-if", "bicep-or-arm-deployment")
+		return fmt.Sprintf(advice+making, focusfile.PlanFile(kind), "the what-if", "bicep-or-arm-deployment")
 	case focusfile.PlanPreview:
-		return fmt.Sprintf(advice+making, "preview", "the preview", "pulumi-stack")
+		return fmt.Sprintf(advice+making, focusfile.PlanFile(kind), "the preview", "pulumi-stack")
 	}
-	return fmt.Sprintf(advice, "plan", "the plan")
+	return fmt.Sprintf(advice, focusfile.PlanFile(kind), "the plan")
 }
 
 // withMissing adds the note's parts left out to the section, the unit
