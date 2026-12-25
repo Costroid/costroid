@@ -15,7 +15,8 @@ import (
 // sheet's prices of 2026-12-23 GPT-6.1 Sol costs USD 2.00, 0.10 and 10.00 for
 // a million of each at the standard tier, so 0.0031: twice that in the fast
 // tier, half in flex and six times in ultrafast. Claude Opus 5.5 costs USD 4,
-// 0.20 and 20, so 0.0062, and twice that in the fast tier.
+// 0.20 and 20, so 0.0062, and twice that in the fast tier. Claude Fable 5.2 in
+// the fast tier costs USD 16, 0.40 and 80, so 0.0244.
 func TestRowsPriceTheTierAsked(t *testing.T) {
 	for _, test := range []struct {
 		name, provider, model, tier string
@@ -27,9 +28,10 @@ func TestRowsPriceTheTierAsked(t *testing.T) {
 		{"codex in fast", "openai", "gpt-6.1-sol", "fast", true, false, "0.0062", "gpt-6.1-sol", "fast", "priced at the fast service tier the run asked for"},
 		{"codex in flex", "openai", "gpt-6.1-sol", "flex", true, false, "0.00155", "gpt-6.1-sol", "flex", "priced at the flex service tier the run asked for"},
 		{"codex in a tier the sheet lacks", "openai", "gpt-6.1-terra", "ultrafast", true, false, "0.00155", "gpt-6.1-terra", "standard", "asked for the ultrafast service tier, in which the catalog holds no price for the model"},
-		{"opencode's flex name", "openai", "gpt-6.1-sol-flex", "standard", false, true, "0.00155", "gpt-6.1-sol", "flex", "OpenCode's gpt-6.1-sol-flex is gpt-6.1-sol in the flex service tier"},
+		{"opencode's flex name", "openai", "gpt-6.1-sol-flex", "standard", false, true, "0.00155", "gpt-6.1-sol", "flex", "gpt-6.1-sol-flex is gpt-6.1-sol in the flex service tier"},
 		{"opencode's ultrafast name", "openai", "gpt-6.1-sol-ultrafast", "standard", false, true, "0.0186", "gpt-6.1-sol", "ultrafast", "in the ultrafast service tier"},
-		{"opencode's pro name", "openai", "gpt-6.1-sol-pro", "standard", false, true, "0.0031", "gpt-6.1-sol", "standard", "OpenCode's gpt-6.1-sol-pro is gpt-6.1-sol in its pro mode, at the model's own prices"},
+		{"opencode's pro name", "openai", "gpt-6.1-sol-pro", "standard", false, true, "0.0031", "gpt-6.1-sol", "standard", "gpt-6.1-sol-pro is gpt-6.1-sol in its pro mode, at the model's own prices"},
+		{"foundry's fast name", "anthropic", "claude-fable-5-2-fast", "fast", false, true, "0.0244", "claude-fable-5-2", "fast", "claude-fable-5-2-fast is claude-fable-5-2 in the fast service tier"},
 		{"opencode's fast name", "anthropic", "claude-opus-5-5-fast", "standard", false, true, "0.0124", "claude-opus-5-5", "fast", "in the fast service tier"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

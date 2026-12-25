@@ -12,13 +12,19 @@ import (
 // claudeSpans wraps OTLP/JSON span attributes for one Claude Code resource.
 func claudeSpans(t *testing.T, name string, attributes map[string]string) []byte {
 	t.Helper()
+	return agentSpans(t, "claude-code", name, attributes)
+}
+
+// agentSpans is a trace export of one span of the service named.
+func agentSpans(t *testing.T, service, name string, attributes map[string]string) []byte {
+	t.Helper()
 	list := make([]map[string]any, 0, len(attributes))
 	for key, value := range attributes {
 		list = append(list, map[string]any{"key": key, "value": map[string]any{"stringValue": value}})
 	}
 	body, err := json.Marshal(map[string]any{"resourceSpans": []any{map[string]any{
 		"resource": map[string]any{"attributes": []any{
-			map[string]any{"key": "service.name", "value": map[string]any{"stringValue": "claude-code"}},
+			map[string]any{"key": "service.name", "value": map[string]any{"stringValue": service}},
 		}},
 		"scopeSpans": []any{map[string]any{"spans": []any{map[string]any{
 			"traceId":           "aa",

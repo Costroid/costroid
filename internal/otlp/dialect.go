@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -97,8 +98,11 @@ const (
 	providerAnthropic = catalog.ProviderAnthropic
 	providerOpenAI    = catalog.ProviderOpenAI
 	providerGoogle    = catalog.ProviderGoogle
-	tierFast          = "fast"
-	tierStandard      = "standard"
+	// providerGitHub is what Copilot CLI's telemetry names GitHub as when
+	// GitHub serves the model.
+	providerGitHub = "github"
+	tierFast       = "fast"
+	tierStandard   = "standard"
 )
 
 type status int
@@ -414,6 +418,8 @@ func providerOf(dialect Dialect, r *record, model string) string {
 		return providerAnthropic
 	case providerOpenAI:
 		return providerOpenAI
+	case providerGitHub:
+		return catalog.ProviderGitHubCopilot
 	}
 	return catalog.OwnerOf(model)
 }
@@ -483,6 +489,10 @@ func (u *Usage) add(class focus.TokenClass, tokens int64) {
 	}
 }
 
+// noteAssumedLifetime is on a request whose cache writes' lifetime no field
+// states.
+const noteAssumedLifetime = "cache lifetime assumed"
+
 // addWrites assigns cache writes to a lifetime. The dialect's own split wins.
 // What it leaves unsplit takes the provider's rule, and the row says so.
 func (u *Usage) addWrites(c counts, written int64) {
@@ -492,16 +502,35 @@ func (u *Usage) addWrites(c counts, written int64) {
 	if rest <= 0 {
 		return
 	}
-	u.Notes = append(u.Notes, "cache lifetime assumed")
+	u.Notes = append(u.Notes, noteAssumedLifetime)
 	class := focus.CacheWrite5m
 	switch {
-	case u.Provider == providerOpenAI:
+	case u.Provider == providerOpenAI, u.Provider == catalog.ProviderGitHubCopilot && catalog.OwnerOf(u.Model) != providerAnthropic:
 		class = focus.CacheWrite30m
 	case c.subscriptionTTL && u.CostBasis == focus.ListEquivalent:
 		class = focus.CacheWrite1h
 	}
 	u.AssumedWrite = class
 	u.mergeCount(class, rest)
+}
+
+// WritesAsInput counts the request's cache writes as uncached input and adds
+// the note that says so. A request with none stays as it is.
+func (u *Usage) WritesAsInput(note string) {
+	var written int64
+	u.Counts = slices.DeleteFunc(u.Counts, func(count Count) bool {
+		write := count.Class.Lifetime() != ""
+		if write {
+			written += count.Tokens
+		}
+		return write
+	})
+	if written == 0 {
+		return
+	}
+	u.AssumedWrite = ""
+	u.Notes = append(slices.DeleteFunc(u.Notes, func(stated string) bool { return stated == noteAssumedLifetime }), note)
+	u.mergeCount(focus.InputUncached, written)
 }
 
 func (u *Usage) mergeCount(class focus.TokenClass, tokens int64) {

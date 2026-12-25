@@ -395,7 +395,7 @@ func TestCopilotByokReadsMeasured(t *testing.T) {
 			delete(usage, "modelProvider")
 		}
 	}), true)
-	if served.CostBasis != focus.ListEquivalent || len(served.Requests) != 3 || served.Requests[0].Provider != "anthropic" || !strings.Contains(served.Requests[0].Note, "Copilot served this request") {
+	if served.CostBasis != focus.ListEquivalent || len(served.Requests) != 3 || served.Requests[0].Provider != "github-copilot" || !strings.Contains(served.Requests[0].Note, "GitHub served this request") {
 		t.Errorf("Copilot's own routing read %s with %d requests, the first on %q noted %q", served.CostBasis, len(served.Requests), served.Requests[0].Provider, served.Requests[0].Note)
 	}
 

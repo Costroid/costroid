@@ -134,7 +134,7 @@ func (b rowBuilder) sessionRows(report adapter.Report, notes []string) ([]focus.
 		}
 		request = b.asked(request)
 		reported := request.Model
-		searches := b.pricedAs(request)
+		searches := b.settleWrites(b.pricedAs(request))
 		request, err := b.withContextTier(searches)
 		if err != nil {
 			return nil, err
@@ -197,10 +197,10 @@ func (b rowBuilder) searchRow(report adapter.Report, request adapter.Request, re
 }
 
 // asked is the request with the model and the service tier its agent asked the
-// provider for. A name OpenCode makes of a model and a mode becomes that model
-// in that mode's tier, unless prices.models says how to price the name. A tier
-// the sheet does not price the model in becomes the standard tier, where a
-// provider serves a request whose tier it does not sell for the model.
+// provider for. A name made of a model and a mode becomes that model in that
+// mode's tier, unless prices.models says how to price the name. A tier the
+// sheet does not price the model in becomes the standard tier, where a provider
+// serves a request whose tier it does not sell for the model.
 func (b rowBuilder) asked(request adapter.Request) adapter.Request {
 	if _, stated := b.names.PriceAs(request.Model); request.ModeNamed && !stated {
 		if mode, found := b.catalog.Mode(request.Provider, request.Model); found {
@@ -217,6 +217,19 @@ func (b rowBuilder) asked(request adapter.Request) adapter.Request {
 		return noted(request, fmt.Sprintf("asked for the %s service tier, in which the catalog holds no price for the model, so the standard tier prices it", tier))
 	}
 	return noted(request, fmt.Sprintf("priced at the %s service tier the run asked for: its session file does not say which tier served it", tier))
+}
+
+// settleWrites counts the cache writes of a request GitHub served as uncached
+// input where GitHub's price list states no price of a write for the model.
+func (b rowBuilder) settleWrites(request adapter.Request) adapter.Request {
+	writes := request.Tokens.CacheWrite5m + request.Tokens.CacheWrite1h + request.Tokens.CacheWrite30m
+	if writes == 0 || request.Provider != catalog.ProviderGitHubCopilot || b.catalog.PricesWrites(request.Provider, request.Model) {
+		return request
+	}
+	request.Tokens.InputUncached += writes
+	request.Tokens.CacheWrite5m, request.Tokens.CacheWrite1h, request.Tokens.CacheWrite30m = 0, 0, 0
+	request.AssumedWrite = ""
+	return noted(request, catalog.WritesAsInputNote)
 }
 
 func noted(request adapter.Request, note string) adapter.Request {
