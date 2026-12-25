@@ -116,6 +116,10 @@ sources:
     retrieved: 2026-12-25
     for: the fee of Dedicated Instances, once for each hour of a Region that runs any, on its own usage type
     quote: "$2.00 once per hour when using dedicated tenancy (instance or Capacity Reservation) in the EU Frankfurt Region"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/instance.html.markdown
+    retrieved: 2026-12-02
+    for: a root_block_device that states no volume_type has the type of the image's root volume
+    quote: "Defaults to the volume type that the AMI uses."
 usage:
   spot_price_percent:
     kind: number
@@ -195,8 +199,10 @@ let:
   has_root: 'image.size() > 0 && int(image.root_gb) > 0'
   root_names: 'has_root ? [string(image.root_device)] : ["/dev/sda1", "/dev/xvda"]'
   root_of_image: '!configured("root_block_device") && !known("root_block_device[0].volume_type") && has_root'
-  root_mapped: 'root_of_image ? string(image.root_type) : attr("root_block_device[0].volume_type", "")'
-  root_type: 'root_of_image ? string(image.root_type) : known("root_block_device[0].volume_type") ? attr("root_block_device[0].volume_type") : usage("root_volume_type")'
+  # A root_block_device that states no type has the image's.
+  type_of_image: 'configured("root_block_device") && !known("root_block_device[0].volume_type") && !known_later("root_block_device[0].volume_type") && has_root'
+  root_mapped: 'root_of_image || type_of_image ? string(image.root_type) : attr("root_block_device[0].volume_type", "")'
+  root_type: 'root_of_image || type_of_image ? string(image.root_type) : known("root_block_device[0].volume_type") ? attr("root_block_device[0].volume_type") : usage("root_volume_type")'
   root_size: 'root_of_image ? int(image.root_gb) : known("root_block_device[0].volume_size") ? attr("root_block_device[0].volume_size") : usage("root_volume_gb")'
   root_iops_or_included: 'root_of_image ? int(image.root_iops) : attr("root_block_device[0].iops", 3000)'
   root_iops: 'root_of_image ? int(image.root_iops) : attr("root_block_device[0].iops")'
@@ -268,6 +274,9 @@ not_priced:
   - name: volumes of the image
     when: '!known("id") && image.size() > 0 && image.other_volumes > 0'
     reason: The image has more volumes than its root volume, and the instance gets one of each. They are not priced yet.
+  - name: performance of the root volume
+    when: 'type_of_image && image.root_type == "gp3" && (int(image.root_iops) > 3000 && !known("root_block_device[0].iops") || int(image.root_throughput) > 125 && !known("root_block_device[0].throughput"))'
+    reason: The image's root volume has more IOPS or throughput than the price of a gp3 volume includes. The instance's root_block_device states none, and the plan does not say whether it gets the image's.
   - name: magnetic root volume requests
     charge: use
     when: 'root_mapped == "standard"'

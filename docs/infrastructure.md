@@ -1376,7 +1376,9 @@ The estimate then takes from the image, for an `aws_instance`, an `aws_spot_inst
 
 The `operating_system` of the usage file goes before the image. A size or a type that the configuration states goes before both.
 
-Where the plan does not hold the image, the estimate takes Linux, and leaves the root volume out until the usage file states its `root_volume_type` and `root_volume_gb`. This is so for an image written as an id, read from an SSM parameter, or picked by AWS for a platform. It is also so for the plan that HCP Terraform gives to a token which may only read a run, because that plan leaves out what the data sources read. A `root_block_device` with a size and no type also needs the type.
+A `root_block_device` of an `aws_instance` or an `aws_spot_instance_request` that states a size and no type has the image's type. Where the image has more IOPS or throughput than gp3 includes and the block states none, the plan does not tell which the instance gets, and the estimate says so. A block that states no size waits for `root_volume_gb`.
+
+Where the plan does not hold the image, the estimate takes Linux, and leaves the root volume out until the usage file states its `root_volume_type` and `root_volume_gb`. This is so for an image written as an id, read from an SSM parameter, or picked by AWS for a platform. It is also so for the plan that HCP Terraform gives to a token which may only read a run, because that plan leaves out what the data sources read.
 
 A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`, and says so.
 

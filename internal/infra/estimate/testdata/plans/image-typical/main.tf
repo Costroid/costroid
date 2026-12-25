@@ -47,7 +47,7 @@ resource "aws_instance" "windows" {
   subnet_id     = aws_subnet.app.id
 }
 
-# The configuration states a size and no type, so the usage file states gp3.
+# The configuration states a size and no type, so the type is the image's.
 resource "aws_instance" "sized" {
   ami           = data.aws_ami.all["linux"].id
   instance_type = "m7i.large"
@@ -55,6 +55,18 @@ resource "aws_instance" "sized" {
 
   root_block_device {
     volume_size = 50
+  }
+}
+
+# The image's volume has 4,000 IOPS and 250 MB/s, and the configuration states
+# neither, so the plan does not tell whether this one has them.
+resource "aws_instance" "sized_fast" {
+  ami           = data.aws_ami.all["database"].id
+  instance_type = "m7i.large"
+  subnet_id     = aws_subnet.app.id
+
+  root_block_device {
+    volume_size = 60
   }
 }
 

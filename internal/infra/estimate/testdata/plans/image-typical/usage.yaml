@@ -1,4 +1,0 @@
-version: 1
-resources:
-  aws_instance.sized:
-    root_volume_type: gp3

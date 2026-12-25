@@ -9,6 +9,10 @@
 # waits for it or takes the mapping's default, and new is what it gives a
 # resource that is new. The parts under unread cost money and have no attribute
 # of the aws provider, so the estimate names them.
+#
+# The ImageId of AWS::AutoScaling::LaunchConfiguration, AWS::EC2::Instance and
+# AWS::EC2::LaunchTemplate was added by hand on 2026-12-25, here and in the
+# properties that the tests read. Nobody has compared it with the schema below.
 schema: costroid.cloudformation/v1
 sources:
   - url: https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip

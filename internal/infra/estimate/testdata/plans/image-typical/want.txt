@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 2215.8784375
+month 2026-12, 744 hours; before 0, after 2667.0784375
 aws_autoscaling_group.database
   after compute: 2232 Hours x 0.6 USD = 1339.2 USD, EUC1SKU0092.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after root volume: 120 GB-Months x 0.08 USD = 9.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -35,8 +35,15 @@ aws_instance.linux
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.sized
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, tenancy defaulted to default
-  after root volume: 50 GB-Months x 0.08 USD = 4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, root_volume_type is gp3, from the usage file's aws_instance.sized
+  after root volume: 50 GB-Months x 0.08 USD = 4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_instance.sized_fast
+  after compute: 744 Hours x 0.6 USD = 446.4 USD, EUC1SKU0092.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, tenancy defaulted to default
+  after root volume: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out volumes of the image: The image has more volumes than its root volume, and the instance gets one of each. They are not priced yet.
+  left out performance of the root volume: The image's root volume has more IOPS or throughput than the price of a gp3 volume includes. The instance's root_block_device states none, and the plan does not say whether it gets the image's.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.windows
   after compute: 744 Hours x 0.2 USD = 148.8 USD, EUC1SKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, tenancy defaulted to default
