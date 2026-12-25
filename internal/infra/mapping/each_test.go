@@ -61,6 +61,33 @@ func TestAComponentWithEachIsPricedOnceForEveryBlock(t *testing.T) {
 	}
 }
 
+// TestBlocksThatMayNotBeThereWaitInSilence prices the blocks of a list that is
+// no path by their places, and says nothing of them while what decides their
+// count waits for the apply.
+func TestBlocksThatMayNotBeThereWaitInSilence(t *testing.T) {
+	for optional, want := range map[string]string{
+		"":                 "disk: kind decides, and is not known until apply",
+		", optional: true": "",
+	} {
+		m := mustLoadLet(t, []string{`sizes: 'attr("kind", "") == "two" ? [10, 20] : []'`},
+			`each: {name: disk, blocks: 'sizes.size()'`+optional+`}`, `where: {Kind: '"x"'}`, `quantity: 'int(sizes[place("[each]")])'`)
+		if got, want := blocksOf(t, m, `{"kind": "two"}`, `{}`), "disk 10 complete; disk 2 20 complete"; got != want {
+			t.Errorf("%q: %q, want %q", optional, got, want)
+		}
+		parts, err := m.Evaluate(Input{After: object(t, `{}`, `{"kind": true}`), MonthHours: 744, Refers: func(string) bool { return true }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		for _, part := range parts {
+			got += part.Component + ": " + part.Unsupported
+		}
+		if got != want {
+			t.Errorf("%q, not known: %q, want %q", optional, got, want)
+		}
+	}
+}
+
 // TestKnownLaterReadsTheBlockAPartIsPricedFor tells a size the apply tells
 // from one the provider fills in, block by block.
 func TestKnownLaterReadsTheBlockAPartIsPricedFor(t *testing.T) {
@@ -85,6 +112,7 @@ func TestAPathWithEachIsRefusedWhereNoBlockIsMeant(t *testing.T) {
 		want   string
 	}{
 		{[]string{where, size}, "only a component that states each has a block to read"},
+		{[]string{where, `quantity: 'place("[each]")'`}, "only a component that states each has a block to read"},
 		{[]string{`each: {name: disk, blocks: "2"}`, where, `quantity: "1"`}, "each: no expression reads a path with [each]"},
 		{[]string{`each: {name: disk, blocks: 'attr("block[each].size")'}`, where, size}, "only a component that states each has a block to read"},
 		{[]string{`each: {name: dis, blocks: "2"}`, where, size}, `the component's name does not start with "dis"`},

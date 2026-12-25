@@ -291,7 +291,7 @@ Some resources stay whole when they are destroyed, and cost the same after the c
 
 Other charges outlast a resource and no plan sizes them, such as the final snapshot of a database, the objects of a bucket or the snapshots that a schedule took of a disk. The estimate names each in one sentence and gives no figure. [`left.yaml`](../internal/infra/mappings/left.yaml) lists most of them, each with the page or the provider release that says so. The backups of an Azure VM stay where the `recovery_service` features of the provider keep them, so the estimate reads those too.
 
-An instance that is replaced costs what it ran with in the month before, also where the change takes the `ebs_block_device` out of the file. A volume made from a snapshot that the file does not state can be one that the image maps. The plan does not say whether the new instance has it again, so it is named.
+An instance that is replaced costs what it ran with in the month before, also where the change takes the `ebs_block_device` out of the file. A volume made from a snapshot that the file does not state can be one that the image maps. Where the plan [holds the image](#the-image-of-an-instance), the image tells whether the new instance has it again. Elsewhere the plan does not say so, and the volume is named.
 
 ### What a change does to the price of use
 
@@ -1100,7 +1100,7 @@ Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are fre
 
 `usage("nodes", attr("min_count"), "the pool scales, and is priced at min_count")` takes the usage file's value when one is given, at `assumed_usage`, and the mapping's default otherwise, at `defaulted_attribute` with the reason.
 
-`each` prices a part once for every block of a list, as an instance's extra volumes. `each: {name: volume, blocks: 'attr("ebs_block_device").size()'}` counts the blocks, and the part's other expressions write `[each]` for the block's place, as `attr("ebs_block_device[each].volume_size")`. The parts are named `volume gp3 iops`, `volume 2 gp3 iops` and so on. A block with a value the plan does not know is named alone, and the others are priced.
+`each` prices a part once for every block of a list, as an instance's extra volumes. `each: {name: volume, blocks: 'attr("ebs_block_device").size()'}` counts the blocks, and the part's other expressions write `[each]` for the block's place, as `attr("ebs_block_device[each].volume_size")`. The parts are named `volume gp3 iops`, `volume 2 gp3 iops` and so on. A block with a value the plan does not know is named alone, and the others are priced. For a list that is not a path, such as the volumes of a machine image, `place("[each]")` is the block's place, from 0. `optional: true` in `each` is for blocks of something the plan may not hold: while their count waits for the apply, nothing is named.
 
 A mapping states an expression that several of its parts read once, under `let`, and the parts read it by name. An Auto Scaling group's mapping states `instances: 'known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "...")'`, and each volume's quantity is `volume_size * instances`. A name can read other names, in any order. It is read only when a part comes to it, so a value the plan does not know lowers the quality of the parts that use it and of no other. A name that reads itself, a name no expression reads, and a name a `cel.bind` or a list macro would hide are refused when the mappings load.
 
@@ -1372,11 +1372,14 @@ data "aws_ami" "linux" {
 The estimate then takes from the image, for an `aws_instance`, an `aws_spot_instance_request`, an `aws_autoscaling_group`, an `aws_eks_node_group`, an `aws_ec2_fleet`, an `aws_spot_fleet_request` and an `aws_batch_compute_environment`:
 
 - the size and type of the root volume, and its IOPS and throughput above what the price of a gp3 volume includes
+- each further volume that the image maps, as `image volume`, `image volume 2` and so on, with its IOPS and throughput in the same way
 - the operating system and the software of the hour, such as Windows or SQL Server, by the operation that AWS bills the image's instances as
 
 The `operating_system` of the usage file goes before the image. A size or a type that the configuration states goes before both.
 
 A `root_block_device` of an `aws_instance` or an `aws_spot_instance_request` that states a size and no type has the image's type. Where the image has more IOPS or throughput than gp3 includes and the block states none, the plan does not tell which the instance gets, and the estimate says so. A block that states no size waits for `root_volume_gb`.
+
+A volume of the image is not there where the configuration maps its device: an `ebs_block_device` of the instance or a mapping of its launch template takes its place, and `no_device` takes it away. An instance that already runs keeps the volumes that the state lists. Where a launch template maps a device whose name waits for the apply, the plan does not tell which volumes of the image are left, and the estimate names them without a price.
 
 An `aws_batch_compute_environment` can name an image itself, and so can its launch template. Where both do, the plan does not tell which one runs, and the estimate reads neither. The volumes of an environment, and those of an `aws_lambda_capacity_provider`, are there while its instances run. So 100 GB for `instance_hours` of a quarter of the month is priced as 25 GB for the whole month. State those hours as a whole number: with a part of an hour, the volumes are left out and named.
 

@@ -78,6 +78,13 @@ func (r Resource) ofSnapshots() bool {
 	})
 }
 
+// holdsImageOf says the plan holds the image that values name, and with it the
+// volumes that the image maps.
+func (p *Plan) holdsImageOf(values map[string]any) bool {
+	_, held := p.MachineImage(text(values, "ami"))
+	return held
+}
+
 // ofTheImage is why the volumes of a server made again are not told.
 const ofTheImage = "The server ran with a volume made from a snapshot, which its configuration does not state. An image maps such volumes, and the plan does not say whether the new server has one too."
 
@@ -110,7 +117,7 @@ func (p *Plan) findUnlisted() {
 				now[name] = true
 			}
 		}
-		if len(outlasting[r.Type]) > 0 && unknown[ebsVolumes] == true && !listed[ebsVolumes] && !listed["launch_template"] && r.ofSnapshots() {
+		if len(outlasting[r.Type]) > 0 && unknown[ebsVolumes] == true && !listed[ebsVolumes] && !listed["launch_template"] && r.ofSnapshots() && !p.holdsImageOf(after) {
 			p.Resources[at].Again = append(p.Resources[at].Again, Part{Name: "volume", Reason: ofTheImage})
 		}
 		p.unlisted[r.n] = now

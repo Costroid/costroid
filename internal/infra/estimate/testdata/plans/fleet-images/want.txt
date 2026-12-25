@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 7734.1278458
+month 2026-12, 744 hours; before 0, after 7751.1278458
 aws_batch_compute_environment.keyed
   after compute: 100 Hours x 0.1 USD = 10 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, instance_hours is 100, from the usage file's aws_batch_compute_environment.keyed
   after root volume: 4.032258 GB-Months x 0.1 USD = 0.4032258 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: root_volume_type is gp2, from the usage file's aws_batch_compute_environment.keyed, root_volume_gb is 30, from the usage file's aws_batch_compute_environment.keyed, instance_hours is 100, from the usage file's aws_batch_compute_environment.keyed
@@ -8,8 +8,8 @@ aws_batch_compute_environment.override
   after root volume: 5 GB-Months x 0.08 USD = 0.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
   after root volume gp3 iops: 125 IOPS-Months x 0.005 USD = 0.625 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
   after root volume gp3 throughput: 0.015258 GiBps-Months x 40 USD = 0.61032 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
+  after image volume: 12.5 GB-Months x 0.08 USD = 1 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes of the image: The image has more volumes than its root volume, and each instance gets one of each. They are not priced yet.
   left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_batch_compute_environment.template
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 1488, from the usage file's aws_batch_compute_environment.template
@@ -28,7 +28,7 @@ aws_batch_compute_environment.two_images
 aws_ec2_fleet.database
   after compute: 1488 Hours x 0.6 USD = 892.8 USD, EUC1SKU0092.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after volume: 120 GB-Months x 0.1 USD = 12 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out volumes of the image: The image has more volumes than its root volume, and each instance gets one of each. They are not priced yet.
+  after image volume: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_fleet.elsewhere
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux

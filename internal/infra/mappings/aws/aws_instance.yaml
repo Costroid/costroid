@@ -208,6 +208,12 @@ let:
   root_iops: 'root_of_image ? int(image.root_iops) : attr("root_block_device[0].iops")'
   root_throughput_or_included: 'root_of_image ? int(image.root_throughput) : attr("root_block_device[0].throughput", 125)'
   root_throughput: 'root_of_image ? int(image.root_throughput) : attr("root_block_device[0].throughput")'
+  # The image's other volumes, without those whose device is mapped to something
+  # else or that an instance that runs does not have.
+  image_volumes: 'image.volumes.filter(v, !(configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.device_name) && d.device_name == v.device) || configured("ephemeral_block_device") && attr("ephemeral_block_device").exists(d, has(d.device_name) && d.device_name == v.device) || devices.exists(d, has(d.device_name) && d.device_name == v.device) || known("id") && !attr("ebs_block_device", []).exists(d, has(d.device_name) && d.device_name == v.device)))'
+  image_disks: '(known("id") ? !configured("launch_template") : template || !from_template) && image.size() > 0 && devices.all(d, has(d.device_name)) ? image_volumes.size() : 0'
+  image_volume: 'image_volumes[place("[each]")]'
+  image_volume_type: 'string(image_volume.type)'
   template_type: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
   template_mapped: 'is_disk ? ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ""'
   template_size: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
@@ -272,8 +278,8 @@ not_priced:
     when: 'image.size() > 0 && image.sold'
     reason: The image is sold on AWS Marketplace, where its seller sets a price for the software beside the hours AWS bills. The price list does not hold it.
   - name: volumes of the image
-    when: '!known("id") && image.size() > 0 && image.other_volumes > 0'
-    reason: The image has more volumes than its root volume, and the instance gets one of each. They are not priced yet.
+    when: '(known("id") ? !configured("launch_template") : template || !from_template) && image.size() > 0 && image.volumes.size() > 0 && !devices.all(d, has(d.device_name))'
+    reason: The image has more volumes than its root volume. The launch template maps a device whose name waits for the apply, so the plan does not say which of them the instance gets.
   - name: performance of the root volume
     when: 'type_of_image && image.root_type == "gp3" && (int(image.root_iops) > 3000 && !known("root_block_device[0].iops") || int(image.root_throughput) > 125 && !known("root_block_device[0].throughput"))'
     reason: The image's root volume has more IOPS or throughput than the price of a gp3 volume includes. The instance's root_block_device states none, and the plan does not say whether it gets the image's.
@@ -283,7 +289,7 @@ not_priced:
     reason: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: magnetic volume requests
     charge: use
-    when: 'configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.volume_type) && d.volume_type == "standard")'
+    when: 'image_disks > 0 && image_volumes.exists(v, v.type == "standard") || configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.volume_type) && d.volume_type == "standard")'
     reason: A volume of ebs_block_device is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: magnetic template volume requests
     charge: use
@@ -525,6 +531,112 @@ components:
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
     quantity: 'volume_iops - 64000'
+  - name: image volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: image_volume_type
+    where_ends:
+      usageType: 'cel.bind(t, image_volume_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'int(image_volume.gb)'
+  - name: image volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "gp3" && int(image_volume.iops) > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: 'int(image_volume.iops) - 3000'
+  - name: image volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "gp3" && int(image_volume.throughput) > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: 'int(image_volume.throughput) - 125'
+    times: "0.0009765625"
+  - name: image volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: 'int(image_volume.iops)'
+  - name: image volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: 'math.least(int(image_volume.iops), 32000)'
+  - name: image volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io2" && int(image_volume.iops) > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: 'math.least(int(image_volume.iops) - 32000, 32000)'
+  - name: image volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io2" && int(image_volume.iops) > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: 'int(image_volume.iops) - 64000'
   - name: template volume
     service: AmazonEC2
     class: ondemand
