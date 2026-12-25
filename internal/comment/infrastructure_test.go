@@ -566,6 +566,28 @@ func TestARowOfASKULeftTakesNoLineOfTheTable(t *testing.T) {
 	}
 }
 
+// TestTheTableNamesThePartOfEachRow reads a server whose volume and its IOPS are
+// rows of their own, beside a row of a file that names no part. Rows that all
+// name none give a table with no such column.
+func TestTheTableNamesThePartOfEachRow(t *testing.T) {
+	part := func(meter string) string {
+		return strings.Replace(statedRow("aws_instance.db", "60", "", ""), `"ServiceName"`, `"SkuMeter":"`+meter+`","ServiceName"`, 1)
+	}
+	read := readStated(t, part("compute"), part("image volume io2 iops"), part(focusfile.NotStated), part("a|b"))
+	view := read.view(true, true, true, false)
+	if !view.ShowParts || len(view.Rows) != 4 {
+		t.Fatalf("the table holds %d rows and a column for the part: %v", len(view.Rows), view.ShowParts)
+	}
+	for n, want := range []string{"`compute`", "`image volume io2 iops`", notStatedCell, notShown.Code()} {
+		if got := view.Rows[n].Part; got != want {
+			t.Errorf("row %d names the part %s, want %s", n+1, got, want)
+		}
+	}
+	if view := readStated(t, part(focusfile.NotStated), statedRow("aws_instance.db", "1", "", "")).view(true, true, true, false); view.ShowParts {
+		t.Error("a table whose rows name no part has a column for it")
+	}
+}
+
 // TestRowsThatStateNoChangeKeepTheirOrder holds a FOCUS file's rows, which
 // state no change, to the order of the file and to a table with no column for
 // the change, past the resources the tally holds at once.

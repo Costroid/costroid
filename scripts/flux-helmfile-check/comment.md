@@ -27,12 +27,12 @@ Left out until the usage file states their quantities:
 <details>
 <summary>Infrastructure rows</summary>
 
-| Project | Resource | Service | Period | Amount | Monthly change | Basis |
-| --- | --- | --- | --- | --- | --- | --- |
-| `production` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-1` | `AmazonEC2` | MONTH | USD N | +USD N | Estimated |
-| `europe` | `Service web/web-nginx` | `AWSELB` | MONTH | USD N | USD N | Estimated |
-| `production` | `PersistentVolumeClaim shop/redis-data-cache-redis-master-0` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
-| `production` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-0` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
+| Project | Resource | Part | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `production` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-1` | `storage` | `AmazonEC2` | MONTH | USD N | +USD N | Estimated |
+| `europe` | `Service web/web-nginx` | `hours` | `AWSELB` | MONTH | USD N | USD N | Estimated |
+| `production` | `PersistentVolumeClaim shop/redis-data-cache-redis-master-0` | `storage` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
+| `production` | `PersistentVolumeClaim shop/redis-data-cache-redis-replicas-0` | `storage` | `AmazonEC2` | MONTH | USD N | USD N | Estimated |
 
 </details>
 

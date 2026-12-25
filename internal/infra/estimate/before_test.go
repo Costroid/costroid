@@ -394,8 +394,9 @@ func TestAPlanAndItsReverseSwapTheirSides(t *testing.T) {
 			t.Skip()
 		}
 		changes, whole := doc.applied()
-		// A plan that goes back to an image it did not read does not tell what is in it.
-		whole = whole && filepath.Base(dir) != "image-changed"
+		// A plan that goes back to an image it did not read, or takes away what
+		// runs on one, does not tell what is in it.
+		whole = whole && filepath.Base(dir) != "image-changed" && filepath.Base(dir) != "instance-templates-over-image"
 		file := usageOf(t, dir)
 		there, back := estimateOf(t, f, doc.with(changes), file), estimateOf(t, f, doc.with(turned(changes)), file)
 		withoutShield(there, back)
@@ -1281,4 +1282,49 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 			hold("as a preview", text, usageAs(renamed))
 		}
 	})
+}
+
+// TestAnImageThatStaysIsNotTakenToBeTheOneThePlanRead prices a group that grows
+// on the image it had, which the plan did not read, beside a server that moves
+// to the image it did. What the group's image holds is not known on either side,
+// so nothing of it is said to go.
+func TestAnImageThatStaysIsNotTakenToBeTheOneThePlanRead(t *testing.T) {
+	doc := readDocument(t, filepath.Join("testdata", "plans", "image-changed"))
+	stays := doc.with(remade(doc.changes(), func(inner map[string]any) map[string]any {
+		before, _ := inner["before"].(map[string]any)
+		if after, ok := inner["after"].(map[string]any); ok && before["image_id"] != nil {
+			after = maps.Clone(after)
+			after["image_id"] = before["image_id"]
+			inner = maps.Clone(inner)
+			inner["after"] = after
+		}
+		return inner
+	}))
+	f := newFixture(t)
+	parts := func(data []byte, address string) string {
+		result := estimateOf(t, f, data, nil)
+		at := slices.IndexFunc(result.Resources, func(r Resource) bool { return r.Address == address })
+		var named []string
+		for _, side := range [][]Priced{result.Resources[at].Before, result.Resources[at].After} {
+			for _, part := range side {
+				named = append(named, part.Component)
+			}
+			named = append(named, "|")
+		}
+		return strings.Join(named, " ")
+	}
+	for _, c := range []struct {
+		what    string
+		data    []byte
+		address string
+		want    string
+	}{
+		{"a group that moves to the image read", doc.with(doc.changes()), "aws_autoscaling_group.web", "compute root volume | compute root volume |"},
+		{"a group that stays on its own", stays, "aws_autoscaling_group.web", "compute | compute |"},
+		{"a server that moves", stays, "aws_instance.web", "compute root volume | compute root volume |"},
+	} {
+		if got := parts(c.data, c.address); got != c.want {
+			t.Errorf("%s has the parts %q, want %q", c.what, got, c.want)
+		}
+	}
 }

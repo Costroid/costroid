@@ -117,6 +117,9 @@ type InfrastructureRow struct {
 	// names none.
 	Project  Data
 	Resource Data
+	// Part is the part of the resource the row prices, as a volume or its IOPS,
+	// empty when the row names none.
+	Part     Data
 	Service  Data
 	Currency string
 	// Basis is the row's cost basis, which stands beside its amount.
@@ -241,6 +244,7 @@ func (t *infrastructureTally) add(parsed row) error {
 	row := InfrastructureRow{
 		Project:  Data(notes.Project),
 		Resource: cleanAddress(name),
+		Part:     partOf(parsed.SkuMeter),
 		Service:  cleanWords(parsed.ServiceName),
 		Currency: parsed.BillingCurrency,
 		Basis:    basis,
@@ -356,6 +360,15 @@ func (t *infrastructureTally) infrastructure() Infrastructure {
 	}
 }
 
+// partOf is the part of a resource that a row's SkuMeter names, and empty where
+// a file of FOCUS states no meter.
+func partOf(meter string) Data {
+	if meter == focusfile.NotStated {
+		return ""
+	}
+	return cleanWords(meter)
+}
+
 // cleanWords is text from the pull request whose words, apart by single
 // spaces, each pass the allowlist, as a service such as Amazon EC2 is named.
 // A space cannot close a code span, open a tag or start a mention. Empty text
@@ -417,6 +430,9 @@ type infrastructureView struct {
 	// ShowProjects says the report names its projects, so the table has a
 	// column that names each row's.
 	ShowProjects bool
+	// ShowParts says a row names the part of its resource that it prices, so
+	// the table has a column that tells one row of a resource from the next.
+	ShowParts    bool
 	Rows         []infrastructureRowView
 	RowsOmitted  int
 	LinesOmitted int
@@ -424,7 +440,7 @@ type infrastructureView struct {
 
 type infrastructureRowView struct {
 	// Project is empty where the table has no column for it.
-	Project, Resource, Service, Period, Amount, Change, Basis string
+	Project, Resource, Part, Service, Period, Amount, Change, Basis string
 }
 
 // apart says, once, that the section's figures are not added to the agent's,
@@ -485,6 +501,7 @@ func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastruc
 		}
 		section.Apart = strings.TrimSpace(section.Apart + " " + withheld)
 	}
+	section.ShowParts = slices.ContainsFunc(i.Rows, func(row InfrastructureRow) bool { return row.Part != "" })
 	for _, row := range i.Rows {
 		cells := infrastructureRowView{Resource: notStatedCell, Service: notStatedCell, Period: row.Period.String()}
 		if projects {
@@ -495,6 +512,12 @@ func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastruc
 		}
 		if row.Resource != "" {
 			cells.Resource = row.Resource.Code()
+		}
+		if section.ShowParts {
+			cells.Part = notStatedCell
+			if row.Part != "" {
+				cells.Part = row.Part.Code()
+			}
 		}
 		if row.Service != "" {
 			cells.Service = row.Service.Code()

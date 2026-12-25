@@ -74,6 +74,35 @@ func TestRefStateTellsANestedAttribute(t *testing.T) {
 	}
 }
 
+// TestRefKnownLaterTellsAnApplysValueFromTheProviders is known_later of an
+// attribute inside a block of the resource a path refers to.
+func TestRefKnownLaterTellsAnApplysValueFromTheProviders(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'ref_known_later("pool", "example_pool", "mode[0].kind") ? "later" : "not later"'}`, `quantity: "1"`)
+	known, unknown := pool(t, `{"mode": [{"kind": "spot"}]}`, `{}`), pool(t, `{"mode": [{}]}`, `{"mode": [{"kind": true}]}`)
+	for _, test := range []struct {
+		name       string
+		referenced plan.Object
+		held       bool
+		refers     string
+		want       string
+	}{
+		{"a value the apply tells", unknown, true, "mode[0].kind", "later"},
+		{"a value the provider fills in", unknown, true, "", "not later"},
+		{"a known value that refers to something", known, true, "mode[0].kind", "not later"},
+		{"a pool that the plan does not hold", unknown, false, "mode[0].kind", "not later"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			Referenced: func(string, string) (plan.Object, bool) { return test.referenced, test.held },
+			RefRefers:  func(_, _, attribute string) bool { return attribute == test.refers }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := parts[0].Where["Kind"]; got != test.want || parts[0].Quality != Complete {
+			t.Errorf("%s: %q at %s, want %q", test.name, got, parts[0].Quality, test.want)
+		}
+	}
+}
+
 // TestRefCountCountsTheResourcesAnAttributeNames counts what the plan's
 // RefCount answers, and 0 with no reader; an attribute that is neither a
 // text nor a list is refused when the mapping loads.

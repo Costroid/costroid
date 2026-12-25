@@ -1372,6 +1372,10 @@ const (
 	// attribute of the resource the path refers to.
 	refStateFunction = "ref_state"
 	refStateText     = "ref_state_text"
+	// ref_known_later(path, type, attribute) is known_later of an attribute of
+	// the resource that the attribute at path refers to.
+	refKnownLaterFunction = "ref_known_later"
+	refLaterPath          = "ref_known_later_path"
 	// ref_moves(path, type, attribute) says the change gives the resource the
 	// path refers to another value there. A setting this one takes over from it
 	// then shows its old value until the apply.
@@ -1490,6 +1494,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(rankFunction, 1, topLevelMacro(paths, rankFunction, rankAmong)),
 			cel.GlobalMacro(firstFunction, 1, topLevelMacro(paths, firstFunction, firstAmong)),
 			cel.GlobalMacro(refStateFunction, 3, refAttributeMacro(schema, paths, refStateFunction, refStateText)),
+			cel.GlobalMacro(refKnownLaterFunction, 3, refAttributeMacro(schema, paths, refKnownLaterFunction, refLaterPath)),
 			cel.GlobalMacro(refMovesFunction, 3, refAttributeMacro(schema, paths, refMovesFunction, refMovesTo)),
 			cel.GlobalMacro(refCountFunction, 2, refCountMacro(schema, paths)),
 			cel.GlobalMacro(refNumbersFunction, 3, refNumbersMacro(schema, paths)),
@@ -1541,6 +1546,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("referred_by_count_type_path_default", []*cel.Type{cel.StringType, cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(refStateText,
 			cel.Overload("ref_state_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(refLaterPath,
+			cel.Overload("ref_known_later_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(skuNumber,
 			cel.Overload("sku_attr_number_component_column", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(tableOf,
@@ -3197,6 +3204,16 @@ var helpers = sync.OnceValue(func() map[string]helper {
 				e.out(fmt.Sprintf("%s of the %s that %s refers to", attribute, other, path), value)
 			}
 			return types.String("unset")
+		},
+		refLaterPath: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
+			other, attribute := string(args[1].(types.String)), e.at(args[2])
+			path := e.refersTo(e.at(args[0]), other)
+			object, ok := e.referenced(path, other)
+			if !ok {
+				return types.False
+			}
+			value, err := object.Get(attribute)
+			return types.Bool(err == nil && value.State == plan.Unknown && e.in.RefRefers != nil && e.in.RefRefers(path, other, attributeOf(attribute)))
 		},
 		skuNumber: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.skuAttr(string(args[0].(types.String)), string(args[1].(types.String)))
