@@ -117,8 +117,8 @@ type Request struct {
 	// TierAsked says ServiceTier is what the agent was set to ask for, and that
 	// nothing it wrote says what tier the provider served.
 	TierAsked bool
-	// ModeNamed says Model can be a name the agent makes of a model and one of
-	// its modes, which the catalog tells from a model's own.
+	// ModeNamed says Model can be a name made of a model and one of its modes,
+	// by the agent or by who serves the model, which the catalog tells from a model's own.
 	ModeNamed bool
 	Region    string
 	// ContextInputTokens is the request's whole input. At a coarser grain it
