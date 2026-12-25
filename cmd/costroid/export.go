@@ -284,7 +284,7 @@ lists every answer.`)}},
 tool imports, to --out or to standard output. Every amount is written as the
 row states it: none is converted, rounded or added up.`),
 			cli.Rows{
-				{"focus-csv", "FOCUS 1.5 CSV: the row contract's 45 columns, the CSV the platform takes"},
+				{"focus-csv", "FOCUS 1.5 CSV: the row contract's 46 columns, the CSV the platform takes"},
 				{"vantage", `a Vantage custom provider's CSV. Past 10,000 rows or
 2,000,000 bytes the rows go to more than one file, so
 costs.csv becomes costs-1.csv, costs-2.csv and on, and
