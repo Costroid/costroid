@@ -2,6 +2,34 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.68 (2026-12-26)
+
+### Before you move the pin
+
+- The month can read higher where a plan looks up an image with more volumes than its root volume. The estimate named them without a price, and now prices each one. `policy.infrastructure_budget` counts them.
+- It can also read higher where a plan holds an EC2 fleet, a Spot fleet request, an AWS Batch environment or a Lambda capacity provider. The volumes of their instances have a price now.
+- On GitLab, copy `recipes/gitlab-ci.yml` again if you want `COSTROID_PLAN: own`.
+
+### What is new
+
+- **On GitLab, Costroid prices a plan that your own pipeline makes.** Set `COSTROID_PLAN` to `own`, keep the plan's JSON as an artifact with `access: none`, and name your job in the `needs` of `costroid:own`. That job signs in to no cloud. [Price a plan your pipeline makes](docs/gitlab-infrastructure.md#price-a-plan-your-pipeline-makes) shows it, and `costroid init gitlab --agent none` says so where a pipeline plans already.
+- **`costroid doctor` says when your cloud refused the sign-in of the last run's plan.** It names what has to trust the workflow, and the subject to accept. It reads the failed run's log through `gh` and prints none of it.
+- **The estimate prices the volumes of fleets, AWS Batch and Lambda capacity providers.** Those of Batch and Lambda count for the hours that the instances run, so state `instance_hours`. Where the plan does not hold the image, `root_volume_type` and `root_volume_gb` answer in the usage file.
+- **Every volume of an image has a price.** Where a plan looks up an `aws_ami`, the estimate prices each volume that the image maps, with its IOPS and throughput. A device that your configuration maps itself, or takes away with `no_device`, is not counted twice.
+- **`init` sees an Azure sign-in without `azure/login`.** A workflow that plans with `ARM_USE_OIDC` and no stored key has its identity used in the new workflow too, and `init` asks for no client secret.
+
+### Fixed
+
+- A Spot fleet of Windows instances was priced as Linux where the plan looks up its image. The image now decides the operating system and the licence of a fleet and of a Batch environment.
+- An EKS node group whose launch template leaves the root volume to the image has the IOPS and the throughput of that volume priced.
+- A root volume of an image is named when a launch template maps a device whose name waits for the apply. It was left out with no line.
+
+### How we checked it
+
+- On GitLab CE 19.5.1 with a runner, `costroid:own` priced the plan of another job. The project's owner could not download that plan.
+- The figures for volumes were worked out by hand first, from plans that Terraform made with invented images. The samples' totals agree to the last digit, and a second reader summed the largest one apart. No cloud account was read.
+- No refused sign-in was seen on a real cloud, and no provider signed in to a real Azure. The tests hold the messages that the clouds' own pages and tools give.
+
 ## 1.0.0-alpha.67 (2026-12-26)
 
 ### Before you move the pin

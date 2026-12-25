@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 7798.6184088
 aws_batch_compute_environment.ec2
   after compute: 600 Hours x 0.08 USD = 48 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, instance_hours is 600, from the usage file's aws_batch_compute_environment.ec2
-  left out volumes: Each instance also has its volumes, which are not priced yet for the environment.
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_batch_compute_environment.fargate
   after vcpu: 1200 Hours x 0.05 USD = 60 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 1200, from the usage file's aws_batch_compute_environment.fargate
@@ -18,36 +18,36 @@ aws_batch_compute_environment.own
   priced elsewhere instances you start: The instances of an unmanaged environment are started outside of it and priced on their own resources.
 aws_batch_compute_environment.spot
   after spot compute: 360 Hours x 0.09 USD = 32.4 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7g.large, from the usage file's aws_batch_compute_environment.spot, operating_system defaulted to Linux, instance_hours is 900, from the usage file's aws_batch_compute_environment.spot, spot_price_percent is 40, from the usage file's aws_batch_compute_environment.spot
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for the environment.
   left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_fleet.several
   after spot compute: 1562.4 Hours x 0.217 USD = 339.0408 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7i.xlarge, from the usage file's aws_ec2_fleet.several, operating_system defaulted to Linux, spot_price_percent is 35, from the usage file's aws_ec2_fleet.several
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_fleet.spot
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after spot compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_fleet.template
   after compute: 2232 Hours x 0.163 USD = 363.816 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_fleet.vcpus
   after compute: 23808 Hours x 0.1 USD = 2380.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, instances is 32, from the usage file's aws_ec2_fleet.vcpus
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ec2_fleet.weights
   after compute: 2976 Hours x 0.217 USD = 645.792 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7i.xlarge, from the usage file's aws_ec2_fleet.weights, operating_system defaulted to Linux, instances is 4, from the usage file's aws_ec2_fleet.weights
   after spot compute: 1488 Hours x 0.217 USD = 322.896 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_type is m7i.xlarge, from the usage file's aws_ec2_fleet.weights, operating_system defaulted to Linux, spot_instances is 2, from the usage file's aws_ec2_fleet.weights, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_ecs_express_gateway_service.plain
   after vcpu: 186 Hours x 0.05 USD = 9.3 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 1: a service starts at the least its scaling keeps
@@ -125,12 +125,12 @@ aws_imagebuilder_infrastructure_configuration.one
 aws_lambda_capacity_provider.any
   after compute: 100 Hours x 0.163 USD = 16.3 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7g.xlarge, from the usage file's aws_lambda_capacity_provider.any, instance_hours is 100, from the usage file's aws_lambda_capacity_provider.any
   after management fee: 100 Hours x 0.2097 USD = 20.97 USD, LEPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7g.xlarge, from the usage file's aws_lambda_capacity_provider.any, instance_hours is 100, from the usage file's aws_lambda_capacity_provider.any
-  left out volumes: Each instance also has its volumes, which are not priced yet for a capacity provider.
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on requests: The requests to the functions are billed on each function.
 aws_lambda_capacity_provider.one
   after compute: 2000 Hours x 0.1 USD = 200 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 2000, from the usage file's aws_lambda_capacity_provider.one
   after management fee: 2000 Hours x 0.2422 USD = 484.4 USD, LEPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 2000, from the usage file's aws_lambda_capacity_provider.one
-  left out volumes: Each instance also has its volumes, which are not priced yet for a capacity provider.
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on requests: The requests to the functions are billed on each function.
 aws_lambdamicrovms_image.arm
   after snapshot writes: 10 GB x 0.1147 USD = 1.147 USD, LEPSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_written_gb is 10, from the usage file's aws_lambdamicrovms_image.arm
@@ -158,22 +158,22 @@ aws_launch_template.app
 aws_spot_fleet_request.one
   after compute: 744 Hours x 0.08 USD = 59.52 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after spot compute: 2976 Hours x 0.08 USD = 238.08 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_spot_fleet_request.overrides
   after spot compute: 1488 Hours x 0.189 USD = 281.232 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_spot_fleet_request.templates
   after spot compute: 2976 Hours x 0.163 USD = 485.088 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 aws_spot_fleet_request.weighted
   after spot compute: 3720 Hours x 0.09 USD = 334.8 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.

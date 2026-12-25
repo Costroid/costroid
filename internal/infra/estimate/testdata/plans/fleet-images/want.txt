@@ -1,0 +1,89 @@
+month 2026-12, 744 hours; before 0, after 7751.1278458
+aws_batch_compute_environment.keyed
+  after compute: 100 Hours x 0.1 USD = 10 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, instance_hours is 100, from the usage file's aws_batch_compute_environment.keyed
+  after root volume: 4.032258 GB-Months x 0.1 USD = 0.4032258 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: root_volume_type is gp2, from the usage file's aws_batch_compute_environment.keyed, root_volume_gb is 30, from the usage file's aws_batch_compute_environment.keyed, instance_hours is 100, from the usage file's aws_batch_compute_environment.keyed
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_batch_compute_environment.override
+  after spot compute: 93 Hours x 0.6 USD = 55.8 USD, EUC1SKU0092.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_hours is 93, from the usage file's aws_batch_compute_environment.override, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volume: 5 GB-Months x 0.08 USD = 0.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
+  after root volume gp3 iops: 125 IOPS-Months x 0.005 USD = 0.625 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
+  after root volume gp3 throughput: 0.015258 GiBps-Months x 40 USD = 0.61032 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
+  after image volume: 12.5 GB-Months x 0.08 USD = 1 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 93, from the usage file's aws_batch_compute_environment.override
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_batch_compute_environment.template
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 1488, from the usage file's aws_batch_compute_environment.template
+  after root volume: 16 GB-Months x 0.08 USD = 1.28 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 1488, from the usage file's aws_batch_compute_environment.template
+  after volume: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 1488, from the usage file's aws_batch_compute_environment.template
+  after volume gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 1488, from the usage file's aws_batch_compute_environment.template
+  after volume gp3 throughput: 0.24414 GiBps-Months x 40 USD = 9.7656 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 1488, from the usage file's aws_batch_compute_environment.template
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_batch_compute_environment.two_images
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, instance_hours is 744, from the usage file's aws_batch_compute_environment.two_images
+  after volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 744, from the usage file's aws_batch_compute_environment.two_images
+  after volume gp3 iops: 1000 IOPS-Months x 0.005 USD = 5 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 744, from the usage file's aws_batch_compute_environment.two_images
+  after volume gp3 throughput: 0.12207 GiBps-Months x 40 USD = 4.8828 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 744, from the usage file's aws_batch_compute_environment.two_images
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.database
+  after compute: 1488 Hours x 0.6 USD = 892.8 USD, EUC1SKU0092.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 120 GB-Months x 0.1 USD = 12 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after image volume: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.elsewhere
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  left out template volumes: The instances of the fleet are made from a launch template that the plan does not hold, from more than one, or from a version that it does not state, so the volumes that it maps are not known.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.two_templates
+  unsupported: compute: the plan does not tell the aws_launch_template that launch_template_config[].launch_template_specification[].launch_template_id refers to, and the mapping gives no default; template volumes: The instances of the fleet are made from a launch template that the plan does not hold, from more than one, or from a version that it does not state, so the volumes that it maps are not known; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  left out compute: the plan does not tell the aws_launch_template that launch_template_config[].launch_template_specification[].launch_template_id refers to, and the mapping gives no default
+  left out template volumes: The instances of the fleet are made from a launch template that the plan does not hold, from more than one, or from a version that it does not state, so the volumes that it maps are not known.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.web
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after spot compute: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume gp3 iops: 5000 IOPS-Months x 0.005 USD = 25 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume gp3 throughput: 0.6103515625 GiBps-Months x 40 USD = 24.4140625 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_lambda_capacity_provider.keyed
+  after compute: 372 Hours x 0.1 USD = 37.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 372, from the usage file's aws_lambda_capacity_provider.keyed
+  after management fee: 372 Hours x 0.2422 USD = 90.0984 USD, LEPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 372, from the usage file's aws_lambda_capacity_provider.keyed
+  after root volume: 10 GB-Months x 0.08 USD = 0.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: root_volume_type is gp3, from the usage file's aws_lambda_capacity_provider.keyed, root_volume_gb is 20, from the usage file's aws_lambda_capacity_provider.keyed, instance_hours is 372, from the usage file's aws_lambda_capacity_provider.keyed
+  note on requests: The requests to the functions are billed on each function.
+aws_launch_template.database
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+aws_launch_template.web
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+aws_spot_fleet_request.alike
+  after spot compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volume: 16 GB-Months x 0.08 USD = 1.28 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.differ
+  after spot compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes that differ: The launch specifications of the request have different images or volumes, and the plan does not say how many instances AWS makes from each.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.stated
+  after spot compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 400 GB-Months x 0.125 USD = 50 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume io2 iops: 64000 IOPS-Months x 0.065 USD = 4160 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume io2 iops tier 2: 16000 IOPS-Months x 0.045 USD = 720 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.template
+  after spot compute: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volume: 24 GB-Months x 0.08 USD = 1.92 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 300 GB-Months x 0.08 USD = 24 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.windows
+  after compute: 744 Hours x 0.2 USD = 148.8 USD, EUC1SKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume: 30 GB-Months x 0.1 USD = 3 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.

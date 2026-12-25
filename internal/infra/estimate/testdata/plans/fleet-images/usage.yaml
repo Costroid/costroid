@@ -1,0 +1,16 @@
+version: 1
+resources:
+  aws_batch_compute_environment.template:
+    instance_hours: 1488
+  aws_batch_compute_environment.override:
+    instance_hours: 93
+  aws_batch_compute_environment.two_images:
+    instance_hours: 744
+  aws_batch_compute_environment.keyed:
+    instance_hours: 100
+    root_volume_type: gp2
+    root_volume_gb: 30
+  aws_lambda_capacity_provider.keyed:
+    instance_hours: 372
+    root_volume_type: gp3
+    root_volume_gb: 20

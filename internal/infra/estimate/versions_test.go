@@ -197,10 +197,10 @@ func TestAResourceCostsTheVersionItUses(t *testing.T) {
 			n.block = strings.Replace(n.block, version("1"), newest, 1)
 			return n
 		}()), "150.08", "324.18", ""},
-		{"a fleet on version 1", planText(doubled, fleet("1")), "297.6", "297.6", ""},
-		{"a fleet on $Latest", planText(doubled, fleet("$Latest")), "297.6", "645.79", ""},
-		{"a spot fleet on version 1", planText(doubled, spots("1")), "297.6", "297.6", ""},
-		{"a spot fleet on $Latest", planText(doubled, spots("$Latest")), "297.6", "645.79", ""},
+		{"a fleet on version 1", planText(doubled, fleet("1")), "300.16", "300.16", ""},
+		{"a fleet on $Latest", planText(doubled, fleet("$Latest")), "300.16", "648.35", ""},
+		{"a spot fleet on version 1", planText(doubled, spots("1")), "300.16", "300.16", ""},
+		{"a spot fleet on $Latest", planText(doubled, spots("$Latest")), "300.16", "648.35", ""},
 		{"a new instance on version 1", planText(doubled, made(`, "version": "1"`, version("1"), "")), "0", "75.04", ""},
 		{"a new instance that names no version", planText(doubled, made(`, "version": "$Default"`, "", "")), "0", "75.04", ""},
 		{"a new instance on latest_version", planText(doubled, made("", newest, `, "version": true`)), "0", "162.09", ""},

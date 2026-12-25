@@ -320,6 +320,8 @@ func TestAPreviewOfAWSNativeCostsWhatTheSamePlanDoes(t *testing.T) {
 // noPreview are the resources of the golden plans that a preview states
 // otherwise, each with the reason.
 var noPreview = map[string]string{
+	"image-volumes: aws_instance.grows":                          "its volumes are in the state, and the program gives none",
+	"image-volumes: aws_instance.runs":                           "its volumes are in the state, and the program gives none",
 	"asg-mixed: aws_autoscaling_group.unstated":                  "the aws provider plans no On-Demand instances where the share is left out, which a preview does not state",
 	"modules-typical: aws_vpc_endpoint.every_zone":               "its subnets come through a module's output, which a preview does not have",
 	"modules-typical: aws_vpc_endpoint.one_zone":                 "its subnet comes through a module's output, which a preview does not have",

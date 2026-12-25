@@ -404,6 +404,10 @@ type Each struct {
 	// The second block's parts say its number after them, as "volume 2 gp3
 	// iops" beside "volume gp3 iops".
 	Name string `yaml:"name"`
+	// Optional says that the blocks are of something the plan may not hold, as
+	// the volumes of an image. Where it waits for the apply there are none, as
+	// where the plan names one that it did not read.
+	Optional bool `yaml:"optional"`
 
 	blocks cel.Program
 }
@@ -1398,10 +1402,14 @@ const (
 	// machine_image(id) is the AWS machine image with the id, as the plan read
 	// it: operation, what AWS bills its instances as; sold, whether it is sold
 	// on AWS Marketplace; root_device, root_type, root_gb, root_iops and
-	// root_throughput, its root volume; and other_volumes, the count of the
-	// volumes beside it. It is empty where the plan did not read the image.
+	// root_throughput, its root volume; and volumes, a list of the ones beside
+	// it, each with its device, type, gb, iops and throughput. It is empty where
+	// the plan did not read the image.
 	machineImageFunction = "machine_image"
-	refReferrersTexts    = "ref_referrers_texts"
+	// place("[each]") is the place, from 0, of the block a component with each
+	// is priced for, to pick one of a list that is no path.
+	placeFunction     = "place"
+	refReferrersTexts = "ref_referrers_texts"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -1587,6 +1595,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("plan_values_list_type_attribute_texts", []*cel.Type{cel.StringType, cel.StringType, cel.MapType(cel.StringType, cel.StringType)}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
 		cel.Function(machineImageFunction,
 			cel.Overload("machine_image_id", []*cel.Type{cel.StringType}, cel.MapType(cel.StringType, cel.DynType), cel.LateFunctionBinding())),
+		cel.Function(placeFunction,
+			cel.Overload("place_each", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(anyReferrerTrue,
 			cel.Overload("any_referrer_true_type_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referrerText,
@@ -2787,8 +2797,9 @@ type evaluation struct {
 	// takenOut names the attributes a program read a default for because the
 	// change takes them out, where the cloud does not say what they become.
 	takenOut []string
-	// optional says the programs are of a part not priced, whose condition
-	// asks known() for the sake of the answer false.
+	// optional says the programs are of a part not priced, or of blocks that
+	// may not be there, whose condition asks known() for the sake of the answer
+	// false.
 	optional bool
 }
 
@@ -3039,6 +3050,9 @@ var helpers = sync.OnceValue(func() map[string]helper {
 		refReferrersTexts:    (*evaluation).refReferrers,
 		planValuesList:       (*evaluation).planValues,
 		machineImageFunction: (*evaluation).machineImage,
+		placeFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
+			return types.Int(e.block)
+		},
 		atFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
@@ -3701,11 +3715,15 @@ func (e *evaluation) machineImage(_ string, args ...ref.Val) ref.Val {
 			if image.Assumed != "" {
 				e.degrade(DefaultedAttribute, image.Assumed)
 			}
+			volumes := make([]any, len(image.Volumes))
+			for i, v := range image.Volumes {
+				volumes[i] = map[string]any{"device": v.Device, "type": v.Type, "gb": v.Size, "iops": v.IOPS, "throughput": v.Throughput}
+			}
 			held = map[string]any{
 				"operation": image.Operation, "sold": image.Sold,
 				"root_device": image.RootDevice, "root_type": image.RootType, "root_gb": image.RootSize,
 				"root_iops": image.RootIOPS, "root_throughput": image.RootThroughput,
-				"other_volumes": image.OtherVolumes,
+				"volumes": volumes,
 			}
 		}
 	}
@@ -4002,7 +4020,7 @@ func (m *Mapping) component(c Component, in Input, done []Part) ([]Part, error) 
 	if c.Each == nil {
 		return m.price(c, &evaluation{in: in, m: m, done: done})
 	}
-	counted := &evaluation{in: in, m: m}
+	counted := &evaluation{in: in, m: m, optional: c.Each.Optional}
 	blocks, ok := counted.run(c.Each.blocks, counted.variables())
 	if !ok {
 		// How many there are is not known, so the part is named once.
@@ -4010,12 +4028,14 @@ func (m *Mapping) component(c Component, in Input, done []Part) ([]Part, error) 
 		counted.unpicked(&part)
 		return []Part{part}, nil
 	}
-	if why, err := counted.undecided(c.Each.blocks); err != nil {
-		return nil, err
-	} else if why != "" {
-		part := c.part()
-		part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true
-		return []Part{part}, nil
+	if !c.Each.Optional {
+		if why, err := counted.undecided(c.Each.blocks); err != nil {
+			return nil, err
+		} else if why != "" {
+			part := c.part()
+			part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true
+			return []Part{part}, nil
+		}
 	}
 	var parts []Part
 	for block := range int(blocks.(types.Int)) {
