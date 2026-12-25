@@ -362,13 +362,28 @@ func (r *refusal) Error() string {
 // later reports whether the same rows can be sent again: the tenant's plan or
 // a quota refused them, not anything in them.
 func (r *refusal) later() bool {
-	return r.status == http.StatusPaymentRequired || r.status == http.StatusTooManyRequests
+	return r.status == http.StatusPaymentRequired || r.tooMany()
 }
 
 // spentDay reports a statement refused because the tenant stored as many of
 // its kind today as it may. The count starts again at midnight UTC.
 func (r *refusal) spentDay() bool {
-	return r.status == http.StatusTooManyRequests && strings.HasPrefix(r.code, "QUOTA_") && strings.HasSuffix(r.code, "_PER_DAY")
+	return r.tooMany() && strings.HasPrefix(r.code, "QUOTA_") && strings.HasSuffix(r.code, "_PER_DAY")
+}
+
+// tooMany reports an answer that asks for fewer requests, from the platform or
+// from a proxy in front of it. Nothing in what was sent is wrong.
+func (r *refusal) tooMany() bool {
+	return r.status == http.StatusTooManyRequests
+}
+
+// wait is the time the answer asks for, as the end of a refusal's line. It is
+// empty where the answer names none in whole seconds.
+func (r *refusal) wait() string {
+	if !runNumberPattern.MatchString(r.retryAfter) {
+		return ""
+	}
+	return ", retry after " + r.retryAfter + " s"
 }
 
 // unauthorized reports a request refused for the token: 401 or 403.
@@ -455,11 +470,7 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 		fmt.Fprintf(stderr, "costroid: %v. Another attempt of this run sent the rows it read from attempt %s of run %s as this batch, and these rows are not those, as when that run's artifacts changed between the two reads. The platform keeps the rows that attempt sent, so the run counts once. Nothing was stored%s\n", err, readAgain.read.attempt, readAgain.read.run, flags.rows.kept(", and %s is kept"))
 		return exitRejected
 	case errors.As(err, &refused) && refused.later():
-		retry := ""
-		if runNumberPattern.MatchString(refused.retryAfter) {
-			retry = ", retry after " + refused.retryAfter + " s"
-		}
-		fmt.Fprintf(stderr, "costroid: warning: %v%s. Nothing in the rows is wrong%s\n", err, retry, flags.rows.kept(", and %s is kept to send again"))
+		fmt.Fprintf(stderr, "costroid: warning: %v%s. Nothing in the rows is wrong%s\n", err, refused.wait(), flags.rows.kept(", and %s is kept to send again"))
 		return 0
 	case errors.As(err, &refused) && refused.unbound():
 		fmt.Fprintf(stderr, "costroid: warning: %v. %s, as https://docs.costroid.com/connect shows%s\n", err, bindingCure(flags.installation), flags.rows.kept(", and %s is kept to send again"))

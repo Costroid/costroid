@@ -1032,6 +1032,28 @@ func TestADailyLimitOfAttestationsLetsTheAgentGo(t *testing.T) {
 	}
 }
 
+// TestTooManyRequestsStopNeitherMintNorClose answers both writes with a 429
+// that names no daily limit, as a proxy in front of the platform can. Each
+// step warns, names the wait and what is missing, and exits 0.
+func TestTooManyRequestsStopNeitherMintNorClose(t *testing.T) {
+	platform := newStatementPlatform(t)
+	job, key := exampleJob(t)
+	platform.names(t)
+	slower := statementTurn{status: http.StatusTooManyRequests, body: "<html>slow down</html>", retry: "30"}
+	line := func(write credentialWrite) string {
+		return "costroid: warning: Costroid Platform refused " + write.what + ": 429 with no refusal code, retry after 30 s: " + write.unstated + "\n"
+	}
+	platform.turns = []statementTurn{slower}
+	code, stdout, stderr := job.mintFor(t, gatewaytest.New(t, gatewayAdmin))
+	if code != 0 || strings.TrimSpace(stdout) != gateway.KeyID(key) || !strings.Contains(stderr, line(keyWrite)) {
+		t.Errorf("mint: exit %d: %s", code, stderr)
+	}
+	platform.turns = []statementTurn{slower}
+	if stderr, err := closeFor(t, key, exampleSpend); err != nil || !strings.Contains(stderr, line(countWrite)) {
+		t.Errorf("close: %v: %s", err, stderr)
+	}
+}
+
 // refusingLedger is a ledger of the team's own that answers every statement
 // with one status and body, over TLS.
 func refusingLedger(t *testing.T, status int, body string) string {

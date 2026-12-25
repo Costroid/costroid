@@ -1507,7 +1507,7 @@ func (k *keyPlatform) taken(status int, data []byte, spend string) {
 // refused prints a write the platform did not take, and answers the error the
 // step ends on. A platform that does not mount the path, a refusal of a run
 // no protected branch holds, one of an installation the tenant has not
-// bound, and one past the tenant's daily limit warn and end on none. Every
+// bound, and one that asks for fewer requests warn and end on none. Every
 // other refusal is printed with its code and the contract's sentence for it,
 // and anything else is an error of the job's.
 func (k *keyPlatform) refused(write credentialWrite, err error) error {
@@ -1530,6 +1530,9 @@ func (k *keyPlatform) refused(write credentialWrite, err error) error {
 		return nil
 	case refused.spentDay():
 		fmt.Fprintf(k.stderr, "costroid: warning: %v. The tenant stored as many attestations today as it may, so the rows of the run the key serves read windowed there. There is nothing to do: a run after midnight UTC is attested again\n", err)
+		return nil
+	case refused.tooMany():
+		fmt.Fprintf(k.stderr, "costroid: warning: %v%s: %s\n", err, refused.wait(), write.unstated)
 		return nil
 	case known && refused.what == write.what && write.afterwards[refused.code] != "":
 		fmt.Fprintf(k.stderr, "costroid: %v. %s. Nothing was stored. %s\n", err, sentence, write.afterwards[refused.code])

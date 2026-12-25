@@ -504,21 +504,28 @@ func TestMergedClosureRefusalsAreTheContracts(t *testing.T) {
 	}
 }
 
-// TestADailyLimitWarnsAndSendsNoSweep answers a closure, and then the sweep,
-// with the 429 of a day that is spent. merged says when to run the job again
-// and exits 0, and a sweep whose closure was not taken is not sent.
-func TestADailyLimitWarnsAndSendsNoSweep(t *testing.T) {
+// TestTooManyRequestsWarnAndSendNoSweep answers a closure, and then the
+// sweep, with the 429 of a day that is spent and with a proxy's, and the list
+// of closures with a proxy's. merged says when to run the job again and exits
+// 0. A sweep says that every closure of its span was sent, so none is sent
+// where one was not taken or the list was not read.
+func TestTooManyRequestsWarnAndSendNoSweep(t *testing.T) {
 	atSweepNow(t)
-	for call, test := range map[string]struct{ code, what string }{
-		"PUT /closures/903114-1483": {"QUOTA_CLOSURES_PER_DAY", "closure 903114-1483"},
-		"PUT /sweeps/" + sweepID:    {"QUOTA_SWEEPS_PER_DAY", "sweep " + sweepID},
+	const spent = "The tenant stored as many of these today as it may: run this job again after midnight UTC"
+	const slower = "Nothing in it is wrong: run this job again later"
+	for _, test := range []struct{ call, code, what, cure string }{
+		{"PUT /closures/903114-1483", "QUOTA_CLOSURES_PER_DAY", "closure 903114-1483", spent},
+		{"PUT /closures/903114-1483", "SLOW_DOWN", "closure 903114-1483", slower},
+		{"GET /closures", "SLOW_DOWN", "the list of closures", slower},
+		{"PUT /sweeps/" + sweepID, "QUOTA_SWEEPS_PER_DAY", "sweep " + sweepID, spent},
+		{"PUT /sweeps/" + sweepID, "SLOW_DOWN", "sweep " + sweepID, slower},
 	} {
 		stub := newV09MergeStub(t)
-		stub.closures.answers = map[string][]turn{call: {{http.StatusTooManyRequests, `{"error":{"code":"` + test.code + `","message":"::error::forged"}}`}}}
+		stub.closures.answers = map[string][]turn{test.call: {{http.StatusTooManyRequests, `{"error":{"code":"` + test.code + `","message":"::error::forged"}}`}}}
 		code, _, stderr := stub.merged(t, stub.pushEnv(t, sweepHost(t), tipCommit))
-		want := "costroid: warning: Costroid Platform refused " + test.what + ": 429 " + test.code + ". The tenant stored as many of these today as it may: run this job again after midnight UTC\n"
+		want := "costroid: warning: Costroid Platform refused " + test.what + ": 429 " + test.code + ". " + test.cure + "\n"
 		if code != 0 || !strings.Contains(stderr, want) || strings.Contains(stderr, "forged") || len(stub.closures.sweeps) != 0 {
-			t.Errorf("%s: exit %d, %d sweeps, stderr %q, want %q", call, code, len(stub.closures.sweeps), stderr, want)
+			t.Errorf("%s: exit %d, %d sweeps, stderr %q, want %q", test.call, code, len(stub.closures.sweeps), stderr, want)
 		}
 	}
 }

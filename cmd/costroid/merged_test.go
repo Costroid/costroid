@@ -98,6 +98,8 @@ type mergeStub struct {
 	// tenant stated the key its own GitLab signed it with.
 	runToken  string
 	keyStated bool
+	// busy answers every call of the integration API with a proxy's 429.
+	busy bool
 	// answers, by merge id, answer each PUT of that id in turn in place of
 	// the grading. A turn of status 0 drops the connection.
 	answers map[string][]turn
@@ -165,6 +167,9 @@ func (s *mergeStub) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/oidc" && r.Header.Get("Authorization") == "Bearer "+testRequestToken:
 		s.audience = append(s.audience, r.URL.Query().Get("audience"))
 		w.Write([]byte(`{"value":"` + s.runToken + `"}`))
+	case s.busy:
+		w.Header().Set("Retry-After", "30")
+		w.WriteHeader(http.StatusTooManyRequests)
 	case prefix == "":
 		http.Error(w, "", http.StatusNotFound)
 	case r.Method == http.MethodGet && rest == "/identity":
@@ -660,7 +665,7 @@ func TestMergedSendsAgainOnAServerError(t *testing.T) {
 
 // TestMergedStatesEachRefusal holds each refusal of integration/v0.5 to its
 // line and its exit code, in export's scheme: 402, 409
-// INSTALLATION_NOT_BOUND and a daily limit warn and exit 0, every other
+// INSTALLATION_NOT_BOUND and 429 warn and exit 0, every other
 // refusal exits 1.
 func TestMergedStatesEachRefusal(t *testing.T) {
 	refused := "costroid: Costroid Platform refused merge 903114-1482: "
@@ -673,7 +678,7 @@ func TestMergedStatesEachRefusal(t *testing.T) {
 		{402, "PLAN_WRITES_REFUSED", 0, "costroid: warning: Costroid Platform refused merge 903114-1482: 402 PLAN_WRITES_REFUSED. Nothing in the merge fact is wrong, and nothing keeps it: run this job again once the plan allows writes"},
 		{409, "INSTALLATION_NOT_BOUND", 0, "costroid: warning: Costroid Platform refused merge 903114-1482: 409 INSTALLATION_NOT_BOUND. The tenant holds no binding of github-owner:7204411: run costroid connect, as https://docs.costroid.com/connect shows, then run this job again"},
 		{429, "QUOTA_MERGES_PER_DAY", 0, "costroid: warning: Costroid Platform refused merge 903114-1482: 429 QUOTA_MERGES_PER_DAY. The tenant stored as many merge facts today as it may, and nothing keeps this one: run this job again after midnight UTC"},
-		{429, "SLOW_DOWN", 1, refused + "429 SLOW_DOWN"},
+		{429, "SLOW_DOWN", 0, "costroid: warning: Costroid Platform refused merge 903114-1482: 429 SLOW_DOWN. Nothing in the merge fact is wrong, and nothing keeps it: run this job again later"},
 		{401, "AUTH_TOKEN_INVALID", 1, refused + "401 AUTH_TOKEN_INVALID. The token is absent, unknown, expired or revoked. Nothing was stored"},
 		{403, "AUTH_TOKEN_SCOPE", 1, refused + "403 AUTH_TOKEN_SCOPE. The token lacks merges:write. Nothing was stored"},
 		{403, "RUN_TOKEN_INVALID", 1, refused + "403 RUN_TOKEN_INVALID. The run token fails verification. Nothing was stored"},
@@ -688,6 +693,30 @@ func TestMergedStatesEachRefusal(t *testing.T) {
 			code, stdout, stderr := stub.merged(t, stub.pushEnv(t, mergeHost(t), tipCommit))
 			if code != check.exit || stdout != "" || stderr != mergedVersionLine(contractV05)+check.line+"\n" || len(stub.puts) != 1 {
 				t.Errorf("exit %d, %d sends, stdout %q, stderr %q, want %q", code, len(stub.puts), stdout, stderr, check.line)
+			}
+		})
+	}
+}
+
+// TestABusyPlatformTakesNoFact answers the first question of merged, on GitHub
+// and on GitLab, with a proxy's 429. merged warns with the wait, sends nothing
+// and exits 0.
+func TestABusyPlatformTakesNoFact(t *testing.T) {
+	want := "costroid: warning: Costroid Platform refused the identity request: 429 with no refusal code, retry after 30 s, so nothing was sent: run this job again later\n"
+	for name, send := range map[string]func(stub *mergeStub) (int, string, string){
+		"GitHub": func(stub *mergeStub) (int, string, string) {
+			return stub.merged(t, stub.pushEnv(t, mergeHost(t), tipCommit))
+		},
+		"GitLab": func(stub *mergeStub) (int, string, string) {
+			return stub.merged(t, gitLabPushEnv(gitLabMerges(t), nil), "--installation-id", mergeNamespace)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			stub := newMergeStub(t)
+			stub.busy = true
+			code, stdout, stderr := send(stub)
+			if code != 0 || stdout != "" || stderr != want || len(stub.puts) != 0 {
+				t.Errorf("exit %d, %d sends, stdout %q, stderr %q, want %q", code, len(stub.puts), stdout, stderr, want)
 			}
 		})
 	}
