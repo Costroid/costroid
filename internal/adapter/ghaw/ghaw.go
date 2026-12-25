@@ -142,8 +142,8 @@ type usageFile struct {
 	credits *decimal.Decimal
 	// copilot counts the kept requests Copilot served.
 	copilot int
-	// unpriced counts the requests the catalog holds no sheet for, by why:
-	// their provider, or the model Copilot served.
+	// unpriced counts the requests whose provider the catalog holds no sheet
+	// for, by why.
 	unpriced map[string]int
 }
 
@@ -384,13 +384,9 @@ func uniqueIDs(files []usageFile) error {
 	return nil
 }
 
-// unpricedReason says why the catalog prices no row of a record: Copilot
-// serves models of many publishers, so the model is named; another provider
-// has no sheet at all.
+// unpricedReason says why the catalog prices no row of a record: it has no
+// sheet of the provider.
 func (r record) unpricedReason() string {
-	if r.Provider == providerCopilot {
-		return fmt.Sprintf("the catalog holds no sheet of the provider that publishes the model %q, which Copilot served", r.Model)
-	}
 	return "the catalog holds no price for provider " + r.Provider
 }
 

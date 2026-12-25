@@ -37,10 +37,11 @@ func readArtifact(t *testing.T, dir string) adapter.Report {
 
 // row is the part of a FOCUS row these tests read.
 type row struct {
-	SkuMeter         string            `json:"SkuMeter"`
-	ConsumedQuantity string            `json:"ConsumedQuantity"`
-	ListCost         string            `json:"ListCost"`
-	Tags             map[string]string `json:"Tags"`
+	SkuMeter          string            `json:"SkuMeter"`
+	ConsumedQuantity  string            `json:"ConsumedQuantity"`
+	ListCost          string            `json:"ListCost"`
+	ChargeDescription string            `json:"ChargeDescription"`
+	Tags              map[string]string `json:"Tags"`
 }
 
 // rowsOf prices the report as ingest-run does and returns its rows.
@@ -313,8 +314,8 @@ func TestGhAwFollowUpRefusesAnExtraArtifactEntry(t *testing.T) {
 	}
 }
 
-// TestGhAwCopilotPricesAsListEquivalent prices a request Copilot served at the
-// list rate of the model's own provider, as a list-equivalent figure, and
+// TestGhAwCopilotPricesAsListEquivalent prices a request Copilot served at
+// GitHub's list rate for the model, as a list-equivalent figure, and
 // leaves out a request to a provider the catalog does not price.
 func TestGhAwCopilotPricesAsListEquivalent(t *testing.T) {
 	artifact := artifactWith(
@@ -330,13 +331,13 @@ func TestGhAwCopilotPricesAsListEquivalent(t *testing.T) {
 		t.Fatalf("basis %s over %d requests", report.CostBasis, len(report.Requests))
 	}
 	lumped, split := report.Requests[0], report.Requests[1]
-	if lumped.Provider != "anthropic" || lumped.Tokens.InputUncached != 20 || lumped.Tokens.CacheRead != 100 {
+	if lumped.Provider != "github-copilot" || lumped.Tokens.InputUncached != 20 || lumped.Tokens.CacheRead != 100 {
 		t.Errorf("input that holds its cache reads %s %+v", lumped.Provider, lumped.Tokens)
 	}
-	if split.Provider != "openai" || split.Tokens.InputUncached != 5 || split.Tokens.CacheRead != 100 {
+	if split.Provider != "github-copilot" || split.Tokens.InputUncached != 5 || split.Tokens.CacheRead != 100 {
 		t.Errorf("input below its cache reads %s %+v", split.Provider, split.Tokens)
 	}
-	if !strings.Contains(lumped.Note, "Copilot") {
+	if !strings.Contains(lumped.Note, "GitHub served this request") {
 		t.Errorf("note %q", lumped.Note)
 	}
 	if !hasWarning(report, "1 request in agent/token_usage.jsonl is left out: the catalog holds no price for provider gemini") {
@@ -434,39 +435,36 @@ func hasWarning(report adapter.Report, part string) bool {
 	return false
 }
 
-// TestGhAwCopilotModelsPriceAtTheirPublisher prices each model Copilot served
-// at the sheet of the provider that publishes it: o3 and codex-mini-latest at
-// OpenAI's, gemini-3.8-flash at Google's. Google prices no cache write, so a
-// write on gemini-3.8-flash counts as uncached input, and the request says
-// so. A model whose publisher has no sheet is left out, and the warning
-// names the model.
-func TestGhAwCopilotModelsPriceAtTheirPublisher(t *testing.T) {
-	artifact := artifactWith(
-		record("copilot", "o3", `"request_id":"copilot-1","input_tokens":10`),
-		record("copilot", "codex-mini-latest", `"request_id":"copilot-2","input_tokens":10`),
-		record("copilot", "gemini-3.8-flash", `"request_id":"copilot-3","input_tokens":50,"cache_read_tokens":20,"cache_write_tokens":10`),
-		record("copilot", "mai-code-1.1-flash", `"request_id":"copilot-4","input_tokens":10`),
-	)
-	report, err := ghaw.ReadUsage(artifact, nil)
-	if err != nil {
-		t.Fatal(err)
+// TestGhAwCopilotModelsPriceAtGitHubsList prices what GitHub served at its own
+// list, in USD per million tokens. claude-opus-5.6 has 10 uncached input
+// tokens at 4, 20 cache reads at 0.2 and 20 writes at 5, USD 0.000144.
+// gemini-3.8-flash has no price of a write, so 30 uncached tokens and 10
+// writes are priced at 0.75 and 10 reads at 0.075, USD 0.00003075, and its rows
+// say so. mai-code-1.1-flash, whose publisher has no sheet, is on the list at 0.2.
+func TestGhAwCopilotModelsPriceAtGitHubsList(t *testing.T) {
+	cases := []struct{ model, counts, total string }{
+		{"claude-opus-5.6", `"input_tokens":50,"cache_read_tokens":20,"cache_write_tokens":20`, "0.000144"},
+		{"gemini-3.8-flash", `"input_tokens":50,"cache_read_tokens":10,"cache_write_tokens":10`, "0.00003075"},
+		{"mai-code-1.1-flash", `"input_tokens":10`, "0.000002"},
 	}
-	if len(report.Requests) != 3 {
-		t.Fatalf("%d requests", len(report.Requests))
-	}
-	for i, want := range []string{"openai", "openai", "google"} {
-		if got := report.Requests[i].Provider; got != want {
-			t.Errorf("%s priced at %s, want %s", report.Requests[i].Model, got, want)
-		}
-	}
-	gemini := report.Requests[2]
-	if gemini.Tokens != (adapter.Tokens{InputUncached: 30, CacheRead: 20}) || gemini.AssumedWrite != "" || !strings.Contains(gemini.Note, "cache writes are counted as uncached input") {
-		t.Errorf("gemini-3.8-flash reads %+v at %q, noted %q", gemini.Tokens, gemini.AssumedWrite, gemini.Note)
-	}
-	if !hasWarning(report, `1 request in agent/token_usage.jsonl is left out: the catalog holds no sheet of the provider that publishes the model "mai-code-1.1-flash", which Copilot served`) {
-		t.Errorf("warnings %q", report.Warnings)
-	}
-	if len(rowsOf(t, report)) == 0 {
-		t.Error("the priced requests wrote no row")
+	for _, tc := range cases {
+		t.Run(tc.model, func(t *testing.T) {
+			report, err := ghaw.ReadUsage(artifactWith(record("copilot", tc.model, `"request_id":"copilot-1",`+tc.counts)), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(report.Requests) != 1 || report.Requests[0].Provider != "github-copilot" {
+				t.Fatalf("read %+v", report.Requests)
+			}
+			rows := rowsOf(t, report)
+			if total := listTotal(t, rows); total.Cmp(decimal.MustParse(tc.total)) != 0 {
+				t.Errorf("the rows come to USD %s, want %s", total, tc.total)
+			}
+			for _, r := range rows {
+				if strings.Contains(r.ChargeDescription, "fallback") {
+					t.Errorf("a row reads %q", r.ChargeDescription)
+				}
+			}
+		})
 	}
 }

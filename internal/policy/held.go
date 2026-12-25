@@ -250,7 +250,7 @@ func (r heldRow) tier(provider string) (string, int64) {
 	tier := catalog.TierStandard
 	parts := strings.Split(r.SkuPriceID, ":")
 	sku := skuPattern.FindStringSubmatch(r.SkuID)
-	named := len(parts) == 6 && sku != nil && parts[0] == provider && parts[1] == sku[2] && parts[5] == sku[3]
+	named := len(parts) == 6 && sku != nil && parts[0] == provider && parts[1] == sku[2] && catalog.PricesClass(parts[5], focus.TokenClass(sku[3]))
 	if named {
 		tier = parts[3]
 	}
