@@ -23,6 +23,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A Spot fleet of Windows instances was priced as Linux where the plan looks up its image. The image now decides the operating system and the licence of a fleet and of a Batch environment.
 - An EKS node group whose launch template leaves the root volume to the image has the IOPS and the throughput of that volume priced.
 - A root volume of an image is named when a launch template maps a device whose name waits for the apply. It was left out with no line.
+- `costroid doctor` no longer asks for a credential of your cloud, or for the directories to plan, where your GitLab pipeline makes the plan itself with `COSTROID_PLAN: own`.
+- `costroid init` no longer takes a job that applies a saved plan for one that makes a plan.
 
 ### How we checked it
 
