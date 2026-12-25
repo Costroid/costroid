@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -244,9 +245,25 @@ func ownPlan(jobs []string, planned string) string {
 	return joinNames(jobs) + " in " + gitlabCI + " " + makes + " already, and costroid:" + planned + " plans once more. To price " + yours + " instead, with no credential of your cloud for Costroid, set COSTROID_PLAN to " + ownPlanName + ": " + cli.Documentation + "/gitlab-infrastructure#price-a-plan-your-pipeline-makes"
 }
 
+// ownAzureTemplate is the template of the steps that price a plan of a
+// pipeline's own.
+const ownAzureTemplate = "costroid-own-plan.yml"
+
 // ownAzurePlan says that a pipeline makes a plan already, and how to have
-// Costroid price that one.
-func ownAzurePlan(files []string, out string) string {
+// Costroid price that one. Where a pipeline names the template already, that is
+// done, and a second pipeline would write to the same comment.
+func ownAzurePlan(root string, files []string, out string) string {
+	priced := slices.DeleteFunc(slices.Clone(files), func(name string) bool {
+		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		return err != nil || !bytes.Contains(source, []byte("/"+ownAzureTemplate))
+	})
+	if len(priced) > 0 {
+		has, plans := "has", "the plan it makes"
+		if len(priced) > 1 {
+			has, plans = "have", "the plans they make"
+		}
+		return joinNames(priced) + " " + has + " Costroid price " + plans + " already. So leave " + out + " out: it would plan once more, and both would write to one comment."
+	}
 	makes, yours, them := "makes a plan", "that one", "it"
 	if len(files) > 1 {
 		makes, yours, them = "make plans", "those", "them"

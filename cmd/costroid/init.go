@@ -1889,7 +1889,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		}
 		if planned := cmp.Or(flags.plan, terraformPlan); planned == terraformPlan || planned == terragruntPlan {
 			if files := pipelinesPlanning(repo.root); len(files) > 0 {
-				fmt.Fprint(said, "\n"+wrap(ownAzurePlan(files, flags.file), usageWidth))
+				fmt.Fprint(said, "\n"+wrap(ownAzurePlan(repo.root, files, flags.file), usageWidth))
 			}
 		}
 	} else if flags.host == gitlabHost {

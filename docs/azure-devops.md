@@ -115,6 +115,9 @@ jobs:
       job: plan
 ```
 
+- **Your job runs on Linux** on x86-64, with `bash`, `curl`, CA certificates and `sha256sum`. Microsoft's `ubuntu-24.04` has them.
+- **A pipeline that has only `steps`** has no job that the report can wait for. Put the steps under `jobs`, in a job with a name, as above.
+- **Where several jobs plan,** make them one job with a matrix. The report waits for one job and reads every entry of it.
 - **The plan stays in your job.** Its JSON states each value in the clear, secrets among them, and people who can read the project can download a build's artifacts. So write it to the agent's temporary directory, which [the agent empties after each job](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables?view=azure-devops) (read 2026-12-25). The artifact that Costroid keeps holds the priced rows, as [below](#what-each-job-can-read-and-change).
 - **Costroid's steps are given no credential.** They run beside your plan, so a secret that you give to a whole job as a plain variable reaches them. A connection's task and `env` on your own step do not pass one on.
 - **Your pipeline needs the two settings that Costroid's own would.** It runs as [build validation](#add-it-to-your-project) on the target branch, and its build service may contribute to pull requests. In any other build, and for a fork, the steps do nothing.
@@ -128,7 +131,7 @@ The first template takes these parameters:
 | Parameter | What it says |
 | --------- | ------------ |
 | `plans` | The JSON of the plan, `$(Agent.TempDirectory)/plan.json` until you set it. It takes several, with a space between. The comment names each by its directory, or by the file where it has another name than `plan.json` |
-| `project` | The plan's name in the comment. In a matrix, give each entry another through a variable, as in `project: $(COSTROID_PROJECT)` |
+| `project` | The plan's name in the comment. In a matrix, give each entry another through a variable, as in `project: $(COSTROID_PROJECT)`. An entry with none is named by its job |
 | `prices` | The path of [a bundle of prices](#an-agent-that-reaches-only-your-network) in the repository |
 | `cachePrices` | `false` on [an Azure DevOps Server](#azure-devops-server) |
 
@@ -179,7 +182,7 @@ To list them yourself, take `TF_DIRECTORY` out of the variables and give the job
           COSTROID_PROJECT: environments/prod
 ```
 
-`COSTROID_PROJECT` is the name in the comment, and it keeps the rows of each job apart, so give each entry another.
+`COSTROID_PROJECT` is the name in the comment, and it keeps the rows of each job apart, so give each entry another. An entry with none is named by its job.
 
 - **Environments.** Where one directory has a file of values or of the state's settings for each environment, `init` writes an entry for each. `TF_CLI_ARGS_INIT` and `TF_CLI_ARGS_PLAN` give Terraform the files, and `COSTROID_PROJECT` is the name in the comment.
 - **Workspaces.** `init` puts `TF_WORKSPACE` in each entry where one backend holds the state of every environment. The job fails on a workspace the state does not have, since Terraform would plan all of it as new.
