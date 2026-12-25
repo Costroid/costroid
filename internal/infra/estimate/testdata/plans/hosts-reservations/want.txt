@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 24896.734725
+month 2026-12, 744 hours; before 0, after 26012.734725
 aws_ami_copy.far
   after storage: 30 GB-Months x 0.04 USD = 1.2 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 30, from the usage file's aws_ami_copy.far
   left out data from another region: A copy from another Region pays for the data sent between the two, by the size of the image, which is not priced yet.
@@ -46,7 +46,9 @@ aws_ebs_volume_copy.same
   after copy made once: 180 GB x 0.0883 USD = 15.894 USD, EUC1SKU0055.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: copied_gb is 180, from the usage file's aws_ebs_volume_copy.same
 aws_ec2_capacity_reservation.dedicated
   after unused capacity: 2232 Hours x 2.483 USD = 5542.056 USD, EUC1SKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  after dedicated region fee: 744 Hours x 1.5 USD = 1116 USD, EUC1SKU0091.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+  note on dedicated region fee of an account: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. An account that already runs one in the Region, outside this plan, pays the fee already.
 aws_ec2_capacity_reservation.ends
   after unused capacity: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
   note on end of the reservation: The reservation ends on its end_date. The estimate states a whole month of it.
@@ -117,7 +119,7 @@ aws_ec2_transit_gateway_peering_attachment_accepter.far
   left out data transfer between regions: Data sent over the peering to another Region is priced as data transfer between the two, which depends on traffic the plan does not state.
 aws_instance.on_host
   after compute: 744 Hours x 0 USD = 0 USD, EUC1SKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

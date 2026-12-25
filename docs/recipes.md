@@ -39,6 +39,8 @@ Then open a test pull request.
 
 ## GitLab CI
 
+`costroid init gitlab --agent claude`, or `--agent codex`, writes the template, includes it in your `.gitlab-ci.yml` and prints what is left: two CI/CD variables, and a push that opens the merge request with the label the agent's job waits for. By hand:
+
 Copy [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml) into your repository, for example as `.gitlab/costroid.yml`, and include it from your `.gitlab-ci.yml`:
 
 ```yaml
@@ -54,11 +56,11 @@ include:
 
 The agent's jobs run in the stage `test`, and `costroid:merged` beside them. If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-agent` and on `.costroid-plan` to one of yours, as above. `costroid init gitlab` writes one of yours itself. GitLab checks the stage of every job in the template, those that never run for you included. `costroid:ingest` and `costroid:report` run in `.post`, which every pipeline has.
 
-The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Every job runs in `COSTROID_JOB_IMAGE`, which holds what the install needs, so no job runs a package manager to install Costroid. On a runner with no outbound access, `COSTROID_MIRROR` names a mirror the install reads every file from, as [`docs/mirror.md`](mirror.md) shows. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
+The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Every job runs in `COSTROID_JOB_IMAGE`, which holds what the install needs, so no job runs a package manager to install Costroid. On a runner with no outbound access, `COSTROID_MIRROR` names a mirror the install reads every file from, as [`docs/mirror.md`](mirror.md) shows. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. Clear **Protect variable**, as for [the report's token](#give-the-report-a-token), or the agent has no key on an ordinary branch. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
 
 Set to `none`, the same template runs no agent and prices the infrastructure each merge request changes. [`docs/gitlab-infrastructure.md`](gitlab-infrastructure.md) starts from an empty project.
 
-Every merge request needs the label `costroid-agent`, because the template has no way to read whether an author is new. Without it, no Costroid job runs and no note posts. Merge requests from forks never run the agent.
+Every merge request needs the label `costroid-agent`, because the template has no way to read whether an author is new. Without it, no Costroid job runs and no note posts. `git push -o merge_request.create -o merge_request.label=costroid-agent` opens one with it, and GitLab [makes the label](https://docs.gitlab.com/topics/git/commit/) where the project has none (read 2026-12-25). Merge requests from forks never run the agent.
 
 Each push to a labelled merge request runs the agent again, and each run has a budget of its own, `COSTROID_BUDGET_USD`.
 
@@ -74,7 +76,7 @@ The job token cannot post. It reads a merge request's notes and cannot create on
 
 Store it as the CI/CD variable `COSTROID_GITLAB_TOKEN`, masked, with the environment scope `costroid-report`. Only the job in that environment receives it, so the agent's job never sees it.
 
-Leave it unprotected. A protected variable reaches a merge request pipeline only when [both branches are protected](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/) (read November 1, 2026), so an ordinary branch would get no note. On Premium or Ultimate, [protect the environment](https://docs.gitlab.com/ci/environments/protected_environments/) too (read November 1, 2026). Without the variable, the job does not run.
+Clear **Protect variable**. The form selected it on a new GitLab CE 19.5.1 (seen 2026-12-25). A protected variable reaches a merge request pipeline only when [both branches are protected](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/) (read November 1, 2026), so an ordinary branch would get no note. On Premium or Ultimate, [protect the environment](https://docs.gitlab.com/ci/environments/protected_environments/) too (read November 1, 2026). Without the variable, the job posts nothing, shows a warning and says so in its log.
 
 [Project access tokens](https://docs.gitlab.com/user/project/settings/project_access_tokens/) need Premium or Ultimate on GitLab.com and any license on a self-managed instance (read November 1, 2026). On GitLab.com Free, use a token of a dedicated account with the Reporter role. From GitLab 19.2, [fine-grained personal access tokens](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens_rest/) list narrower permissions for these endpoints (read November 1, 2026), and Costroid has not tried one.
 

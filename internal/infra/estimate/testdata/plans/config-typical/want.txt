@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 15815.168875
+month 2026-12, 744 hours; before 0, after 16931.168875
 aws_autoscaling_group.burst
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after root volume: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -16,11 +16,12 @@ aws_autoscaling_group.dedicated
   after compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after root volume: 40 GB-Months x 0.05 USD = 2 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after dedicated region fee: 744 Hours x 1.5 USD = 1116 USD, EUC1SKU0091.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out magnetic volume requests: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
-  left out dedicated region fee: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
+  note on dedicated region fee of an account: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. An account that already runs one in the Region, outside this plan, pays the fee already.
 aws_autoscaling_group.spot
   after spot compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
   after root volume: 100 GB-Months x 0.12 USD = 12 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

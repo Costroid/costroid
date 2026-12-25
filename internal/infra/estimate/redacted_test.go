@@ -113,7 +113,7 @@ func configuredGolden(t testing.TB, dir string) (data, source []byte, ok bool) {
 // TestARedactedPlanPricesAsTheWholeOne prices every golden plan of Terraform
 // and OpenTofu from what HCP Terraform gives to a token that may only read a
 // run, and from the .tf files the plan was made of. Each line is the whole
-// plan's.
+// plan's, or that of the whole plan had it read no image.
 func TestARedactedPlanPricesAsTheWholeOne(t *testing.T) {
 	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
@@ -124,6 +124,9 @@ func TestARedactedPlanPricesAsTheWholeOne(t *testing.T) {
 		want, err := os.ReadFile(filepath.Join(dir, "want.txt"))
 		if err != nil {
 			t.Fatal(err)
+		}
+		if imageless := withoutImages(t, data); !bytes.Equal(imageless, data) {
+			want = wants(t, f.runPlan(t, dir, imageless), data)["want.txt"]
 		}
 		if got := wants(t, f.runRedacted(t, dir, dir, data), data)["want.txt"]; !bytes.Equal(got, want) {
 			t.Errorf("the redacted plan gives another estimate:\n%s\nwant:\n%s", got, want)
@@ -166,7 +169,7 @@ func TestAFileThatCannotBeReadChangesNoFigureInSilence(t *testing.T) {
 			t.Fatal(err)
 		}
 		whole := map[string]Resource{}
-		want, _ := f.run(t, dir)
+		want := f.runPlan(t, dir, withoutImages(t, data))
 		for _, resource := range want.Resources {
 			whole[resource.Address] = resource
 		}

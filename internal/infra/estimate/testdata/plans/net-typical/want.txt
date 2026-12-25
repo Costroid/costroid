@@ -36,7 +36,7 @@ google_compute_forwarding_rule.service[6]
 google_compute_global_address.edge
 google_compute_global_address.reserved
   after unused static address: 744 Hours x 0.0172 USD = 12.7968 USD, 66A2-68EA-56BE0 in global, complete
-  left out unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
+  note on unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
 google_compute_global_forwarding_rule.edge
   after first five rules: 744 Hours x 0.0371 USD = 27.6024 USD, DEE3-C42E-3E4D0 in global, complete
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.

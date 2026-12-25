@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_dataproc_cluster.open:
+    external_ip_addresses: all

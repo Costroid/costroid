@@ -11,14 +11,14 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid doctor` | One line per check, then the count |
 | `costroid validate` | One line per problem, or that the file is valid, or that there is none |
 | `costroid policy` | The verdict's lines, then the verdict sentence |
-| `costroid receipt` | The receipt, as the body of the comment to post |
+| `costroid receipt` | The receipt, as the body of the comment to post. At a terminal, what the sessions cost |
 | `costroid receipt status` | Whether receipts are on in the clone, each file that holds something of it, and the comment's address |
 | `costroid receipt off` | The address of each receipt left on your pull requests |
 | `costroid receipt post --claude-code` | The line for the person, as the JSON object Claude Code reads from a hook |
 | `costroid version` | The release and the catalog |
 | `costroid result` | The check's result |
-| `costroid run` | The agent's own output |
-| `costroid report --preview` | The comment |
+| `costroid run` | The agent's own output. At a terminal, its answer |
+| `costroid report --preview` | The comment. At a terminal, laid out as text |
 | `costroid init --existing` | The patch |
 | `costroid init --pr` | What the commands it runs print on their own standard output |
 | `costroid export --format`, without `--out` | The file |
@@ -41,6 +41,17 @@ Every other command prints nothing on standard output unless `--json` is given: 
 A program reads a line whole, so into a pipe, a file or a job's log every command prints each line unbroken: one check of `costroid doctor` to a line, one sentence of `costroid policy` to a line, one `costroid:` line of `costroid init` to a line.
 
 At a terminal `costroid doctor`, `costroid init` and `costroid policy` wrap those lines at 80 columns for the person there. A check of `doctor` and a `costroid:` line of `init` carry on under their own text, so the state or the name stays the first word. So does a `costroid:` line of any other command that `--quiet` drops, such as the line that says what `costroid demo --out` or `costroid export --format` wrote. `policy` sets its sentences a blank line apart, the first of them a blank line under any line it printed above, and the last paragraph is the verdict sentence. `costroid report --preview` ends the same way on standard error: its note on a recorded run, then the verdict sentence as a paragraph. Nothing but the line breaks differs, and no word is broken: a path or an address wider than a line keeps a line to itself. The object `--json` prints is the same in both.
+
+Four commands print something else for a person than for a program:
+
+| Command | At a terminal | In a pipe, a file or a job's log |
+| ------- | ------------- | -------------------------------- |
+| `costroid demo` | The comment as text | The same. `--markdown` prints the comment |
+| `costroid report --preview` | The comment as text, with its tables in columns | The comment's Markdown |
+| `costroid receipt` | What the sessions cost at list prices, by model | The body of the comment, which holds counts and no amount |
+| `costroid run` | What the agent answers | Every line the agent writes |
+
+Costroid reads an agent's usage from the stream it asks the agent for, so `costroid run -- claude -p "..."` runs with `--output-format stream-json`. At a terminal it reads the answer out of that stream. Where you name an output format yourself, you get the agent's output as it is. When the agent gave no answer, a warning on standard error says so.
 
 ## `--quiet`
 
@@ -73,7 +84,7 @@ Every object in this table opens with `schema`, its name and version. For each b
 
 `costroid lint-recipes --json` prints the object of `costroid lint`. A line it rejects carries no severity of its own, so the object states it with the severity `costroid lint` gives the same finding, such as `medium` for an action that is not pinned, and `high` where the rule is `lint-recipes`' alone. `lint-recipes` exits 1 on any rejected line, whatever its severity, so read its exit code or the length of `findings`, not `count.high`.
 
-`costroid demo` and `costroid receipt` have no `--json`. Each prints a comment for a person to read, not a report: `demo` the comment of a recorded run, and `receipt` the comment its author posts. The figures of a real run are in the result object.
+`costroid demo` and `costroid receipt` have no `--json`. Each is for a person to read, not a report: `demo` prints the comment of a recorded run, and `receipt` what your own sessions cost, or the comment to post. The figures of a real run are in the result object.
 
 A JSON Schema for each object is in [`cmd/costroid/testdata/objects`](../cmd/costroid/testdata/objects), and a test holds each example below to it.
 

@@ -123,7 +123,7 @@ func TestAgentErrorReasonAndItsLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "reason agent_error: the agent ended with authentication_failed: check the API key the agent runs with, the api-key input in the action"
+	want := "reason agent_error: the agent ended with authentication_failed: check the key the agent signs in with. On your own machine, start the agent and sign in. In CI, check the secret or the variable that holds the key: GitLab keeps a protected variable from an ordinary branch"
 	if result.Reason != reason.AgentError || result.AgentError != adapter.AgentErrorAuthentication || !slices.Contains(result.Report.Warnings, want) {
 		t.Errorf("reason %q, class %q, warnings %q", result.Reason, result.AgentError, result.Report.Warnings)
 	}

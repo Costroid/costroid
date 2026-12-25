@@ -109,6 +109,12 @@ func (f fixture) run(t testing.TB, dir string) (*Result, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return f.runPlan(t, dir, data), data
+}
+
+// runPlan estimates a plan with the usage file of the golden in dir.
+func (f fixture) runPlan(t testing.TB, dir string, data []byte) *Result {
+	t.Helper()
 	p, err := plan.Parse(data)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +129,7 @@ func (f fixture) run(t testing.TB, dir string) (*Result, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return result, data
+	return result
 }
 
 // summary is what a person checks a golden by: each resource's parts, their

@@ -58,11 +58,8 @@ func infraUsageFile(ctx context.Context, args []string, now func() time.Time, st
 	if err != nil {
 		return fmt.Errorf("plan: %w", err)
 	}
-	p, err := plan.ParseBeside(data, filepath.Dir(*planPath))
+	p, err := parsePlan(*planPath, data)
 	if err != nil {
-		return fmt.Errorf("plan %s: %w", *planPath, err)
-	}
-	if err := failedPreview(*planPath, p); err != nil {
 		return err
 	}
 	mappingSet, err := mapping.Load(mappings.Files, p.Types())

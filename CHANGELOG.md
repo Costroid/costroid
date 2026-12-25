@@ -2,6 +2,38 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.67 (2026-12-26)
+
+### Before you move the pin
+
+- The month can read higher or lower where a plan looks up an AWS machine image. The estimate now prices the image's root volume, and Windows, RHEL, SUSE and SQL Server hours at their own price. A Windows image was priced as Linux before. `policy.infrastructure_budget` counts it.
+- A plan with a Dedicated Instance holds the hourly fee that AWS bills for its Region. In Frankfurt that is USD 2.00 an hour, USD 1,488.00 in a month of 744 hours.
+- On GitLab, copy `recipes/gitlab-ci.yml` again. `costroid:report` now runs in a project with no `COSTROID_GITLAB_TOKEN` and ends in a warning that says what to set. With `COSTROID_GATE` set, it fails the pipeline.
+
+### What is new
+
+- **At a terminal, three commands print what a person reads.** `costroid run` prints the agent's answer, where it printed the agent's JSON stream. `costroid report --preview` prints the comment as text. `costroid receipt` says what your sessions on the branch cost at list prices, by model. A pipe and a file get what they got before, and the receipt's comment still holds no amount.
+- **The estimate reads what is in a machine image.** Where the configuration finds the image with an `aws_ami` data source, the root volume, the operating system and the software come from it. Where the plan does not hold the image, state `root_volume_type` and `root_volume_gb` in the usage file. [The image of an instance](docs/infrastructure.md#the-image-of-an-instance) says what it takes.
+- **`costroid init --agent none` signs in as your own plan does.** Where a workflow of the repository plans pull requests with an AWS role, an Azure identity or a Google Cloud identity, the new workflow uses the same one in place of a stored key. The trust of that identity must accept the new workflow, and `init` says so. `--auth api-key` keeps to a stored key.
+- `costroid init --agent none` says when a workflow plans each pull request already, and [how to price that plan in place](docs/infrastructure.md#in-a-workflow-that-plans-already). `costroid init gitlab` says when a job of the pipeline runs an agent already.
+- `costroid init gitlab` says where the CI/CD variables go, which token to make and to clear **Protect variable**. Its push opens the merge request with the label that the agent's job waits for.
+- `costroid init` and `costroid doctor` recommend `--agent none` in a repository of infrastructure with no trace of a coding agent. `costroid` alone lists `infra` among the commands for your own machine, and `demo` names `--agent none`.
+- The external addresses of Dataproc nodes have a price when the usage file says `external_ip_addresses: all`.
+
+### Fixed
+
+- For a plan that is not there, `costroid infra estimate --plan plan.bin` suggested `terraform show -json plan.bin > plan.bin`, which empties the file. No suggestion reads and writes one file now. A saved plan given in place of its JSON gets the command that writes the JSON.
+- `costroid init` asked for a value that `terraform.tfvars` or `*.auto.tfvars` gives, and wrote a values file that Git ignores into the workflow.
+- Parts that cost nothing, such as an ephemeral OS disk on Azure, are no longer counted as parts without a price.
+- On your own machine, a refused sign-in named an input of the action. It says to sign in to the agent.
+- `costroid init --pr` says what to do where `gh` is missing or not signed in, and `costroid lint` in a GitLab project names `costroid doctor`.
+
+### How we checked it
+
+- Three first hours were walked from the README alone: a team with Terraform on GitHub, a developer alone with Claude Code, and a team on GitLab. On GitLab CE 19.5.1 the printed push opened the merge request and made the label. No runner was attached there.
+- The new figures were worked out by hand from AWS's own price list for Frankfurt of 2026-12-24. The plans are Terraform's, made against a server on the same machine that answered with invented images. No cloud account was read.
+- The sign-ins to Azure and Google Cloud were not tried on a real cloud.
+
 ## 1.0.0-alpha.66 (2026-12-26)
 
 ### Before you move the pin

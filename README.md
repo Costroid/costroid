@@ -39,7 +39,7 @@ costroid demo --state capped   # a run stopped at its cap; also failure and skip
 
 Already running an agent? [Add Costroid to its workflow](#add-it-to-the-workflow-you-have). If not, this sets one up: Claude Code reviews each push, and Costroid posts the cost.
 
-You need a GitHub repository, the GitHub CLI signed in, and an Anthropic API key. Each push runs Claude Code on that key, and each run stops past USD 5. From your repository's root:
+You need a GitHub repository, the GitHub CLI signed in, and an Anthropic API key. Each push runs Claude Code on that key, and stops past USD 5. From the repository's root:
 
 ```sh
 costroid init github --agent claude --pr
@@ -47,7 +47,11 @@ costroid init github --agent claude --pr
 
 On a Claude subscription, pass `--agent claude-code-action --auth subscription`, and paste the token `claude setup-token` prints.
 
-It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes files.
+It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes files. On GitLab:
+
+```sh
+costroid init gitlab --agent claude   # writes the pipeline's template, and names the two CI/CD variables to set and the push that is left
+```
 
 The first comment says `No budget set`. To hold the check to one, set `policy.run_budget_usd` in `costroid.yml` below the cap, and merge it.
 
@@ -90,7 +94,7 @@ costroid: claude-code, 4 requests
 costroid: 19 rows in rows.jsonl, catalog 0.4.9, and the result object in rows.run.json
 costroid: USD 0.001619725 at list (List-equivalent, not billed)
 costroid: cap USD 5.00 (client-side estimate, can pass the cap)
-costroid: note: BillingAccountId reads unknown: pass --billing-account or set COSTROID_BILLING_ACCOUNT
+costroid: note: BillingAccountId reads unknown, which is fine on your own machine: a ledger needs --billing-account or COSTROID_BILLING_ACCOUNT
 ```
 
 Each row is one request's token class: `"SkuMeter":"input_uncached"`.

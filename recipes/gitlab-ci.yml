@@ -802,12 +802,18 @@ costroid:report:
       when: never
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
       when: never
-    - if: $COSTROID_GITLAB_TOKEN && $COSTROID_GATE
+    - if: $COSTROID_GATE
       when: always
-    - if: $COSTROID_GITLAB_TOKEN
-      when: always
+    - when: always
       allow_failure: true
   script:
+    # With no token there is nothing to post with, so the job shows a warning
+    # that says so.
+    - |
+      if [ -z "${COSTROID_GITLAB_TOKEN:-}" ]; then
+        echo "costroid: no note was posted: this job has no COSTROID_GITLAB_TOKEN. Set it under Settings > CI/CD > Variables with the environment scope costroid-report, and clear Protect variable: https://docs.costroid.com/recipes#give-the-report-a-token" >&2
+        exit 3
+      fi
     - touch costroid-rows.jsonl
     - if [ "$COSTROID_AGENT" = none ]; then export COSTROID_AGENT_RESULT=none; fi
     - |

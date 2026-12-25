@@ -139,6 +139,7 @@ not_priced:
     when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_S_")'
     reason: A serverless Hyperscale database is billed for the vCores it uses on each replica, which is not priced yet.
   - name: sql licence
+    note: true
     when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") == "BasePrice"'
     reason: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
   - name: hybrid benefit
