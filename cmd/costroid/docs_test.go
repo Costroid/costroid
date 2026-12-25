@@ -566,6 +566,8 @@ func anchors(text string) map[string]bool {
 // heading of that file.
 func TestDocsRelativeLinksResolve(t *testing.T) {
 	checked := 0
+	// Hundreds of links go to one page, whose headings are read once.
+	headings := map[string]map[string]bool{}
 	for _, page := range slices.Concat([]string{filepath.Join(repositoryRoot, "README.md")}, readerFiles(t, "docs")) {
 		text := readFile(t, page)
 		for _, link := range relativeLink.FindAllStringSubmatch(fencedBlock.ReplaceAllString(text, ""), -1) {
@@ -584,7 +586,13 @@ func TestDocsRelativeLinksResolve(t *testing.T) {
 				targetText = string(data)
 			}
 			checked++
-			if fragment != "" && strings.HasSuffix(target, ".md") && !anchors(targetText)[fragment] {
+			if fragment == "" || !strings.HasSuffix(target, ".md") {
+				continue
+			}
+			if headings[target] == nil {
+				headings[target] = anchors(targetText)
+			}
+			if !headings[target][fragment] {
 				t.Errorf("%s links %s, and no heading there gives #%s", page, link[1], fragment)
 			}
 		}

@@ -49,6 +49,14 @@ func TestMain(m *testing.M) {
 	}
 	policy.PackChild()
 	policy.WidenPackTimeForTests()
+	// A program built with the race detector sleeps for a second before it
+	// ends, to let goroutines that are left race. The tests start hundreds of
+	// this one, whose goroutines end with main.
+	if os.Getenv("GORACE") == "" {
+		if err := os.Setenv("GORACE", "atexit_sleep_ms=0"); err != nil {
+			panic(err)
+		}
+	}
 	catalogClock = catalogRead
 	os.Exit(agenttest.Main(m.Run))
 }

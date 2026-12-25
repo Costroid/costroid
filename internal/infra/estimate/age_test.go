@@ -28,7 +28,7 @@ func TestTheAgeOfThePricesIsFromTheDayTheirListsWereRead(t *testing.T) {
 		"another list with no day of reading": {dates{day(14), day(0)}, dates{day(95), ""}, 0},
 		"every list read 40 days ago":         {dates{day(95), day(40)}, dates{day(95), day(40)}, 40},
 	} {
-		f := newFixture(t)
+		f := ownFixture(t)
 		used := 0
 		for i := range f.bundle.Manifest.Sources {
 			source := &f.bundle.Manifest.Sources[i]

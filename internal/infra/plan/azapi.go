@@ -1401,9 +1401,9 @@ func (p *Plan) climb(r Resource, refs, to []string) []string {
 	for range maxInputDepth {
 		var above []string
 		for _, ref := range refs {
-			match, next := reference.FindStringSubmatch(ref), []string{ref}
-			if len(to) > 0 && match != nil && strings.HasPrefix(ref, azapiResource+".") {
-				at := prefix + match[1]
+			next := []string{ref}
+			if address, _, ok := resourceOf(ref); ok && len(to) > 0 && strings.HasPrefix(ref, azapiResource+".") {
+				at := prefix + address
 				named := slices.ContainsFunc(p.configuredAt[at], func(other Resource) bool { return slices.Contains(to, other.Type) })
 				if parent := p.references[at]["parent_id"]; !named && len(parent) > 0 {
 					next = parent

@@ -42,8 +42,13 @@ func goldens(t testing.TB) []string {
 // one fixture and change nothing of it. Under the race detector it holds one
 // golden in three: the check job holds them all, and the detector looks for
 // what two goldens share, not for a price.
+//
+// The test itself runs beside the others that hold every golden. One plan can
+// take as long as all of a test's others, and one test at a time would leave
+// the other processors idle until it ends.
 func eachGolden(t *testing.T, check func(t *testing.T, dir string)) {
 	t.Helper()
+	t.Parallel()
 	// The group ends when its last golden does, so that a test can count
 	// over all of them after it.
 	t.Run("goldens", func(t *testing.T) {
@@ -64,7 +69,20 @@ type fixture struct {
 	mappings *mapping.Set
 }
 
+// newFixture answers the price bundle and the mappings that the package's
+// tests share. A test that changes the bundle opens one with ownFixture.
 func newFixture(t testing.TB) fixture {
+	t.Helper()
+	sharedOnce.Do(func() { shared = ownFixture(t) })
+	if shared.bundle == nil {
+		t.Fatal("the first test to open the price bundle could not")
+	}
+	return shared
+}
+
+// ownFixture opens the bundle for one test alone, which has read none of its
+// prices yet.
+func ownFixture(t testing.TB) fixture {
 	t.Helper()
 	builtOnce.Do(func() { estimatetest.BundleIn(t, builtBundle) })
 	bundle, err := prices.Open(builtBundle, nil)
@@ -80,10 +98,14 @@ func newFixture(t testing.TB) fixture {
 
 // builtBundle is the directory of the price bundle every fixture opens. The
 // first builds it, as to build it for each test is most of what the
-// package's tests cost.
+// package's tests cost. shared is that bundle opened once: it keeps the
+// prices it has read, and to read them again for each test is most of what is
+// left.
 var (
 	builtBundle string
 	builtOnce   sync.Once
+	shared      fixture
+	sharedOnce  sync.Once
 )
 
 func TestMain(m *testing.M) {
