@@ -2,7 +2,7 @@
 
 Every release carries its binaries, `SHA256SUMS`, an SPDX SBOM and one Sigstore bundle per file. Costroid's release workflow signs each file with cosign, keyless, under its own GitHub Actions identity. The image is signed the same way. Each release also carries SLSA build provenance for each file and for the image, as GitHub artifact attestations. Releases tagged before 2026-11-08 carry none (the last of them was tagged 2026-11-07 17:40 UTC), so `gh attestation verify` fails on them.
 
-Each release also carries `NOTICE`, which lists the modules the binaries link and their licences, and `LICENSE`. `SHA256SUMS` names both, each is signed and attested like a binary, and the image holds the same two files in `/usr/share/doc/costroid/`. Releases tagged after 2026-12-13 also carry the Helm chart packaged as that release, `costroid-<version>.tgz`, summed, signed and attested the same way.
+Each release also carries `NOTICE`, which lists the modules the binaries link and their licences, and `LICENSE`. `SHA256SUMS` names both, each is signed and attested like a binary, and the image holds the same two files in `/usr/share/doc/costroid/`. Releases tagged after 2026-12-13 also carry the Helm chart packaged as that release, `costroid-<version>.tgz`, summed, signed and attested the same way. `trusted_root.json`, where a release holds it, is Sigstore's trusted root, for [an install that cannot reach Sigstore's host](mirror.md#where-sigstores-host-is-blocked).
 
 The commands below check `1.0.0-alpha.53`. Replace the version in every line for another release.
 
@@ -27,7 +27,7 @@ cosign verify-blob --bundle SHA256SUMS.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 ```
 
-The identity is the release workflow at the release's tag, so a file signed by any other workflow, branch or repository fails. With no network, add `--trusted-root trusted_root.json`, Sigstore's trusted root, as [`docs/mirror.md`](mirror.md#how-the-signature-is-checked) describes. A signed `SHA256SUMS` and a matching checksum together cover the binary. Each binary also has a bundle of its own, `costroid-linux-amd64.sigstore.json`, for the same command on the binary.
+The identity is the release workflow at the release's tag, so a file signed by any other workflow, branch or repository fails. With no network, or where `tuf-repo-cdn.sigstore.dev` is blocked, add `--trusted-root trusted_root.json`, Sigstore's trusted root, as [`docs/mirror.md`](mirror.md#how-the-signature-is-checked) describes. A signed `SHA256SUMS` and a matching checksum together cover the binary. Each binary also has a bundle of its own, `costroid-linux-amd64.sigstore.json`, for the same command on the binary.
 
 ## The image
 
@@ -99,7 +99,7 @@ The earlier entry stays in the log and belongs to no bundle the release carries.
 
 ## What the action checks
 
-The action pinned by its commit installs the release whose tag points at that commit. It reads the commit from the path the runner checked it out to, `_actions/Costroid/costroid/<commit>/action`, which holds it even when another action calls this one, and falls back to `github.action_ref`. Before it trusts `SHA256SUMS`, it runs `cosign verify-blob` with the identity above for that tag and with `--certificate-github-workflow-sha` set to that commit, so the signature must come from a release built from the commit the workflow pinned. It then checks the binary against its line, and installs nothing when either check fails. cosign itself comes from `sigstore/cosign-installer`, pinned by SHA in the action as in the release workflow.
+The action pinned by its commit installs the release whose tag points at that commit. It reads the commit from the path the runner checked it out to, `_actions/Costroid/costroid/<commit>/action`, which holds it even when another action calls this one, and falls back to `github.action_ref`. Before it trusts `SHA256SUMS`, it runs `cosign verify-blob` with the identity above for that tag and with `--certificate-github-workflow-sha` set to that commit, so the signature must come from a release built from the commit the workflow pinned. Where cosign cannot read Sigstore's trusted root from Sigstore's host, it checks the signature with the copy the release carries, held to the SHA-256 the action pins. It then checks the binary against its line, and installs nothing when either check fails. cosign itself comes from `sigstore/cosign-installer`, pinned by SHA in the action as in the release workflow.
 
 Passing `version` and `sha256` to the action skips the signature, and the action checks the binary against the SHA-256 you gave.
 

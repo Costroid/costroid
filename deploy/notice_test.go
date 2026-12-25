@@ -169,8 +169,16 @@ func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 		}
 	}
 	write(t, filepath.Join(work, "changes", "changes.md"), []byte("### Fixes\n\n- A fix.\n"))
+	// The release also carries Sigstore's trusted root, which an install
+	// reads where it cannot reach Sigstore's host.
+	carried := map[string][]byte{"trusted_root.json": read(t, pinnedRoot)}
+	if err := os.Mkdir(filepath.Join(work, "scripts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(work, "scripts", "trusted_root.json"), carried["trusted_root.json"])
 	for _, name := range shipped {
-		write(t, filepath.Join(work, name), read(t, filepath.Join("..", name)))
+		carried[name] = read(t, filepath.Join("..", name))
+		write(t, filepath.Join(work, name), carried[name])
 	}
 	for _, name := range []string{"costroid-linux-amd64", "costroid-darwin-arm64", "costroid.spdx.json"} {
 		write(t, filepath.Join(dist, name), []byte(name))
@@ -206,14 +214,14 @@ func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 			runStep(t, step, work, env)
 		}
 	}
-	for _, name := range shipped {
-		if !bytes.Equal(read(t, filepath.Join(dist, name)), read(t, filepath.Join("..", name))) {
+	for name, data := range carried {
+		if !bytes.Equal(read(t, filepath.Join(dist, name)), data) {
 			t.Errorf("the binaries job hands over a %s that is not the repository's", name)
 		}
 	}
 	sums := string(read(t, filepath.Join(dist, "SHA256SUMS")))
-	for _, name := range shipped {
-		if !strings.Contains(sums, sumOf(read(t, filepath.Join("..", name)))+"  "+name+"\n") {
+	for name, data := range carried {
+		if !strings.Contains(sums, sumOf(data)+"  "+name+"\n") {
 			t.Errorf("SHA256SUMS holds no line for the repository's %s:\n%s", name, sums)
 		}
 	}
@@ -240,7 +248,7 @@ func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 	runStep(t, *sign, work, env)
 	runStep(t, *publish, work, env)
 	calls := string(read(t, recorded))
-	for _, name := range append([]string{"costroid-" + version + ".tgz", "SHA256SUMS"}, shipped...) {
+	for _, name := range append([]string{"costroid-" + version + ".tgz", "SHA256SUMS", "trusted_root.json"}, shipped...) {
 		if !files.names[name] {
 			t.Errorf("the provenance attestation does not name %s", name)
 		}

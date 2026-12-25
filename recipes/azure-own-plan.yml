@@ -53,18 +53,36 @@ steps:
       chmod 0755 "$scratch/cosign-linux-amd64"
       fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
       fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
-      set --
+      # signed runs cosign on SHA256SUMS. With no --trusted-root, cosign reads
+      # Sigstore's from Sigstore's own host.
+      signed() {
+        "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+          --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+          --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+          --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >"$scratch/cosign.log" 2>&1
+      }
+      refused() {
+        cat "$scratch/cosign.log" >&2
+        fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+      }
+      root=
       if [ -n "${COSTROID_MIRROR}" ]; then
         fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
-        echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum -c >/dev/null 2>&1 ||
-          fail "trusted_root.json$from does not match its pinned SHA-256"
-        set -- --trusted-root "$scratch/trusted_root.json"
+        root="$scratch/trusted_root.json"
+      elif ! signed; then
+        grep -q "trusted root is required" "$scratch/cosign.log" || refused
+        unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
+        fetch trusted_root.json "$release" 2>/dev/null ||
+          fail "$unread, and v${COSTROID_VERSION} carries no copy of it, so its signature was not checked and nothing was installed: let the job reach that host, or name a mirror in COSTROID_MIRROR"
+        echo "costroid: $unread, so it checks the signature with the copy v${COSTROID_VERSION} carries, at its pinned SHA-256" >&2
+        root="$scratch/trusted_root.json"
       fi
-      "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
-        --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
-        --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-        --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
-        fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+      if [ -n "$root" ]; then
+        echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $root" | sha256sum -c >/dev/null 2>&1 ||
+          fail "trusted_root.json$from does not match its pinned SHA-256"
+        signed --trusted-root "$root" || refused
+      fi
+      cat "$scratch/cosign.log" >&2
       fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
       grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
         fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
@@ -90,8 +108,8 @@ steps:
       COSIGN_VERSION: v3.0.6
       COSIGN_SHA256: c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
       # Sigstore's trusted root, as version 14 of the targets.json of Sigstore's
-      # TUF repository lists it. From a mirror, cosign checks the signature
-      # against it.
+      # TUF repository lists it. cosign checks the signature against it from a
+      # mirror, and where the job cannot read it from Sigstore's own host.
       SIGSTORE_TRUSTED_ROOT_SHA256: 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
   # Public prices, and nothing of the plan. They serve the pull request's later
   # builds, and stand in when a price list does not answer.
