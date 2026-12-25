@@ -687,6 +687,17 @@ func TestTheGitLabTemplateTrustsACompanysOwnAuthority(t *testing.T) {
 	}
 }
 
+// TestTheInstallScriptSaysWhenItDoesNotTrustTheMirror runs the install script
+// against a mirror whose certificate no public authority signed, with nothing
+// that names its authority. It says that, and not that a file is missing.
+func TestTheInstallScriptSaysWhenItDoesNotTrustTheMirror(t *testing.T) {
+	m := newMirror(t, installVersion, installCommit)
+	script := m.installScript(t)
+	want := "costroid: curl does not trust the certificate that answered for " + m.release() + "/, so nothing was installed: name a file with your company's authority in CURL_CA_BUNDLE, as https://github.com/Costroid/costroid/blob/main/docs/mirror.md#a-certificate-of-your-own shows"
+	code, output := m.run(m.env("COSTROID_MIRROR="+m.url, "CURL_CA_BUNDLE="), "sh", script, m.path("target"))
+	m.expectNoFallback(t, code, output, want, m.path("target/costroid"))
+}
+
 // TestNoInstallFallsBackFromAMirror takes each file in turn out of the
 // mirror's folder. The install script, the action's step and the GitLab
 // template each fail, install nothing, and send no request to any other host.
