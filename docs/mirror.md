@@ -19,7 +19,7 @@ A job that runs the agent reaches more, and none of it is Costroid's: [What the 
 
 ### Where Sigstore's host is blocked
 
-A network that reaches github.com and not `tuf-repo-cdn.sigstore.dev` needs no mirror. A release carries Sigstore's trusted root as `trusted_root.json`. When cosign cannot read the root from Sigstore's host, the install downloads that file from the release, holds it to the SHA-256 the install itself carries, and checks the same signature with it. The log says so in one line, which starts `costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so it checks the signature with the copy`. A release from before this file was added carries none. Its install then stops and installs nothing, and needs the host or a mirror.
+A network that reaches github.com and not `tuf-repo-cdn.sigstore.dev` needs no mirror. A release carries Sigstore's trusted root as `trusted_root.json`. When cosign cannot read the root from Sigstore's host, the install downloads that file from the release, holds it to the SHA-256 the install itself carries, and checks the same signature with it. The log says so in one line, which starts `costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so it checks the signature with the copy`. A network that refuses the host costs no time. One that drops what is sent there and says nothing costs half a minute first: 32 seconds on 2026-12-25, on a runner of GitHub's. A release from before this file was added carries none. Its install then stops and installs nothing, and needs the host or a mirror.
 
 ## Fill the mirror
 
