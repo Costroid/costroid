@@ -14,9 +14,9 @@ bare/Dist
   note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
 bare/Fleet
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 bare/Table
   no fixed monthly charge

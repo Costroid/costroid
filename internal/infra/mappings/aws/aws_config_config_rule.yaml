@@ -25,6 +25,7 @@ location: region()
 by_use: 'true'
 not_priced:
   - name: proactive evaluations
+    charge: use
     when: 'attr("evaluation_mode", []).exists(m, !has(m.mode) || m.mode == "PROACTIVE")'
     reason: Checks of a resource before it is made are billed at prices of their own, which are not priced yet.
   - name: the function of the rule

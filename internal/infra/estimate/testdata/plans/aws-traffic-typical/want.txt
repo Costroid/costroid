@@ -8,9 +8,9 @@ aws_autoscaling_group.web
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
   after data to other zones: 3600 GB x 0.011 USD = 39.6 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, cross_zone_gb is 1800, from the usage file's aws_autoscaling_group.web
   after data to another region: 60 GB x 0.024 USD = 1.44 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is us-east-1, from the usage file's aws_autoscaling_group.web, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 60, from the usage file's aws_autoscaling_group.web
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
 aws_ecr_repository.app
   after data to another region: 14 GB x 0.024 USD = 0.336 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is us-east-1, from the usage file's aws_ecr_repository.app, cross_region_gb is 14, from the usage file's aws_ecr_repository.app
   left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
@@ -33,9 +33,9 @@ aws_eks_node_group.main
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
   after data to other zones: 620 GB x 0.011 USD = 6.82 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, cross_zone_gb is 310, from the usage file's aws_eks_node_group.main
   after data to another region: 20 GB x 0.024 USD = 0.48 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is us-east-1, from the usage file's aws_eks_node_group.main, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 20, from the usage file's aws_eks_node_group.main
+  left out node volume: node_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
 aws_elb.classic
   after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   after data to another region: 11 GB x 0.023 USD = 0.253 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is eu-west-1, from the usage file's aws_elb.classic, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 11, from the usage file's aws_elb.classic

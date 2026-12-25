@@ -76,6 +76,7 @@ not_priced:
     when: attr("sku[0].name") in table("edtu") && configured("max_size_gb")
     reason: An eDTU pool pays for storage past what its size includes, and the storage each size includes is not read yet. It is not priced.
   - name: sql licence
+    note: true
     when: attr("sku[0].name") in table("licence") && attr("license_type", "LicenseIncluded") == "BasePrice"
     reason: With Azure Hybrid Benefit the customer's own SQL Server licence covers the pool, so Azure bills its compute without the licence.
   - name: hyperscale storage

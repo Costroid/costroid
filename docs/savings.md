@@ -100,7 +100,7 @@ aws_nat_gateway.main in network.json
 
 1 resource is billed by use alone. A state does not hold the use, so no figure
 holds its cost. A usage file can state it.
-Priced for 2026-12 from price bundle 9a0256a0ecd7e598. The states stayed on this
+Priced for 2026-12 from price bundle 7a5826ab6b86f9b8. The states stayed on this
 machine.
 ```
 
@@ -175,7 +175,7 @@ terraform show -json | costroid infra savings --json - > savings.json
   "cost_basis": "estimate",
   "charge_period_start": "2026-12-01T00:00:00Z",
   "charge_period_end": "2027-01-01T00:00:00Z",
-  "price_bundle": "9a0256a0ecd7e598@sha256:d27093ad63de4db8bc20aef7a92dd7944ea5bc7998a9d059119d7695704a7c6a",
+  "price_bundle": "7a5826ab6b86f9b8@sha256:7f889043d02ecc241beea7d2fa2f221b6839c677d99e3d4287651486937d8417",
   "resources": {
     "total": 1,
     "priced": 1,
@@ -228,7 +228,7 @@ terraform show -json | costroid infra savings --json - > savings.json
         "cost_basis": "estimate",
         "list_cost_decrease": "148.8",
         "quality": "complete",
-        "price_bundle": "9a0256a0ecd7e598@sha256:d27093ad63de4db8bc20aef7a92dd7944ea5bc7998a9d059119d7695704a7c6a"
+        "price_bundle": "7a5826ab6b86f9b8@sha256:7f889043d02ecc241beea7d2fa2f221b6839c677d99e3d4287651486937d8417"
       },
       "in_sum": true,
       "keeps": "The instance class and the storage stay as they are.",

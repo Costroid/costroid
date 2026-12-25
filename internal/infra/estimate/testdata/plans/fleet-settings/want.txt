@@ -8,13 +8,13 @@ aws_ec2_fleet.half_weighted
 aws_elastic_beanstalk_environment.namesakes
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: an environment starts at its smallest size
   after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out root volumes: root_volume_type is not set in the usage file, and the price depends on it
   left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
   left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
 aws_elastic_beanstalk_environment.windows
   after compute: 1488 Hours x 0.2 USD = 297.6 USD, EUC1SKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: an environment starts at its smallest size
   after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out root volumes: root_volume_type is not set in the usage file, and the price depends on it
   left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
   left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
 aws_launch_template.app

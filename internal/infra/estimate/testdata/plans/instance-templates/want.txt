@@ -2,19 +2,19 @@ month 2026-12, 744 hours; before 0, after 678.1468125
 aws_autoscaling_group.data
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
   after volume: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_eks_node_group.data
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after volume: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volume: node_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template maps no root volume, so each node's root volume is the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's nodes send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.bare
-  unsupported: compute: instance_type is not known until apply, and the mapping gives no default; root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default; cpu credits: instance_type is not known until apply, and the mapping gives no default; public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  unsupported: compute: instance_type is not known until apply, and the mapping gives no default; root volume: root_volume_type is not set in the usage file, and the price depends on it; cpu credits: instance_type is not known until apply, and the mapping gives no default; public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
   left out compute: instance_type is not known until apply, and the mapping gives no default
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out cpu credits: instance_type is not known until apply, and the mapping gives no default
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
@@ -22,13 +22,13 @@ aws_instance.bare
 aws_instance.data
   after compute: 744 Hours x 0.05 USD = 37.2 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after template volume: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.elsewhere
-  unsupported: compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default; cpu credits: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; launch template settings: The plan does not hold the launch template, or not the version of it that the instance uses. Whether it asks for the Spot market or for detailed monitoring is not known, and the estimate takes it for an On-Demand instance without it; template volume: The instance is made from a launch template that the plan does not hold, or from an older version of one, so the volumes that template maps are not known; other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  unsupported: compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; root volume: root_volume_type is not set in the usage file, and the price depends on it; cpu credits: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; launch template settings: The plan does not hold the launch template, or not the version of it that the instance uses. Whether it asks for the Spot market or for detailed monitoring is not known, and the estimate takes it for an On-Demand instance without it; template volume: The instance is made from a launch template that the plan does not hold, or from an older version of one, so the volumes that template maps are not known; other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
   left out compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out cpu credits: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
@@ -45,7 +45,7 @@ aws_instance.late
 aws_instance.older
   after compute: 744 Hours x 0.13 USD = 96.72 USD, EUC1SKU0056.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after template volume: 1000 GB-Months x 0.1 USD = 100 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.own

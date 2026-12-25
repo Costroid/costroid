@@ -19,6 +19,7 @@ sources:
 location: '"global"'
 not_priced:
   - name: unused address
+    note: true
     when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_global_forwarding_rule", "ip_address", 0) == 0'
     reason: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
 components:

@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-22
     for: what runs in the reservation is billed in its place
     quote: "When you run an instance that matches the attributes of a reservation, you just pay for the instance and nothing for the reservation."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-central-1/index.csv
+    retrieved: 2026-12-25
+    for: the fee of Dedicated Instances, once for each hour of a Region that runs any, on its own usage type
+    quote: "$2.00 once per hour when using dedicated tenancy (instance or Capacity Reservation) in the EU Frankfurt Region"
 usage:
   used_instances:
     kind: number
@@ -46,7 +50,12 @@ tables:
       RHEL with HA and SQL Server Standard: RunInstances:1014
       RHEL with HA and SQL Server Enterprise: RunInstances:1110
       Ubuntu Pro: RunInstances:0g00
+let:
+  # The fee of a Region is counted once among all that need it.
+  fee_group: '!configured("outpost_arn") && attr("tenancy", "default") == "dedicated" ? "dedicated" : ""'
 location: location("availability_zone")
+rank_by: fee_group
+rank_with: [aws_autoscaling_group, aws_instance, aws_spot_instance_request]
 not_priced:
   - name: capacity on an outpost
     when: 'configured("outpost_arn")'
@@ -63,6 +72,15 @@ not_priced:
     elsewhere: true
     when: '!configured("outpost_arn") && usage_stated("used_instances") && usage("used_instances") >= attr("instance_count")'
     reason: The instances that run in the reservation use all of it, and they are billed in its place.
+  - name: dedicated region fee of an account
+    note: true
+    when: 'fee_group == "dedicated" && rank_in_region() == 1'
+    reason: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. An account that already runs one in the Region, outside this plan, pays the fee already.
+  - name: dedicated region fee once
+    elsewhere: true
+    when: 'fee_group == "dedicated" && rank_in_region() > 1'
+    priced_on: first_in_region()
+    reason: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
 components:
   - name: unused capacity
     service: AmazonEC2
@@ -76,3 +94,15 @@ components:
       usageType: '(attr("tenancy", "default") == "dedicated" ? "UnusedDed:" : "UnusedBox:") + attr("instance_type")'
     unsold: '"reserved " + attr("instance_type") + " with " + attr("instance_platform")'
     quantity: 'math.greatest(attr("instance_count") - usage("used_instances", 0, "the reservation is billed in full until instances run in it"), 0) * month_hours()'
+  - name: dedicated region fee
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'fee_group == "dedicated" && rank_in_region() == 1'
+    where:
+      Product Family: '"Fee"'
+      Group: '"EC2-Dedicated Usage"'
+    where_ends:
+      usageType: '"DedicatedUsage"'
+    quantity: month_hours()

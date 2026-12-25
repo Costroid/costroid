@@ -100,6 +100,10 @@ sources:
     retrieved: 2026-12-23
     for: the device names of a root volume, so a template that maps neither leaves it to the AMI
     quote: "/dev/sda1 or /dev/xvda"
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-25
+    for: the attributes of the aws_ami data source that state an image's root volume and what AWS bills its instances as, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
 usage:
   spot_price_percent:
     kind: number
@@ -112,7 +116,11 @@ usage:
   node_volume_type:
     kind: text
     values: [gp2, gp3]
-    description: The type of each node's volume when the group names no launch template. AWS's pages do not state which EKS makes, and the EC2 console shows it.
+    description: The type of each node's root volume when the group names no launch template, or one that maps no root volume. AWS's pages do not state which EKS makes, and the EC2 console shows it.
+  node_volume_gb:
+    kind: number
+    unit: GB
+    description: The size of each node's root volume when the group's launch template maps none. The image decides it then.
   operating_system:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
@@ -157,10 +165,24 @@ let:
   volume_iops: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
   volume_throughput_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
   volume_throughput: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  # A template can name an image of its own, and its root volume is then that
+  # one's where the template maps none.
+  ami: 'template_known && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "image_id") : ref_state("launch_template[].id", "aws_launch_template", "image_id")) == "known" ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "image_id") : ref_attr("launch_template[].id", "aws_launch_template", "image_id")) : ""'
+  image: machine_image(ami)
+  # What AWS bills the hours of the image's instances as.
+  of_image: '!usage_stated("operating_system") && image.size() > 0 && string(image.operation) in table("image_systems")'
+  image_system: 'of_image ? table("image_systems")[string(image.operation)] : usage("operating_system", "Linux")'
+  software: 'of_image ? table("image_software")[string(image.operation)] : "NA"'
+  licence: 'of_image && string(image.operation) == "RunInstances:0800" ? "Bring your own license" : "No License required"'
+  has_root: 'image.size() > 0 && int(image.root_gb) > 0'
+  root_names: 'has_root ? [string(image.root_device)] : ["/dev/sda1", "/dev/xvda"]'
+  root_left: 'template_known && !devices.exists(d, !has(d.device_name) || d.device_name in root_names)'
+  root_of_image: 'root_left && has_root'
+  root_type: 'root_of_image ? string(image.root_type) : usage("node_volume_type")'
   cpu_credits: 'template_known && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_state("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) != "unset" ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_attr("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) : node_type.startsWith("t2.") ? "standard" : "unlimited"'
   public_address: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
   node_type: 'stands("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? template_type : "t3.medium"'
-  node_system: 'stands("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : usage("operating_system", "Linux")'
+  node_system: 'stands("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : image_system'
   nodes: 'attr("scaling_config[0].desired_size")'
 location: location_of_subnets("subnet_ids")
 not_priced:
@@ -175,15 +197,18 @@ not_priced:
     note: true
     when: 'stands("instance_types") && attr("instance_types").size() > 1 && capacity_type in ["ON_DEMAND", "SPOT"]'
     reason: The nodes are priced as the first type of the list, which EKS launches On-Demand nodes as while AWS has it to give. The others, launched when it has not, or for Spot nodes where AWS has more to spare, may cost more or less.
-  - name: node volume
-    when: '!configured("launch_template") && usage("node_volume_type", "") == ""'
-    reason: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
   - name: template volumes
     when: 'configured("launch_template") && !template_known'
     reason: The group's nodes are made from a launch template that the plan does not hold, or from a version of one that it does not state, so the volumes that it maps are not known.
-  - name: root volume
-    when: 'template_known && !devices.exists(d, !has(d.device_name) || d.device_name in ["/dev/sda1", "/dev/xvda"])'
-    reason: The launch template maps no root volume, so each node's root volume is the AMI's, whose type and size the plan does not state.
+  - name: software of the image
+    when: 'image.size() > 0 && image.sold'
+    reason: The image is sold on AWS Marketplace, where its seller sets a price for the software beside the hours AWS bills. The price list does not hold it.
+  - name: volumes of the image
+    when: 'image.size() > 0 && image.other_volumes > 0'
+    reason: The image has more volumes than its root volume, and each node gets one of each. They are not priced yet.
+  - name: provisioned performance of the image
+    when: 'root_of_image && (string(image.root_type) in ["io1", "io2"] || string(image.root_type) == "gp3" && (image.root_iops > 3000 || image.root_throughput > 125))'
+    reason: The image asks for more IOPS or throughput than the price of its root volume holds. It is not priced yet.
   - name: magnetic volume requests
     charge: use
     when: 'template_known && devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard")'
@@ -216,8 +241,8 @@ components:
       Operating System: node_system
       Tenancy: '"Shared"'
       CapacityStatus: '"Used"'
-      Pre Installed S/W: '"NA"'
-      License Model: '"No License required"'
+      Pre Installed S/W: software
+      License Model: licence
       MarketOption: '"OnDemand"'
     quantity: 'nodes * month_hours()'
   - name: spot compute
@@ -231,8 +256,8 @@ components:
       Operating System: node_system
       Tenancy: '"Shared"'
       CapacityStatus: '"Used"'
-      Pre Installed S/W: '"NA"'
-      License Model: '"No License required"'
+      Pre Installed S/W: software
+      License Model: licence
       MarketOption: '"OnDemand"'
     quantity: 'nodes * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
     times: "0.01"
@@ -241,13 +266,25 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: '!configured("launch_template") && usage("node_volume_type", "") != ""'
+    when: '!configured("launch_template")'
     where:
       Product Family: '"Storage"'
       Volume API Name: 'usage("node_volume_type")'
     where_ends:
       usageType: '"EBS:VolumeUsage." + usage("node_volume_type")'
     quantity: '(stands("disk_size") ? attr("disk_size") : node_system == "Windows" ? 50 : 20) * nodes'
+  - name: root volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: root_left
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: root_type
+    where_ends:
+      usageType: 'cel.bind(t, root_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: '(root_of_image ? int(image.root_gb) : usage("node_volume_gb")) * nodes'
   - name: volume
     service: AmazonEC2
     class: ondemand
