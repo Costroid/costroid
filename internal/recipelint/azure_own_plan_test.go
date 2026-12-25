@@ -146,6 +146,7 @@ func (s *azureShell) price(env ...string) (int, string) {
 // is not, on several and on none.
 func TestAzureOwnPlanIsPriced(t *testing.T) {
 	const (
+		leg         = "AGENT_JOBNAME=plan dev"
 		one         = "infra estimate --plan %s --out ROWS/costroid-rows.jsonl \n"
 		unavailable = "infra estimate --unavailable %s --out ROWS/costroid-rows.jsonl \n"
 	)
@@ -159,6 +160,8 @@ func TestAzureOwnPlanIsPriced(t *testing.T) {
 		"one plan":               {plans: "TMP/plan.json", held: []string{"TMP/plan.json"}, argv: fmt.Sprintf(one, "TMP/plan.json")},
 		"one with a bundle":      {plans: "TMP/plan.json", held: []string{"TMP/plan.json"}, env: []string{"COSTROID_PRICES=prices"}, argv: fmt.Sprintf(one, "TMP/plan.json --prices prices")},
 		"an entry of a matrix":   {plans: "TMP/plan.json", held: []string{"TMP/plan.json"}, env: []string{"COSTROID_PROJECT=live/dev"}, argv: fmt.Sprintf(one, "TMP/plan.json --project live/dev")},
+		"an entry with no name":  {plans: "TMP/plan.json", held: []string{"TMP/plan.json"}, env: []string{leg, "SYSTEM_TOTALJOBSINPHASE=2"}, argv: fmt.Sprintf(one, "TMP/plan.json --project plan dev")},
+		"one job with a name":    {plans: "TMP/plan.json", held: []string{"TMP/plan.json"}, env: []string{leg, "SYSTEM_TOTALJOBSINPHASE=1"}, argv: fmt.Sprintf(one, "TMP/plan.json")},
 		"a usage file beside it": {plans: "infra/plan.json", held: []string{"infra/plan.json", "infra/costroid-usage.yaml"}, argv: fmt.Sprintf(one, "infra/plan.json --usage infra/costroid-usage.yaml")},
 		"no plan":                {plans: "TMP/plan.json", argv: fmt.Sprintf(unavailable, "no_file"), said: "costroid: there is no TMP/plan.json here"},
 		"nothing to plan":        {held: []string{"TMP/plan.json"}, argv: fmt.Sprintf(unavailable, "no_project")},
@@ -190,6 +193,11 @@ func TestAzureOwnPlanIsPriced(t *testing.T) {
 			short := func(text string) string {
 				text = strings.NewReplacer(filepath.Join(temporary, "costroid-rows")+"/", "ROWS/", temporary+"/", "TMP/").Replace(text)
 				return regexp.MustCompile(`ROWS/costroid-rows-[0-9a-f]{16}-1/`).ReplaceAllString(text, "ROWS/NAMED/")
+			}
+			// The report looks for a file of rows, also where a plan has none.
+			kept, err := filepath.Glob(filepath.Join(temporary, "costroid-rows", "costroid-rows.jsonl"))
+			if several, _ := filepath.Glob(filepath.Join(temporary, "costroid-rows", "*", "costroid-rows.jsonl")); err != nil || len(kept)+len(several) != max(1, len(strings.Fields(c.plans))) {
+				t.Errorf("the step kept %v and %v", kept, several)
 			}
 			if argv := short(s.recorded("argv")); code != 0 || argv != c.argv || !strings.Contains(short(output), c.said) {
 				t.Errorf("exit %d, costroid ran with\n%swant\n%sand the log is\n%s", code, argv, c.argv, output)

@@ -340,6 +340,13 @@ func TestTheLogKeepsWhatHasNoRoom(t *testing.T) {
 			t.Errorf("a report with no room for a row does not say %q:\n%s", want, body)
 		}
 	}
+	for want, omitted := range map[string]int{"\n1 more row is left out of this table.\n": 1, "\n7 more rows are left out of this table.\n": 7} {
+		input := goldenStates(t)["infrastructure"]
+		input.Ledger.Infrastructure.RowsOmitted = omitted
+		if body := commentWithLifetimeOf(t, input); !strings.Contains(body, want) {
+			t.Errorf("a table without %d rows does not say %q:\n%s", omitted, want, body)
+		}
+	}
 }
 
 // TestWhatCostsLessGivesWayFirst cuts a report whose cheaper settings and

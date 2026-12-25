@@ -189,6 +189,7 @@ func (c *Catalog) Lookup(q Query) (Price, error) {
 	if !ok {
 		return Price{}, fmt.Errorf("catalog: no sheet for provider %q", q.Provider)
 	}
+	q.Class = s.writeClass(q.Class)
 	if r := s.unitPrice(q); r != nil {
 		return s.priced(r, q, nil)
 	}
@@ -220,6 +221,60 @@ func (c *Catalog) Lookup(q Query) (Price, error) {
 		}
 	}
 	return Price{}, fmt.Errorf("%w: %s %s %s", ErrNoPrice, q.Provider, q.Model, q.Class)
+}
+
+// CacheWriteUnspecified is the class of a sheet that prices a cache write and
+// states no lifetime of it.
+const CacheWriteUnspecified focus.TokenClass = "cache_write_unspecified"
+
+// writeClass is the class the sheet prices a cache write under: the write's
+// own, and on a sheet that prices no write by its lifetime the one it has for
+// all. Any other class is itself.
+func (s *sheet) writeClass(class focus.TokenClass) focus.TokenClass {
+	if class.Lifetime() == "" {
+		return class
+	}
+	unspecified := false
+	for i := range s.Rows {
+		r := &s.Rows[i]
+		if r.TokenClass == string(class) || slices.Contains(r.AppliesToTokenClasses, string(class)) {
+			return class
+		}
+		unspecified = unspecified || r.TokenClass == string(CacheWriteUnspecified)
+	}
+	if unspecified {
+		return CacheWriteUnspecified
+	}
+	return class
+}
+
+// PricesClass reports whether the class a SkuPriceId names is the price of a
+// row's class: the same class, or the one price a sheet has for every cache
+// write.
+func PricesClass(named string, class focus.TokenClass) bool {
+	return named == string(class) || named == string(CacheWriteUnspecified) && class.Lifetime() != ""
+}
+
+// WritesAsInputNote says how a request's cache writes were counted on a model
+// PricesWrites is false of.
+const WritesAsInputNote = "the price list states no price of a cache write for this model, so this request's cache writes are counted as uncached input"
+
+// PricesWrites reports whether the provider's sheet prices a cache write of
+// the model. It is true of a model the sheet does not name, whose writes take
+// the fallback price.
+func (c *Catalog) PricesWrites(provider, model string) bool {
+	s := c.sheets[provider]
+	if s == nil || !s.names(model) {
+		return true
+	}
+	for i := range s.Rows {
+		r := &s.Rows[i]
+		class := focus.TokenClass(r.TokenClass)
+		if r.RowType == "unit_price" && r.ModelID == model && (class.Lifetime() != "" || class == CacheWriteUnspecified) {
+			return true
+		}
+	}
+	return false
 }
 
 // The fee row that prices a provider's own web search tool, and the one unit
