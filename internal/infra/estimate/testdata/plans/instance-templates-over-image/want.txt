@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 1847.110925
+month 2026-12, 744 hours; before 0, after 2187.110925
 aws_autoscaling_group.larger
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
   after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
@@ -57,6 +57,15 @@ aws_instance.not_read
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_instance.own
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  after volume 2: 10 GB-Months x 0.1 USD = 1 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, ebs_block_device[1].volume_type defaulted to gp2
+  after image volume: 200 GB-Months x 0.04 USD = 8 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  left out volume: ebs_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.typed
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, tenancy defaulted to default
   after template volume: 20 GB-Months x 0.1 USD = 2 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
@@ -83,3 +92,21 @@ aws_spot_fleet_request.larger
   after volume 2 gp3 throughput: 0.244140625 GiBps-Months x 40 USD = 9.765625 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.own
+  after spot compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume 2: 20 GB-Months x 0.1 USD = 2 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: launch_specification[0].ebs_block_device[1].volume_type defaulted to gp2
+  after image volume: 400 GB-Months x 0.04 USD = 16 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out volume: launch_specification[0].ebs_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_instance_request.own
+  after spot compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, tenancy defaulted to default, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  after volume 2: 10 GB-Months x 0.1 USD = 1 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, ebs_block_device[1].volume_type defaulted to gp2
+  after image volume: 200 GB-Months x 0.04 USD = 8 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  left out volume: ebs_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

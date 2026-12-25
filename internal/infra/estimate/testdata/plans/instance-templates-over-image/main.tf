@@ -207,3 +207,55 @@ resource "aws_autoscaling_group" "not_read" {
     version = aws_launch_template.not_read.latest_version
   }
 }
+
+# An ebs_block_device that states no type is a gp2, as /dev/sdh is. The image
+# holds /dev/sdf too, and no page says whose type that one gets.
+resource "aws_instance" "own" {
+  ami           = data.aws_ami.app.id
+  instance_type = "m7i.large"
+
+  ebs_block_device {
+    device_name = "/dev/sdf"
+    volume_size = 600
+  }
+
+  ebs_block_device {
+    device_name = "/dev/sdh"
+    volume_size = 10
+  }
+}
+
+resource "aws_spot_instance_request" "own" {
+  ami           = data.aws_ami.app.id
+  instance_type = "m7i.large"
+
+  ebs_block_device {
+    device_name = "/dev/sdf"
+    volume_size = 600
+  }
+
+  ebs_block_device {
+    device_name = "/dev/sdh"
+    volume_size = 10
+  }
+}
+
+resource "aws_spot_fleet_request" "own" {
+  iam_fleet_role  = "arn:aws:iam::123456789012:role/fleet"
+  target_capacity = 2
+
+  launch_specification {
+    ami           = data.aws_ami.app.id
+    instance_type = "m7i.large"
+
+    ebs_block_device {
+      device_name = "/dev/sdf"
+      volume_size = 600
+    }
+
+    ebs_block_device {
+      device_name = "/dev/sdh"
+      volume_size = 10
+    }
+  }
+}
