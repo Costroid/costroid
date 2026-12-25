@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/otlp"
 )
@@ -74,6 +75,7 @@ func (s *Server) handleTelemetry(w http.ResponseWriter, r *http.Request, signal 
 		s.fail(w, r, err)
 		return
 	}
+	s.settleWrites(batch.Usage)
 	charges, rejected := chargesOf(batch, s.Now)
 	if rejected > 0 {
 		batch.Drops[invalidUsage] += int64(rejected)
@@ -84,6 +86,19 @@ func (s *Server) handleTelemetry(w http.ResponseWriter, r *http.Request, signal 
 	}
 	s.warnDisagreeingTotals(batch.Usage)
 	s.answerTelemetry(w, r, batch.Rejected+rejected)
+}
+
+// settleWrites counts the cache writes of a request as uncached input where
+// its provider's sheet states no price of a write for the model, as costroid
+// run does.
+func (s *Server) settleWrites(usages []otlp.Usage) {
+	for i := range usages {
+		usage := &usages[i]
+		if s.Catalog.PricesWrites(usage.Provider, usage.Model) {
+			continue
+		}
+		usage.WritesAsInput(catalog.WritesAsInputNote)
+	}
 }
 
 // warnDisagreeingTotals logs each stored request whose agent states a total

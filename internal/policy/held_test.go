@@ -88,3 +88,28 @@ func TestHoldingPricesWebSearchesByTheSearch(t *testing.T) {
 		}
 	}
 }
+
+// TestHoldingKeepsTheContextTierOfAGitHubServedWrite holds a cache write row
+// GitHub served, in the lower context tier of GPT-5.6 Sol, to GPT-5.6 Luna. Its
+// price names the one class GitHub prices writes under, and the row stays in
+// the lower tier: USD 0.25 for a million tokens, not the 0.50 above it.
+func TestHoldingKeepsTheContextTierOfAGitHubServedWrite(t *testing.T) {
+	written := `{"BillingCurrency":"USD","ChargePeriodStart":"2026-12-23T00:00:00Z","ConsumedQuantity":"1000000","ConsumedUnit":"Tokens","ChargeDescription":"corp-luna cache_write_30m tokens","SkuId":"github-copilot/gpt-5.6-sol/cache_write_30m","SkuMeter":"cache_write_30m","SkuPriceId":"github-copilot:gpt-5.6-sol:global:standard:to-272000:cache_write_unspecified","PricingQuantity":"1","PricingUnit":"1000000 Tokens","ListUnitPrice":"5","ListCost":"5","Tags":{"costroid/agent":"copilot","costroid/model":"corp-luna","costroid/cost_basis":"list_equivalent"}}`
+	prices, err := heldCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, problems := prices.Names([]catalog.Entry{{Name: "corp-luna", PriceAs: "github-copilot/gpt-5.6-luna"}})
+	if len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	held, _, err := HoldRows([]byte(written+"\n"), names, heldCatalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"SkuPriceId":"github-copilot:gpt-5.6-luna:global:standard:to-200000:cache_write_unspecified"`, `"ListCost":"0.25"`} {
+		if !strings.Contains(string(held), want) {
+			t.Errorf("the row holds no %s: %s", want, held)
+		}
+	}
+}

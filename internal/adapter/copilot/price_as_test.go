@@ -15,17 +15,18 @@ import (
 var loadedCatalog = sync.OnceValues(catalog.Load)
 
 // TestACopilotRecordOfAMappedNameWritesRows runs the stand-in under costroid
-// run on the recorded session with every request served on corp-haiku, a
-// name whose start names no provider with a sheet. Without an entry the
-// requests write no row and the watch cannot count them. With prices.models
-// naming claude-haiku-5-5, each request writes its rows at that model's
-// prices, the same amount as the session served on claude-haiku-5-5 itself,
-// the rows keep corp-haiku, and the run keeps the grade wrapper-watchdog.
+// run on the recorded session with every request on corp-haiku, a name whose
+// start names no provider with a sheet, in records that do not say who served
+// them. Without an entry the requests write no row and the watch cannot count
+// them. With prices.models naming claude-haiku-5-5, each request writes its
+// rows at that model's prices, the same amount as the session on
+// claude-haiku-5-5 itself, the rows keep corp-haiku, and the run keeps the
+// grade wrapper-watchdog.
 func TestACopilotRecordOfAMappedNameWritesRows(t *testing.T) {
 	served := func(model string) string {
 		return writeEvents(t, editedEvents(t, func(events []line) {
 			for i := range ofType(events, "session.usage_record") {
-				serveRecord(t, events, i, model)
+				renameRecord(t, events, i, model)
 			}
 		}))
 	}

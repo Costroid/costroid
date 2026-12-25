@@ -261,7 +261,7 @@ func (f rowFields) readSku(c *charge) error {
 // whose tier is unknown does, and stated is false.
 func tierOf(priceID string, c *charge) (tier string, context int64, stated bool) {
 	parts := strings.Split(priceID, ":")
-	if len(parts) != 6 || parts[0] != c.provider || parts[1] != c.model || parts[5] != string(c.class) {
+	if len(parts) != 6 || parts[0] != c.provider || parts[1] != c.model || !catalog.PricesClass(parts[5], c.class) {
 		return catalog.TierStandard, math.MaxInt64, false
 	}
 	match := contextTier.FindStringSubmatch(parts[4])

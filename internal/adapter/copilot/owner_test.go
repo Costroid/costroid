@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/adapter"
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 )
@@ -25,10 +26,17 @@ func addCount(t *testing.T, l line, key string, n int64) {
 	l[key] = json.Number(strconv.FormatInt(held+n, 10))
 }
 
-// serveRecord gives usage record index the model named, on Copilot's own
-// routing, and moves its counts in session.shutdown from the recorded model's
-// totals to that model's, so the file still agrees with its own totals.
+// serveRecord gives usage record index the model named, served by GitHub.
 func serveRecord(t *testing.T, events []line, index int, model string) {
+	t.Helper()
+	renameRecord(t, events, index, model)["isByok"] = false
+}
+
+// renameRecord gives usage record index the model named, with no word of who
+// served it, and moves its counts in session.shutdown from the recorded
+// model's totals to that model's, so the file still agrees with its own
+// totals. It returns the record's usage.
+func renameRecord(t *testing.T, events []line, index int, model string) map[string]any {
 	t.Helper()
 	usage := usageOf(t, ofType(events, "session.usage_record")[index])
 	from := metricOf(t, events, usage["model"].(string))
@@ -48,9 +56,10 @@ func serveRecord(t *testing.T, events []line, index int, model string) {
 		delete(metrics, usage["model"].(string))
 	}
 	usage["model"] = model
-	usage["isByok"] = false
-	delete(usage, "byokKind")
-	delete(usage, "modelProvider")
+	for _, key := range []string{"isByok", "byokKind", "modelProvider"} {
+		delete(usage, key)
+	}
+	return usage
 }
 
 // writeEvents writes a session file for the stand-in to replay.
@@ -64,16 +73,16 @@ func writeEvents(t *testing.T, data []byte) string {
 }
 
 // TestCopilotUnpricedModelDropsTheGrade runs the stand-in under costroid run
-// on the recorded session with its second request served on
-// mai-code-1.1-flash, a model Copilot serves whose publisher has no sheet in
-// the catalog. That request writes no row and the watch cannot count it, so
+// on the recorded session with its second request on mai-code-1.1-flash, a
+// model whose publisher has no sheet in the catalog, in a record that does not
+// say who served it. That request writes no row and the watch cannot count it, so
 // the run earns the grade none, and the result, its rows and a warning name
 // the model. The other two requests write their rows, USD 0.00302772 at
 // list. A request on the user's key through a provider with no sheet is
 // named by its model and that provider.
 func TestCopilotUnpricedModelDropsTheGrade(t *testing.T) {
 	events := writeEvents(t, editedEvents(t, func(events []line) {
-		serveRecord(t, events, 1, "mai-code-1.1-flash")
+		renameRecord(t, events, 1, "mai-code-1.1-flash")
 	}))
 	result, rows, err := runFakeOn(t, "copilot", "", "1", "0.05", events)
 	if err != nil {
@@ -108,60 +117,121 @@ func TestCopilotUnpricedModelDropsTheGrade(t *testing.T) {
 	}
 }
 
-// TestCopilotGeminiRequestPricesAtGoogle reads requests Copilot served on
-// gemini-3.8-flash, a model the github-copilot sheet lists. No run on a
-// Gemini model was recorded: these usage records are constructed from the
-// recorded session's, their counts kept, the model renamed and Copilot's own
-// routing in place of the user's key. Each request prices at Google's sheet.
-// Google prices no cache write, so the writes count as uncached input, and
-// each row says so: 21966 uncached input tokens at 0.75, 43418 cache reads at
-// 0.075 and 229 output tokens at 3.75 USD per million, USD 0.0205896 at list.
-// Under costroid run the watch prices them too, and the run keeps the grade
-// wrapper-watchdog.
-func TestCopilotGeminiRequestPricesAtGoogle(t *testing.T) {
-	gemini := editedEvents(t, func(events []line) {
+// servedEvents is the recorded session with every request on the model named.
+// say writes who served a request into its usage. Copilot CLI 1.0.103 states
+// isByok and its own kind of provider, and 1.0.129 the kind alone.
+func servedEvents(t *testing.T, model string, say func(usage map[string]any)) []byte {
+	t.Helper()
+	return editedEvents(t, func(events []line) {
 		for i := range ofType(events, "session.usage_record") {
-			serveRecord(t, events, i, "gemini-3.8-flash")
+			say(renameRecord(t, events, i, model))
 		}
 	})
-	report := readEvents(t, gemini, false)
-	if len(report.Requests) != 3 {
-		t.Fatalf("read %d requests", len(report.Requests))
+}
+
+func saysKindAlone(usage map[string]any) {
+	usage["provider"] = map[string]any{"kind": "copilot"}
+}
+
+func saysNotByok(usage map[string]any) {
+	usage["isByok"] = false
+	saysKindAlone(usage)
+}
+
+// TestARequestGitHubServedIsPricedAtItsOwnList reads the recorded session's
+// counts as GitHub serves them on five models: 8 uncached input tokens, 43418
+// cache reads, 21958 cache writes and 229 output tokens. The figures are
+// worked by hand from GitHub's price list, in USD per million tokens. No run
+// that GitHub served was recorded: the records are the recorded ones with the
+// model and the words on who served them changed, as Copilot CLI writes them.
+//
+//   - claude-opus-5.6 at 4, 0.2, 5 and 20: 0.1230856. The sheet states one
+//     price of a write, whatever its lifetime, and its names have a dot.
+//   - gpt-5.6-sol at 4, 0.4, 5 and 20: 0.1317692. OpenAI's own prices are 5,
+//     0.5, 6.25 and 30.
+//   - gemini-3.8-flash at 0.75, 0.075 and 3.75, with no price of a write, so
+//     the writes count as uncached input: 0.0205896.
+//   - mai-code-1.1-flash at 0.2, 0.02 and 1.2, whose publisher has no sheet:
+//     0.00553636.
+//   - grok-4.7 at 2, 0.5 and 6, whose publisher has no sheet either: 0.067015.
+//
+// Under costroid run the watch prices them too, and the run keeps the grade
+// wrapper-watchdog.
+func TestARequestGitHubServedIsPricedAtItsOwnList(t *testing.T) {
+	cases := []struct {
+		model, total string
+		writes       bool
+	}{
+		{"claude-opus-5.6", "0.1230856", true},
+		{"gpt-5.6-sol", "0.1317692", true},
+		{"gemini-3.8-flash", "0.0205896", false},
+		{"mai-code-1.1-flash", "0.00553636", false},
+		{"grok-4.7", "0.067015", false},
 	}
-	var uncached int64
-	for _, request := range report.Requests {
-		uncached += request.Tokens.InputUncached
-		if request.Provider != "google" || request.Tokens.CacheWrite5m+request.Tokens.CacheWrite30m+request.Tokens.CacheWrite1h != 0 || request.AssumedWrite != "" {
-			t.Errorf("request %s reads %s with writes %+v at %q", request.ID, request.Provider, request.Tokens, request.AssumedWrite)
-		}
-		if !strings.Contains(request.Note, "Copilot served this request") || !strings.Contains(request.Note, "cache writes are counted as uncached input") {
-			t.Errorf("request %s is noted %q", request.ID, request.Note)
+	for _, tc := range cases {
+		for version, say := range map[string]func(map[string]any){"1.0.103": saysNotByok, "1.0.129": saysKindAlone} {
+			t.Run(tc.model+" on "+version, func(t *testing.T) {
+				result, rows, err := runFakeOn(t, "copilot", "", "1", "0.05", writeEvents(t, servedEvents(t, tc.model, say)))
+				if err != nil {
+					t.Fatalf("the run failed: %v", err)
+				}
+				if result.Enforcement.Grade != adapter.GradeWrapperWatchdog || listTotal(t, rows).Cmp(decimal.MustParse(tc.total)) != 0 {
+					t.Errorf("the run reads %s at USD %s, want %s", result.Enforcement.Grade, listTotal(t, rows), tc.total)
+				}
+				asInput := 0
+				for _, r := range rows {
+					if r.Tags[focus.TagCostBasis] != string(focus.ListEquivalent) {
+						t.Errorf("a row reads the basis %q", r.Tags[focus.TagCostBasis])
+					}
+					if !strings.Contains(r.ChargeDescription, "GitHub served this request; priced at GitHub's list rate for the model") || strings.Contains(r.ChargeDescription, "fallback") {
+						t.Errorf("a row reads %q", r.ChargeDescription)
+					}
+					if strings.Contains(r.ChargeDescription, catalog.WritesAsInputNote) {
+						asInput++
+					}
+				}
+				if (asInput == 0) != tc.writes {
+					t.Errorf("%d rows say the writes count as uncached input", asInput)
+				}
+				if slices.ContainsFunc(result.Report.Warnings, func(w string) bool { return strings.Contains(w, "holds no") }) {
+					t.Errorf("a warning says the catalog lacks a price: %q", result.Report.Warnings)
+				}
+			})
 		}
 	}
-	if uncached != 21966 {
-		t.Errorf("the requests hold %d uncached input tokens, not 21966", uncached)
-	}
-	written := writtenRows(t, report)
-	for _, raw := range bytes.Split(bytes.TrimSpace(written), []byte("\n")) {
-		var priced struct {
-			SkuPriceID string `json:"SkuPriceId"`
-		}
-		if err := json.Unmarshal(raw, &priced); err != nil {
+}
+
+// TestAGitHubServedRowNamesGitHub reads who a row says sold the tokens: the
+// one whose bill they are on, GitHub, and not the model's publisher.
+func TestAGitHubServedRowNamesGitHub(t *testing.T) {
+	report := readEvents(t, servedEvents(t, "claude-opus-5.6", saysKindAlone), true)
+	for _, raw := range bytes.Split(bytes.TrimSpace(writtenRows(t, report)), []byte("\n")) {
+		var row struct{ ServiceName, ServiceProviderName, InvoiceIssuerName, SkuID string }
+		if err := json.Unmarshal(raw, &row); err != nil {
 			t.Fatal(err)
 		}
-		if !strings.HasPrefix(priced.SkuPriceID, "google:gemini-3.8-flash:global:standard:all:") && priced.SkuPriceID != "google:informational:cached_input_reported" {
-			t.Errorf("a row is priced by %q", priced.SkuPriceID)
+		if row.ServiceName != "GitHub Copilot" || row.ServiceProviderName != "GitHub" || row.InvoiceIssuerName != "GitHub" || !strings.HasPrefix(row.SkuID, "github-copilot/claude-opus-5.6/") {
+			t.Errorf("a row reads %+v", row)
 		}
 	}
-	if total := listTotal(t, rowsOf(t, written)); total.Cmp(decimal.MustParse("0.0205896")) != 0 {
-		t.Errorf("the rows come to USD %s at list, not 0.0205896", total)
-	}
+}
 
-	result, rows, err := runFakeOn(t, "copilot", "", "1", "0.05", writeEvents(t, gemini))
-	if err != nil {
-		t.Fatalf("the run failed: %v", err)
-	}
-	if result.Enforcement.Grade != adapter.GradeWrapperWatchdog || listTotal(t, rows).Cmp(decimal.MustParse("0.0205896")) != 0 {
-		t.Errorf("the run reads %s at USD %s", result.Enforcement.Grade, listTotal(t, rows))
+// TestARequestNobodyIsNamedForPricesAtItsPublisher reads a record as Copilot
+// CLI 1.0.129 writes it for the user's own provider: it names neither GitHub
+// nor a provider. With the provider variables set it is measured, and without
+// them, as with a provider of providers.json, it is a list-equivalent figure
+// and each request says why.
+func TestARequestNobodyIsNamedForPricesAtItsPublisher(t *testing.T) {
+	events := servedEvents(t, "claude-opus-5-6", func(map[string]any) {})
+	for keyed, want := range map[bool]focus.CostBasis{true: focus.Measured, false: focus.ListEquivalent} {
+		report := readEvents(t, events, keyed)
+		if report.CostBasis != want || len(report.Requests) != 3 {
+			t.Fatalf("keyed %v reads %s over %d requests", keyed, report.CostBasis, len(report.Requests))
+		}
+		for _, request := range report.Requests {
+			if request.Provider != "anthropic" || strings.Contains(request.Note, "does not say who served this request") == keyed {
+				t.Errorf("keyed %v: a request reads %s noted %q", keyed, request.Provider, request.Note)
+			}
+		}
 	}
 }

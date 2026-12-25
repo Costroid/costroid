@@ -241,6 +241,15 @@ type Charge struct {
 	OvershootBound      *decimal.Decimal
 }
 
+// serviceName is the service a charge is for. A provider's sheet prices its
+// API, but for GitHub's, which prices the models Copilot serves.
+func serviceName(c Charge) string {
+	if c.Provider == "github-copilot" {
+		return "GitHub Copilot"
+	}
+	return c.ServiceProviderName + " API"
+}
+
 // NewRow builds the row of one charge. Both the CLI and the ingest service
 // write rows through it, so a row reads the same whichever of them priced it.
 func NewRow(c Charge) Row {
@@ -264,7 +273,7 @@ func NewRow(c Charge) Row {
 		PricingCategory:     PricingStandard,
 		RequesterDetails:    requesterDetails(credential),
 		ServiceCategory:     "AI and Machine Learning",
-		ServiceName:         c.ServiceProviderName + " API",
+		ServiceName:         serviceName(c),
 		ServiceProviderName: c.ServiceProviderName,
 		ServiceSubcategory:  "Generative AI",
 		SkuID:               fmt.Sprintf("%s/%s/%s", c.Provider, c.Model, c.Class),
