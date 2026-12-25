@@ -2594,7 +2594,7 @@ Terraform needs one credential, for your cloud, to read your resources and your 
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
 2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, or one has files for several environments, it writes a job for each, and for [Terragrunt](#terragrunt) one job for every unit. Otherwise the file says `infra`, and `init` says why.
-3. Set the repository secrets and variables that `init` lists. Where a workflow of yours [plans with an AWS role](#sign-in-with-no-stored-key) already, `init` uses it, and no key is left to make. Otherwise the first are [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
+3. Set the repository secrets and variables that `init` lists. Where a workflow of yours [plans with no stored key](#sign-in-with-no-stored-key) already, `init` signs in as it does, and no key is left to make. Otherwise the first are [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
 `init` reads more from your repository:
@@ -2662,7 +2662,19 @@ An organization made since 2024-05-03 [allows no such key](https://docs.cloud.go
 
 ### Sign in with no stored key
 
-A workflow of yours may plan pull requests with an AWS role already, through `aws-actions/configure-aws-credentials`. `init` then signs in with that role by itself, and prints the command that names it. `--auth api-key` keeps to a stored key.
+A workflow of yours may plan pull requests with no stored key already. `init` then signs in with the same identity by itself, and prints the commands that name it. Where that workflow reads the identity from a secret or a variable of the repository, the new one reads it there too, and nothing is left to set. `init` knows these sign-ins:
+
+| Cloud | Your workflow's step | What `init` reads from it |
+| ----- | -------------------- | ------------------------- |
+| AWS | `aws-actions/configure-aws-credentials` | `role-to-assume` |
+| Azure | `azure/login` | `client-id`, `tenant-id` and `subscription-id` |
+| Google Cloud | `google-github-actions/auth` | `workload_identity_provider`, and `service_account` where it names one |
+
+Your cloud must accept the new workflow too. A trust that accepts the repository's pull requests does. A trust that names a workflow or a branch refuses it, and the plan then fails to sign in. Add the new workflow to the trust, or go back to a stored key:
+
+```sh
+costroid init github --agent none --auth api-key --force
+```
 
 In any other repository, `--auth oidc` writes the workflow with no key of your cloud in it:
 
@@ -3121,7 +3133,45 @@ Any other plan is not priced. The job's log says why, the comment says that noth
 
 The plan runs what the agent wrote, beside your cloud's credential. A job of its own, on `pull_request`, keeps the two apart, and is what `init` writes.
 
-In a workflow of your own, two settings make the difference. `stage: estimate` prices `infrastructure-plan`, or reads `infrastructure-file`, and keeps the rows with no agent. `agent-result: none` tells the report that the workflow runs none.
+### In a workflow that plans already
+
+A workflow of yours may run `terraform plan` on pull requests, with its own sign-in and its own comment. `init` then writes a second workflow, which plans once more, and says so. To price the plan you make already, leave that file out and add two pieces to yours. `<commit>` is the commit after `Costroid/costroid/` in the file that `init` wrote.
+
+The first is a step after the one that plans. That step has to save the plan, with `-out`:
+
+```yaml
+      - run: terraform plan -input=false -out=plan.tfplan
+        working-directory: infra
+      - uses: Costroid/costroid/action@<commit>
+        if: always()
+        with:
+          stage: estimate
+          infrastructure-plan: infra/plan.tfplan
+          infrastructure-optional: "true"
+          billing-account: ${{ github.repository_owner }}
+```
+
+The second is a job that reports. Put the name of your job in place of `terraform`:
+
+```yaml
+  report:
+    needs: terraform
+    if: always() && needs.terraform.result != 'skipped'
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: Costroid/costroid/.github/workflows/report.yml@<commit>
+    with:
+      agent-result: none
+```
+
+Where your job plans several directories in a `matrix`, name each plan and have the report read them all:
+
+- `infrastructure-project: ${{ matrix.directory }}` beside `infrastructure-plan`, with your matrix's own word.
+- `plan-result: ${{ needs.terraform.result }}` beside `agent-result`.
+
+`stage: estimate` prices the plan and keeps its rows with no agent. `agent-result: none` tells the report that the workflow runs none. Costroid's step reads the saved plan and a public price list, and no credential of yours. Where the job limits its egress, it needs the [hosts of the price list](#price-a-plan-in-the-action). The report runs on `pull_request`. A pull request from a fork gets a token that can only read, so it gets [no comment](#a-forks-pull-request).
 
 ## Price a Bicep deployment on each pull request
 

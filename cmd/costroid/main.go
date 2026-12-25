@@ -145,7 +145,7 @@ var runHelp = cli.Page{
 		{"--json", "print the result object on stdout, and the agent's stream on stderr"},
 	}),
 	Sections: []cli.Section{
-		{Heading: "The agent command", Body: []cli.Block{cli.Text(`The agent command is claude -p or codex exec. Costroid adds the flags it needs.
+		{Heading: "The agent command", Body: []cli.Block{cli.Text(`The agent command is claude -p or codex exec. Costroid adds the flags it needs. At a terminal it prints the agent's answer, and into a file or a pipe every line the agent writes.
 
 --agent names the agent when the command's name does not: claude-code or codex
 for a command that starts the agent through npx, bunx or node, with the flags
@@ -348,6 +348,7 @@ func runCommand(ctx context.Context, args []string, std stdio) int {
 		Rows:           focus.Shaped(rows, withWorkload(flags.shape, policy.ConfigFromFile(configFile), stderr)),
 		Stdin:          stdin,
 		Stdout:         agentOutput,
+		AnswerOnly:     !flags.json && cli.AtTerminal(stdout),
 		Stderr:         cli.Under(stderr),
 		Catalog:        pinned,
 		Names:          runNames(pinned, stderr),

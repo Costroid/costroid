@@ -1,7 +1,11 @@
 package main
 
 import (
+	"cmp"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,13 +48,17 @@ func TestInitSignsInWithTheRoleAWorkflowPlansWith(t *testing.T) {
 		workflow, more, terraform string
 		args                      []string
 		role, note                bool
+		// from is what the workflow reads the role from where no command sets it.
+		from string
 	}{
 		"a role":                          {workflow: plansWithRole, role: true},
 		"the same role in two workflows":  {workflow: plansWithRole, more: plansWithRole, role: true},
 		"a role and --auth oidc":          {workflow: plansWithRole, args: []string{"--auth", oidcAuth}, role: true},
 		"a role and --auth api-key":       {workflow: plansWithRole, args: []string{"--auth", apiKeyAuth}},
 		"two roles":                       {workflow: plansWithRole, more: other, note: true},
-		"a role in an expression":         {workflow: strings.Replace(plansWithRole, planRole, "${{ secrets.PLAN_ROLE }}", 1), note: true},
+		"a role in a secret":              {workflow: strings.Replace(plansWithRole, planRole, "${{ secrets.PLAN_ROLE }}", 1), role: true, from: "${{ secrets.PLAN_ROLE }}"},
+		"a role in the recipe's variable": {workflow: strings.Replace(plansWithRole, planRole, "${{ vars.AWS_ROLE_ARN }}", 1), role: true, from: "${{ vars.AWS_ROLE_ARN }}"},
+		"a role in an expression":         {workflow: strings.Replace(plansWithRole, planRole, "${{ matrix.role }}", 1), note: true},
 		"a role of an environment":        {workflow: strings.Replace(plansWithRole, "    steps:", "    environment: production\n    steps:", 1), note: true},
 		"a role that a shell could read":  {workflow: strings.Replace(plansWithRole, "terraform-plan", "$(id)", 1), note: true},
 		"a role that a stored key opens":  {workflow: strings.Replace(plansWithRole, "          aws-region", "          aws-access-key-id: ${{ secrets.KEY }}\n          aws-region", 1)},
@@ -78,16 +86,87 @@ func TestInitSignsInWithTheRoleAWorkflowPlansWith(t *testing.T) {
 		}
 		workflow := readFile(t, filepath.Join(root, filepath.FromSlash(initOut[githubHost])))
 		said := strings.ReplaceAll(strings.Join(strings.Fields(stderr), " "), "terraform-network.yml", "terraform.yml")
-		if strings.Contains(said, named) != c.role || strings.Contains(said, "terraform.yml plans with an AWS role and stores no key, so this workflow signs in with the same role.") != c.role {
+		if strings.Contains(said, named) != (c.role && c.from == "") || strings.Contains(said, "terraform.yml plans with an AWS role and stores no key, so this workflow signs in with the same role.") != c.role {
 			t.Errorf("%s: init uses the role: %t, want %t: %s", name, !c.role, c.role, said)
 		}
-		if strings.Contains(workflow, "vars.AWS_ROLE_ARN") != c.role || c.role && strings.Contains(said, "gh secret set") {
+		if from := cmp.Or(c.from, "${{ vars.AWS_ROLE_ARN }}"); strings.Contains(workflow, "AWS_ROLE_ARN: "+from+"\n") != c.role || strings.Contains(said, "gh variable set AWS_ROLE_ARN") && c.from != "" || c.role && strings.Contains(said, "gh secret set") {
 			t.Errorf("%s: the workflow signs in with a role: %t, want %t: %s", name, !c.role, c.role, said)
 		}
 		if strings.Contains(said, noted) != c.note {
 			t.Errorf("%s: init notes the workflow: %t, want %t: %s", name, !c.note, c.note, said)
 		}
 		if findings := recipelint.LintBytes("costroid.yml", []byte(workflow)).Findings; len(findings) != 0 {
+			t.Errorf("%s: %v", name, findings)
+		}
+	}
+}
+
+// TestInitSignsInWithTheIdentityOfEachCloud runs init where a workflow plans
+// with an identity of Azure or Google Cloud. What the team's workflow reads
+// from the repository is read by the new one too, and a literal is set by a
+// command. A value that a shell could read is written nowhere.
+func TestInitSignsInWithTheIdentityOfEachCloud(t *testing.T) {
+	const (
+		azure    = "provider \"azurerm\" {\n  features {}\n}\nresource \"azurerm_managed_disk\" \"a\" {\n}\n"
+		google   = "provider \"google\" {\n}\nresource \"google_compute_disk\" \"a\" {\n}\n"
+		id       = "11111111-2222-3333-4444-555555555555"
+		provider = "projects/123456/locations/global/workloadIdentityPools/github/providers/costroid"
+		account  = "plan@example.iam.gserviceaccount.com"
+	)
+	workflow := func(uses string, inputs ...string) string {
+		return "on: [pull_request]\njobs:\n  plan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: " + uses + "\n        with:\n          " + strings.Join(inputs, "\n          ") + "\n      - run: terraform plan\n"
+	}
+	for name, c := range map[string]struct {
+		terraform, workflow string
+		// writes is in the workflow, commands are all that set something of the
+		// identity, and says is what init says.
+		writes, commands []string
+		says             string
+	}{
+		"Azure, from secrets": {azure, workflow("azure/login@v2", "client-id: ${{ secrets.AZURE_CLIENT_ID }}", "tenant-id: ${{ secrets.AZURE_TENANT_ID }}", "subscription-id: ${{ vars.SUBSCRIPTION }}"),
+			[]string{"ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}\n", "ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}\n", "ARM_SUBSCRIPTION_ID: ${{ vars.SUBSCRIPTION }}\n", "ARM_USE_OIDC: \"true\"\n"}, nil,
+			"plans with an Azure identity and stores no key, so this workflow signs in with the same identity. It reads the identity from where that workflow does, so there is no identity to set. The identity's federated credential must accept this workflow too."},
+		"Azure, as literals": {azure, workflow("Azure/login@v2", "client-id: "+id, "tenant-id: "+id, "subscription-id: ${{ secrets.SUBSCRIPTION }}"),
+			[]string{"ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}\n", "ARM_SUBSCRIPTION_ID: ${{ secrets.SUBSCRIPTION }}\n"},
+			[]string{`ARM_CLIENT_ID --body "` + id + `"`, `ARM_TENANT_ID --body "` + id + `"`}, "The commands below name it."},
+		"Azure, a stored key": {azure, workflow("azure/login@v2", "creds: ${{ secrets.AZURE_CREDENTIALS }}"), []string{"secrets.ARM_CLIENT_SECRET"}, []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"}, ""},
+		"Azure, no subscription": {azure, workflow("azure/login@v2", "client-id: "+id, "tenant-id: "+id, "allow-no-subscriptions: true"), []string{"secrets.ARM_CLIENT_SECRET"}, []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"},
+			"plans with an Azure identity and stores no key. With --auth oidc, init writes such a sign-in here too, and ARM_CLIENT_ID, ARM_SUBSCRIPTION_ID and ARM_TENANT_ID then name the identity."},
+		"Google Cloud, by itself": {google, workflow("google-github-actions/auth@v3", "workload_identity_provider: "+provider),
+			[]string{"GOOGLE_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}\n"}, []string{`GOOGLE_WORKLOAD_IDENTITY_PROVIDER --body "` + provider + `"`}, "The workload identity provider's condition must accept this workflow too."},
+		"Google Cloud, as an account": {google, workflow("google-github-actions/auth@v3", "workload_identity_provider: ${{ vars.WIF }}", "service_account: "+account),
+			[]string{"GOOGLE_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.WIF }}\n", googleAccount + ": ${{ vars." + googleAccount + " }}\n", `serviceAccounts/\(env.` + googleAccount + `):generateAccessToken",` + "\n"}, []string{googleAccount + ` --body "` + account + `"`}, "The command below names it."},
+		"Google Cloud, a shell's words": {google, workflow("google-github-actions/auth@v3", "workload_identity_provider: projects/$(id)"), nil, []string{"GOOGLE_CREDENTIALS"},
+			"plans with a Google Cloud identity and stores no key. With --auth oidc, init writes such a sign-in here too, and GOOGLE_WORKLOAD_IDENTITY_PROVIDER then names the identity."},
+	} {
+		root := t.TempDir()
+		writeFile(t, filepath.Join(root, "infra", "main.tf"), c.terraform)
+		writeFile(t, filepath.Join(root, workflowDir, "terraform.yml"), c.workflow)
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent)
+		if code != 0 {
+			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
+		}
+		written := readFile(t, filepath.Join(root, filepath.FromSlash(initOut[githubHost])))
+		for _, line := range c.writes {
+			if !strings.Contains(written, line) {
+				t.Errorf("%s: the workflow does not hold %q:\n%s", name, line, written)
+			}
+		}
+		var commands []string
+		for line := range strings.Lines(stderr) {
+			if command, found := strings.CutPrefix(line, "  gh "); found && strings.Contains(command, " set ") && !strings.Contains(command, "COSTROID_") {
+				_, set, _ := strings.Cut(strings.TrimSpace(command), " set ")
+				commands = append(commands, set)
+			}
+		}
+		slices.Sort(commands)
+		if !slices.Equal(commands, c.commands) {
+			t.Errorf("%s: init asks for %q, want %q", name, commands, c.commands)
+		}
+		if said := strings.Join(strings.Fields(stderr), " "); !strings.Contains(said, c.says) || strings.Contains(said, "$(id)") {
+			t.Errorf("%s: init says %s\nwant %s", name, said, c.says)
+		}
+		if findings := recipelint.LintBytes("costroid.yml", []byte(written)).Findings; len(findings) != 0 {
 			t.Errorf("%s: %v", name, findings)
 		}
 	}
@@ -135,5 +214,33 @@ func TestInitAsksForNoValueThatTerraformFinds(t *testing.T) {
 		if !strings.Contains(said, c.says) || c.says == "" && strings.Contains(said, "The plan asks for") {
 			t.Errorf("%s: init says %s\nwant %s", name, said, c.says)
 		}
+	}
+}
+
+// TestThePlanActsAsTheTeamsServiceAccount runs the plan's step that
+// signs in to Google Cloud as a service account, against a stand-in for
+// terraform: the file Google's library reads names the account.
+func TestThePlanActsAsTheTeamsServiceAccount(t *testing.T) {
+	workflow, _ := oidcWorkflow(t, githubHost, "infra/main.tf", "provider \"google\" {\n}\n")
+	held := heldIdentity{cloud: "google", values: map[string]string{googleAccount: "plan@example.iam.gserviceaccount.com"}}
+	_, script := planStep(t, string(held.into([]byte(workflow))), "Plan")
+	bin, temp := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "terraform"), []byte("#!/bin/sh\ncp \"$GOOGLE_APPLICATION_CREDENTIALS\" \"$RUNNER_TEMP/read.json\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command("bash", "-e", "-c", script)
+	command.Dir = t.TempDir()
+	command.Env = []string{
+		"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "GOOGLE_APPLICATION_CREDENTIALS=" + filepath.Join(temp, "google.json"),
+		"GOOGLE_WORKLOAD_IDENTITY_PROVIDER=projects/1/locations/global/workloadIdentityPools/costroid/providers/github", googleAccount + "=plan@example.iam.gserviceaccount.com",
+		"ACTIONS_ID_TOKEN_REQUEST_URL=https://token.example/id?v=2", "ACTIONS_ID_TOKEN_REQUEST_TOKEN=may-ask",
+	}
+	if printed, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, printed)
+	}
+	googleReads(t, filepath.Join(temp, "read.json"))
+	const url = `"service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/plan@example.iam.gserviceaccount.com:generateAccessToken"`
+	if read := readFile(t, filepath.Join(temp, "read.json")); !strings.Contains(read, url) {
+		t.Errorf("the file names no account to act as:\n%s", read)
 	}
 }

@@ -1,12 +1,12 @@
 # Show your own sessions on the pull request
 
-Costroid's check counts what the agent spent in CI. Work you did with Claude Code on your own machine, on the same branch, never reaches a CI run. `costroid receipt on`, run once in your clone, counts the tokens of those sessions and posts them as one comment on your pull request with each `git push`. The next report prices the comment and states it on one line, apart from the run's cost. `costroid receipt` alone prints the same comment for you to read or to post yourself.
+Costroid's check counts what the agent spent in CI. Work you did with Claude Code on your own machine, on the same branch, never reaches a CI run. `costroid receipt on`, run once in your clone, counts the tokens of those sessions and posts them as one comment on your pull request with each `git push`. The next report prices the comment and states it on one line, apart from the run's cost. `costroid receipt` alone says what those sessions cost at list prices. Into a file or a pipe it prints the same comment, for you to post yourself.
 
 No budget, rule, total or verdict reads a receipt. The check, its title, its conclusion and the step's outputs are the same bytes with or without one.
 
 ## Privacy
 
-`costroid receipt` reads token counts and the few facts beside them from the session files on your machine: the model, with its service tier and region, the agent's version, the session's id, the times it ran, of which the receipt keeps the days, the working directory it ran in and the branch it recorded. It compares the working directory with the repository's and never prints it. It does not read a prompt, an answer, a tool's input or output, or a file's contents. It prints the receipt and sends nothing anywhere: you read it and post it yourself, or you turn on [a receipt with each push](#post-one-with-each-push), which shows you the comment and who can read it before you say yes. Once posted, everyone who can read the pull request can read it. Token counts with their days say when, and roughly how much, you worked with an agent on this branch. If you do not want that on the pull request, do not post the receipt: the check, the budget and the run's figures are the same without it.
+`costroid receipt` reads token counts and the few facts beside them from the session files on your machine: the model, with its service tier and region, the agent's version, the session's id, the times it ran, of which the receipt keeps the days, the working directory it ran in and the branch it recorded. It compares the working directory with the repository's and never prints it. It does not read a prompt, an answer, a tool's input or output, or a file's contents. It prints the receipt, or its price, and sends nothing anywhere: you read it and post it yourself, or you turn on [a receipt with each push](#post-one-with-each-push), which shows you the comment and who can read it before you say yes. Once posted, everyone who can read the pull request can read it. Token counts with their days say when, and roughly how much, you worked with an agent on this branch. If you do not want that on the pull request, do not post the receipt: the check, the budget and the run's figures are the same without it.
 
 ## Post one with each push
 
@@ -70,10 +70,16 @@ Your yes covers what you were shown. It ends when the remote is another reposito
 Run the command in the repository, on the pull request's branch:
 
 ```sh
+costroid receipt
+```
+
+At a terminal it says what the sessions cost: the amount at list prices, and a table of the sessions and requests by model. The prices are those of the catalog this release holds. A Claude subscription bills its own price in place of that amount. For the comment, send the output to a file:
+
+```sh
 costroid receipt > receipt.md
 ```
 
-Standard output is the comment's body alone. Standard error says how many requests it counted and how many it left out, and why. Read the body, then post it as a comment of its own. GitHub's own CLI posts it as printed:
+Standard output is then the comment's body alone, with the counts and no amount. Standard error says what the requests cost, how many it counted and how many it left out, and why. Read the body, then post it as a comment of its own. GitHub's own CLI posts it as printed:
 
 ```sh
 costroid receipt | gh pr comment <number> --body-file -

@@ -43,7 +43,7 @@ to.`,
 		"costroid init github --agent AGENT [--post-review] [--platform-url URL]",
 		"              [--pr [--key-env NAME | --keep-org-secret]] [--receipts]",
 		"costroid init github --agent claude-code-action --auth subscription",
-		"costroid init github --agent none --auth oidc",
+		"costroid init github --agent none --auth AUTH [--force]",
 		"costroid init github --agent none [--platform-url URL] [--receipts]",
 		"costroid init azure --agent none [--out PATH] [--force]",
 		"costroid init --ci jenkins [--out PATH] [--force]",
@@ -118,8 +118,8 @@ subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.
 Cloud with the job's ID token, so the repository stores no key of your cloud.
 On GitHub the workflow reads the identity's name from repository variables. On
 GitLab the template takes it from CI/CD variables, and init names them. Where a
-workflow of the repository plans with an AWS role already, init signs in with
-that role without the flag, and --auth api-key writes a stored key.
+workflow of the repository plans with an identity of that cloud already, init
+signs in with it without the flag, and --auth api-key writes a stored key.
 https://docs.costroid.com/infrastructure#sign-in-with-no-stored-key has the
 commands that make the identity.`)}},
 		{Heading: "On Jenkins", Body: []cli.Block{cli.Text(`--ci jenkins writes costroid.jenkinsfile, a declarative pipeline that prices the
@@ -557,6 +557,9 @@ type initFlags struct {
 	clusterToo bool
 	// file is the path of the file init writes, from the repository's root.
 	file string
+	// planner is the workflow of the repository that plans pull requests
+	// already, empty where none does.
+	planner string
 	// beside is the same where one workflow reads them and plans too.
 	beside foundKubernetes
 }
@@ -684,7 +687,7 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 		host, err := remoteHost(repo.root)
 		switch {
 		case err != nil && flags.agent == "":
-			return flags, false, neitherNamed(recipes, err)
+			return flags, false, neitherNamed(recipes, repo.root, err)
 		case err != nil:
 			return flags, false, fmt.Errorf("name the host, github, gitlab or azure: %w", err)
 		}
@@ -741,7 +744,7 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 	case flags.existing != "":
 		return flags, switched, cli.Mistaken("init", errors.Join(flags.checkAuth(), flags.checkHost()))
 	case flags.agent == "":
-		return flags, false, agentNotNamed(recipes, flags.host)
+		return flags, false, agentNotNamed(recipes, repo.root, flags.host)
 	case agents[flags.agent] == "":
 		return flags, false, cli.Mistaken("init", fmt.Errorf("--agent on %s is one of %s, not %q", flags.host, agentNames(agents), flags.agent))
 	}
@@ -810,8 +813,8 @@ func agentNames(agents map[string]string) string {
 
 // agentNotNamed is the mistake of a command line with a host and no agent:
 // it lists the host's agents, and init chooses none.
-func agentNotNamed(recipes fs.FS, host string) error {
-	choices, err := agentChoices(recipes, host)
+func agentNotNamed(recipes fs.FS, root, host string) error {
+	choices, err := agentChoices(recipes, root, host)
 	if err != nil {
 		return err
 	}
@@ -821,8 +824,8 @@ func agentNotNamed(recipes fs.FS, host string) error {
 // neitherNamed refuses a command line that names neither the host nor the
 // agent, in a repository whose remote names no host, for the reason given.
 // One refusal asks for both and lists each host's agents.
-func neitherNamed(recipes fs.FS, reason error) error {
-	choices, err := agentChoices(recipes, githubHost, gitlabHost, azureHost)
+func neitherNamed(recipes fs.FS, root string, reason error) error {
+	choices, err := agentChoices(recipes, root, githubHost, gitlabHost, azureHost)
 	if err != nil {
 		return err
 	}
@@ -831,9 +834,9 @@ func neitherNamed(recipes fs.FS, reason error) error {
 
 // agentChoices lists the agents init writes a recipe for on each host, each
 // once: under the key its recipe reads, on one line beside what the recipe's
-// header says it does. The list ends on the command that writes the recipe
-// for Claude Code on the first host.
-func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
+// header says it does. The list ends on the command that suits the repository
+// at root on the first host.
+func agentChoices(recipes fs.FS, root string, hosts ...string) ([]string, error) {
 	var lines []string
 	for _, host := range hosts {
 		var keys []string
@@ -884,7 +887,11 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  %s", noAgent, does[noAgent]))
 		}
 	}
-	return append(lines, "Example:", "  "+initExample(hosts[0])), nil
+	command, prices := suggestedInit(root, hosts[0])
+	if prices != "" {
+		lines = append(lines, "This repository holds "+prices+", and nothing in it names a coding agent.")
+	}
+	return append(lines, "Example:", "  "+command), nil
 }
 
 // initExample is the command that writes the recipe for Claude Code on host,
@@ -1129,11 +1136,11 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 				_, address, _ := remoteAddress(repo.root)
 				flags.settings.modules = readsModules(flags.terraform.modules, address)
 			}
-			if flags.host == githubHost && !flags.settings.hcp.plans && slices.Equal(flags.settings.clouds, []string{"aws"}) && flags.auth != apiKeyAuth {
-				if held := roleHeld(repo.root); held.arn != "" {
-					flags.settings.role, flags.auth = held, oidcAuth
+			if flags.host == githubHost && !flags.settings.hcp.plans && flags.auth != apiKeyAuth {
+				if held := identityHeld(repo.root, flags.settings.cloud); held.known() {
+					flags.settings.held, flags.auth = held, oidcAuth
 				} else if flags.auth == "" {
-					flags.settings.role = held
+					flags.settings.held = held
 				}
 			}
 			if flags.auth == oidcAuth {
@@ -1200,6 +1207,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		if other != "" && reportsAgent(repo.file(filepath.FromSlash(other))) {
 			return printPlanPatch(repo, flags, release, other, recipe, stdout, stderr)
 		}
+		flags.planner = plansAlready(repo.root, shown)
 		if other != "" {
 			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: add your plan to that one, as https://docs.costroid.com/infrastructure#beside-an-agents-workflow shows", other))
 		}
@@ -1485,7 +1493,7 @@ func buildRecipe(name string, source []byte, release pin, flags initFlags) ([]by
 	}
 	recipe = dropCopyInstruction(recipe)
 	if flags.auth == oidcAuth && flags.host == githubHost {
-		recipe = rewordHeader(recipe, tokenHeader.Replace)
+		recipe = flags.settings.held.into(rewordHeader(recipe, tokenHeader.Replace))
 	}
 	if flags.stack.app != "" && flags.host == githubHost {
 		recipe = rewordHeader(recipe, cdkHeader.Replace)
@@ -1878,6 +1886,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		for _, paragraph := range []string{fmt.Sprintf(gitlabAgentNeeds, variablesPage(repo.root), gitlabKeys[flags.agent]), gitlabUnprotected, fmt.Sprintf(gitlabAgentLabel, agentLabel)} {
 			fmt.Fprint(said, "\n"+wrap(paragraph, usageWidth))
 		}
+		if jobs := pipelineJobs(repo.root, runsAgent); len(jobs) > 0 {
+			fmt.Fprint(said, "\n"+wrap(secondAgent(jobs), usageWidth))
+		}
 	} else {
 		commands = append(commands, planCommands(flags, recipe)...)
 		if flags.platformURL != "" {
@@ -1915,8 +1926,8 @@ func printPlanNeeds(said io.Writer, flags initFlags, recipe []byte) {
 	}
 	if flags.auth == oidcAuth {
 		shipped := needs
-		if needs = oidcNeeds(shipped, githubHost, of, flags.settings.cloud, flags.settings.clouds); flags.settings.role.arn != "" {
-			needs = flags.settings.role.needs(shipped)
+		if needs = oidcNeeds(shipped, githubHost, of, flags.settings.cloud, flags.settings.clouds); flags.settings.held.known() {
+			needs = flags.settings.held.needs(shipped)
 		}
 	}
 	if len(flags.beside.deployments) > 0 {
@@ -1928,20 +1939,25 @@ func printPlanNeeds(said io.Writer, flags initFlags, recipe []byte) {
 	for _, note := range append(flags.terraform.notes(), append(flags.settings.notes(githubHost), flags.stack.notes()...)...) {
 		fmt.Fprint(said, "\n"+wrap(note, usageWidth))
 	}
+	if flags.planner != "" {
+		fmt.Fprint(said, "\n"+wrap(secondPlan(flags.planner, flags.file), usageWidth))
+	}
 }
 
 // planCommands set the secrets and the variables a workflow for GitHub reads.
 func planCommands(flags initFlags, workflow []byte) []string {
 	var commands []string
+	held := flags.settings.held
 	for _, name := range secretNames(workflow) {
-		commands = append(commands, "gh secret set "+name)
-	}
-	for _, name := range signInVariables(workflow) {
-		command := "gh variable set " + name
-		if arn := flags.settings.role.arn; arn != "" && name == awsRole.variables[0] {
-			command += ` --body "` + arn + `"`
+		if !held.reads(name) {
+			commands = append(commands, "gh secret set "+name)
 		}
-		commands = append(commands, command)
+	}
+	commands = append(commands, held.commands()...)
+	for _, name := range signInVariables(workflow) {
+		if held.values[name] == "" {
+			commands = append(commands, "gh variable set "+name)
+		}
 	}
 	if state := flags.settings.missing; len(state) > 0 {
 		commands = append(commands, "gh variable set TF_CLI_ARGS_INIT --body \""+stateArguments(state)+"\"")

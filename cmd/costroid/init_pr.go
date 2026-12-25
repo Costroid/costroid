@@ -269,8 +269,26 @@ func (f *prFlow) command(args []string, stdin io.Reader, capture bool) (string, 
 	if capture {
 		command.Stdout = &output
 	}
-	err := command.Run()
+	err := ofGH(args[0], command.Run())
 	return output.String(), err
+}
+
+// signInNeeded is the status gh exits with where nobody is signed in.
+const signInNeeded = 4
+
+// ofGH says what to do where gh is missing or signed in to nothing. init goes
+// on from the files it wrote when the same command runs again.
+func ofGH(program string, err error) error {
+	var exit *exec.ExitError
+	switch {
+	case program != "gh":
+		return err
+	case errors.Is(err, exec.ErrNotFound):
+		return fmt.Errorf("%w. Install GitHub's CLI from https://cli.github.com, run gh auth login, and run the same costroid init again. Without --pr, init writes the workflow and lists the commands", err)
+	case errors.As(err, &exit) && exit.ExitCode() == signInNeeded:
+		return fmt.Errorf("gh is signed in to no account: %w. Run gh auth login, then the same costroid init again", err)
+	}
+	return err
 }
 
 func (f *prFlow) passThrough(args []string) error {

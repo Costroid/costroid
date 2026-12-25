@@ -48,12 +48,16 @@ type Options struct {
 	Credential string
 	// CI is what the CI system says about the run. Its tags are claims: the
 	// rows stay unverified and unattributed until a server checks them.
-	CI      cicontext.Context
-	Rows    io.Writer
-	Stdin   io.Reader
-	Stdout  io.Writer
-	Stderr  io.Writer
-	Catalog *catalog.Catalog
+	CI     cicontext.Context
+	Rows   io.Writer
+	Stdin  io.Reader
+	Stdout io.Writer
+	Stderr io.Writer
+	// AnswerOnly has Stdout hold what the agent says and not the stream it
+	// writes, for a person at a terminal. A command that asks for the stream
+	// itself keeps it.
+	AnswerOnly bool
+	Catalog    *catalog.Catalog
 	// Now is the clock. Nil means time.Now.
 	Now func() time.Time
 	// Grace is how long a stopped agent has before SIGKILL.
@@ -361,12 +365,23 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	builder := process.builder(agent.Name(), plan.Enforcement)
 	builder.held = held
 	result := Result{Agent: agent.Name(), Enforcement: plan.Enforcement}
+	var answer *answerWriter
+	if opts.AnswerOnly {
+		if answer = answersOnly(agent.Name(), opts.Argv, process.Stdout); answer != nil {
+			process.Stdout = answer
+		}
+	}
 	started := process.Now()
 	stopWatch := held.watch(ctx)
 	result.AgentExit, result.Stopped, err = process.execute(ctx, plan, session, builder, held)
 	storeFailure := stopWatch()
 	if err != nil {
 		return result, err
+	}
+	if answer != nil {
+		if err := answer.end(process.Stderr); err != nil {
+			return result, err
+		}
 	}
 	if windowed, ok := session.(windowedSession); ok {
 		windowed.RunWindow(started, process.Now())

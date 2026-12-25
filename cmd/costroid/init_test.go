@@ -2091,7 +2091,7 @@ printf 'gh' >> "$FAKE_LOG"
 for arg in "$@"; do printf '\t%s' "$arg" >&2; printf '\t%s' "$arg" >> "$FAKE_LOG"; done
 printf '\n' >&2
 printf '\n' >> "$FAKE_LOG"
-[ "$FAKE_FAIL" = "gh $1 $2" ] && exit 1
+[ "$FAKE_FAIL" = "gh $1 $2" ] && exit "$FAKE_STATUS"
 case "$1 $2" in
 "secret list") printf '%s\n' "$FAKE_SECRETS" ;;
 "secret set") while IFS= read -r line || [ -n "$line" ]; do printf '%s' "$line" >> "$FAKE_STDIN"; done ;;
@@ -2144,7 +2144,7 @@ func installFakes(t *testing.T) fakes {
 	}
 	f := fakes{log: filepath.Join(dir, "calls.log"), stdin: filepath.Join(dir, "stdin")}
 	for name, value := range map[string]string{
-		"PATH": bin, "FAKE_LOG": f.log, "FAKE_STDIN": f.stdin, "FAKE_FAIL": "", "FAKE_SECRETS": "[]",
+		"PATH": bin, "FAKE_LOG": f.log, "FAKE_STDIN": f.stdin, "FAKE_FAIL": "", "FAKE_STATUS": "1", "FAKE_SECRETS": "[]",
 		"FAKE_RUNS":     `[{"databaseId":42,"url":"https://github.com/example/widgets/actions/runs/42","workflowName":"costroid"}]`,
 		"FAKE_COMMENTS": `{"comments":[{"body":"thanks","url":"` + fakePull + `#issuecomment-8"},{"body":"<!-- costroid:comment -->\n### Costroid","url":"` + fakeComment + `"}]}`,
 	} {
@@ -2598,6 +2598,26 @@ func placeholders(steps []string, at int) []string {
 		}
 	}
 	return out
+}
+
+// TestInitPRSaysWhatToDoWithoutASignIn runs init --pr where nobody is signed
+// in to gh, which it says with a status of its own, and where gh is missing.
+func TestInitPRSaysWhatToDoWithoutASignIn(t *testing.T) {
+	installFakes(t)
+	args := []string{githubHost, "--agent", "claude", "--pr"}
+	t.Setenv("FAKE_FAIL", "gh secret list")
+	t.Setenv("FAKE_STATUS", "4")
+	code, output := runPR(t, t.TempDir(), testPR, args...)
+	if want := "gh is signed in to no account: exit status 4. Run gh auth login, then the same costroid init again\n"; code == 0 || !strings.Contains(output, want) {
+		t.Errorf("no sign-in: exit %d, want %q:\n%s", code, want, output)
+	}
+	if err := os.Remove(filepath.Join(os.Getenv("PATH"), "gh")); err != nil {
+		t.Fatal(err)
+	}
+	code, output = runPR(t, t.TempDir(), testPR, args...)
+	if want := "Install GitHub's CLI from https://cli.github.com, run gh auth login, and run the same costroid init again. Without --pr, init writes the workflow and lists the commands\n"; code == 0 || !strings.Contains(output, want) {
+		t.Errorf("no gh: exit %d, want %q:\n%s", code, want, output)
+	}
 }
 
 func TestInitPRRefusesWhatItCannotRun(t *testing.T) {

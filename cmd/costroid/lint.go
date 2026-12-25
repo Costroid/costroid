@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/recipelint"
@@ -150,6 +151,9 @@ func lintCommand(args []string, stdout, stderr io.Writer) int {
 	}
 	report, err := recipelint.LintWith(paths, recipelint.Options{Profile: recipelint.Customer})
 	if errors.Is(err, fs.ErrNotExist) && set.NArg() == 0 {
+		if _, err := os.Stat(gitlabCI); err == nil {
+			return cli.Fail(stderr, cli.Stopped("there is no .github/workflows here for lint to read", "lint reads GitHub workflows alone, and this repository holds a "+gitlabCI+".", "Run costroid doctor: it checks what the pipeline includes of Costroid."))
+		}
 		return cli.Fail(stderr, cli.Stopped(defaultWorkflows+" does not exist", "lint reads the GitHub workflows of the repository it runs in.", "Run costroid lint at a repository's root, or name the files: costroid lint <paths>."))
 	}
 	if err != nil {

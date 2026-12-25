@@ -160,8 +160,8 @@ func (s terraformSettings) notes(host string) []string {
 		}
 		notes = append(notes, said)
 	}
-	if s.role.workflow != "" && s.role.arn == "" {
-		notes = append(notes, s.role.note())
+	if s.held.workflow != "" && !s.held.known() {
+		notes = append(notes, s.held.note())
 	}
 	if s.region {
 		said := "AWS's provider states no Region, so AWS_REGION names the one to plan in."

@@ -90,8 +90,9 @@ type terraformSettings struct {
 	// local are the files that give one of them on this machine and that Git
 	// ignores.
 	local []string
-	// role is the sign-in to AWS that a workflow of the repository plans with.
-	role heldRole
+	// held is the sign-in to its cloud that a workflow of the repository plans
+	// with.
+	held heldIdentity
 	// reads are the variables of the environment that files of Terragrunt read.
 	reads []string
 	// missing are the settings of the state that no file gives and that one

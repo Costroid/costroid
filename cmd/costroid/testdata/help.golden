@@ -7,13 +7,12 @@ Start here
 
 On your machine                       In a workflow job
   lint      judge agent workflows       report        post the check and comment
-  run       run an agent under a cap    infra         estimate a Terraform plan
-  policy    give the verdict offline    ingest-run    write rows after a run
-  receipt   count your own sessions     follow-up     post a fork's check
-  validate  check costroid.yml          approve       post an approved check
-  version   print the release           review        post the agent's answer
-                                        result        print a check's result
-                                        mcp           answer an agent over MCP
+  run       run an agent under a cap    ingest-run    write rows after a run
+  infra     price a Terraform plan      follow-up     post a fork's check
+  policy    give the verdict offline    approve       post an approved check
+  receipt   price your own sessions     review        post the agent's answer
+  validate  check costroid.yml          result        print a check's result
+  version   print the release           mcp           answer an agent over MCP
                                         lint-recipes  check Costroid's recipes
 
 To a platform or a provider           For a ledger of your own

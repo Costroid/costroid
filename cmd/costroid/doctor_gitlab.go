@@ -16,9 +16,6 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// gitlabInitFix is what doctor sends a GitLab project with no template to.
-const gitlabInitFix = "run costroid init gitlab --agent claude"
-
 // installTemplate is a GitLab template, an Azure pipeline or a Jenkinsfile that
 // installs Costroid: the release and the commit it pins and the mirror it installs
 // from, each with its line, and the agent it runs.
@@ -160,9 +157,9 @@ func originAddress(ctx context.Context, root string, host doctorHost) string {
 // pins, as workflowLines and pinLines do on GitHub. The rules read YAML, and a
 // Jenkinsfile is Groovy. A repository with no template is sent to init for its
 // host.
-func templateLines(templates []installTemplate, on string) []finding {
+func templateLines(root string, templates []installTemplate, on string) []finding {
 	if on == gitlabHost && len(templates) == 0 {
-		return []finding{warn("no GitLab template installs Costroid", gitlabInitFix)}
+		return []finding{warn("no GitLab template installs Costroid", initFix(root, gitlabHost))}
 	}
 	if on == azureHost && len(templates) == 0 {
 		return []finding{warn("no Azure pipeline in this repository installs Costroid", azureInitFix)}

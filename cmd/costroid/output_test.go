@@ -1088,7 +1088,7 @@ func TestAResultIsOnStdoutAndAMessageOnStderr(t *testing.T) {
 	}{
 		{"lint", ran("lint"), ".github/workflows/mention.yml:13: high: ", ""},
 		{"lint-recipes", ran("lint-recipes", "bad.yml"), "bad.yml:1: pull-request-target: ", ""},
-		{"demo", ran("demo"), "Within budget, by the job's own figures: ", "\n" + nextAfterDemo + "\n"},
+		{"demo", ran("demo"), "Within budget, by the job's own figures: ", "\n" + nextAfterDemo + "\n" + planAfterDemo + "\n"},
 		{"demo --markdown", ran("demo", "--markdown"), comment.Marker, ""},
 		{"validate", ran("validate"), configFile + ": valid\n", nextAfterValidate + "\n"},
 		{"version", ran("version"), "costroid " + version + ", catalog ", ""},
