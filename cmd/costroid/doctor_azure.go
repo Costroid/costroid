@@ -19,8 +19,9 @@ import (
 // azureInitCommand writes the pipeline, and azureInitFix is what doctor sends
 // a repository on Azure DevOps with no pipeline to.
 const (
-	azureInitCommand = "costroid init azure --agent none"
-	azureInitFix     = "run " + azureInitCommand
+	gitlabInitCommand = "costroid init " + gitlabHost + " --agent " + noAgent
+	azureInitCommand  = "costroid init azure --agent none"
+	azureInitFix      = "run " + azureInitCommand
 )
 
 // azurePage is the guide, which has the credential and the project's
@@ -347,7 +348,7 @@ func gitlabSettingLines(root string, template installTemplate) []finding {
 	settings := statedSettings(template.source)
 	settings["plan"] = gitlabPlanOf(root, template)
 	if settings["plan"] == ownPlanName {
-		return nil
+		return unreadPlanLines(root)
 	}
 	pipeline, err := os.ReadFile(filepath.Join(root, gitlabCI))
 	unplanned := unplannedLines(root, template.path, plannedBy(settings, template.source, pipeline))

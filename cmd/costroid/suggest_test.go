@@ -147,7 +147,7 @@ func TestInitOnGitLabSaysWhenThePipelinePlansAlready(t *testing.T) {
 		"one that extends itself": {pipeline: "plan:\n  extends: plan\n"},
 	} {
 		root := doctorRepository(t, map[string]string{"infra/main.tf": onAWS, gitlabCI: c.pipeline})
-		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent)
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent, "--out", initOut[gitlabHost])
 		if code != 0 {
 			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
 		}
@@ -222,7 +222,7 @@ func TestDoctorKnowsAPlanOfThePipelinesOwn(t *testing.T) {
 		credential = "the template needs your cloud's credential"
 	)
 	root := doctorRepository(t, map[string]string{"infra/main.tf": onAWS, gitlabCI: plan})
-	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent); code != 0 {
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent, "--out", initOut[gitlabHost]); code != 0 {
 		t.Fatalf("init exited %d: %s", code, stderr)
 	}
 	include := "include:\n  - local: " + initOut[gitlabHost] + "\n"

@@ -120,20 +120,31 @@ func planningJobs(document *yaml.Node) []azureJob {
 	return jobs
 }
 
-// azureStep is one step of a job: the commands of a script, or the options of
-// a task for Terraform, and the directory it starts in.
-type azureStep struct {
+// readAzureJob reads where a job saves its plan, and reports whether it makes
+// one.
+func readAzureJob(node *yaml.Node) (azureJob, bool) {
+	job := azureJob{stepColumn: 1}
+	steps := azureSteps(node, &job.stepColumn)
+	var plans bool
+	job.plan, job.directory, plans = savedPlan(steps)
+	return job, plans
+}
+
+// scriptStep is one step of a job: the commands of a script, or the options of a
+// task for Terraform, and the directory it starts in.
+type scriptStep struct {
 	commands  []string
 	directory string
 	task      bool
 }
 
-// readAzureJob reads where a job saves its plan, and reports whether it makes
-// one. Of several plans it reads the last. A JSON that terraform shows of the
-// plan goes before the saved one, since nothing has to show it again.
-func readAzureJob(node *yaml.Node) (azureJob, bool) {
-	job, plans, json := azureJob{stepColumn: 1}, false, ""
-	for _, step := range azureSteps(node, &job.stepColumn) {
+// savedPlan reads from the steps of a job where it saves its plan and where
+// terraform ran, and reports whether it makes a plan. Of several plans it reads
+// the last. A JSON that terraform shows of the plan goes before the saved one,
+// since nothing has to show it again.
+func savedPlan(steps []scriptStep) (plan, directory string, plans bool) {
+	json := ""
+	for _, step := range steps {
 		in := step.directory
 		for _, command := range step.commands {
 			ran := in
@@ -148,12 +159,12 @@ func readAzureJob(node *yaml.Node) (azureJob, bool) {
 				}
 			}
 			if step.task || runsAPlan(command) {
-				plans, job.plan, job.directory = true, "", ran
+				plans, plan, directory = true, "", ran
 				if chdir := chdirOption.FindStringSubmatch(command); chdir != nil {
-					job.directory = joinAzure(ran, plainAzure(chdir[1]))
+					directory = joinAzure(ran, plainAzure(chdir[1]))
 				}
 				if out := outOption.FindStringSubmatch(command); out != nil {
-					job.plan = joinAzure(job.directory, plainAzure(out[1]))
+					plan = joinAzure(directory, plainAzure(out[1]))
 				}
 			}
 			if shown := showsJSON.FindStringSubmatch(command); shown != nil {
@@ -164,9 +175,9 @@ func readAzureJob(node *yaml.Node) (azureJob, bool) {
 		}
 	}
 	if json != "" {
-		job.plan, job.directory = json, path.Dir(json)
+		plan, directory = json, path.Dir(json)
 	}
-	return job, plans
+	return plan, directory, plans
 }
 
 var (
@@ -174,7 +185,10 @@ var (
 	changesDirectory = regexp.MustCompile(`^\s*(\(?)\s*(?:cd|pushd)\s+("[^"]*"|'[^']*'|[^\s;&|]+)`)
 	chdirOption      = regexp.MustCompile(`\s-chdir=("[^"]*"|'[^']*'|[^\s;&|]+)`)
 	outOption        = regexp.MustCompile(`(?:^|\s)["']?--?out(?:=|\s+)("[^"]*"|'[^']*'|[^\s"';&|]+)`)
-	showsJSON        = regexp.MustCompile(`\b(?:terraform|tofu)\b.*\sshow\s.*-json\b.*?(?:[^0-9&>]>|\|\s*tee\s)\s*("[^"]*"|'[^']*'|[^\s;&|]+)`)
+	// showsJSON finds the file that the JSON of a plan goes to as it is. One that
+	// another program writes from it, such as the counts for GitLab's widget,
+	// holds no plan.
+	showsJSON = regexp.MustCompile(`\b(?:terraform|tofu)\b[^|]*\sshow\s[^|]*-json\b[^|]*?(?:[^0-9&>|]>|\|\s*tee\s)\s*("[^"]*"|'[^']*'|[^\s;&|]+)`)
 	// shellVariables are the variables of Azure Pipelines under the names that a
 	// script has them by.
 	shellVariables = strings.NewReplacer(
@@ -228,18 +242,18 @@ func joinAzure(directory, name string) string {
 	return unreadPath
 }
 
-// azureSteps reads the steps of a job in the order of the file, and into column
+// planSteps reads the steps of a job in the order of the file, and into column
 // where their list stands.
-func azureSteps(node *yaml.Node, column *int) []azureStep {
+func azureSteps(node *yaml.Node, column *int) []scriptStep {
 	if node.Kind == yaml.MappingNode {
 		if listed := field(node, "steps"); listed != nil && listed.Kind == yaml.SequenceNode {
 			*column = listed.Column
 		}
 		if step, is := readAzureStep(node); is {
-			return []azureStep{step}
+			return []scriptStep{step}
 		}
 	}
-	var steps []azureStep
+	var steps []scriptStep
 	for _, child := range node.Content {
 		steps = append(steps, azureSteps(child, column)...)
 	}
@@ -247,8 +261,8 @@ func azureSteps(node *yaml.Node, column *int) []azureStep {
 }
 
 // readAzureStep reads a step that runs a script, or a task that plans.
-func readAzureStep(node *yaml.Node) (azureStep, bool) {
-	step, is := azureStep{directory: "."}, false
+func readAzureStep(node *yaml.Node) (scriptStep, bool) {
+	step, is := scriptStep{directory: "."}, false
 	inputs := field(node, "inputs")
 	for _, from := range []*yaml.Node{node, inputs} {
 		if from == nil || from.Kind != yaml.MappingNode {
@@ -343,16 +357,12 @@ func writeOwnPlan(repo repository, flags initFlags, release pin, recipes fs.FS, 
 		}
 	}
 	if len(changed) > 0 && !flags.force {
-		is, it := "is", "it"
-		if len(changed) > 1 {
-			is, it = "are", "them"
-		}
-		return cli.Fail(stderr, fmt.Errorf("%s %s not what this release writes, so init left every file as it is: pass --force to replace %s", joinNames(changed), is, it))
+		return cli.Fail(stderr, notAsWritten(changed))
 	}
 	var wrote []string
 	for i, file := range ownAzureFiles {
 		if files[i] == nil {
-			fmt.Fprintf(said, "costroid: %s exists as init writes it, and init left it as it is\n", file.out)
+			fmt.Fprintf(said, asWritten, file.out)
 			continue
 		}
 		if err := createFile(repo.file(filepath.FromSlash(file.out)), files[i], flags.force); err != nil {
@@ -385,6 +395,19 @@ func writeOwnPlan(repo repository, flags initFlags, release pin, recipes fs.FS, 
 	}
 	fmt.Fprintf(said, "\n%s\n", nextAfterInit)
 	return 0
+}
+
+// asWritten names a file that a second run finds as it would write it.
+const asWritten = "costroid: %s exists as init writes it, and init left it as it is\n"
+
+// notAsWritten names the files that somebody changed, or an earlier release
+// wrote. init writes none of its files then.
+func notAsWritten(files []string) error {
+	is, it := "is", "it"
+	if len(files) > 1 {
+		is, it = "are", "them"
+	}
+	return fmt.Errorf("%s %s not what this release writes, so init left every file as it is: pass --force to replace %s", joinNames(files), is, it)
 }
 
 // ownAzureProject is what is left in Azure DevOps for a pipeline there is.

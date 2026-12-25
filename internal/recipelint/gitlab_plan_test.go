@@ -3,6 +3,7 @@ package recipelint
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -110,6 +111,13 @@ func TestGitLabKeepsNoPlanAsAnArtifact(t *testing.T) {
 	kept := 0
 	for _, item := range entries(root) {
 		artifacts := field(item.value, "artifacts")
+		if item.key.Value == showPart {
+			// What a job of the team's own hands to costroid:own. No person gets it.
+			if len(entries(artifacts)) != 3 || scalarField(artifacts, "access") != "none" || scalarField(artifacts, "expire_in") != "1 hour" || text(field(artifacts, "paths")) != ".costroid-plans/" {
+				t.Errorf("%s keeps the plan as %s", showPart, wholeText(t, artifacts))
+			}
+			continue
+		}
 		for _, entry := range entries(artifacts) {
 			if !slices.Contains([]string{"when", "expire_in", "paths"}, entry.key.Value) {
 				t.Errorf("%s keeps artifacts by %s", item.key.Value, entry.key.Value)
@@ -401,6 +409,13 @@ func TestGitLabPricesAPlanThatAJobOfTheTeamMade(t *testing.T) {
 			argv: fmt.Sprintf(one, "plan.json") + "prices build --for-plan plan.json --cache-key \n" + fmt.Sprintf(unavailable, "prices_not_built")},
 		"no plan's JSON": {files: "plan.json", held: []string{"plan.json"}, env: []string{"STUB_ESTIMATE=125", "STUB_READABLE=125"},
 			argv: fmt.Sprintf(one, "plan.json") + "prices build --for-plan plan.json --cache-key \n" + fmt.Sprintf(unavailable, "plan_unreadable")},
+		"one that its job showed": {files: "infra/plan.tfplan", held: []string{"infra/plan.tfplan", ".costroid-plans/infra/plan.tfplan.json", "infra/costroid-usage.yaml"},
+			argv: fmt.Sprintf(one, ".costroid-plans/infra/plan.tfplan.json --usage infra/costroid-usage.yaml")},
+		"one that nobody showed": {files: "p.tfplan", held: []string{"p.tfplan=PK"}, argv: fmt.Sprintf(unavailable, "plan_unreadable"), said: "costroid: p.tfplan is a saved plan, which only the job that made it can show"},
+		"several that were shown": {files: "plan.cache dev/tfplan dev/a.tfplan", held: []string{".costroid-plans/plan.cache.json", ".costroid-plans/dev/tfplan.json", ".costroid-plans/dev/a.tfplan.json"}, total: "3\n",
+			argv: "infra estimate --plan .costroid-plans/plan.cache.json --project root --out costroid-rows/1.jsonl \n" +
+				"infra estimate --plan .costroid-plans/dev/tfplan.json --project dev --out costroid-rows/2.jsonl \n" +
+				"infra estimate --plan .costroid-plans/dev/a.tfplan.json --project dev/a --out costroid-rows/3.jsonl \n"},
 		"several, one missing": {files: "plan.json live/dev/plan.json live/prod.json", held: []string{"plan.json", "live/prod.json"}, total: "3\n", said: "costroid: there is no live/dev/plan.json here",
 			argv: "infra estimate --plan plan.json --project root --out costroid-rows/1.jsonl \n" +
 				"infra estimate --unavailable no_file --project live/dev --out costroid-rows/2.jsonl \n" +
@@ -409,11 +424,12 @@ func TestGitLabPricesAPlanThatAJobOfTheTeamMade(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s := newPlanShell(t)
 			for _, held := range c.held {
+				held, content, _ := strings.Cut(held, "=")
 				path := filepath.Join(s.checkout, filepath.FromSlash(held))
 				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				write(t, path, "{}")
+				write(t, path, cmp.Or(content, "{}"))
 			}
 			code, output := s.alone(ownPlanJob, append([]string{"PLAN_FILES=" + c.files}, c.env...)...)
 			if code != 0 || s.recorded("argv") != c.argv || !strings.Contains(output, c.said) {

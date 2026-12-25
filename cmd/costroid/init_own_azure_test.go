@@ -46,6 +46,7 @@ func TestReadAzureJob(t *testing.T) {
 		"its JSON": {fmt.Sprintf(ownAzureJob, "terraform plan -out=p.tfplan 2>/dev/null\n          terraform show -json p.tfplan 2>/dev/null >\"$AGENT_TEMPDIRECTORY/plan.json\""),
 			ownAzurePlanFile, "$(Agent.TempDirectory)"},
 		"its JSON through tee":        {script("terraform plan -out=p\nterraform show -no-color -json p | tee out/p.json"), "out/p.json", "out"},
+		"counts that jq writes":       {script("terraform plan -out=p\nterraform show -json p | jq .x > plan.json"), "p", "."},
 		"a JSON it cannot place":      {script("terraform plan -out=p\nterraform show -json p > $OUT/p.json"), "p", "."},
 		"with a task":                 {"steps:\n  - task: TerraformTask@5\n    inputs:\n      command: plan\n      workingDirectory: $(System.DefaultWorkingDirectory)/infra\n      commandOptions: -lock=false -out=p.tfplan\n", "infra/p.tfplan", "infra"},
 		"in the script of a task":     {"steps:\n  - task: AzureCLI@2\n    inputs:\n      workingDirectory: infra\n      inlineScript: |\n        terraform plan -out=p.tfplan\n", "infra/p.tfplan", "infra"},

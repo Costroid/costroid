@@ -9,6 +9,7 @@ include:
 variables:
   COSTROID_AGENT: none
   COSTROID_PLAN: own
+  COSTROID_PLAN_FILES: infra/plan.cache
   COSTROID_PRICES: prices
 
 .costroid-install:
@@ -23,16 +24,10 @@ plan:
     - cd infra
     - terraform init -input=false
     - terraform plan -input=false -out=plan.cache >/dev/null
-    - terraform show -json plan.cache >plan.json
-  artifacts:
-    access: none
-    expire_in: 1 hour
-    paths:
-      - infra/plan.json
+    - !reference [.costroid-show, script]
+  artifacts: !reference [.costroid-show, artifacts]
 
 costroid:own:
   needs:
     - job: plan
       optional: true
-  variables:
-    PLAN_FILES: infra/plan.json

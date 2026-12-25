@@ -12,7 +12,7 @@ import (
 const ownPlanJob = "costroid:own"
 
 // planOfTheTeamsJobPriced runs the template where a job of the team's own
-// makes the plan. Costroid's job gets the plan's JSON from that job, though
+// makes the plan and shows it for Costroid's, which gets the JSON though
 // nobody can download it, and one note states the figure. Then the team's job
 // fails, and the note says that there is no estimate. Last, the change leaves
 // nothing to plan.
@@ -41,7 +41,7 @@ func planOfTheTeamsJobPriced(t *testing.T, gitlab *instance, user *client) {
 	}
 	project.expectReport(run, jobs[reportJob], overPlanBudget.gate)
 	first := project.planNote(request, head, overPlanBudget)
-	for _, path := range []string{"", "/infra/plan.json"} {
+	for _, path := range []string{"", "/.costroid-plans/infra/plan.cache.json"} {
 		if code, body := project.call(http.MethodGet, fmt.Sprintf("%s/jobs/%d/artifacts%s", project.path, jobs["plan"].ID, path), nil, new(string)); code != http.StatusForbidden && code != http.StatusNotFound {
 			t.Errorf("GitLab answers %d for the plan's artifact%s, and nobody may read it: %s", code, path, body)
 		}
@@ -51,7 +51,7 @@ func planOfTheTeamsJobPriced(t *testing.T, gitlab *instance, user *client) {
 	head = project.commit(sourceBranch, "", "Break the plan", action{Action: "delete", FilePath: "infra/planned.json"}, create("infra/main.tf", "\n"))
 	run = project.awaitPipeline(request, head)
 	jobs = project.jobs(run)
-	if len(jobs) != 3 || jobs["plan"].Status != "failed" || jobs[ownPlanJob].Status != "success" || !strings.Contains(project.trace(jobs[ownPlanJob]), "costroid: there is no infra/plan.json here") {
+	if len(jobs) != 3 || jobs["plan"].Status != "failed" || jobs[ownPlanJob].Status != "success" || !strings.Contains(project.trace(jobs[ownPlanJob]), "costroid: there is no infra/plan.cache here") {
 		t.Fatalf("pipeline %d ran %+v, want the team's plan to fail and %s to say that it is missing:\n%s", run.ID, jobs, ownPlanJob, project.trace(jobs[ownPlanJob]))
 	}
 	noPlan := planGate{gate{"failed", "neutral", 3}, "", "**No infrastructure estimate: the step before it failed or did not run"}
