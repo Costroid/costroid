@@ -2,6 +2,34 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.69 (2026-12-26)
+
+### Before you move the pin
+
+- The month can read higher where a plan holds a newer machine type of Compute Engine, a machine that Azure Site Recovery copies, an older Azure scale set with Red Hat or SQL Server in its image, or a volume on AWS that states no type. They have a price now, and `policy.infrastructure_budget` counts them.
+- The comment's table of infrastructure rows has a new column, `Part`, between the resource and its service. A script that reads the table by the place of a column has to follow.
+
+### What is new
+
+- **On Azure DevOps, Costroid prices a plan that your own pipeline makes.** Two templates do it: steps for the job that plans, and a job that writes the comment. The plan stays in its job, and Costroid's steps are given no credential. Nobody has tried them on a real organization yet. [Price a plan your pipeline makes](docs/azure-devops.md#price-a-plan-your-pipeline-makes) has them. `costroid init azure --agent none` says when a pipeline of the repository plans already.
+- **The comment names the part that each infrastructure row prices,** so the volumes of one server can be told apart.
+- **The newer machine types of Compute Engine have a price:** C3D, C4, C4A, C4D, H3, H4D, M1, M2, M3, M4, N4A, N4D, T2A, Z3, Z4D and Z4M, and custom types of N4A and N4D. An instance, an instance group, a GKE node pool, a reservation, a Dataproc cluster and a Cloud Workstations configuration use them. The local SSD that a type comes with is priced too.
+- **The disks that Azure Site Recovery keeps have a price,** in the region that the machine is copied to.
+- The older `azurerm_virtual_machine_scale_set` pays for Red Hat and for SQL Server in its image, as a VM does.
+- `costroid init github` finds an Azure sign-in that the provider's block states with `use_oidc = true`.
+
+### Fixed
+
+- A volume to which a launch template gives a size and no type has a price: that of the image's type, with the image's IOPS and throughput. Where the plan read no image, `root_volume_type` in the usage file states it.
+- An `ebs_block_device` of an instance that states no type is priced as `gp2`, the provider's default. Where the image holds the same device, it stays without a price and is named.
+- `costroid doctor` asked for a cloud's credential in an Azure pipeline that plans nothing.
+
+### How we checked it
+
+- The volumes of launch templates were priced on a plan that Terraform made with an invented image of three volumes. At AWS's prices for Frankfurt, the plan where the gap was found had missed USD 11.42 a month: three root volumes of 40 GB.
+- The machine types are those that Google's price pages listed on 2026-12-25. Their figures were checked by hand from invented prices.
+- The templates for Azure DevOps ran as scripts, on one plan, on several and on one that is missing. No real organization, no cloud account and no real sign-in was used.
+
 ## 1.0.0-alpha.68 (2026-12-26)
 
 ### Before you move the pin
