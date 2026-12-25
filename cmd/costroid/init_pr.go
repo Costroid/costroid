@@ -31,9 +31,9 @@ const (
 	runPoll  = 3 * time.Second
 )
 
-// prSettings are what --pr reads beyond its arguments: the environment, the
-// terminal it asks for a key on, whether a person is there to answer, and how
-// long it waits for the run to show.
+// prSettings are what init reads beyond its arguments: the environment, the
+// terminal it asks on, whether a person is there to answer, and how long --pr
+// waits for the run to show.
 type prSettings struct {
 	getenv   func(string) string
 	terminal string
@@ -41,14 +41,20 @@ type prSettings struct {
 	// coding agent can hold a terminal with nobody at it, and its standard
 	// input is then a pipe, a file or nothing.
 	attended func() bool
-	polls    int
-	poll     time.Duration
+	// watched reports whether what goes to stderr shows at a terminal, so a
+	// question put there is seen.
+	watched func(stderr io.Writer) bool
+	// ended closes once Ctrl-C or a signal ends the command. Nil never does.
+	ended <-chan struct{}
+	polls int
+	poll  time.Duration
 }
 
 var prDefaults = prSettings{
 	getenv:   os.Getenv,
 	terminal: "/dev/tty",
 	attended: func() bool { return cli.Terminal(os.Stdin) },
+	watched:  cli.AtTerminal,
 	polls:    runPolls,
 	poll:     runPoll,
 }
