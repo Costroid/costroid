@@ -358,6 +358,8 @@ types:
           volume_size: {from: Ebs.VolumeSize, later: true}
           volume_type: {from: Ebs.VolumeType, later: true}
       spot_price: SpotPrice
+    ignores:
+      ephemeral_block_device: "It takes a volume of the image away, and a change set holds no image."
   AWS::AutoScaling::LifecycleHook:
     as: aws_autoscaling_lifecycle_hook
   AWS::AutoScaling::ScalingPolicy:
@@ -981,6 +983,7 @@ types:
       subnet_id: {from: SubnetId, to: [aws_subnet], later: true}
       tenancy: {from: Tenancy, later: true}
     ignores:
+      ephemeral_block_device: "It takes a volume of the image away, and a change set holds no image."
       arn: "The template names no such value: AWS tells it after the deployment."
       ebs_block_device.volume_id: "The template names no such value: AWS tells it after the deployment."
       root_block_device.volume_id: "The template names no such value: AWS tells it after the deployment."
@@ -1118,6 +1121,7 @@ types:
       target_capacity: SpotFleetRequestConfigData.TargetCapacity
       target_capacity_unit_type: SpotFleetRequestConfigData.TargetCapacityUnitType
     ignores:
+      launch_specification.ephemeral_block_device: "It takes a volume of the image away, and a change set holds no image."
       launch_specification.ebs_block_device.throughput: "AWS::EC2::SpotFleet has no such property: only its launch template states a throughput."
       launch_specification.root_block_device.throughput: "AWS::EC2::SpotFleet has no such property: only its launch template states a throughput."
   AWS::EC2::Subnet:
