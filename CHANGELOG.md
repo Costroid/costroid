@@ -22,6 +22,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The older `azurerm_virtual_machine_scale_set` pays for Red Hat and for SQL Server in its image, as a VM does.
 - `costroid init github` finds an Azure sign-in that the provider's block states with `use_oidc = true`.
 - `docs/adapters.md` names the newest version of each agent that was checked, and what held.
+- Costroid installs on a network that reaches GitHub and blocks Sigstore's host, with the release's signature still checked. Each release carries `trusted_root.json`, Sigstore's trusted root, and the install script, the action and the recipes for GitLab, Azure DevOps and Jenkins read it there when cosign cannot read it from Sigstore. [Where Sigstore's host is blocked](docs/mirror.md#where-sigstores-host-is-blocked) says how.
 
 ### Fixed
 
@@ -35,6 +36,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - An `ebs_block_device` of an instance that states no type is priced as `gp2`, the provider's default. Where the image holds the same device, it stays without a price and is named.
 - `costroid doctor` asked for a cloud's credential in an Azure pipeline that plans nothing.
 - On Azure DevOps, a matrix written by hand whose entries set no `COSTROID_PROJECT` gave the comment one entry's figures as the whole, so a limit could pass that the sum breaks. With two sample plans the comment said USD 4282.88 for the month, and says USD 15989.17 now. An entry with no name takes that of its job. The matrix that `costroid init` writes names its entries and was right. Copy `recipes/azure-pipelines.yml` again if yours has no names.
+- On GitLab, Azure DevOps and Jenkins, a network that blocks Sigstore's host is no longer reported as a signature that does not verify.
+- The install script says when curl does not trust the certificate of a mirror, and [the mirror's page](docs/mirror.md#a-certificate-of-your-own) shows how to name your own authority.
 
 ### How we checked it
 
@@ -43,6 +46,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The volumes of launch templates were priced on a plan that Terraform made with an invented image of three volumes. At AWS's prices for Frankfurt, the plan where the gap was found had missed USD 11.42 a month: three root volumes of 40 GB.
 - The machine types are those that Google's price pages listed on 2026-12-25. Their figures were checked by hand from invented prices.
 - The templates for Azure DevOps ran as scripts, on one plan, on several and on one that is missing. No real organization, no cloud account and no real sign-in was used.
+- The install pages were followed on 1.0.0-alpha.64 as published, on Linux and macOS, from a mirror, on a GitLab and with the image. No release before this one carries `trusted_root.json`, so the install that reads it was tried with the file served beside that release.
 
 ## 1.0.0-alpha.68 (2026-12-26)
 
