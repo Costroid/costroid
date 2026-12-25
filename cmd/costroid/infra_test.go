@@ -1010,13 +1010,22 @@ func TestTheCommandForAMissingPlanEmptiesNoFile(t *testing.T) {
 			}
 		}
 	}
-	writeFile(t, "plan.bin", saved)
-	code, _, stderr := execute(t, "infra", "estimate", "--plan", "plan.bin")
-	if want := "plan plan.bin is the saved plan itself, and this command reads its JSON: terraform show -json plan.bin > plan.json, then name plan.json\n"; code == 0 || !strings.Contains(stderr, want) {
-		t.Errorf("a saved plan: exit %d, want %q:\n%s", code, want, stderr)
+	for path, want := range map[string]string{
+		"plan.bin":        "terraform show -json plan.bin > plan.json, then name plan.json\n",
+		"named.json":      "terraform show -json named.json > show.json, then name show.json\n",
+		"infra/plan.json": "terraform -chdir=infra show -json plan.json > infra/show.json, then name infra/show.json\n",
+		"show.json":       "terraform show -json show.json > plan.json, then name plan.json\n",
+	} {
+		writeFile(t, path, saved)
+		for _, command := range []string{"estimate", "usage"} {
+			code, _, stderr := execute(t, "infra", command, "--plan", path)
+			if want := "plan " + path + " is the saved plan itself, and this command reads its JSON: " + want; code == 0 || !strings.Contains(stderr, want) {
+				t.Errorf("infra %s of a saved plan: exit %d, want %q:\n%s", command, code, want, stderr)
+			}
+		}
 	}
 	writeFile(t, "old.json", "{}")
-	code, _, stderr = execute(t, "infra", "estimate", "--plan", "old.bin")
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", "old.bin")
 	if want := "plan old.bin does not exist, and old.json does: name that one" + skip + "\n"; code == 0 || !strings.Contains(stderr, want) {
 		t.Errorf("the JSON alone: exit %d, want %q:\n%s", code, want, stderr)
 	}

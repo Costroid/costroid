@@ -78,6 +78,7 @@ var identityValues = map[string]*regexp.Regexp{
 var (
 	azureID    = regexp.MustCompile(`^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
 	makesAPlan = regexp.MustCompile(`(?i)\bplan\b`)
+	appliesOne = regexp.MustCompile(`(?i)\bapply\b`)
 	// ofRepository is a value the workflow reads from the repository.
 	ofRepository = regexp.MustCompile(`^\$\{\{\s*(secrets|vars)\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}$`)
 )
@@ -114,7 +115,8 @@ func identityHeld(root, cloud string) heldIdentity {
 
 // identitiesIn lists the identities that the jobs of a workflow plan with,
 // each nil where the file does not spell it out. A job of an environment signs
-// in as that environment, so its identity need not trust another job.
+// in as that environment, so its identity need not trust another job. A job that
+// applies, as terraform apply plan.bin does, counts only where no other plans.
 func (a signInAction) identitiesIn(source []byte) []map[string]string {
 	var workflow struct {
 		Jobs map[string]struct {
@@ -129,12 +131,14 @@ func (a signInAction) identitiesIn(source []byte) []map[string]string {
 	if yaml.Unmarshal(source, &workflow) != nil {
 		return nil
 	}
-	var identities []map[string]string
+	var planned, applied []map[string]string
+	alone := false
 	for _, job := range workflow.Jobs {
 		var opened []map[string]string
-		plans := false
+		plans, applies := false, false
 		for _, step := range job.Steps {
 			plans = plans || makesAPlan.MatchString(step.Run) || makesAPlan.MatchString(step.Uses)
+			applies = applies || appliesOne.MatchString(step.Run) || appliesOne.MatchString(step.Uses)
 			if !a.uses.MatchString(step.Uses) {
 				continue
 			}
@@ -147,11 +151,17 @@ func (a signInAction) identitiesIn(source []byte) []map[string]string {
 			}
 			opened = append(opened, values)
 		}
-		if plans {
-			identities = append(identities, opened...)
+		switch {
+		case plans && applies:
+			applied = append(applied, opened...)
+		case plans:
+			alone, planned = true, append(planned, opened...)
 		}
 	}
-	return identities
+	if alone {
+		return planned
+	}
+	return applied
 }
 
 // read takes the identity from the inputs of the action. It reports false
@@ -203,7 +213,7 @@ var signInAsAccount = strings.NewReplacer(
 	"GOOGLE_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}\n",
 	"GOOGLE_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}\n          "+googleAccount+": ${{ vars."+googleAccount+" }}\n",
 	`  token_url: "https://sts.googleapis.com/v1/token",`+"\n",
-	`  token_url: "https://sts.googleapis.com/v1/token",`+"\n            "+
+	`  token_url: "https://sts.googleapis.com/v1/token",`+"\n          "+
 		`  service_account_impersonation_url: "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/\(env.`+googleAccount+`):generateAccessToken",`+"\n",
 )
 

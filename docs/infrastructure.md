@@ -3211,7 +3211,7 @@ Where your job plans several directories in a `matrix`, name each plan and have 
 - `infrastructure-project: ${{ matrix.directory }}` beside `infrastructure-plan`, with your matrix's own word.
 - `plan-result: ${{ needs.terraform.result }}` beside `agent-result`.
 
-`stage: estimate` prices the plan and keeps its rows with no agent. `agent-result: none` tells the report that the workflow runs none. Costroid's step reads the saved plan and a public price list, and no credential of yours. Where the job limits its egress, it needs the [hosts of the price list](#price-a-plan-in-the-action). The report runs on `pull_request`. A pull request from a fork gets a token that can only read, so it gets [no comment](#a-forks-pull-request).
+`stage: estimate` prices the plan and keeps its rows with no agent. `agent-result: none` tells the report that the workflow runs none. Costroid's step reads the saved plan and a public price list, and no credential of yours. Google Cloud's price list needs a key of its own, which opens nothing in your project: [make one](#make-a-google-api-key), store it as the secret `COSTROID_GCP_API_KEY`, and give it to that step with `env: {COSTROID_GCP_API_KEY: "${{ secrets.COSTROID_GCP_API_KEY }}"}`. Where the job limits its egress, it needs the [hosts of the price list](#price-a-plan-in-the-action). The report runs on `pull_request`. A pull request from a fork gets a token that can only read, so it gets [no comment](#a-forks-pull-request).
 
 ## Price a Bicep deployment on each pull request
 

@@ -31,6 +31,18 @@ jobs:
           aws-region: eu-west-1
       - run: terraform plan
 `
+	// appliesWithRole is the job after it, which applies the plan it saved.
+	appliesWithRole = `  apply:
+    if: github.ref == 'refs/heads/main'
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: arn:aws:iam::111122223333:role/terraform-apply
+          aws-region: eu-west-1
+      - run: terraform apply plan.bin
+`
 )
 
 // TestInitSignsInWithTheRoleAWorkflowPlansWith runs init where a workflow
@@ -51,23 +63,27 @@ func TestInitSignsInWithTheRoleAWorkflowPlansWith(t *testing.T) {
 		// from is what the workflow reads the role from where no command sets it.
 		from string
 	}{
-		"a role":                          {workflow: plansWithRole, role: true},
-		"the same role in two workflows":  {workflow: plansWithRole, more: plansWithRole, role: true},
-		"a role and --auth oidc":          {workflow: plansWithRole, args: []string{"--auth", oidcAuth}, role: true},
-		"a role and --auth api-key":       {workflow: plansWithRole, args: []string{"--auth", apiKeyAuth}},
-		"two roles":                       {workflow: plansWithRole, more: other, note: true},
-		"a role in a secret":              {workflow: strings.Replace(plansWithRole, planRole, "${{ secrets.PLAN_ROLE }}", 1), role: true, from: "${{ secrets.PLAN_ROLE }}"},
-		"a role in the recipe's variable": {workflow: strings.Replace(plansWithRole, planRole, "${{ vars.AWS_ROLE_ARN }}", 1), role: true, from: "${{ vars.AWS_ROLE_ARN }}"},
-		"a role in an expression":         {workflow: strings.Replace(plansWithRole, planRole, "${{ matrix.role }}", 1), note: true},
-		"a role of an environment":        {workflow: strings.Replace(plansWithRole, "    steps:", "    environment: production\n    steps:", 1), note: true},
-		"a role that a shell could read":  {workflow: strings.Replace(plansWithRole, "terraform-plan", "$(id)", 1), note: true},
-		"a role that a stored key opens":  {workflow: strings.Replace(plansWithRole, "          aws-region", "          aws-access-key-id: ${{ secrets.KEY }}\n          aws-region", 1)},
-		"a workflow that deploys":         {workflow: strings.Replace(plansWithRole, "terraform plan", "terraform apply", 1)},
-		"a workflow of the main branch":   {workflow: strings.Replace(plansWithRole, "  pull_request:", "  push:", 1)},
-		"a workflow that is not YAML":     {workflow: "on: [pull_request\n"},
-		"no workflow":                     {},
-		"a role where AWS is one of two":  {workflow: plansWithRole, terraform: onAWS + "provider \"google\" {\n}\n"},
-		"a role where the cloud is Azure": {workflow: plansWithRole, terraform: "provider \"azurerm\" {\n}\nresource \"azurerm_resource_group\" \"a\" {\n}\n"},
+		"a role":                                           {workflow: plansWithRole, role: true},
+		"the same role in two workflows":                   {workflow: plansWithRole, more: plansWithRole, role: true},
+		"a role and --auth oidc":                           {workflow: plansWithRole, args: []string{"--auth", oidcAuth}, role: true},
+		"a role and --auth api-key":                        {workflow: plansWithRole, args: []string{"--auth", apiKeyAuth}},
+		"two roles":                                        {workflow: plansWithRole, more: other, note: true},
+		"a role in a secret":                               {workflow: strings.Replace(plansWithRole, planRole, "${{ secrets.PLAN_ROLE }}", 1), role: true, from: "${{ secrets.PLAN_ROLE }}"},
+		"a role in the recipe's variable":                  {workflow: strings.Replace(plansWithRole, planRole, "${{ vars.AWS_ROLE_ARN }}", 1), role: true, from: "${{ vars.AWS_ROLE_ARN }}"},
+		"a role in an expression":                          {workflow: strings.Replace(plansWithRole, planRole, "${{ matrix.role }}", 1), note: true},
+		"a role of an environment":                         {workflow: strings.Replace(plansWithRole, "    steps:", "    environment: production\n    steps:", 1), note: true},
+		"a role that a shell could read":                   {workflow: strings.Replace(plansWithRole, "terraform-plan", "$(id)", 1), note: true},
+		"a role that a stored key opens":                   {workflow: strings.Replace(plansWithRole, "          aws-region", "          aws-access-key-id: ${{ secrets.KEY }}\n          aws-region", 1)},
+		"a workflow that deploys":                          {workflow: strings.Replace(plansWithRole, "terraform plan", "terraform apply", 1)},
+		"a role beside the one that applies":               {workflow: plansWithRole + appliesWithRole, role: true},
+		"a role beside one that applies in an environment": {workflow: plansWithRole + strings.Replace(appliesWithRole, "    steps:", "    environment: production\n    steps:", 1), role: true},
+		"a role that plans and applies":                    {workflow: plansWithRole + "      - run: terraform apply -auto-approve\n        if: github.ref == 'refs/heads/main'\n", role: true},
+		"a key that plans and a role that applies":         {workflow: strings.Replace(plansWithRole, "role-to-assume: "+planRole, "aws-access-key-id: ${{ secrets.KEY }}", 1) + appliesWithRole},
+		"a workflow of the main branch":                    {workflow: strings.Replace(plansWithRole, "  pull_request:", "  push:", 1)},
+		"a workflow that is not YAML":                      {workflow: "on: [pull_request\n"},
+		"no workflow":                                      {},
+		"a role where AWS is one of two":                   {workflow: plansWithRole, terraform: onAWS + "provider \"google\" {\n}\n"},
+		"a role where the cloud is Azure":                  {workflow: plansWithRole, terraform: "provider \"azurerm\" {\n}\nresource \"azurerm_resource_group\" \"a\" {\n}\n"},
 	} {
 		root := t.TempDir()
 		if c.terraform == "" {
