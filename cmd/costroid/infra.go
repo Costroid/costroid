@@ -21,6 +21,7 @@ import (
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate"
@@ -963,6 +964,19 @@ func sayUse(stderr io.Writer, moves []focusfile.UseMove) {
 	}
 }
 
+// monthMoves says what the change does to the month before it, so that nobody
+// has to subtract.
+func monthMoves(before, after decimal.Decimal) string {
+	stood := comment.Money("USD", before.String()) + " before it"
+	switch change := after.Sub(before); change.Sign() {
+	case 1:
+		return "the change adds " + comment.Money("USD", change.String()) + " to the " + stood
+	case -1:
+		return "the change takes " + comment.Money("USD", before.Sub(after).String()) + " off the " + stood
+	}
+	return "the change does not move the month"
+}
+
 // goneAfterJob says of a path that it is in a temp directory of a CI job, which
 // ends with the job. Anywhere else a person can still open it.
 func goneAfterJob(getenv func(string) string) func(path string) bool {
@@ -1420,8 +1434,8 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		if of := comment.Covered(r.Covers); of != "" {
 			only = " " + of
 		}
-		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s, %s before the change, from price bundle %s.\n",
-			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, comment.Money("USD", before.String()), r.BundleID)
+		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s: %s, from price bundle %s.\n",
+			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, monthMoves(before, after), r.BundleID)
 	}
 	sayFromBill(stdout, r)
 	sayNoCharge(stdout, r)

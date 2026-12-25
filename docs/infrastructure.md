@@ -88,7 +88,7 @@ aws_nat_gateway.main  data processed                                            
 aws_nat_gateway.main  internet egress                                             left out
 aws_nat_gateway.main  other data transfer                                         left out
 
-USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+USD 135.102 a month for 2026-12 (744 hours): the change adds USD 135.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
 QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, or the change takes it out, so a stated default stands in.
 4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json writes a usage file with a line for each.
@@ -115,7 +115,7 @@ The same `costroid infra estimate` then prices 500 GB through the gateway:
 
 ```text
 aws_nat_gateway.main  data processed       500 GB        USD 0.052    USD 26.00   defaulted_attribute
-USD 161.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+USD 161.102 a month for 2026-12 (744 hours): the change adds USD 161.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 ```
 
 Where both places hold a file, the one in the directory you run the command from is read. Standard error names the file, and so does the comment on a pull request.
@@ -239,7 +239,7 @@ Then start it once by hand from the Actions tab, for the first file.
 
 ### What a change adds
 
-Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference. [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that difference to an amount.
+Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month after the change, what the change adds or takes off, and the month before it. The pull request's comment opens with what it adds or takes off, and [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that to an amount.
 
 The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
 
@@ -371,7 +371,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle ad3a7c3f40e5aec1.
+USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.568 to the USD 121.272 before it, from price bundle ad3a7c3f40e5aec1.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -443,7 +443,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ad3a7c3f40e5aec1.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle ad3a7c3f40e5aec1.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -538,7 +538,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ad3a7c3f40e5aec1.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle ad3a7c3f40e5aec1.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.

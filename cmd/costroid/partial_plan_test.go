@@ -31,7 +31,7 @@ func TestAnEstimateSaysThatThePlanLeavesResourcesOut(t *testing.T) {
 		whole bool
 	}{{whole, true}, {targeted, false}, {goldenPlan(t, "az-whatif-subscription"), false}} {
 		code, stdout, stderr := execute(t, append([]string{"infra", "estimate", "--plan", c.plan}, at...)...)
-		if code != 0 || strings.Contains(stdout, " a month for 2026-12 (744 hours) for part of the resources, ") == c.whole {
+		if code != 0 || strings.Contains(stdout, " a month for 2026-12 (744 hours) for part of the resources: ") == c.whole {
 			t.Errorf("%s: exit %d:\n%s%s", c.plan, code, stdout, stderr)
 		}
 		rows := agentRows(t)

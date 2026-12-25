@@ -38,6 +38,19 @@ func goldenPlan(t *testing.T, name string) string {
 	return path
 }
 
+// TestTheTablesTotalSaysWhatTheChangeMoves reads the clause in each direction.
+func TestTheTablesTotalSaysWhatTheChangeMoves(t *testing.T) {
+	for _, c := range [][3]string{
+		{"712.296", "788.48", "the change adds USD 76.184 to the USD 712.296 before it"},
+		{"788.48", "712.296", "the change takes USD 76.184 off the USD 788.48 before it"},
+		{"712.296", "712.296", "the change does not move the month"},
+	} {
+		if got := monthMoves(dec(t, c[0]), dec(t, c[1])); got != c[2] {
+			t.Errorf("from %s to %s: %q, want %q", c[0], c[1], got, c[2])
+		}
+	}
+}
+
 func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	bundle, plan, notPriced := estimatetest.Bundle(t), goldenPlan(t, "typical"), goldenPlan(t, "snapshot-unknowns")
 	t.Chdir(t.TempDir())
@@ -49,7 +62,7 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 		"aws_ebs_volume.data   io2 iops             4000 IOPS-Months  USD 0.065   USD 260.00  complete\n",
 		"aws_eip.nat           address in use       744 Hours         USD 0.006   USD 4.464   complete\n",
 		"aws_instance.web      public ipv4 address                                            left out\n",
-		"USD 383.524 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
+		"USD 383.524 a month for 2026-12 (744 hours): the change adds USD 383.524 to the USD 0.00 before it, from price bundle ",
 		"6 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
