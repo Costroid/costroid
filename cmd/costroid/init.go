@@ -1236,6 +1236,8 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, "costroid: %s exists as init writes it, so init commits it as it is\n", shown)
 	} else {
 		switch err := createFile(repo.file(out), recipe, flags.force); {
+		case errors.Is(err, fs.ErrExist) && connect != nil && sendsToPlatform(repo.file(out)):
+			return connectBeside(repo, flags, release, shown, connect, said, stderr)
 		case errors.Is(err, fs.ErrExist):
 			return cli.Fail(stderr, fmt.Errorf("%s exists: pass --force to replace it", shown))
 		case err != nil:
@@ -1410,6 +1412,29 @@ const (
 // errRecipeRule is a shipped recipe that breaks a rule of lint-recipes, whose
 // findings are printed already.
 var errRecipeRule = errors.New("a shipped recipe breaks a rule of lint-recipes")
+
+// sendsToPlatform is true for a workflow whose ingest step reads Costroid
+// Platform's address from the repository variable, as every recipe's does.
+func sendsToPlatform(file string) bool {
+	source, err := os.ReadFile(file)
+	return err == nil && actionPin.Match(source) && bytes.Contains(source, []byte("platform-url: ${{ vars."+platformVariable+" }}"))
+}
+
+// connectBeside connects a repository that has the check already: it writes the
+// connect workflow alone, leaves the check's own as it is, with what the team
+// changed in it, and prints the commands that connect it.
+func connectBeside(repo repository, flags initFlags, release pin, check string, connect []byte, said, stderr io.Writer) int {
+	if err := createFile(repo.file(filepath.FromSlash(connectWorkflow)), connect, false); err != nil {
+		return cli.Fail(stderr, err)
+	}
+	fmt.Fprintf(said, "costroid: %s exists and sends its rows once %s is set, so init left it as it is\n", check, platformVariable)
+	fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", connectWorkflow, connectRecipeName, release)
+	commands := append(repo.climb(), variableCommand(flags.platformURL))
+	commands = append(commands, addingCommands([]string{connectWorkflow})...)
+	printCommands(said, repo, hostNames[flags.host], append(commands, "gh pr create --fill"))
+	fmt.Fprint(said, "\n"+wrap(connectNeeds, usageWidth))
+	return 0
+}
 
 // connectRecipe is the connect workflow as init writes it, pinned as the
 // agent's recipe is. It refuses, before anything is written, a connect
@@ -2319,6 +2344,25 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	source, err := os.ReadFile(repo.file(flags.existing))
 	if err != nil {
 		return cli.Fail(stderr, err)
+	}
+	if flags.platformURL != "" && sendsToPlatform(repo.file(flags.existing)) {
+		// The check is here already, so all that is missing is what binds the owner.
+		connect, left, err := existingConnect(repo, flags, recipes, release, stderr)
+		if errors.Is(err, errRecipeRule) {
+			return exitRejected
+		}
+		if err != nil {
+			return cli.Fail(stderr, err)
+		}
+		if !left {
+			fmt.Fprint(stdout, newFileDiff(connectWorkflow, connect))
+			cli.Say(stderr, "costroid: %s already calls %s and sends its rows once %s is set, so init printed a patch for %s alone, and wrote nothing\n", shown, costroidActionPath, platformVariable, connectWorkflow)
+			said := cli.Notes(stderr)
+			fmt.Fprint(said, wrap("Apply it from the repository's root with git apply, and set the platform's address with:", usageWidth))
+			fmt.Fprintf(said, "  %s\n", variableCommand(flags.platformURL))
+			fmt.Fprint(said, wrap(connectNeeds, usageWidth))
+			return 0
+		}
 	}
 	if bytes.Contains(source, []byte(costroidActionPath+"@")) {
 		cli.Say(stderr, "costroid: %s already calls %s, so init has nothing to add\n", shown, costroidActionPath)
