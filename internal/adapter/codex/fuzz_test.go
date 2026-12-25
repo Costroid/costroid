@@ -112,7 +112,7 @@ func FuzzRolloutApply(f *testing.F) {
 	read := func(line []byte) rolloutLog {
 		log := rolloutLog{thread: "t", opened: true}
 		for _, each := range [][]byte{[]byte(metaLine), line, []byte(countLine), []byte(second)} {
-			log.apply(each, "m")
+			log.apply(each, asked{model: "m"})
 		}
 		return log
 	}
