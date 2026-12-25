@@ -6,6 +6,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
+- A Codex run that sets `service_tier` can cost more or less than before. It was priced at the standard tier, and is now priced at the tier it asks for. At the fast tier that is twice the figure, so a cap stops the run earlier.
+- `costroid run` refuses `codex exec fork`, as it refuses `codex exec resume`. The first total of a forked thread holds the spend of the thread it was made from.
 - The month can read higher where a plan holds a newer machine type of Compute Engine, a machine that Azure Site Recovery copies, an older Azure scale set with Red Hat or SQL Server in its image, or a volume on AWS that states no type. They have a price now, and `policy.infrastructure_budget` counts them.
 - The comment's table of infrastructure rows has a new column, `Part`, between the resource and its service. A script that reads the table by the place of a column has to follow.
 
@@ -17,15 +19,20 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **The disks that Azure Site Recovery keeps have a price,** in the region that the machine is copied to.
 - The older `azurerm_virtual_machine_scale_set` pays for Red Hat and for SQL Server in its image, as a VM does.
 - `costroid init github` finds an Azure sign-in that the provider's block states with `use_oidc = true`.
+- `docs/adapters.md` names the newest version of each agent that was checked, and what held.
 
 ### Fixed
 
+- Codex runs at the fast, flex or another service tier were priced at the standard tier. Each request now has the price of the tier that the run asked for, and its row says so.
+- OpenCode's names for a model in a mode, such as `gpt-5.6-sol-flex`, were priced at the sheet's highest price. They now have the model's price at that tier.
+- A Copilot CLI run that was stopped at the cap now says when a request was in flight, whose tokens reach no row.
 - A volume to which a launch template gives a size and no type has a price: that of the image's type, with the image's IOPS and throughput. Where the plan read no image, `root_volume_type` in the usage file states it.
 - An `ebs_block_device` of an instance that states no type is priced as `gp2`, the provider's default. Where the image holds the same device, it stays without a price and is named.
 - `costroid doctor` asked for a cloud's credential in an Azure pipeline that plans nothing.
 
 ### How we checked it
 
+- The newest Claude Code, Codex, Copilot CLI and OpenCode ran under `costroid run` against a server on the same machine with known token counts. No provider was reached.
 - The volumes of launch templates were priced on a plan that Terraform made with an invented image of three volumes. At AWS's prices for Frankfurt, the plan where the gap was found had missed USD 11.42 a month: three root volumes of 40 GB.
 - The machine types are those that Google's price pages listed on 2026-12-25. Their figures were checked by hand from invented prices.
 - The templates for Azure DevOps ran as scripts, on one plan, on several and on one that is missing. No real organization, no cloud account and no real sign-in was used.
