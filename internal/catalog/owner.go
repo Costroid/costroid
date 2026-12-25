@@ -9,6 +9,10 @@ const (
 	ProviderGoogle    = "google"
 )
 
+// ProviderGitHubCopilot is the sheet of what GitHub charges for a model it
+// serves, whoever publishes the model.
+const ProviderGitHubCopilot = "github-copilot"
+
 // owners maps the start of a model's name, in lower case, to the provider
 // that publishes the model. codex and chatgpt name OpenAI models that no
 // sheet lists, which price at OpenAI's fallback.
