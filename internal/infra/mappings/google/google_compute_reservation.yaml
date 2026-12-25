@@ -45,6 +45,7 @@ not_priced:
     reason: The reservation takes its machine type from an instance template, which is not read here. Its capacity is not priced.
   - name: machine type
     when: 'told && !type_sold'
+    instead_of: [vcpus, memory]
     reason: The machine type is not one this release prices for a reservation. It prices the predefined types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and the A2 and G2 series.
   - name: gpu
     when: 'told && gpus > 0 && !(gpu in table("gpu_sku"))'

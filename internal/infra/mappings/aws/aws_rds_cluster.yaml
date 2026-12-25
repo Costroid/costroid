@@ -253,6 +253,7 @@ not_priced:
     reason: Requests through the Data API depend on traffic the plan does not state.
   - name: extended support version
     when: 'attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && known("engine_version") && !(cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])) in table("extended_support_names"))'
+    instead_of: [extended support, extended support year 3]
     reason: The version is not in the table of support dates this release holds, so whether the cluster pays for Extended Support is not known.
   - name: support after extended support
     when: 'attr("engine") in ["mysql", "postgres"] && cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), k in table("extended_support_ends") && month_hours_from(timestamp(table("extended_support_ends")[k])) > 0)'

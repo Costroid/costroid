@@ -43,6 +43,7 @@ let:
 not_priced:
   - name: machine type
     when: '!known_later("host[0].gce_instance[0].machine_type") && !shaped'
+    instead_of: [pool vcpus, pool memory, vcpus, memory, management fee]
     reason: The configuration names no machine type, or one this release does not price. Set machine_type to a predefined type to have the workstations priced.
   - name: gpu
     when: 'attr("host[0].gce_instance[0].accelerators", []).size() > 0'

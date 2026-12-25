@@ -51,6 +51,7 @@ not_priced:
     reason: Spot machines are charged at the Spot price of Compute Engine and a management fee of Vertex AI on top. Neither is priced here.
   - name: machine type
     when: '!known_later("deploy_config[0].dedicated_resources[0].machine_spec[0].machine_type") && !shaped && !spot'
+    instead_of: [vcpus, memory]
     reason: This release has no price for the machine type, or the plan names none, so the machines are not priced.
   - name: gpus
     when: 'gpus > 0 && !(gpu in table("serving_gpus"))'

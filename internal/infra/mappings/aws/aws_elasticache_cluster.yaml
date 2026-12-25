@@ -98,6 +98,7 @@ not_priced:
     reason: The plan does not hold the cluster's replication group, whose node type and engine it takes.
   - name: extended support version
     when: 'group_known && version_known && !old && major != "7"'
+    instead_of: [extended support, extended support year 3]
     reason: The version is not in the table of support dates this release holds, so whether the cache pays for Extended Support is not known.
   - name: support after extended support
     when: 'group_known && old && month_hours_from(timestamp(table("extended_support_ends")[major])) > 0'

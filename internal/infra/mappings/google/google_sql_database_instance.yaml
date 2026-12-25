@@ -107,6 +107,7 @@ not_priced:
     reason: An Enterprise Plus instance is priced by SKUs this release does not read yet. It is not priced.
   - name: tier
     when: '!(attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]) && !(attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2)'
+    instead_of: [vcpus, memory, shared core instance, extended support, shared core extended support]
     reason: The tier is not one this release prices yet. It prices db-f1-micro, db-g1-small and the db-custom tiers.
   - name: sql server licence
     when: 'attr("database_version").startsWith("SQLSERVER")'

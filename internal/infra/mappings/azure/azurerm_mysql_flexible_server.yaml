@@ -85,6 +85,7 @@ bill_id:
 not_priced:
   - name: extended support of an unstated version
     when: '!known("version")'
+    instead_of: [extended support]
     reason: The plan does not state the server's version, so whether the server pays for extended support is not known.
   - name: free extended support
     note: true

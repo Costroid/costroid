@@ -395,6 +395,8 @@ components:
 		"not_priced:\n  - name: a\n    reason: A.\n  - name: a\n    reason: B.\ncomponents:\n",
 		"not_priced:\n  - name: a\ncomponents:\n",
 		"not_priced:\n  - name: a\n    when: attr(\"size\")\n    reason: A.\ncomponents:\n",
+		"not_priced:\n  - name: a\n    reason: A.\n    instead_of: [no such component]\ncomponents:\n",
+		"not_priced:\n  - name: a\n    reason: A.\n    note: true\n    instead_of: [hours]\ncomponents:\n",
 	} {
 		if _, err := load(t, strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "components:\n", refused, 1)); err == nil {
 			t.Errorf("a mapping with\n%s\nloads", refused)

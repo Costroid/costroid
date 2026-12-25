@@ -198,7 +198,7 @@ func (r *Resource) lackPrices() {
 			continue
 		}
 		names := left.names()
-		had := slices.ContainsFunc(r.Before, func(part Priced) bool { return slices.Contains(names, part.Component) })
+		had := len(r.goneInto(left)) > 0 || slices.ContainsFunc(r.Before, func(part Priced) bool { return slices.Contains(names, part.Component) })
 		of := NoPrice{Part: partsInWords(names), HadPrice: had, Key: left.PickedBy}
 		if (had || !left.ByUse) && !slices.Contains(r.NoPrice, of) {
 			r.NoPrice = append(r.NoPrice, of)
@@ -239,20 +239,34 @@ func (r *Resource) compare(creates bool) {
 		}
 	}
 	for _, left := range r.LeftOut {
-		names, before := r.lost(left), false
-		if len(names) == 0 {
+		names, gone := r.lost(left), r.goneInto(left)
+		if len(names)+len(gone) == 0 {
 			continue
 		}
+		before := false
 		for _, part := range r.Before {
-			if slices.Contains(names, part.Component) {
+			if slices.Contains(names, part.Component) || slices.Contains(gone, part.Component) {
 				before = true
 				r.OneSided = r.OneSided.Sub(part.Cost)
 			}
+		}
+		if len(names) == 0 {
+			names = left.names()
 		}
 		if before || !left.ByUse {
 			add(partsInWords(names))
 		}
 	}
+}
+
+// goneInto names the parts with a price before the change and none after it
+// whose place the entry of LeftOut takes, as a machine type with no price takes
+// that of the vCPUs of the type before it.
+func (r Resource) goneInto(left LeftOut) []string {
+	return slices.DeleteFunc(slices.Clone(left.InsteadOf), func(name string) bool {
+		is := func(part Priced) bool { return part.Component == name }
+		return !slices.ContainsFunc(r.Before, is) || slices.ContainsFunc(r.After, is)
+	})
 }
 
 // lost names the parts an entry of LeftOut stands for that have no price after
@@ -273,7 +287,7 @@ func (r Resource) pricedBeforeOnly() []string {
 	}
 	var names []string
 	for _, left := range r.LeftOut {
-		names = append(names, r.lost(left)...)
+		names = append(append(names, r.lost(left)...), r.goneInto(left)...)
 	}
 	return names
 }
@@ -427,6 +441,9 @@ type LeftOut struct {
 	// On is the address of the resource that prices a part priced
 	// elsewhere, when the mapping and the plan tell it.
 	On string
+	// InsteadOf names the components the part takes the place of, when the
+	// mapping tells them.
+	InsteadOf []string
 
 	// starts is when the part's price starts, when the moment priced is
 	// before it.
@@ -910,6 +927,11 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			for _, u := range unpriced {
 				if !u.Elsewhere && !u.Note {
 					out.notPricedBefore = append(out.notPricedBefore, u.Name)
+					for _, name := range u.InsteadOf {
+						if !slices.ContainsFunc(out.Before, func(part Priced) bool { return part.Component == name }) {
+							out.notPricedBefore = append(out.notPricedBefore, name)
+						}
+					}
 				}
 			}
 		}
@@ -919,7 +941,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 					out.leaveUndecided(u.Name, u.Reason)
 					continue
 				}
-				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, ByUse: u.ByUse, Elsewhere: u.Elsewhere, Note: u.Note, On: u.On})
+				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, ByUse: u.ByUse, Elsewhere: u.Elsewhere, Note: u.Note, On: u.On, InsteadOf: u.InsteadOf})
 			}
 			if byUse, err = m.OnlyByUse(in); err != nil {
 				return Resource{}, err

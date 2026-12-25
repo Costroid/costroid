@@ -361,6 +361,11 @@ type NotPriced struct {
 	// Without it, an entry every resource of the type has, or whose when
 	// reads the usage file, is charged for its use, and any other is fixed.
 	Charge string `yaml:"charge"`
+	// InsteadOf names the components the entry takes the place of, as a
+	// machine type with no price takes that of the vCPUs and the memory of
+	// the type before it. One with a price before the change and none after
+	// it has not ended: its cost goes on under the entry, untold.
+	InsteadOf []string `yaml:"instead_of"`
 
 	when, pricedOn cel.Program
 	byUse          bool
@@ -1123,6 +1128,16 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		declared = append(declared, c.Name)
 	}
 	programs.each = false
+	for _, entry := range m.NotPriced {
+		if len(entry.InsteadOf) > 0 && (entry.Note || entry.Elsewhere) {
+			return nil, fail("not_priced %s takes the place of a component, which a note and a part priced elsewhere do not", entry.Name)
+		}
+		for _, name := range entry.InsteadOf {
+			if !names[name] {
+				return nil, fail("not_priced %s takes the place of %q, and no component has that name", entry.Name, name)
+			}
+		}
+	}
 	for _, name := range slices.Sorted(maps.Keys(m.Remedies)) {
 		remedy := m.Remedies[name]
 		switch {
@@ -4299,6 +4314,8 @@ type Unpriced struct {
 	// On is the address of the resource that prices a part priced
 	// elsewhere, when the mapping and the plan tell it.
 	On string
+	// InsteadOf names the components the part takes the place of.
+	InsteadOf []string
 }
 
 // Unpriced answers the parts the mapping does not price that the resource
@@ -4325,7 +4342,7 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 				reason, undecided = why, true
 			}
 		}
-		u := Unpriced{Name: entry.Name, Reason: reason, Undecided: undecided, ByUse: entry.byUse, Elsewhere: entry.Elsewhere, Note: entry.Note}
+		u := Unpriced{Name: entry.Name, Reason: reason, Undecided: undecided, ByUse: entry.byUse, Elsewhere: entry.Elsewhere, Note: entry.Note, InsteadOf: entry.InsteadOf}
 		if entry.pricedOn != nil {
 			e := &evaluation{in: in, m: m}
 			vars := e.variables()

@@ -1,6 +1,7 @@
 package mapping
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/infra/plan"
@@ -102,15 +103,15 @@ func TestAPartNotPricedThatWaitsForTheApplyIsNamed(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, _ := set.Lookup("example/cloud", "example_disk")
-	for unknown, want := range map[string]Unpriced{
-		`{"size": true}`: {Name: "spare", Reason: "size decides, and is not known until apply", Undecided: true},
-		`{}`:             {},
+	for unknown, want := range map[string][]Unpriced{
+		`{"size": true}`: {{Name: "spare", Reason: "size decides, and is not known until apply", Undecided: true}},
+		`{}`:             nil,
 	} {
 		unpriced, err := m.Unpriced(laterInput(t, `{}`, unknown, map[string]bool{"size": true}, plan.Object{}))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want == (Unpriced{}) && len(unpriced) != 0 || want != (Unpriced{}) && (len(unpriced) != 1 || unpriced[0] != want) {
+		if !reflect.DeepEqual(unpriced, want) {
 			t.Errorf("%s: %+v, want %+v", unknown, unpriced, want)
 		}
 	}

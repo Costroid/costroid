@@ -121,6 +121,7 @@ not_priced:
     reason: A group that joins a Global Datastore takes its node type from the primary group, which the plan does not state.
   - name: extended support version
     when: 'typed && version_known && !old && major != "7"'
+    instead_of: [extended support, extended support year 3]
     reason: The version is not in the table of support dates this release holds, so whether the cache pays for Extended Support is not known.
   - name: support after extended support
     when: 'typed && old && month_hours_from(timestamp(table("extended_support_ends")[major])) > 0'

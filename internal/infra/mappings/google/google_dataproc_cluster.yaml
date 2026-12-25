@@ -59,6 +59,7 @@ not_priced:
     reason: Dataproc picks the machines of a flexible group from a list or a hardware class when it makes them, so the group is not priced, nor is the fee of a cluster that has one.
   - name: machine type
     when: 'compute && !flexible && told && !(m_type in table("shapes") && (w_count + x_count == 0 || w_type in table("shapes")))'
+    instead_of: [master vcpus, master memory, master boot disks, master local ssds, worker vcpus, worker memory, worker boot disks, worker local ssds, secondary worker vcpus, secondary worker memory, secondary worker boot disks, secondary worker local ssds, management fee]
     reason: A machine type of the cluster is not one this release prices on Dataproc. It prices the predefined types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and the vCPUs and memory of the A2 and G2 series.
   - name: gpus
     when: 'compute && (known("cluster_config[0].master_config[0].accelerators") && attr("cluster_config[0].master_config[0].accelerators", []).size() > 0 || known("cluster_config[0].worker_config[0].accelerators") && attr("cluster_config[0].worker_config[0].accelerators", []).size() > 0 || told && !flexible && (m_type in table("machine_gpus") || w_count > 0 && w_type in table("machine_gpus")))'

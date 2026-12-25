@@ -43,6 +43,7 @@ let:
 not_priced:
   - name: machine type
     when: '!known_later("dedicated_resources[0].machine_spec[0].machine_type") && !shaped'
+    instead_of: [vcpus, memory]
     reason: This release has no price for the machine type, or the plan names none, so the machines are not priced.
   - name: gpus
     when: 'gpus > 0 && !(gpu in table("serving_gpus"))'

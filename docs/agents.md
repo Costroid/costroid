@@ -107,7 +107,7 @@ An object is [`costroid.result/0.32`](https://github.com/Costroid/costroid-schem
 - `parts` counts them, and `resources` those that are a whole resource. Most have no price whatever the usage file says. Where `left_out.parts` names the same resource, state the values it waits for there.
 - `had_price` counts those that had a price before the change. The month is then lower by a cost that has not ended, so do not read the difference as a saving.
 - `named` holds the first five, those with `had_price` first. An entry with a `usage_key` has a price that depends on that key, such as `instance_type`: state it in the usage file, and the next estimate can price the part. The job's log names every one, and says why it has no price.
-- `parts` of `0` says that each resource the figure leaves out is charged for a use that nobody stated, so none lacks a price.
+- `parts` of `0` says that each resource the figure leaves out is charged for a use that nobody stated, or goes with the change. Nothing in the month after the change then lacks a price.
 
 ```json
 {

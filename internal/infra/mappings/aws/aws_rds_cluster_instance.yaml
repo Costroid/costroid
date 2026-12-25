@@ -187,6 +187,7 @@ not_priced:
     reason: Extended Support of a Serverless v2 instance is billed for each capacity unit hour, which the plan does not state. It is not priced yet.
   - name: extended support version
     when: 'attr("engine") in table("operations") && !(major in table("extended_support_names")) && major != attr("engine") + " latest"'
+    instead_of: [extended support, extended support year 3]
     reason: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
   - name: extended support of an unknown version
     when: 'attr("engine") in table("operations") && !stands("engine_version") && ref_state("cluster_identifier", "aws_rds_cluster", "engine_version") == "unresolved" && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'

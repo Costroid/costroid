@@ -1,6 +1,7 @@
 package mapping
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -167,7 +168,7 @@ func TestANoteAndTheResourceThatPricesAPartAreTold(t *testing.T) {
 		{Name: "shared", Reason: "The first prices it.", Elsewhere: true, On: "example_disk.a"},
 		{Name: "used", Reason: "The pool prices it.", Elsewhere: true, On: "example_pool.c"},
 	}
-	if !slices.Equal(unpriced, want) {
+	if !reflect.DeepEqual(unpriced, want) {
 		t.Errorf("unpriced %+v, want %+v", unpriced, want)
 	}
 	in.ReferrerAddresses = func(string, string) ([]string, bool) { return []string{"example_pool.c"}, false }

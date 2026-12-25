@@ -414,3 +414,33 @@ func TestATemplateGivesTheDisksAMachineDoesNotSet(t *testing.T) {
 		}
 	}
 }
+
+// TestAPartThatTakesThePlaceOfAPricedOneHadAPrice changes a VM to a machine
+// type that has no price, and back. The vCPUs and the memory of the one type
+// have not ended with it, so their cost is no saving, and no rise on the way
+// back. The boot disk has a price on both sides.
+func TestAPartThatTakesThePlaceOfAPricedOneHadAPrice(t *testing.T) {
+	f := newFixture(t)
+	vm := func(machine string) string {
+		return fmt.Sprintf(`{"name": "app", "zone": "europe-west3-b", "machine_type": %q, "boot_disk": [{"auto_delete": true, "initialize_params": [{"image": "debian-12", "size": 100, "type": "pd-ssd"}]}], "network_interface": [{"network": "default"}]}`, machine)
+	}
+	for _, c := range []struct {
+		before, after, month, oneSided string
+		noPrice                        []NoPrice
+		unpriced                       []string
+	}{
+		{"n2-standard-2", "c4-standard-2", "156.42048 to 30", "-126.42048", []NoPrice{{Part: "machine type", HadPrice: true}}, []string{"machine type"}},
+		{"c4-standard-2", "n2-standard-2", "30 to 156.42048", "126.42048", nil, []string{"vcpus", "memory"}},
+		{"c4-standard-2", "c4-standard-4", "30 to 30", "0", []NoPrice{{Part: "machine type"}}, nil},
+	} {
+		result := estimateOf(t, f, planText(planning{"google_compute_instance.app", "update", vm(c.before), vm(c.after), "", ""}), &usage.File{})
+		r, name := result.Resources[0], c.before+" to "+c.after
+		before, after := result.Totals()
+		if got := fmt.Sprintf("%s to %s", before, after); got != c.month {
+			t.Errorf("%s: the month goes from %s, want %s", name, got, c.month)
+		}
+		if got := r.OneSided.String(); got != c.oneSided || !slices.Equal(r.NoPrice, c.noPrice) || !slices.Equal(r.Unpriced, c.unpriced) {
+			t.Errorf("%s: one-sided %s, no price %+v, unpriced %q, want %s, %+v and %q", name, got, r.NoPrice, r.Unpriced, c.oneSided, c.noPrice, c.unpriced)
+		}
+	}
+}

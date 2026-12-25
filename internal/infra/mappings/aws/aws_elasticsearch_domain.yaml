@@ -169,6 +169,7 @@ bill_id:
 not_priced:
   - name: extended support version
     when: '!dated'
+    instead_of: [extended support, extended support data nodes, extended support managers, extended support warm nodes]
     reason: The version is not in the table of support dates this release holds, so whether the domain pays for Extended Support is not known.
   - name: support after extended support
     when: 'dated && month_hours_from(timestamp(table("extended_support_ends")[version])) > 0'
