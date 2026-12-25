@@ -3,8 +3,6 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 Kubernetes, `production`: the change asks the cluster for 2.5 vCPU and 5.375 GiB less, and for 4.5 vCPU and 9.375 GiB less when it is scaled out. It asks each node for 0.05 vCPU and 100 MiB less. Its command prints nothing after the change. If it only moved to another file, correct its line in DEPLOYMENTS and this figure goes away.
 
 <details>
@@ -21,6 +19,8 @@ Kubernetes, `production`: the change asks the cluster for 2.5 vCPU and 5.375 GiB
 Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. To read what the room is worth, state a node of the cluster under `kubernetes` in `costroid.yml`. EKS Fargate and GKE Autopilot bill what each pod asks for: for that price, state `billed_by: requests` there.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

@@ -220,9 +220,8 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 		t.Fatalf("report: exit %d: %s", code, stderr)
 	}
 	for _, want := range []string{
-		"Infrastructure, estimated: USD 95.68 for 2026-12, from `infrastructure`.",
+		"Infrastructure, estimated: the change takes USD 18.88 a month off, to USD 95.68 for 2026-12, from `infrastructure`.",
 		"Before the change the estimate was USD 114.56 a month.",
-		"The change takes USD 18.88 a month off the estimate.",
 		"Rows by quality: complete 2, assumed_usage 1, defaulted_attribute 2.",
 	} {
 		if !strings.Contains(comment, want) {
@@ -272,8 +271,8 @@ func TestTheInfrastructureBudgetHoldsARunWithNoAgentRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ rows, budget, want string }{
-		{"rows.jsonl", "300", "**Over budget: an infrastructure estimate is USD 383.524 for 2026-12, over the USD 300.00 infrastructure budget"},
-		{"rows.jsonl", "400", "\nInfrastructure budget: an estimate a workflow step wrote cannot satisfy a budget. Every estimate is within the USD 400.00 budget.\n"},
+		{"rows.jsonl", "300", "an estimate of USD 383.524 for 2026-12, over the USD 300.00 infrastructure budget"},
+		{"rows.jsonl", "400", "\nInfrastructure budget: every estimate is within the USD 400.00 budget, by the job's own figures, so this rule stays neutral.\n"},
 		{"empty.jsonl", "300", "\nInfrastructure budget: the rows hold no infrastructure estimate, so the rule did not run.\n"},
 	} {
 		config := "policy:\n  infrastructure_budget:\n    amount: " + tc.budget + "\n    currency: USD\n  enforce: true\n"
@@ -758,7 +757,7 @@ func TestAPlanThatCostsNothingIsAnEstimateOfZero(t *testing.T) {
 			strings.Contains(row, "costroid/price_bundle") != c.bundle || strings.Contains(row, "costroid/estimate_quality") != c.bundle {
 			t.Errorf("%s: the rows are %s", name, row)
 		}
-		if comment, _ := previewed(t, rows); !strings.Contains(comment, "Infrastructure, estimated: USD 0.00 for ") {
+		if comment, _ := previewed(t, rows); !strings.Contains(comment, "Infrastructure, estimated: the change does not move the month, USD 0.00 for ") {
 			t.Errorf("%s: the comment reads\n%s", name, comment)
 		}
 	}

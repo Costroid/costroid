@@ -6,14 +6,14 @@ No infrastructure estimate: the step before it failed or did not run, as its log
 
 **No infrastructure estimate: the step before it failed or did not run, as its log says, or a fork's pull request got no secret.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure estimate</summary>
 
 Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret).
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

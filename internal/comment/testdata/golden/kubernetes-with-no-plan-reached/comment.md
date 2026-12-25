@@ -1,9 +1,7 @@
 <!-- costroid:comment -->
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.**
 
 ### Costroid
-
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 1 resource is left out of the estimate.
 
@@ -16,14 +14,9 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
 
 This month leaves out the 13 Terraform plans that the pull request does not change.
 
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
-
-</details>
 
 </details>
 
@@ -42,6 +35,8 @@ The change also asks for 200 GiB more of volumes. For their price, state the clu
 Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. To read what the room is worth, state a node of the cluster under `kubernetes` in `costroid.yml`. EKS Fargate and GKE Autopilot bill what each pod asks for: for that price, state `billed_by: requests` there.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

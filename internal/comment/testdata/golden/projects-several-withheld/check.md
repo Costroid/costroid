@@ -8,12 +8,15 @@ Within limit, by the job's own figures: an infrastructure estimate adds no more 
 
 The change adds or changes 2 parts that have no price, so the increase leaves them out: in `network`, `aws_instance.web`, root volume; and in `live/shop staging`, `aws_instance.web`.
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure figures</summary>
 
 Infrastructure, estimated, in USD for 2026-12, from `hcp-terraform`.
+
+| Project | Resource | Service | Period |
+| --- | --- | --- | --- |
+| `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
+| `network` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
 
 Left out until the usage file states their quantities:
 
@@ -24,17 +27,9 @@ Left out until the usage file states their quantities:
 
 The rows carry their amounts, and so does the check run's machine block.
 
-<details>
-<summary>Infrastructure rows</summary>
-
-| Project | Resource | Service | Period |
-| --- | --- | --- | --- |
-| `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
-| `network` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
-
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

@@ -7,13 +7,13 @@ Run budget: unchecked rows cannot satisfy a budget. The run cost USD 0.001619725
 
 ### Costroid
 
+This commit has no infrastructure estimate. [The last one](https://github.com/example/widgets/runs/88001) is on commit `4444444`: USD 164.27 estimated for 2026-12, over the infrastructure increase limit.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
-This commit has no infrastructure estimate. [The last one](https://github.com/example/widgets/runs/88001) is on commit `4444444`: USD 164.27 estimated for 2026-12, over the infrastructure increase limit.
 
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>

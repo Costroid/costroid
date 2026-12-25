@@ -317,7 +317,7 @@ A rule of the pack's names the sentence after every failing rule of Costroid's: 
 
 An amount shows at least two decimal places and every digit, such as `USD 5.00` and `USD 0.001619725`. Where amounts are withheld, the sentence names none and ends "Amounts are withheld here."
 
-The sentence is at most 255 characters. A longer one is cut in a fixed order: the figures after the first are counted, then the last clause goes, then the budget. The state and the first figure are never cut.
+The sentence is at most 255 characters. A longer one is cut in a fixed order: the figures after the first are counted, then what the change adds leaves the sentence on an infrastructure budget, then the last clause goes, then the budget. The state and the first figure are never cut.
 
 The sentence is written for a reader, and its words can change between releases. A script reads the `conclusion` output or the result object, never the title.
 

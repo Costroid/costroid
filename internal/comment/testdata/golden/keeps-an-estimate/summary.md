@@ -1,6 +1,6 @@
 **Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
-Infrastructure increase: an estimate a workflow step wrote cannot satisfy a limit. The change adds no more than the USD 200.00 limit.
+Infrastructure increase: the change adds no more than the USD 200.00 limit, by the job's own figures, so this rule stays neutral.
 
 ### Costroid
 

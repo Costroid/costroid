@@ -17,25 +17,30 @@
 {{- end -}}
 
 {{- define "evidence" -}}
-{{.RunLine}}
-{{- if .NoFigures}}
-{{- range .InfrastructureLines}}
-
+{{range .InfrastructureLines -}}
 {{.}}
-{{- end}}
-{{- range .Opportunities}}
 
+{{end -}}
+{{if .NoFigures -}}
+{{range .Opportunities -}}
 {{.}}
-{{- end}}
-{{- if .BesideSummary}}
 
+{{end -}}
+{{if .PayLess -}}
+{{template "less" .}}
+
+{{end -}}
+{{if .BesideSummary -}}
 {{template "beside" .}}
-{{- end}}
-{{- if .Clusters}}
 
+{{end -}}
+{{if .Clusters -}}
 {{template "clusters" .}}
-{{- end}}
-{{- else}}
+
+{{end -}}
+{{.RunLine}}
+{{- else -}}
+{{.RunLine}}
 
 {{if .ShowAmounts -}}
 | Cost | Basis | Enforcement |
@@ -86,12 +91,12 @@
 {{.FiguresOmitted}} more lines are left out of this table.
 
 {{end -}}
-{{range .InfrastructureLines -}}
+{{range .Opportunities -}}
 {{.}}
 
 {{end -}}
-{{range .Opportunities -}}
-{{.}}
+{{if .PayLess -}}
+{{template "less" .}}
 
 {{end -}}
 {{if .AmountsOff -}}
@@ -125,18 +130,27 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{- end}}
 {{- end -}}
 
+{{- define "less" -}}
+<details>
+<summary>{{.PayLessSummary}}</summary>
+{{range .PayLess}}
+{{.}}
+{{end}}
+</details>
+{{- end -}}
+
 {{- define "beside" -}}
 <details>
 <summary>{{.BesideSummary}}</summary>
-{{if .Infrastructure}}
-{{template "infrastructure" .Infrastructure}}
-{{end -}}
-{{range .Beside}}
+
+{{with .Infrastructure}}{{template "infrastructure" .}}{{end -}}
+{{range .Beside -}}
 {{.}}
-{{end}}
-{{- with .Waiting}}
-{{template "missing" .}}{{.UsageFile}}
-{{end}}
+
+{{end -}}
+{{with .Waiting}}{{template "missing" .}}{{.UsageFile}}
+
+{{end -}}
 </details>
 {{- end -}}
 
@@ -213,6 +227,7 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{range .Lines}}{{.}}
 
 {{end -}}
+{{template "rows" . -}}
 {{template "missing" . -}}
 {{if .Use}}{{.UseLead}}
 
@@ -243,9 +258,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{if .Apart}}{{.Apart}}
 
 {{end -}}
-<details>
-<summary>Infrastructure rows</summary>
+{{- end -}}
 
+{{- define "rows" -}}
 {{if and .RowsOmitted (not .Rows) -}}
 {{.RowsOmitted}} {{if eq .RowsOmitted 1}}row is{{else}}rows are{{end}} left out for want of room.
 {{else if .ShowChanges -}}
@@ -270,8 +285,7 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{- if and .Rows .RowsOmitted}}
 {{.RowsOmitted}} more {{if eq .RowsOmitted 1}}row is{{else}}rows are{{end}} left out of this table.
 {{end}}
-</details>
-{{- end -}}
+{{end -}}
 
 {{- define "trace" -}}
 <details>

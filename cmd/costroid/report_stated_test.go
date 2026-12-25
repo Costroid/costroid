@@ -170,7 +170,7 @@ func TestAStatedPullRequestFromItsFirstPushToItsLast(t *testing.T) {
 			says              string
 		}{
 			{"first push", rows, "200", 0, "Within budget, by the job's own figures"},
-			{"over the limit", rows, "50", exitRejected, "Over budget: an infrastructure estimate is USD 91.68"},
+			{"over the limit", rows, "50", exitRejected, "Over budget: the change takes USD 18.88 a month off, to an estimate of USD 91.68"},
 			{"within it again", rows, "200", 0, "Within budget, by the job's own figures"},
 			{"the plan failed", failed, "200", exitVerdictNeutral, "No infrastructure estimate: the plan ended in an error"},
 		} {

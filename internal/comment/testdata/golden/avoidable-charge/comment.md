@@ -1,21 +1,21 @@
 <!-- costroid:comment -->
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.**
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 1 resource is left out of the estimate.
 
+<details>
+<summary>1 way to pay less</summary>
+
 Data to S3 through `aws_nat_gateway.main` costs USD 0.052 a GB at list price. This plan has no gateway endpoint for S3 in its VPC. Adding one is free, and the data then no longer passes the NAT gateway ([page](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)). Check first: a bucket policy that lets a caller in by its public IP address.
+
+</details>
 
 <details>
 <summary>Infrastructure figures</summary>
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
-
-<details>
-<summary>Infrastructure rows</summary>
 
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
 
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

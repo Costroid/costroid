@@ -5,33 +5,33 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 ### Costroid
 
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, from `hcp-terraform`. 1 resource is left out of it.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
-Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.
+<details>
+<summary>2 ways to pay less, the first by USD 12.40 a month at list price</summary>
 
 The instances made from `aws_launch_template.web` would together cost USD 12.40 a month less at list price with `instance_type` set to `m5.large`. The newer type has the same vCPUs and at least the memory ([page](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)). Check first: the image needs the NVMe and ENA drivers.
 
 The instances made from 2 of `aws_launch_template.pool` would together cost USD 9.50 a month less at list price with `instance_type` set to `i3.xlarge`. The newer type has the same vCPUs and memory, and more local storage ([page](https://aws.amazon.com/ec2/previous-generation/)). Check first: the image needs the NVMe and ENA drivers.
+
+</details>
 
 <details>
 <summary>Infrastructure figures</summary>
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
-The agent figure and these infrastructure figures are not added together.
-
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
 
-</details>
+The agent figure and these infrastructure figures are not added together.
 
 </details>
 

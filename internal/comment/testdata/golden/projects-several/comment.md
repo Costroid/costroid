@@ -5,18 +5,26 @@ The change adds or changes 2 parts that have no price, so the increase leaves th
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`.
 
-Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`. The change adds USD 7.00 a month to the estimate.
+<details>
+<summary>2 ways to pay less, the first by USD 12.40 a month at list price</summary>
 
 In `live/shop staging`, the instances made from `aws_launch_template.web` would together cost USD 12.40 a month less at list price with `instance_type` set to `m5.large`. The newer type has the same vCPUs and at least the memory ([page](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)). Check first: the image needs the NVMe and ENA drivers.
 
 In `network`, the instances made from `aws_launch_template.web` would together cost USD 12.40 a month less at list price with `instance_type` set to `m5.large`. The newer type has the same vCPUs and at least the memory ([page](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)). Check first: the image needs the NVMe and ENA drivers.
 
+</details>
+
 <details>
 <summary>Infrastructure figures</summary>
 
 Before the change the estimate was USD 20.00 a month.
+
+| Project | Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 5.00 | Estimated |
+| `network` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 2.00 | Estimated |
 
 Left out until the usage file states their quantities:
 
@@ -25,17 +33,9 @@ Left out until the usage file states their quantities:
 
 `costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold.
 
-<details>
-<summary>Infrastructure rows</summary>
-
-| Project | Resource | Service | Period | Amount | Monthly change | Basis |
-| --- | --- | --- | --- | --- | --- | --- |
-| `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 5.00 | Estimated |
-| `network` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 2.00 | Estimated |
-
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

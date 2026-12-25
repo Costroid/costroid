@@ -6,8 +6,6 @@ No infrastructure estimate: each resource of the plan is free, waits for a quant
 
 **No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure estimate</summary>
 
@@ -26,6 +24,8 @@ Costroid can price these parts once the usage file states their values:
 `costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

@@ -741,7 +741,11 @@ func goldenProblems(input Input, r rendered) []string {
 // line that names the run.
 func nextStepOf(text string) (step string, links int) {
 	above, _, _ := strings.Cut(text, "\n### Costroid\n")
-	above, _, _ = strings.Cut(above, "\nThis is one run")
+	// The check's summary has no heading, and its evidence opens on the
+	// infrastructure's lines, on a fold or on the run.
+	for _, evidence := range []string{"\nInfrastructure, estimated", "\n<details>", "\nThis is one run"} {
+		above, _, _ = strings.Cut(above, evidence)
+	}
 	paragraphs := strings.Split(strings.TrimSpace(above), "\n\n")
 	return paragraphs[len(paragraphs)-1], strings.Count(above, "](")
 }

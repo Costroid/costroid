@@ -52,9 +52,10 @@ type telling struct {
 	unasked bool
 	// request is what the host calls the change the run was for.
 	request string
-	// moves says what the change moves in the report's one infrastructure
-	// figure, empty when there are several or the rows do not say.
-	moves string
+	// lead says what the change moves in the report's one infrastructure figure,
+	// to stand before its amount, and use what it does to the use that the figure
+	// leaves out. Both are empty when there are several or the rows do not say.
+	lead, use string
 	// cluster says what the change asks of a Kubernetes cluster, empty where
 	// no manifests were read.
 	cluster string
@@ -101,12 +102,12 @@ func (i Input) telling() telling {
 	if i.approved() {
 		told.approval = i.Approval
 	}
-	if i.titled() {
-		figure, use := i.Ledger.Infrastructure.Figures[0], i.unstatedUse()
+	if figures := i.Ledger.Infrastructure; i.Amounts == AmountsShown && len(figures.Figures) == 1 && figures.FiguresOmitted == 0 {
+		figure, use := figures.Figures[0], i.unstatedUse()
 		// Where an estimate failed, a change that moves nothing here can be the
 		// change to that project.
 		if i.EstimateNote == nil || !i.EstimateNote.Failed() || figure.Stated.Change == nil || figure.Stated.Change.Sign() != 0 || use.prices != nil {
-			told.moves = figure.changeAndUse("", use)
+			told.lead, told.use = figure.lead(), figure.use(use)
 		}
 	}
 	return told
@@ -120,14 +121,16 @@ type cut struct {
 	limit bool
 	// closing keeps the clause on what was checked or what follows.
 	closing bool
+	// lead keeps what the change moves before an estimate held to a budget.
+	lead bool
 }
 
 // cuts is the order a sentence past StatusLimit is cut in: the figures after
-// the first are counted, not named; then the closing clause goes; then the
-// budget. Every cut keeps the state, the first figure with its currency and
+// the first are counted, not named; then what the change moves goes, which the
+// line on the estimate then says; then the closing clause; then the budget. Every cut keeps the state, the first figure with its currency and
 // basis, and the note that amounts are withheld. An amount is at most 64
 // characters a row and 12 decimal places, so the last cut fits.
-var cuts = []cut{{firstFigures, true, true}, {1, true, true}, {1, true, false}, {1, false, false}}
+var cuts = []cut{{firstFigures, true, true, true}, {1, true, true, true}, {1, true, true, false}, {1, true, false, false}, {1, false, false, false}}
 
 // sentence is the verdict sentence, cut until it fits StatusLimit.
 func (b telling) sentence() string {
@@ -509,7 +512,11 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 		// What is there stands within the limit, and nobody knows the whole.
 		kept.state, kept.closing = missingEstimate, capital(why)+"."
 	} else if held, closing := b.heldPart(); held != "" && result.Rule == policy.RuleInfrastructureBudget {
-		// The budget is for the whole month, and nobody added that up.
+		// The budget is for the whole month, and nobody added that up. What is
+		// missing takes the room of what the change moves, which the line on the
+		// estimate says.
+		said.lead = false
+		kept.figure, kept.limit = b.against(result, said, false)
 		kept.state = strings.Replace(kept.state, "Within budget", "Not over budget in "+held, 1)
 		kept.figure = strings.Replace(kept.figure, "is within", "is not over", 1)
 		kept.limit = strings.Replace(kept.limit, "within", "against", 1)
@@ -546,7 +553,7 @@ func (b telling) against(result policy.Result, said cut, over bool) (figure, lim
 	noun := ruleNoun(result.Rule, b.request)
 	switch result.Rule {
 	case policy.RuleInfrastructureBudget:
-		return b.infrastructureAgainst(result, over)
+		return b.infrastructureAgainst(result, said, over)
 	case policy.RuleInfrastructureIncrease:
 		return b.increaseAgainst(result, over)
 	case policy.RuleModelAllowlist:

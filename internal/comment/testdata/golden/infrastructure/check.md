@@ -6,30 +6,25 @@ Within budget, by the job's own figures: this run cost USD 0.001619725 at list (
 
 **Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
+Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
+
+Infrastructure, estimated: USD 1000.00 for 2026-12, from `infrastructure`.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
-Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
-
-Infrastructure, estimated: USD 1000.00 for 2026-12, from `infrastructure`.
-
 <details>
 <summary>Infrastructure figures</summary>
-
-The agent figure and these infrastructure figures are not added together, and no currency is added to another.
-
-<details>
-<summary>Infrastructure rows</summary>
 
 | Resource | Service | Period | Amount | Basis |
 | --- | --- | --- | --- | --- |
 | `aws_instance.web` | `Amazon EC2` | 2026-12 | EUR 25.488 | Estimated |
 | `google_compute_instance.batch` | `Compute Engine` | 2026-12 | USD 1000.00 | Estimated |
 
-</details>
+The agent figure and these infrastructure figures are not added together, and no currency is added to another.
 
 </details>
 
