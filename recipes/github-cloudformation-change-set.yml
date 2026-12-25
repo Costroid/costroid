@@ -186,7 +186,7 @@ jobs:
       # stays on the runner. When it cannot be priced, the comment says why.
       - name: Estimate
         if: always()
-        uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+        uses: Costroid/costroid/action@48e1f151bf48d2a25f5da483623d073fe774aebc # v1.0.0-alpha.64
         with:
           stage: estimate
           infrastructure-plan: ${{ runner.temp }}/change-set
@@ -205,7 +205,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+      - uses: Costroid/costroid/action@48e1f151bf48d2a25f5da483623d073fe774aebc # v1.0.0-alpha.64
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -226,7 +226,7 @@ jobs:
       # answers 403 and comment.show_cost cannot be read.
       contents: read
       pull-requests: write
-    uses: Costroid/costroid/.github/workflows/report.yml@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+    uses: Costroid/costroid/.github/workflows/report.yml@48e1f151bf48d2a25f5da483623d073fe774aebc # v1.0.0-alpha.64
     with:
       # No agent runs here, so the report names none.
       agent-result: none
