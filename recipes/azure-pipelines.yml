@@ -480,8 +480,10 @@ jobs:
           private="$AGENT_TEMPDIRECTORY/costroid"
           trap 'rm -rf "$private"' EXIT
           # Several plans, with a matrix on the job, each keep an artifact of their
-          # own, and COSTROID_PROJECT names each in the comment.
+          # own, and COSTROID_PROJECT names each in the comment. An entry that sets
+          # none takes the name of its job.
           project="${COSTROID_PROJECT:-}"
+          [ -n "$project" ] || [ "${SYSTEM_TOTALJOBSINPHASE:-1}" -le 1 ] || project=${AGENT_JOBNAME:-}
           artifact=costroid-rows
           [ -z "$project" ] || artifact="costroid-rows-$(printf '%s' "$project" | sha256sum | cut -c 1-16)"
           echo "##vso[task.setvariable variable=costroidArtifact]$artifact-$SYSTEM_JOBATTEMPT"

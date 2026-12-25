@@ -268,7 +268,7 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{end}}
 {{- end}}
 {{- if and .Rows .RowsOmitted}}
-{{.RowsOmitted}} more rows are left out of this table.
+{{.RowsOmitted}} more {{if eq .RowsOmitted 1}}row is{{else}}rows are{{end}} left out of this table.
 {{end}}
 </details>
 {{- end -}}
