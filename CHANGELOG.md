@@ -34,7 +34,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A volume to which a launch template gives a size and no type has a price: that of the image's type, with the image's IOPS and throughput. Where the plan read no image, `root_volume_type` in the usage file states it.
 - An `ebs_block_device` of an instance that states no type is priced as `gp2`, the provider's default. Where the image holds the same device, it stays without a price and is named.
 - `costroid doctor` asked for a cloud's credential in an Azure pipeline that plans nothing.
-- On Azure DevOps, two entries of a matrix that set no `COSTROID_PROJECT` wrote their rows to one artifact, and the comment stated the figures of one. An entry with no name now takes that of its job. Copy `recipes/azure-pipelines.yml` again if you use a matrix with no names.
+- On Azure DevOps, a matrix written by hand whose entries set no `COSTROID_PROJECT` gave the comment one entry's figures as the whole, so a limit could pass that the sum breaks. With two sample plans the comment said USD 4282.88 for the month, and says USD 15989.17 now. An entry with no name takes that of its job. The matrix that `costroid init` writes names its entries and was right. Copy `recipes/azure-pipelines.yml` again if yours has no names.
 
 ### How we checked it
 
