@@ -21,7 +21,8 @@ func TestAPersonReadsTheAnswerAndNotTheStream(t *testing.T) {
 {"type":"assistant","message":{"content":[{"type":"text","text":"Let me look."}]}}
 {"type":"result","subtype":"success","result":"Two tests failed.\n\nBoth are fixed.\n"}`},
 		"Claude Code with no sign-in": {agent: "claude-code", want: "Not logged in · Please run /login\n", stream: `{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login"}`},
-		"Claude Code at its cap":      {agent: "claude-code", warned: noAnswer, stream: `{"type":"result","subtype":"error_max_budget_usd","is_error":true}`},
+		"Claude Code at its cap":      {agent: "claude-code", want: "Reached maximum budget ($5)\n", stream: `{"type":"result","subtype":"error_max_budget_usd","is_error":true,"errors":["Reached maximum budget ($5)"]}`},
+		"Claude Code says nothing":    {agent: "claude-code", warned: noAnswer, stream: `{"type":"result","subtype":"error_during_execution","is_error":true}`},
 		"a field of another kind":     {agent: "claude-code", want: "Done.\n", stream: `{"type":"result","data":"x","result":"Done."}`},
 		"a line that is no JSON":      {agent: "claude-code", want: "npm notice\nDone.\n", stream: "npm notice\n" + `{"type":"result","result":"Done."}`},
 		"Codex ends on its last message": {agent: "codex", want: "Fixed.\n", stream: `{"type":"item.completed","item":{"type":"agent_message","text":"Looking."}}

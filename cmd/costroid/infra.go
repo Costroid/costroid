@@ -743,6 +743,14 @@ func parsePlan(path string, data []byte) (*plan.Plan, error) {
 	if bytes.HasPrefix(data, []byte("PK\x03\x04")) {
 		// terraform plan -out writes a zip archive.
 		written := planJSON(path)
+		if written == path {
+			// The plan is saved under the name its JSON would have.
+			other := "show.json"
+			if filepath.Base(path) == other {
+				other = "plan.json"
+			}
+			written = filepath.Join(filepath.Dir(path), other)
+		}
 		return nil, fmt.Errorf("plan %s is the saved plan itself, and this command reads its JSON: %s, then name %s", path, showCommand(path, written), written)
 	}
 	p, err := plan.ParseBeside(data, filepath.Dir(path))

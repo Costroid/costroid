@@ -2,6 +2,7 @@ package run
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +22,8 @@ import (
 type streamLine struct {
 	Type   string `json:"type"`
 	Result string `json:"result"`
+	// Errors say why Claude Code ended with no result, as at its cap.
+	Errors []string `json:"errors"`
 	Item   struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
@@ -48,7 +51,7 @@ type said struct {
 var readers = map[string]func(streamLine) said{
 	claudecode.Name: func(line streamLine) said {
 		if line.Type == "result" {
-			return said{last: line.Result}
+			return said{last: cmp.Or(line.Result, strings.Join(line.Errors, "\n"))}
 		}
 		return said{}
 	},
