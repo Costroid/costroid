@@ -65,3 +65,14 @@ resource "aws_instance" "less" {
     volume_type = "gp3"
   }
 }
+
+# The plan does not hold the template.
+resource "aws_instance" "elsewhere" {
+  ami               = data.aws_ami.layers.id
+  instance_type     = "m7i.large"
+  availability_zone = "eu-central-1a"
+
+  launch_template {
+    id = "lt-00000000000000000"
+  }
+}

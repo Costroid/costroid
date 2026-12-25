@@ -1379,7 +1379,7 @@ The `operating_system` of the usage file goes before the image. A size or a type
 
 A `root_block_device` of an `aws_instance` or an `aws_spot_instance_request` that states a size and no type has the image's type. Where the image has more IOPS or throughput than gp3 includes and the block states none, the plan does not tell which the instance gets, and the estimate says so. A block that states no size waits for `root_volume_gb`.
 
-A volume of the image is not there where the configuration maps its device: an `ebs_block_device` of the instance or a mapping of its launch template takes its place, and `no_device` takes it away. An instance that already runs keeps the volumes that the state lists. Where a launch template maps a device whose name waits for the apply, the plan does not tell which volumes of the image are left, and the estimate names them without a price.
+A volume of the image is not there where the configuration maps its device: an `ebs_block_device` of the instance or a mapping of its launch template takes its place, and `no_device` takes it away. An instance that already runs keeps the volumes that the state lists. The plan does not tell which volumes of the image are left where a device is mapped whose name waits for the apply, or where an instance uses a launch template that the plan does not hold. The estimate then names them without a price.
 
 An `aws_batch_compute_environment` can name an image itself, and so can its launch template. Where both do, the plan does not tell which one runs, and the estimate reads neither. The volumes of an environment, and those of an `aws_lambda_capacity_provider`, are there while its instances run. So 100 GB for `instance_hours` of a quarter of the month is priced as 25 GB for the whole month. State those hours as a whole number: with a part of an hour, the volumes are left out and named.
 
@@ -2713,6 +2713,7 @@ A workflow of yours may plan pull requests with no stored key already. `init` th
 | ----- | -------------------- | ------------------------- |
 | AWS | `aws-actions/configure-aws-credentials` | `role-to-assume` |
 | Azure | `azure/login` | `client-id`, `tenant-id` and `subscription-id` |
+| Azure, by its Terraform provider | A step that plans, with `ARM_USE_OIDC` set to `true` in the `env` of the step, its job or the workflow | `ARM_CLIENT_ID`, `ARM_TENANT_ID` and `ARM_SUBSCRIPTION_ID` |
 | Google Cloud | `google-github-actions/auth` | `workload_identity_provider`, and `service_account` where it names one |
 
 Your cloud must accept the new workflow too. A trust that accepts the repository's pull requests does. A trust that names a workflow or a branch refuses it, and the plan then fails to sign in. Add the new workflow to the trust, or go back to a stored key:

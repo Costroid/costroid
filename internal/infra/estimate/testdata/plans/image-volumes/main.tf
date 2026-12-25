@@ -64,6 +64,19 @@ resource "aws_instance" "runs" {
   availability_zone = "eu-central-1a"
 }
 
+# The plan does not tell the name of its own volume's device.
+resource "aws_instance" "untold" {
+  ami               = data.aws_ami.layers.id
+  instance_type     = "m7i.large"
+  availability_zone = "eu-central-1a"
+
+  ebs_block_device {
+    device_name = aws_launch_template.less.id
+    volume_size = 20
+    volume_type = "gp3"
+  }
+}
+
 # It runs from this image, and gets a larger type in place. It keeps the volumes
 # it runs with.
 resource "aws_instance" "grows" {
