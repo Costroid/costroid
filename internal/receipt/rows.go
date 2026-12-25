@@ -213,3 +213,23 @@ func Days(r Receipt, held func(session string) bool) (first, last string, sessio
 	}
 	return first, last, len(seen)
 }
+
+// Fallbacks are the models whose price is not their own, each once for each
+// reason, in the receipt's order.
+func Fallbacks(priced Priced) []Fallback {
+	var models []Fallback
+	for _, row := range priced.rows {
+		why, noted := focus.FallbackNoted(row.ChargeDescription)
+		model := Fallback{Model: row.Tags[focus.TagModel], Fallback: why}
+		if noted && !slices.Contains(models, model) {
+			models = append(models, model)
+		}
+	}
+	return models
+}
+
+// Fallback is a model priced at another's price, and why.
+type Fallback struct {
+	Model string
+	focus.Fallback
+}

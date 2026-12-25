@@ -211,14 +211,14 @@ func TestDemoNamesInitAboveTheVerdictSentence(t *testing.T) {
 			t.Fatalf("%s: exit %d: %s", state, code, shown)
 		}
 		paragraphs := strings.Split(strings.TrimSuffix(shown, "\n"), "\n\n")
-		if len(paragraphs) < 3 || paragraphs[len(paragraphs)-2] != nextAfterDemo {
+		if len(paragraphs) < 3 || paragraphs[len(paragraphs)-2] != nextAfterDemo+"\n"+planAfterDemo {
 			t.Errorf("%s: the next command does not stand above the last paragraph:\n%s", state, shown)
 		}
 		if last := paragraphs[len(paragraphs)-1]; strings.Contains(last, "Next:") || strings.Count(shown, "Next:") != 1 {
 			t.Errorf("%s: demo does not end on the verdict sentence alone:\n%s", state, last)
 		}
 		_, stdout, stderr := execute(t, "demo", "--state", state)
-		if stderr != "\n"+nextAfterDemo+"\n" || stdout != strings.Replace(shown, "\n"+nextAfterDemo+"\n", "", 1) {
+		if stderr != "\n"+nextAfterDemo+"\n"+planAfterDemo+"\n" || stdout != strings.Replace(shown, "\n"+nextAfterDemo+"\n"+planAfterDemo+"\n", "", 1) {
 			t.Errorf("%s: stderr does not hold the next command alone, and stdout the rest: %q", state, stderr)
 		}
 		if _, markdown, said := execute(t, "demo", "--state", state, "--markdown"); strings.Contains(markdown+said, "Next:") {

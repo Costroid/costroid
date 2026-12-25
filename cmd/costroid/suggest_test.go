@@ -1,0 +1,127 @@
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid"
+)
+
+const planOnPull = `on:
+  pull_request:
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: terraform init
+      - run: terraform plan -input=false
+`
+
+// TestARepositoryOfTerraformIsSentToThePlan holds the first command init and
+// doctor name to what the repository holds: a plan's price where there is
+// infrastructure and no trace of a coding agent, and an agent's elsewhere. The
+// command init names is one that runs.
+func TestARepositoryOfTerraformIsSentToThePlan(t *testing.T) {
+	const holds = "This repository holds Terraform, and nothing in it names a coding agent."
+	terraform := map[string]string{"infra/main.tf": onAWS}
+	with := func(name, text string) map[string]string {
+		return map[string]string{"infra/main.tf": onAWS, name: text}
+	}
+	for name, c := range map[string]struct {
+		files map[string]string
+		plan  bool
+	}{
+		"Terraform alone":            {files: terraform, plan: true},
+		"Terraform it plans already": {files: with(workflowDir+"/terraform.yml", planOnPull), plan: true},
+		"Terraform and a CLAUDE.md":  {files: with("CLAUDE.md", "# Notes\n")},
+		"Terraform and an agent's job on GitLab": {
+			files: with(gitlabCI, "review:\n  script:\n    - claude -p \"Review it.\"\n"),
+		},
+		"no Terraform": {files: map[string]string{"main.go": "package main\n"}},
+	} {
+		for _, host := range []string{githubHost, gitlabHost} {
+			root := doctorRepository(t, c.files)
+			want := initExample(host)
+			if c.plan {
+				want = "costroid init " + host + " --agent none"
+			}
+			code, _, refusal := runInit(t, root, releaseBuild, costroid.Recipes, host)
+			if code != exitUsage || !strings.Contains(refusal, "\nExample:\n  "+want+"\n") || strings.Contains(refusal, holds) != c.plan {
+				t.Errorf("%s: init %s exits %d and names no %q:\n%s", name, host, code, want, refusal)
+				continue
+			}
+			runsTheExample(t, root, refusal, host)
+		}
+		_, stdout, _ := runDoctor(t, doctorRepository(t, c.files), ghHost("", ""))
+		want := "run costroid init github --agent claude"
+		if c.files[gitlabCI] != "" {
+			want = "run costroid init gitlab --agent claude"
+		}
+		if c.plan {
+			want = "run costroid init github --agent none, which prices the Terraform here on each pull request"
+		}
+		if !strings.Contains(stdout, want+"\n") {
+			t.Errorf("%s: doctor does not say %q:\n%s", name, want, stdout)
+		}
+	}
+	troubleshootingLists(t, holds)
+}
+
+// TestInitSaysWhenAPlanIsMadeTwice runs init where a workflow of the team
+// plans pull requests, and where none does.
+func TestInitSaysWhenAPlanIsMadeTwice(t *testing.T) {
+	said := secondPlan(workflowDir+"/terraform.yml", initOut[githubHost])
+	for name, c := range map[string]struct {
+		workflow string
+		twice    bool
+	}{
+		"a plan on pull requests":     {workflow: planOnPull, twice: true},
+		"a plan on the main branch":   {workflow: strings.Replace(planOnPull, "pull_request", "push", 1)},
+		"a comment that names a plan": {workflow: strings.Replace(planOnPull, "- run: terraform plan -input=false", "- run: |\n          # terraform plan runs elsewhere\n          terraform validate", 1)},
+	} {
+		root := doctorRepository(t, map[string]string{"infra/main.tf": onAWS, workflowDir + "/terraform.yml": c.workflow})
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent)
+		if code != 0 {
+			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
+		}
+		if strings.Contains(strings.Join(strings.Fields(stderr), " "), said) != c.twice {
+			t.Errorf("%s: init says that it is planned twice: %t, want %t:\n%s", name, !c.twice, c.twice, stderr)
+		}
+	}
+	_, anchor, _ := strings.Cut(said, "/infrastructure#")
+	page := readFile(t, filepath.Join(filepath.Dir(troubleshootingPage), "infrastructure.md"))
+	if anchor == "" || !strings.Contains(strings.ToLower(page), "\n### "+strings.ReplaceAll(anchor, "-", " ")+"\n") {
+		t.Errorf("docs/infrastructure.md has no part %q", anchor)
+	}
+}
+
+// TestInitOnGitLabSaysWhenAnAgentRunsTwice runs init in projects whose
+// pipeline runs an agent in no job, in one and in two.
+func TestInitOnGitLabSaysWhenAnAgentRunsTwice(t *testing.T) {
+	const (
+		review = "review:\n  script:\n    - npx @anthropic-ai/claude-code --version\n    - git diff | claude -p \"Review it.\"\n"
+		fix    = "fix:\n  before_script:\n    - codex --version\n  script: codex exec \"Fix it.\"\n"
+	)
+	for pipeline, jobs := range map[string][]string{
+		"build:\n  script:\n    - claude --version\n    # claude -p\n": nil,
+		review:       {"review"},
+		review + fix: {"review", "fix"},
+	} {
+		root := doctorRepository(t, map[string]string{gitlabCI: pipeline})
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", "claude")
+		if code != 0 {
+			t.Fatalf("init exited %d: %s", code, stderr)
+		}
+		flat := strings.Join(strings.Fields(stderr), " ")
+		if len(jobs) == 0 {
+			if strings.Contains(flat, "runs another") {
+				t.Errorf("init says that an agent runs twice in\n%s\n%s", pipeline, stderr)
+			}
+			continue
+		}
+		if !strings.Contains(flat, secondAgent(jobs)) {
+			t.Errorf("init does not say %q:\n%s", secondAgent(jobs), stderr)
+		}
+	}
+}

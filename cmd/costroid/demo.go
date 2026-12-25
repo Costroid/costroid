@@ -233,7 +233,7 @@ func printDemo(ctx context.Context, state string, markdown bool, stdout, stderr 
 	if err := printComment(stdout, forTerminal(body)); err != nil {
 		return err
 	}
-	cli.Say(stderr, "\n%s\n", nextAfterDemo)
+	cli.Say(stderr, "\n%s\n%s\n", nextAfterDemo, planAfterDemo)
 	return printComment(stdout, "\n"+paragraph(comment.VerdictSentence(input))+"\n")
 }
 

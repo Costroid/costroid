@@ -448,7 +448,7 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 		return noteNotEstimated(flags, focusfile.NotAvailable(source), stderr)
 	case errors.Is(err, fs.ErrNotExist):
 		reason = focusfile.ReasonNoFile
-		return fmt.Errorf("plan %s does not exist: write it with terraform show -json plan.bin > %s, or pass --optional where that step can be skipped", ask.planPath, ask.planPath)
+		return planNotThere(ask.planPath)
 	case err != nil:
 		return err
 	}
@@ -740,6 +740,11 @@ func sayPreview(stderr io.Writer, p *plan.Plan) {
 // error, as one does with no credentials for the provider, and its JSON then
 // names no resource: read as a plan, it would say that nothing costs money.
 func parsePlan(path string, data []byte) (*plan.Plan, error) {
+	if bytes.HasPrefix(data, []byte("PK\x03\x04")) {
+		// terraform plan -out writes a zip archive.
+		written := planJSON(path)
+		return nil, fmt.Errorf("plan %s is the saved plan itself, and this command reads its JSON: %s, then name %s", path, showCommand(path, written), written)
+	}
 	p, err := plan.ParseBeside(data, filepath.Dir(path))
 	if err != nil {
 		return nil, fmt.Errorf("plan %s: %w", path, err)
@@ -751,6 +756,52 @@ func parsePlan(path string, data []byte) (*plan.Plan, error) {
 		return nil, fmt.Errorf("plan %s ended in an error and names no resource, so it has nothing to price: run terraform plan again until it ends without one, and write its JSON from that plan", path)
 	}
 	return p, nil
+}
+
+// planNotThere says how to write the plan that is not there. A shell empties the
+// file after > before it runs the command, so the two files it names are never
+// one.
+func planNotThere(path string) error {
+	const skipped = ", or pass --optional where that step can be skipped"
+	saved, written := path, planJSON(path)
+	if written == path {
+		saved = filepath.Join(filepath.Dir(path), "plan.bin")
+	} else if _, err := os.Stat(written); err == nil {
+		return fmt.Errorf("plan %s does not exist, and %s does: name that one%s", path, written, skipped)
+	}
+	named := ""
+	if written != path {
+		named = ", and name " + written
+	}
+	command, plan := terraformFor(saved)
+	return fmt.Errorf("plan %s does not exist: save one with %s, write its JSON with %s%s%s", path, cli.CommandLine(append(command, "plan", "-out="+plan)), showCommand(saved, written), named, skipped)
+}
+
+// planJSON is where the JSON of the plan at path goes: path itself when it is
+// named as JSON, and otherwise a file beside it.
+func planJSON(path string) string {
+	if strings.EqualFold(filepath.Ext(path), ".json") {
+		return path
+	}
+	return strings.TrimSuffix(path, filepath.Ext(path)) + ".json"
+}
+
+// showCommand writes the JSON of the plan saved at from to the file at to.
+func showCommand(from, to string) string {
+	command, saved := terraformFor(from)
+	return cli.CommandLine(append(command, "show", "-json", saved)) + " > " + cli.CommandLine([]string{to})
+}
+
+// terraformFor is how to run terraform on the plan at path, and what to call
+// the plan there: in the plan's own directory where that holds the
+// configuration, since terraform needs the providers installed beside it.
+func terraformFor(path string) (command []string, plan string) {
+	directory := filepath.Dir(path)
+	held, err := filepath.Glob(filepath.Join(directory, "*.tf"))
+	if directory == "." || err != nil || len(held) == 0 {
+		return []string{"terraform"}, path
+	}
+	return []string{"terraform", "-chdir=" + directory}, filepath.Base(path)
 }
 
 // sayUnchanged says that a change set holds no change, which is no fault, and

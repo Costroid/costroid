@@ -87,6 +87,12 @@ type terraformSettings struct {
 	// asks are the variables no file gives a value to, region says that AWS's
 	// provider states none, and services is what else the plans reach.
 	asks []tffiles.Variable
+	// local are the files that give one of them on this machine and that Git
+	// ignores.
+	local []string
+	// held is the sign-in to its cloud that a workflow of the repository plans
+	// with.
+	held heldIdentity
 	// reads are the variables of the environment that files of Terragrunt read.
 	reads []string
 	// missing are the settings of the state that no file gives and that one
@@ -155,7 +161,13 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	}
 	planned, _ := found.jobs()
 	for _, job := range planned {
+		job.given = append(slices.Clone(job.given), found.given[job.directory]...)
 		clouds = append(clouds, settings.ask(found.wants[job.directory], job)...)
+		for _, file := range found.local[job.directory] {
+			if !settings.hcp.plans && !slices.Contains(settings.local, file) {
+				settings.local = append(settings.local, file)
+			}
+		}
 		if lacks := found.stateLacks(job); found.sharesState(lacks) {
 			settings.missing = append(settings.missing, lacks...)
 		}

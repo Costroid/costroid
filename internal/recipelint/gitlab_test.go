@@ -191,8 +191,8 @@ func TestGitLabCosignBindsTheCommit(t *testing.T) {
 
 const (
 	reportExitCodes = "  allow_failure:\n    exit_codes: [3]\n"
-	gateRule        = "    - if: $COSTROID_GITLAB_TOKEN && $COSTROID_GATE\n      when: always\n"
-	openRule        = "    - if: $COSTROID_GITLAB_TOKEN\n      when: always\n      allow_failure: true\n"
+	gateRule        = "    - if: $COSTROID_GATE\n      when: always\n"
+	openRule        = "    - when: always\n      allow_failure: true\n"
 	gateFlag        = "${COSTROID_GATE:+--exit-on-verdict}"
 )
 

@@ -307,7 +307,7 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 		}
 		lines = append(lines, models...)
 	}
-	lines = append(lines, templateLines(templates, on)...)
+	lines = append(lines, templateLines(root, templates, on)...)
 	lines = append(lines, installHostsLine(flows, templates, on)...)
 	agents := agentsRun(flows, templates)
 	lines = append(lines, machineLines(ctx, root, host, agents)...)
@@ -494,12 +494,12 @@ func configLines(root string) ([]finding, error) {
 // init --existing, which reports from that workflow instead of adding one.
 func workflowLines(root string, flows []workflow) []finding {
 	if !slices.ContainsFunc(flows, func(flow workflow) bool { return len(flow.costroid) > 0 }) {
-		fix := "run costroid init github --agent claude"
+		fix := initFix(root, githubHost)
 		if index := slices.IndexFunc(flows, func(flow workflow) bool { return flow.action != "" }); index >= 0 {
 			fix = existingFix(flows[index])
 		}
 		if _, err := os.Stat(filepath.Join(root, gitlabCI)); err == nil {
-			fix += ", or on GitLab " + gitlabInitFix
+			fix += ", or on GitLab " + initFix(root, gitlabHost)
 		}
 		return []finding{warn("no workflow in "+defaultWorkflows+" calls Costroid's action", fix)}
 	}
