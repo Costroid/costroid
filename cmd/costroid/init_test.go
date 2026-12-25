@@ -2948,6 +2948,59 @@ func TestInitPlatformURLWritesTheConnectWorkflow(t *testing.T) {
 		}
 	})
 
+	t.Run("a repository that has the check", func(t *testing.T) {
+		root := t.TempDir()
+		check := filepath.Join(root, workflowDir, "costroid.yml")
+		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude"); code != 0 {
+			t.Fatalf("exit %d, stderr %q", code, stderr)
+		}
+		// What the team changed in the check stays.
+		writeFile(t, check, readFile(t, check)+"# the team's own line\n")
+		before := tree(t, root)
+		existing := workflowDir + "/costroid.yml"
+		code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", existing, "--platform-url", "https://app.costroid.com")
+		if code != 0 || !strings.HasPrefix(patch, newFileHeader+"+++ b/"+connectWorkflow+"\n") || strings.Count(patch, "+++ ") != 1 || !strings.Contains(stderr, "a patch for "+connectWorkflow+" alone, and wrote nothing") {
+			t.Errorf("--existing: exit %d, stderr %q, patch:\n%s", code, stderr, patch)
+		}
+		if !reflect.DeepEqual(before, tree(t, root)) {
+			t.Fatal("--existing changed the repository")
+		}
+		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--platform-url", "https://app.costroid.com")
+		if code != 0 || stdout != "" || !strings.Contains(stderr, "costroid: "+existing+" exists and sends its rows once COSTROID_PLATFORM_URL is set, so init left it as it is\n") {
+			t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+		}
+		written := readFile(t, filepath.Join(root, connect))
+		if want := patchedFile(patch); written != want {
+			t.Errorf("init wrote another connect workflow than its patch does:\n%s", written)
+		}
+		after := tree(t, root)
+		delete(after, filepath.Join(root, connect))
+		if !reflect.DeepEqual(before, after) {
+			t.Error("init changed another file than the connect workflow")
+		}
+		want := []string{"gh variable set COSTROID_PLATFORM_URL --body https://app.costroid.com", "git switch -c try-costroid", "git add " + connectWorkflow, `git commit -m "Add the costroid check"`, "git push --set-upstream origin try-costroid", "gh pr create --fill"}
+		if got := printedCommands(t, stderr); !slices.Equal(got, want) {
+			t.Errorf("the commands left are %q, want %q", got, want)
+		}
+		// Both are here now, so neither way has anything to write.
+		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--platform-url", "https://app.costroid.com"); code != exitFailure || !strings.Contains(stderr, connectWorkflow+" exists: pass --force to replace it") {
+			t.Errorf("a second time: exit %d, stderr %q", code, stderr)
+		}
+		if code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", existing, "--platform-url", "https://app.costroid.com"); code != 0 || patch != "" || !strings.Contains(stderr, "so init has nothing to add") {
+			t.Errorf("--existing a second time: exit %d, patch %q, stderr %q", code, patch, stderr)
+		}
+	})
+
+	t.Run("another workflow in the check's place", func(t *testing.T) {
+		root := t.TempDir()
+		writeFile(t, filepath.Join(root, workflowDir, "costroid.yml"), "a team's own workflow\n")
+		before := tree(t, root)
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--platform-url", "https://app.costroid.com")
+		if code != exitFailure || !strings.Contains(stderr, "costroid.yml exists: pass --force to replace it\n") || !reflect.DeepEqual(before, tree(t, root)) {
+			t.Errorf("exit %d, stderr %q", code, stderr)
+		}
+	})
+
 	t.Run("--out names its path", func(t *testing.T) {
 		root := t.TempDir()
 		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--platform-url", "https://app.costroid.com", "--out", connectWorkflow)
@@ -2959,6 +3012,17 @@ func TestInitPlatformURLWritesTheConnectWorkflow(t *testing.T) {
 	t.Run("--existing writes nothing", func(t *testing.T) {
 		existingPatch(t, existingReview, "--platform-url", "https://app.costroid.com")
 	})
+}
+
+// patchedFile is the file a patch of one new file creates.
+func patchedFile(patch string) string {
+	var file strings.Builder
+	for line := range strings.Lines(patch) {
+		if added, found := strings.CutPrefix(line, "+"); found && !strings.HasPrefix(line, "+++ ") {
+			file.WriteString(added)
+		}
+	}
+	return file.String()
 }
 
 // TestExistingPlatformURLPrintsTheConnectWorkflow holds the third block of
