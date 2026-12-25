@@ -22,7 +22,7 @@ const (
 	recipesDir   = "../../recipes"
 	actionDir    = "../../action"
 	recipesDoc   = "../../docs/recipes.md"
-	shippedFiles = 33
+	shippedFiles = 35
 	testVersion  = "1.2.3"
 )
 

@@ -251,33 +251,35 @@ func gitlabJobs(t *testing.T, runs recipeRuns) []recipeJob {
 	return jobs
 }
 
-// azureJobs reads the pipeline's jobs. Their token holds the rights of the
-// account the project's builds run as, which a person sets, so what the
-// manifest states for a job is what it asks.
+// azureJobs reads the jobs of the pipeline and of the template that comments on
+// a plan of the team's own. Their token holds the rights of the account the
+// project's builds run as, which a person sets, so what the manifest states for
+// a job is what it asks.
 func azureJobs(t *testing.T, runs recipeRuns) []recipeJob {
 	t.Helper()
-	const file = "recipes/azure-pipelines.yml"
-	var pipeline struct {
-		Jobs []struct {
-			Name  string `yaml:"job"`
-			Steps []struct {
-				Script string `yaml:"bash"`
-			} `yaml:"steps"`
-		} `yaml:"jobs"`
-	}
-	if err := yaml.Unmarshal(read(t, filepath.Join("..", file)), &pipeline); err != nil {
-		t.Fatal(err)
-	}
 	var jobs []recipeJob
-	for _, job := range pipeline.Jobs {
-		var made []string
-		for _, step := range job.Steps {
-			made = append(made, runs.inText(step.Script)...)
+	for _, file := range []string{"recipes/azure-pipelines.yml", "recipes/azure-own-plan-report.yml"} {
+		var pipeline struct {
+			Jobs []struct {
+				Name  string `yaml:"job"`
+				Steps []struct {
+					Script string `yaml:"bash"`
+				} `yaml:"steps"`
+			} `yaml:"jobs"`
 		}
-		jobs = append(jobs, recipeJob{file, job.Name, "azure", nil, sortedUnique(made)})
-	}
-	if len(jobs) == 0 {
-		t.Fatal("the pipeline holds no job")
+		if err := yaml.Unmarshal(read(t, filepath.Join("..", file)), &pipeline); err != nil {
+			t.Fatal(err)
+		}
+		if len(pipeline.Jobs) == 0 {
+			t.Fatalf("%s holds no job", file)
+		}
+		for _, job := range pipeline.Jobs {
+			var made []string
+			for _, step := range job.Steps {
+				made = append(made, runs.inText(step.Script)...)
+			}
+			jobs = append(jobs, recipeJob{file, job.Name, "azure", nil, sortedUnique(made)})
+		}
 	}
 	return jobs
 }

@@ -3332,6 +3332,37 @@
       }
     },
     {
+      "name": "azure-own-plan-report.yml, job costroid_report",
+      "file": "recipes/azure-own-plan-report.yml",
+      "job": "costroid_report",
+      "token": "SYSTEM_ACCESSTOKEN",
+      "runs": [
+        "costroid report"
+      ],
+      "permissions": {
+        "pull-request-contribute": {
+          "level": "write",
+          "calls": [
+            "azure-create-thread",
+            "azure-update-comment",
+            "azure-update-thread"
+          ],
+          "steps": []
+        },
+        "repository": {
+          "level": "read",
+          "calls": [
+            "azure-list-threads",
+            "azure-get-pull-request",
+            "azure-get-branch",
+            "azure-read-file",
+            "azure-get-repository"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
       "name": "the GitHub App",
       "token": "the App's installation token",
       "runs": [

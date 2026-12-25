@@ -264,6 +264,15 @@ The `costroid:report` job's token is `COSTROID_GITLAB_TOKEN`, and its user holds
 
 The `report` job's token is the build's own, `System.AccessToken`, which it reads as `SYSTEM_ACCESSTOKEN`. The rights are those of the account the project's builds run as.
 
+### `azure-own-plan-report.yml`
+
+| Job               | Permission                            | Can read                                                                                                                                                                                      | Can change        |
+| ----------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `costroid_report` | the right Contribute to pull requests | nothing                                                                                                                                                                                       | Costroid's thread |
+| `costroid_report` | the right Read                        | the pull request's threads; the pull request's target branch, and whether it comes from a fork; a branch's head commit; `costroid.yml` and the policy it names; whether the project is public | nothing           |
+
+The `costroid_report` job's token is the build's own, `System.AccessToken`, which it reads as `SYSTEM_ACCESSTOKEN`. The rights are those of the account the project's builds run as.
+
 ## The GitHub App
 
 | Permission            | Can read                                                              | Can change               |
