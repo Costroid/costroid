@@ -1939,8 +1939,8 @@ fails-on-an-earlier-commit	5.00
 fails-on-an-earlier-commit	8
 fails-on-an-earlier-commit	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.
 fails-on-an-earlier-commit	List-equivalent, not billed
+fails-on-an-earlier-commit	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-fails-on-an-earlier-commit	Run budget: unchecked rows cannot satisfy a budget.
 fails-on-an-earlier-commit	USD 0.0000008
 fails-on-an-earlier-commit	USD 0.000136
 fails-on-an-earlier-commit	USD 0.00015605
@@ -2010,8 +2010,8 @@ fails-on-an-earlier-commit-approved	5.00
 fails-on-an-earlier-commit-approved	8
 fails-on-an-earlier-commit-approved	Failed by an infrastructure limit on an earlier commit, approved by octocat: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push.
 fails-on-an-earlier-commit-approved	List-equivalent, not billed
+fails-on-an-earlier-commit-approved	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit-approved	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-fails-on-an-earlier-commit-approved	Run budget: unchecked rows cannot satisfy a budget.
 fails-on-an-earlier-commit-approved	USD 0.0000008
 fails-on-an-earlier-commit-approved	USD 0.000136
 fails-on-an-earlier-commit-approved	USD 0.00015605
@@ -2080,8 +2080,8 @@ fails-on-an-earlier-commit-plan-refused	5.00
 fails-on-an-earlier-commit-plan-refused	8
 fails-on-an-earlier-commit-plan-refused	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.
 fails-on-an-earlier-commit-plan-refused	List-equivalent, not billed
+fails-on-an-earlier-commit-plan-refused	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit-plan-refused	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-fails-on-an-earlier-commit-plan-refused	Run budget: unchecked rows cannot satisfy a budget.
 fails-on-an-earlier-commit-plan-refused	USD 0.0000008
 fails-on-an-earlier-commit-plan-refused	USD 0.000136
 fails-on-an-earlier-commit-plan-refused	USD 0.00015605
@@ -2130,7 +2130,7 @@ fails-on-an-earlier-commit-withheld	2026-12
 fails-on-an-earlier-commit-withheld	2026-12-23
 fails-on-an-earlier-commit-withheld	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run was priced at list (List-equivalent, not billed). Run the plan on this commit, or approve it. Amounts are withheld here.
 fails-on-an-earlier-commit-withheld	List-equivalent, not billed
-fails-on-an-earlier-commit-withheld	Run budget: unchecked rows cannot satisfy a budget.
+fails-on-an-earlier-commit-withheld	Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral.
 fails-on-an-earlier-commit-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/accuracy)
 fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/approval)
@@ -4278,8 +4278,8 @@ keeps-a-failure	5.00
 keeps-a-failure	8
 keeps-a-failure	Failed by an earlier report on this commit: this run cost USD 0.001619725 at list (List-equivalent, not billed). A run that a comment or a review starts does not clear it.
 keeps-a-failure	List-equivalent, not billed
+keeps-a-failure	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 keeps-a-failure	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-keeps-a-failure	Run budget: unchecked rows cannot satisfy a budget.
 keeps-a-failure	USD 0.0000008
 keeps-a-failure	USD 0.000136
 keeps-a-failure	USD 0.00015605
@@ -4345,8 +4345,8 @@ keeps-a-failure-approved	5.00
 keeps-a-failure-approved	8
 keeps-a-failure-approved	Failed by an earlier report on this commit, approved by octocat: this run cost USD 0.001619725 at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push.
 keeps-a-failure-approved	List-equivalent, not billed
+keeps-a-failure-approved	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 keeps-a-failure-approved	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-keeps-a-failure-approved	Run budget: unchecked rows cannot satisfy a budget.
 keeps-a-failure-approved	USD 0.0000008
 keeps-a-failure-approved	USD 0.000136
 keeps-a-failure-approved	USD 0.00015605
@@ -4401,7 +4401,7 @@ keeps-a-failure-withheld	19
 keeps-a-failure-withheld	2026-12-23
 keeps-a-failure-withheld	Failed by an earlier report on this commit: this run was priced at list (List-equivalent, not billed). A run that a comment or a review starts does not clear it. Amounts are withheld here.
 keeps-a-failure-withheld	List-equivalent, not billed
-keeps-a-failure-withheld	Run budget: unchecked rows cannot satisfy a budget.
+keeps-a-failure-withheld	Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral.
 keeps-a-failure-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 keeps-a-failure-withheld	](https://docs.costroid.com/accuracy)
 keeps-a-failure-withheld	](https://docs.costroid.com/approval)
@@ -4517,8 +4517,8 @@ keeps-an-estimate-and-failure	5.00
 keeps-an-estimate-and-failure	8
 keeps-an-estimate-and-failure	Failed by an earlier report on this commit: this run cost USD 0.001619725 at list (List-equivalent, not billed). A run that a comment or a review starts does not clear it.
 keeps-an-estimate-and-failure	List-equivalent, not billed
+keeps-an-estimate-and-failure	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 keeps-an-estimate-and-failure	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-keeps-an-estimate-and-failure	Run budget: unchecked rows cannot satisfy a budget.
 keeps-an-estimate-and-failure	USD 0.0000008
 keeps-an-estimate-and-failure	USD 0.000136
 keeps-an-estimate-and-failure	USD 0.00015605
@@ -5375,8 +5375,8 @@ last-estimate-on-an-earlier-commit	5.00
 last-estimate-on-an-earlier-commit	8
 last-estimate-on-an-earlier-commit	List-equivalent, not billed
 last-estimate-on-an-earlier-commit	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+last-estimate-on-an-earlier-commit	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 last-estimate-on-an-earlier-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-last-estimate-on-an-earlier-commit	Run budget: unchecked rows cannot satisfy a budget.
 last-estimate-on-an-earlier-commit	USD 0.0000008
 last-estimate-on-an-earlier-commit	USD 0.000136
 last-estimate-on-an-earlier-commit	USD 0.00015605
@@ -5424,7 +5424,7 @@ last-estimate-on-an-earlier-commit-withheld	2026-12
 last-estimate-on-an-earlier-commit-withheld	2026-12-23
 last-estimate-on-an-earlier-commit-withheld	List-equivalent, not billed
 last-estimate-on-an-earlier-commit-withheld	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
-last-estimate-on-an-earlier-commit-withheld	Run budget: unchecked rows cannot satisfy a budget.
+last-estimate-on-an-earlier-commit-withheld	Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral.
 last-estimate-on-an-earlier-commit-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 last-estimate-on-an-earlier-commit-withheld	](https://docs.costroid.com/accuracy)
 last-estimate-on-an-earlier-commit-withheld	](https://docs.costroid.com/export)
@@ -6164,8 +6164,8 @@ no-estimate-on-this-commit	5.00
 no-estimate-on-this-commit	8
 no-estimate-on-this-commit	List-equivalent, not billed
 no-estimate-on-this-commit	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+no-estimate-on-this-commit	Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 no-estimate-on-this-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
-no-estimate-on-this-commit	Run budget: unchecked rows cannot satisfy a budget.
 no-estimate-on-this-commit	USD 0.0000008
 no-estimate-on-this-commit	USD 0.000136
 no-estimate-on-this-commit	USD 0.00015605
@@ -11082,7 +11082,7 @@ web-searches-left-out	2026-11-06
 web-searches-left-out	2026-11-19
 web-searches-left-out	3
 web-searches-left-out	7
-web-searches-left-out	Pull request budget: unchecked rows cannot satisfy a budget.
+web-searches-left-out	Pull request budget: USD 0.0717 at list (Tokens only, web searches left out) over this pull request's runs is within the USD 0.08 budget, by the job's own figures, so this rule stays neutral.
 web-searches-left-out	Run budget: USD 0.06, from `policy.run_budget_usd` in `costroid.yml`.
 web-searches-left-out	USD 0.0083
 web-searches-left-out	USD 0.03

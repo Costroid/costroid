@@ -6,7 +6,7 @@ Within budget, by the job's own figures: this run cost USD 0.0517 at list (Token
 
 **Within budget, by the job's own figures: this run cost USD 0.0517 at list (Tokens only, web searches left out) of the USD 0.06 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
-Pull request budget: unchecked rows cannot satisfy a budget. This pull request's runs cost USD 0.0717 at list (Tokens only, web searches left out) of the USD 0.08 budget.
+Pull request budget: USD 0.0717 at list (Tokens only, web searches left out) over this pull request's runs is within the USD 0.08 budget, by the job's own figures, so this rule stays neutral.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 

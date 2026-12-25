@@ -395,10 +395,8 @@ func infrastructureSentence(result policy.Result, shown, lacks bool) string {
 	switch result.Reason {
 	case policy.ReasonOverLimit:
 		return over + " " + limit + "."
-	case policy.ReasonWithinLimit:
-		return within + " " + limit + "."
-	case policy.ReasonUnverifiedRows:
-		return within + " " + limit + ", by the job's own figures, so this rule stays neutral."
+	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows:
+		return within + " " + limit + neutralClause(result.Reason) + "."
 	case policy.ReasonNoEstimate:
 		return "the rows hold no infrastructure estimate, so the rule did not run."
 	case policy.ReasonOtherCurrency:
