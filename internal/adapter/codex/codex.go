@@ -9,6 +9,7 @@ package codex
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,13 +51,17 @@ const (
 
 var versionPattern = regexp.MustCompile(`[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*`)
 
-// valueFlags are the exec flags that take the next argument as their value.
-// A flag not listed is read as taking none.
+// valueFlags are the exec flags that take the next argument as their value,
+// from codex exec --help of 0.164.0 to 0.180.0. A flag not listed is read as
+// taking none.
 var valueFlags = []string{
 	"-m", "--model", "-c", "--config", "-p", "--profile", "-s", "--sandbox",
 	"-C", "--cd", "-i", "--image", "-o", "--output-last-message",
 	"--output-schema", "--add-dir", "--color", "--local-provider",
-	"--enable", "--disable",
+	"--enable", "--disable", "--service-tier", "--effort", "--verbosity",
+	"--reasoning-summary", "--web-search", "--approvals-reviewer",
+	"-a", "--ask-for-approval", "--env", "--remote", "--remote-auth-token-env",
+	"--thread-source", "--cyber-access-program",
 }
 
 // Agent is the Codex CLI.
@@ -74,8 +79,8 @@ func (Agent) Plan(argv []string, _ decimal.Decimal) (adapter.Plan, error) {
 	if subcommand < 1 {
 		return adapter.Plan{}, fmt.Errorf("codex: only `codex exec` reports usage on a stream, so the command needs exec")
 	}
-	if first, ok := firstPositional(argv[subcommand+1:]); ok && first == "resume" {
-		return adapter.Plan{}, fmt.Errorf("codex: exec resume reports the whole thread's earlier spend, and the stream gives no way to subtract it; start a new thread")
+	if first, ok := firstPositional(argv[subcommand+1:]); ok && (first == "resume" || first == "fork") {
+		return adapter.Plan{}, fmt.Errorf("codex: exec %s reports the whole thread's earlier spend, and the stream gives no way to subtract it; start a new thread", first)
 	}
 	planned := slices.Clone(argv)
 	if !slices.Contains(argv, "--json") {
@@ -120,6 +125,7 @@ func (Agent) NewSession(plan adapter.Plan) adapter.Session {
 		planned:   plan.Enforcement,
 		home:      homeDir(),
 		model:     modelOf(plan.Argv),
+		tier:      tierFrom(plan.Argv, filepath.Join(homeDir(), "config.toml")),
 		costBasis: costBasisOf(os.Getenv(codexAPIKeyVariable)),
 		version:   versionOf(plan.Argv),
 	}
@@ -149,79 +155,113 @@ func modelOf(argv []string) string {
 	return modelFrom(argv, filepath.Join(homeDir(), "config.toml"))
 }
 
+// asked is the model and the service tier a run asks for before its thread's
+// rollout file says so. The file, when read, stands above both.
+type asked struct {
+	model, tier string
+}
+
 // modelFrom picks the model as Codex does: the model flag, then the selected
 // profile's model, then a model set by a config override, then the config
 // file's own. The rollout file's turn_context, when read, stands above all.
 func modelFrom(argv []string, configPath string) string {
-	args := modelFromArgs(argv)
-	if args.model != "" {
-		return args.model
-	}
-	config := readConfig(configPath)
-	profile := args.profile
-	if profile == "" {
-		profile = config.profile
-	}
-	if model := config.profiles[profile]; profile != "" && model != "" {
-		return model
-	}
-	if args.override != "" {
-		return args.override
-	}
-	if config.model != "" {
-		return config.model
-	}
-	return UnknownModel
+	return cmp.Or(settingFrom(argv, configPath, "model"), UnknownModel)
 }
 
-// argsModel is what a command line says about the model. A later flag
-// replaces an earlier one.
-type argsModel struct {
-	// model is the -m or --model value.
-	model string
-	// override is a model set by -c or --config.
-	override string
+// tierFrom picks the service tier in the same order. It is empty when the run
+// asks for none. The rollout file's thread settings, when read, stand above it.
+func tierFrom(argv []string, configPath string) string {
+	return settingFrom(argv, configPath, "service_tier")
+}
+
+// settingFrom is what the command and the config files set under a key of
+// config.toml, or empty. A profile is a table of config.toml, or a file of its
+// own beside it, <name>.config.toml, which Codex 0.164.0 reads over
+// config.toml and under the command's overrides.
+func settingFrom(argv []string, configPath, key string) string {
+	args := readArgs(argv)
+	config := readConfig(configPath)
+	profile := cmp.Or(args.profile, config.profile)
+	var own string
+	if profilePattern.MatchString(args.profile) {
+		own = readConfig(filepath.Join(filepath.Dir(configPath), args.profile+".config.toml")).values[key]
+	}
+	return cmp.Or(args.flags[key], config.profiles[profile][key], args.overrides[key], own, config.values[key])
+}
+
+// profilePattern is a profile's name that can name a file.
+var profilePattern = regexp.MustCompile(`^[0-9A-Za-z_-]+$`)
+
+// settingFlags are the flags that set a key of config.toml.
+var settingFlags = map[string]string{"-m": "model", "--model": "model", "--service-tier": "service_tier"}
+
+// argsConfig is what a command line sets, each by its config.toml key. A later
+// flag replaces an earlier one.
+type argsConfig struct {
+	// flags holds the values the keys' own flags set.
+	flags map[string]string
+	// overrides holds the values -c or --config set.
+	overrides map[string]string
 	// profile is the -p or --profile value, or a profile set by -c.
 	profile string
 }
 
-// modelFromArgs reads -m, --model, -p, --profile, -c and --config, each with
-// its value in the next argument or after "=". A -c value is a TOML key and
-// value, with or without spaces around "=" and with either quote.
-func modelFromArgs(argv []string) argsModel {
-	var found argsModel
+// readArgs reads -m, --model, --service-tier, -p, --profile, -c and --config,
+// each with its value in the next argument or after "=". A -c value is a TOML
+// key and value, with or without spaces around "=" and with either quote.
+func readArgs(argv []string) argsConfig {
+	found := argsConfig{flags: map[string]string{}, overrides: map[string]string{}}
 	for i := 0; i < len(argv); i++ {
 		arg := argv[i]
 		if arg == "--" {
 			break
 		}
 		flag, value, inline := strings.Cut(arg, "=")
+		key := settingFlags[flag]
+		if key == "" && !slices.Contains([]string{"-p", "--profile", "-c", "--config"}, flag) {
+			continue
+		}
 		if !inline {
-			if !slices.Contains([]string{"-m", "--model", "-p", "--profile", "-c", "--config"}, arg) || i+1 == len(argv) {
+			if i+1 == len(argv) {
 				continue
 			}
 			i++
 			value = argv[i]
 		}
 		switch flag {
-		case "-m", "--model":
-			found.model = value
 		case "-p", "--profile":
 			found.profile = value
 		case "-c", "--config":
-			key, setting, ok := strings.Cut(value, "=")
+			name, setting, ok := strings.Cut(value, "=")
 			if !ok {
 				continue
 			}
-			switch strings.TrimSpace(key) {
-			case "model":
-				found.override = tomlString(setting)
-			case "profile":
+			if name = strings.TrimSpace(name); name == "profile" {
 				found.profile = tomlString(setting)
+			} else {
+				found.overrides[name] = tomlString(setting)
 			}
+		default:
+			found.flags[key] = value
 		}
 	}
 	return found
+}
+
+// tierPattern is a service tier's name. Codex takes any text for one.
+var tierPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
+
+// tierOf is the catalog's name of a service tier as Codex names it. Codex asks
+// OpenAI for priority where its own settings say fast, and the sheet names
+// that tier fast. No tier, default and auto are the standard tier.
+func tierOf(tier string) string {
+	switch tier = strings.ToLower(tier); {
+	case tier == "priority":
+		return catalog.TierFast
+	case tier == "default", tier == "auto", !tierPattern.MatchString(tier):
+		return catalog.TierStandard
+	}
+	return tier
 }
 
 // tomlString reads a TOML value as a string: a basic or literal string, or,
@@ -275,19 +315,23 @@ func homeDir() string {
 	return filepath.Join(home, ".codex")
 }
 
-// codexConfig is what config.toml says about the model.
+// codexConfig is what config.toml says about the model and the service tier.
 type codexConfig struct {
-	model   string
 	profile string
-	// profiles holds each [profiles.<name>] table's model.
-	profiles map[string]string
+	// values holds the top-level keys this reader takes, and profiles each
+	// [profiles.<name>] table's.
+	values   map[string]string
+	profiles map[string]map[string]string
 }
 
-// readConfig reads the top-level model and profile keys and each profile's
-// model, as plain or quoted keys, under a table header or dotted. A file that
-// cannot be read says nothing.
+// configKeys are the keys readConfig takes.
+var configKeys = []string{"model", "service_tier"}
+
+// readConfig reads the top-level profile key, and the model and the service
+// tier at the top level and in each profile, as plain or quoted keys, under a
+// table header or dotted. A file that cannot be read says nothing.
 func readConfig(path string) codexConfig {
-	config := codexConfig{profiles: map[string]string{}}
+	config := codexConfig{values: map[string]string{}, profiles: map[string]map[string]string{}}
 	file, err := os.Open(path)
 	if err != nil {
 		return config
@@ -307,12 +351,15 @@ func readConfig(path string) codexConfig {
 		}
 		path := append(slices.Clone(table), tomlKey(key)...)
 		switch {
-		case slices.Equal(path, []string{"model"}):
-			config.model = tomlString(value)
+		case len(path) == 1 && slices.Contains(configKeys, path[0]):
+			config.values[path[0]] = tomlString(value)
 		case slices.Equal(path, []string{"profile"}):
 			config.profile = tomlString(value)
-		case len(path) == 3 && path[0] == "profiles" && path[2] == "model":
-			config.profiles[path[1]] = tomlString(value)
+		case len(path) == 3 && path[0] == "profiles" && slices.Contains(configKeys, path[2]):
+			if config.profiles[path[1]] == nil {
+				config.profiles[path[1]] = map[string]string{}
+			}
+			config.profiles[path[1]][path[2]] = tomlString(value)
 		}
 	}
 	return config
@@ -448,8 +495,13 @@ type Session struct {
 	home      string
 	costBasis focus.CostBasis
 
-	mu            sync.Mutex
-	model         string
+	mu    sync.Mutex
+	model string
+	// tier is the service tier the command and the config ask for.
+	tier string
+	// omitted is the service tier Codex said it leaves out of the requests on
+	// a model, by the model's name.
+	omitted       map[string]string
 	version       string
 	threadID      string
 	threadStarted time.Time
@@ -530,8 +582,14 @@ func (s *Session) Feed(line []byte, at time.Time) error {
 		var completed struct {
 			Item responseItem `json:"item"`
 		}
-		if json.Unmarshal(line, &completed) == nil && completed.Item.Type == "web_search" && completed.Item.Action.searched() {
+		if json.Unmarshal(line, &completed) != nil {
+			return nil
+		}
+		switch {
+		case completed.Item.Type == "web_search" && completed.Item.Action.searched():
 			s.searches++
+		case completed.Item.Type == "error":
+			s.readNotice(line)
 		}
 	case "turn.completed":
 		s.readTurn(line, at)
@@ -539,6 +597,39 @@ func (s *Session) Feed(line []byte, at time.Time) error {
 		s.warnings = append(s.warnings, "codex reported "+kind+": a failed turn's usage is not on the stream")
 	}
 	return nil
+}
+
+// The two notices of Codex's own that change what a request costs, in the words
+// every recorded version and 0.180.0 print them in.
+var (
+	omittedPattern  = regexp.MustCompile("^Configured service tier `([^`]+)` is not advertised as supported for model `([^`]+)` and will be omitted from requests")
+	reroutedPattern = regexp.MustCompile(`^model rerouted: ([0-9A-Za-z._:/-]+) -> ([0-9A-Za-z._:/-]+)`)
+)
+
+// readNotice reads an error item: a service tier Codex leaves out of the
+// requests, or a model that answered in another's place. It passes over any
+// other.
+func (s *Session) readNotice(line []byte) {
+	var notice struct {
+		Item struct {
+			Message string `json:"message"`
+		} `json:"item"`
+	}
+	if json.Unmarshal(line, &notice) != nil {
+		return
+	}
+	if parts := omittedPattern.FindStringSubmatch(notice.Item.Message); parts != nil {
+		if s.omitted == nil {
+			s.omitted = map[string]string{}
+		}
+		s.omitted[parts[2]] = tierOf(parts[1])
+	}
+	if parts := reroutedPattern.FindStringSubmatch(notice.Item.Message); parts != nil {
+		warning := fmt.Sprintf("Codex said %s answered in place of %s: its session file names the model asked for alone, so the rows price %s", parts[2], parts[1], parts[1])
+		if !slices.Contains(s.warnings, warning) {
+			s.warnings = append(s.warnings, warning)
+		}
+	}
 }
 
 // jsonString reads a JSON string. Absent, null and any other value read as
@@ -591,7 +682,8 @@ func (s *Session) completeTurn(total usage, at time.Time) error {
 		Model:              s.model,
 		Start:              s.turnStart,
 		End:                at,
-		ServiceTier:        catalog.TierStandard,
+		ServiceTier:        tierOf(s.tier),
+		TierAsked:          true,
 		Region:             catalog.RegionGlobal,
 		ContextInputTokens: turn.InputTokens,
 		Grain:              adapter.PerTurn,
@@ -623,9 +715,10 @@ func (s *Session) Finish() (adapter.Report, error) {
 		s.log.refuse(predatesProblem)
 	}
 	s.judgeRollout()
-	if s.log.model != "" {
-		for i := range s.turns {
-			s.turns[i].Model = s.log.model
+	for i := range s.turns {
+		s.turns[i].Model = cmp.Or(s.log.model, s.turns[i].Model)
+		if s.log.settings {
+			s.turns[i].ServiceTier = tierOf(s.log.tier)
 		}
 	}
 	report := adapter.Report{
@@ -633,7 +726,7 @@ func (s *Session) Finish() (adapter.Report, error) {
 		AgentVersion: s.version,
 		CostBasis:    s.costBasis,
 		CostSource:   costSourceStream,
-		Requests:     s.turns,
+		Requests:     s.sent(s.turns),
 		Warnings:     s.warnings,
 		Enforcement:  s.earned(),
 	}

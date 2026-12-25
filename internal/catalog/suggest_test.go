@@ -97,6 +97,8 @@ func TestUnpricedReadsEverySheetAndAnOpenCodeModel(t *testing.T) {
 		"anthropic/corp-claude":        true,
 		"litellm/claude-haiku-5-5":     true,
 		"us.anthropic.claude-opus-5-5": true,
+		"openai/gpt-6.1-sol-flex":      false,
+		"gpt-6.1-sol-flex":             true,
 	} {
 		if got := pinned.Unpriced(model); got != want {
 			t.Errorf("Unpriced(%q) = %v, want %v", model, got, want)

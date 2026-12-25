@@ -114,7 +114,13 @@ type Request struct {
 	Model       string
 	Start, End  time.Time
 	ServiceTier string
-	Region      string
+	// TierAsked says ServiceTier is what the agent was set to ask for, and that
+	// nothing it wrote says what tier the provider served.
+	TierAsked bool
+	// ModeNamed says Model can be a name the agent makes of a model and one of
+	// its modes, which the catalog tells from a model's own.
+	ModeNamed bool
+	Region    string
 	// ContextInputTokens is the request's whole input. At a coarser grain it
 	// is the whole input of every request the entry sums, which no request in
 	// it can pass, or zero when the adapter states none.
