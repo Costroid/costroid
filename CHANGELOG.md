@@ -7,6 +7,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - A result object is [`costroid.result/0.32`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.32) where an infrastructure estimate leaves out a part that no price matched, or a resource whose use nobody stated. A reader that accepts only the versions it knows needs it.
+- Move the pin in every workflow of a repository together. An older release cannot read this release's result object, so its report on the same commit leaves out these estimates and does not see a limit that failed.
 - The month before and after a change can read higher where the plan holds a `google_compute_instance_from_template`. Its boot disk had no price where the resource sets one, or where the VM already runs. `policy.infrastructure_budget` counts it now.
 - Taking away an App Engine version with `noop_on_destroy = true` shows no saving, because the version stays.
 
@@ -22,6 +23,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Fixed
 
 - A `google_compute_instance_from_template` that sets its own boot disk had no price for the disk, and neither had one that already runs. Where `auto_delete` is `false`, the disk now stays in the month after the VM goes.
+- A new `google_compute_instance_from_template` that sets one kind of disk keeps the price of the template's others.
+- A server that changes to a machine type, a tier or a version with no price is named as a part that had one, so its cost is not read as a saving.
 - A report that a comment starts said of the infrastructure budget that a resource has no price where only its use was not stated. It now says what the first report on the commit said, and names the same parts.
 
 ### How we checked it
