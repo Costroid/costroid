@@ -1,0 +1,120 @@
+name: install-walk
+
+# Follows the install pages against the release they name, as somebody who has
+# never seen Costroid does. On a branch of its own, by a push.
+
+on:
+  push:
+    branches: ["claude/walk-released-*"]
+
+permissions: {}
+
+jobs:
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make install-walk
+
+  released:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: The install script as released
+        run: |
+          curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.64/costroid-install.sh
+          sh costroid-install.sh
+          "$HOME/.local/bin/costroid" version
+          "$HOME/.local/bin/costroid" demo | head -40
+      - name: The image as the page runs it, with no sign-in
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm ghcr.io/costroid/costroid:1.0.0-alpha.64 demo | head -20
+          docker run --rm --network none --read-only ghcr.io/costroid/costroid:1.0.0-alpha.64 version
+          docker image inspect ghcr.io/costroid/costroid:1.0.0-alpha.64 --format '{{json .RepoDigests}} {{.Architecture}} {{.Config.User}} {{.Size}}'
+          docker images --digests
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      IMAGE: ghcr.io/costroid/costroid@sha256:42902a7a146bb716f548e6bf47d3af464668cbb1d2ba08f25aca22a604bf83c8
+      VERSION: 1.0.0-alpha.64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: The signature of the image
+        run: |
+          cosign verify "$IMAGE" \
+            --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v$VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com | head -c 600
+      - name: The tag names the signed digest
+        run: docker buildx imagetools inspect "ghcr.io/costroid/costroid:$VERSION"
+      - name: The provenance of the binary and of the image
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSLO "https://github.com/Costroid/costroid/releases/download/v$VERSION/costroid-linux-amd64"
+          for subject in costroid-linux-amd64 "oci://$IMAGE"; do
+            gh attestation verify "$subject" --repo Costroid/costroid \
+              --signer-workflow Costroid/costroid/.github/workflows/build.yml \
+              --source-ref "refs/tags/v$VERSION" || echo "FAILED: $subject"
+          done
+      - name: The ledger with Compose, as the page has it
+        if: always()
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export COSTROID_OWNER_PASSWORD="$(openssl rand -hex 32)"
+          export COSTROID_APP_PASSWORD="$(openssl rand -hex 32)"
+          export COSTROID_PSEUDONYM_KEY="$(openssl rand -base64 32)"
+          export COSTROID_OIDC_AUDIENCE=https://costroid.example
+          export COSTROID_BIND=github-owner:7204411
+          export COSTROID_IMAGE=ghcr.io/costroid/costroid:1.0.0-alpha.64
+          docker compose -f deploy/compose.yaml up -d --quiet-pull
+          sleep 15
+          docker compose -f deploy/compose.yaml ps
+          curl -sS -i http://127.0.0.1:8080/healthz | head -5
+          docker compose -f deploy/compose.yaml exec -T costroid /usr/local/bin/costroid keys create --owner github-owner:7204411 >key.txt
+          wc -l key.txt
+          docker compose -f deploy/compose.yaml exec -T costroid /usr/local/bin/costroid egress report
+          docker compose -f deploy/compose.yaml logs --tail 20 costroid
+          docker compose -f deploy/compose.yaml down --volumes
+
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The install of the GitLab template, in its own image
+        run: |
+          image=$(yq '.variables.COSTROID_JOB_IMAGE' recipes/gitlab-ci.yml)
+          yq '.".costroid-install".before_script[]' recipes/gitlab-ci.yml >install.sh
+          echo 'costroid version' >>install.sh
+          yq '[.variables, .".costroid-install".variables][] | to_entries[] | select(.key | test("COSTROID_(VERSION|COMMIT)|COSIGN|SIGSTORE")) | .key + "=" + .value' recipes/gitlab-ci.yml >env.txt
+          cat env.txt
+          docker run --rm --env-file env.txt -v "$PWD:/w:ro" "$image" bash -eo pipefail /w/install.sh
+          echo "--- with Sigstore's host blocked"
+          docker run --rm --env-file env.txt --add-host tuf-repo-cdn.sigstore.dev:127.0.0.1 -v "$PWD:/w:ro" "$image" bash -eo pipefail /w/install.sh || true
