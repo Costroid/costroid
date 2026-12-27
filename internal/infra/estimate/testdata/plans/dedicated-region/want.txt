@@ -1,0 +1,35 @@
+month 2026-12, 744 hours; before 0, after 3260.952
+aws_autoscaling_group.asleep
+  unsupported: root volume: root_volume_type is not set in the usage file, and the price depends on it; public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_ec2_capacity_reservation.reserved
+  after unused capacity: 744 Hours x 2.483 USD = 1847.352 USD, EUC1SKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  after dedicated region fee: 744 Hours x 1.5 USD = 1116 USD, EUC1SKU0091.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+  note on dedicated region fee of an account: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. An account that already runs one in the Region, outside this plan, pays the fee already.
+aws_instance.alone
+  after compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  priced on aws_ec2_capacity_reservation.reserved, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_instance.shared
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_launch_template.asleep
+  priced on aws_autoscaling_group.asleep, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+aws_spot_instance_request.alone
+  after spot compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  priced on aws_ec2_capacity_reservation.reserved, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.

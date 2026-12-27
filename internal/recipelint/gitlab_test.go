@@ -77,8 +77,8 @@ func TestGitLabReportFollowsTheLabelRule(t *testing.T) {
 
 // A project whose own stages list lacks test or deploy could not create its
 // pipeline. .post exists in every pipeline, and the stage of the agent's jobs
-// and of the plan's is one key each that a project can override. The job that
-// reads manifests takes the plan's by a reference.
+// and of the plan's is one key each that a project can override. The jobs that
+// read manifests and a plan made elsewhere take the plan's by a reference.
 func TestGitLabUsesPostStage(t *testing.T) {
 	source, root := gitLabTemplate(t)
 	if !strings.Contains(source, reportStage) {
@@ -100,16 +100,16 @@ func TestGitLabUsesPostStage(t *testing.T) {
 		case stage == nil:
 			t.Errorf("%s names no stage", item.key.Value)
 		case stage.Value == ".post", item.key.Value == "costroid:merged":
-		case item.key.Value == manifestsJob:
+		case item.key.Value == manifestsJob, item.key.Value == ownPlanJob:
 			if stage.Tag != "!reference" || text(stage) != ".costroid-plan\nstage" {
-				t.Errorf("%s runs in the stage %s", manifestsJob, text(stage))
+				t.Errorf("%s runs in the stage %s", item.key.Value, text(stage))
 			}
 		case stage != agentStage && stage != planStage:
 			t.Errorf("%s runs in %s, which only .costroid-agent and .costroid-plan may set", item.key.Value, stage.Value)
 		}
 	}
-	if jobs != 13 {
-		t.Fatalf("read %d jobs, want 13", jobs)
+	if jobs != 14 {
+		t.Fatalf("read %d jobs, want 14", jobs)
 	}
 	for _, job := range []string{"costroid:report", "costroid:ingest", "costroid:export"} {
 		if got := scalarField(field(root, job), "stage"); got != ".post" {
@@ -191,8 +191,8 @@ func TestGitLabCosignBindsTheCommit(t *testing.T) {
 
 const (
 	reportExitCodes = "  allow_failure:\n    exit_codes: [3]\n"
-	gateRule        = "    - if: $COSTROID_GITLAB_TOKEN && $COSTROID_GATE\n      when: always\n"
-	openRule        = "    - if: $COSTROID_GITLAB_TOKEN\n      when: always\n      allow_failure: true\n"
+	gateRule        = "    - if: $COSTROID_GATE\n      when: always\n"
+	openRule        = "    - when: always\n      allow_failure: true\n"
 	gateFlag        = "${COSTROID_GATE:+--exit-on-verdict}"
 )
 

@@ -316,10 +316,14 @@ func unplannedLines(root, file string, planned []string) []finding {
 
 // gitlabSettingLines hold the settings of the plan a GitLab template makes to
 // the repository. .gitlab-ci.yml may set them in the template's place, so one
-// that it names is left to the pipeline.
+// that it names is left to the pipeline. With COSTROID_PLAN own the template
+// plans no directory, and the job that makes the plan names its own.
 func gitlabSettingLines(root string, template installTemplate) []finding {
 	settings := statedSettings(template.source)
 	settings["plan"] = gitlabPlanOf(root, template)
+	if settings["plan"] == ownPlanName {
+		return nil
+	}
 	pipeline, err := os.ReadFile(filepath.Join(root, gitlabCI))
 	unplanned := unplannedLines(root, template.path, plannedBy(settings, template.source, pipeline))
 	if err == nil {

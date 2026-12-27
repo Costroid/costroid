@@ -126,7 +126,7 @@ azapi_resource.older_boxes
   unsupported: The plan runs Windows containers, which have a price of their own that is not read yet.
 azapi_resource.on_host
   priced elsewhere dedicated host: A node on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and it is priced on its Microsoft.Compute/hostGroups/hosts.
-  left out ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
+  note on ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
 azapi_resource.one
   after nodes: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, complete
   after os disks: 1 Months x 58.672 USD = 58.672 USD, ab37da61-b5d3-438d-8e9c-0dfa22e9f167/DZH9146BAC62/FDE6/P15 LRS Disk/Consumption/0 in westeurope, complete
@@ -140,7 +140,7 @@ azapi_resource.owned
   after storage: 32 GB-Months x 0.18416 USD = 5.89312 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
   after log storage: 9.6 GB-Months x 0.18416 USD = 1.767936 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.32016 per unit GB-Months
-  left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
+  note on sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
 azapi_resource.passive
   after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
   left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
@@ -218,4 +218,4 @@ azapi_resource.zones
   after zone redundancy: 744 Hours x 2.58656 USD = 1924.40064 USD, 26f69b08-c1d4-4485-8a8d-64ee4f9a9f99/DZH6636632E4/443D/Zone Redundancy vCore/Consumption/0 in westeurope, complete
   after storage: 100 GB-Months x 0.23008 USD = 23.008 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
   after log storage: 30 GB-Months x 0.23008 USD = 6.9024 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
-  left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the pool, so Azure bills its compute without the licence.
+  note on sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the pool, so Azure bills its compute without the licence.

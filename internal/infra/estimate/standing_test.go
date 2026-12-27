@@ -17,8 +17,10 @@ import (
 // plans from, which its plan holds too, and prices both.
 func TestAStateCostsWhatItsPlanCostsBeforeTheChange(t *testing.T) {
 	// The plan of a launch template's instance tells no volume of the template,
-	// and the state of one that runs does.
-	more := map[string]string{"instance-templates-running": "8.08"}
+	// and the state of one that runs does. A plan takes the image that ran
+	// before the change to be like the one it read, and a state does not: 16 GB
+	// of the group's root volumes at 0.08.
+	more := map[string]string{"instance-templates-running": "8.08", "image-changed": "-1.28"}
 	f, held := newFixture(t), make(chan string, 1000)
 	eachGolden(t, func(t *testing.T, dir string) {
 		data, err := os.ReadFile(filepath.Join(dir, "plan.json"))

@@ -4,7 +4,7 @@ azurerm_linux_virtual_machine_scale_set.cache
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
   left out public ip: Each VM of the scale set takes a public IP of its own, and the scale set does not state the IP's SKU, so it is not priced.
-  left out ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
+  note on ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
 azurerm_linux_virtual_machine_scale_set.workers
   after compute: 2232 Hours x 0.14672 USD = 327.47904 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 3: an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum
   after os disk: 3 Months x 7.664 USD = 22.992 USD, a5bfa12e-99af-49c0-8450-0337941f4b06/DZH0ACE29033/5E0F/E6 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 3: an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum

@@ -1,9 +1,12 @@
 package mapping
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/Costroid/costroid/internal/infra/mappings"
 )
 
 // TestRankInRegionIsThePlaceTheEstimateGives answers the rank the input
@@ -76,6 +79,40 @@ func TestRankGroupIsWhatRankByAnswers(t *testing.T) {
 	}
 	if _, err := with("rank_by: \"1\"\n"); err == nil || !strings.Contains(err.Error(), "rank_by") {
 		t.Errorf("a number: %v", err)
+	}
+	for _, alone := range []string{"rank_with: [example_disk_group]\n", "rank_by: attr(\"kind\")\nrank_with: [example_disk]\n"} {
+		if _, err := with(alone); err == nil || !strings.Contains(err.Error(), "rank_with needs a rank_by") {
+			t.Errorf("%q: %v", alone, err)
+		}
+	}
+}
+
+// TestTypesCountedTogetherNameEachOther holds rank_with to both ends: each type
+// that a shipped mapping counts with its own has a mapping that counts that one
+// too, so that both find the same first resource.
+func TestTypesCountedTogetherNameEachOther(t *testing.T) {
+	set, err := Load(mappings.Files, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := 0
+	for _, m := range set.byType {
+		if len(m.RankWith) == 0 {
+			continue
+		}
+		found++
+		together := slices.Sorted(slices.Values(append([]string{m.Type}, m.RankWith...)))
+		for _, name := range m.RankWith {
+			other, mapped := set.byType[m.Provider+" "+name]
+			if !mapped {
+				t.Errorf("%s counts with %s, which has no mapping", m.Type, name)
+			} else if got := slices.Sorted(slices.Values(append([]string{other.Type}, other.RankWith...))); !slices.Equal(got, together) {
+				t.Errorf("%s counts %v together, and %s %v", m.Type, together, name, got)
+			}
+		}
+	}
+	if found == 0 {
+		t.Error("no mapping counts another type with its own")
 	}
 }
 

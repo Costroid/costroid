@@ -231,6 +231,7 @@ not_priced:
     when: 'known("location") && usage_stated("cross_region_to") && !(here in table("continent"))'
     reason: Azure states its prices of data between regions by continent, and this region is in none of those it names.
   - name: ephemeral os disk
+    note: true
     when: attr("os_disk[0].diff_disk_settings", []).size() > 0
     reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
   - name: sql server licence

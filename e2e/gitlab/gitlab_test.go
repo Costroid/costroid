@@ -61,6 +61,7 @@ func TestGitLabSelfManagedMergeRequest(t *testing.T) {
 	user := maintainer(t, gitlab.rootToken())
 	t.Run("a run of an agent", func(t *testing.T) { agentRunReported(t, gitlab, user) })
 	t.Run("a plan with no agent", func(t *testing.T) { infrastructurePricedWithNoAgent(t, gitlab, user) })
+	t.Run("a plan of the team's own job", func(t *testing.T) { planOfTheTeamsJobPriced(t, gitlab, user) })
 	t.Run("the plans of a list", func(t *testing.T) { plansOfAListReported(t, gitlab, user) })
 	t.Run("a merge", func(t *testing.T) { mergeStated(t, gitlab, user) })
 }

@@ -2,6 +2,8 @@ version: 1
 resources:
   aws_elastic_beanstalk_environment.classic:
     instances: 3
+    root_volume_type: gp3
+    root_volume_gb: 12
   aws_elastic_beanstalk_environment.network:
     instance_type: m7i.large
   aws_batch_compute_environment.ec2:

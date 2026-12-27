@@ -1506,6 +1506,48 @@
       ]
     },
     {
+      "id": "gh-run-list",
+      "command": "gh run list",
+      "signed_in": true,
+      "access": "read",
+      "what": "how a workflow's last run on a pull request ended",
+      "why": "Finds a failed run of a workflow that signs a plan in to a cloud with the job's ID token.",
+      "by": [
+        "cmd/costroid/doctor_trust.go"
+      ],
+      "commands": [
+        "costroid doctor"
+      ]
+    },
+    {
+      "id": "gh-run-view",
+      "command": "gh run view",
+      "signed_in": true,
+      "access": "read",
+      "what": "the log of that run's failed jobs",
+      "why": "Tells whether the cloud refused the token. Doctor prints nothing of the log.",
+      "by": [
+        "cmd/costroid/doctor_trust.go"
+      ],
+      "commands": [
+        "costroid doctor"
+      ]
+    },
+    {
+      "id": "gh-api-oidc-subject",
+      "command": "gh api repos/{owner}/{repo}/actions/oidc/customization/sub",
+      "signed_in": true,
+      "access": "read",
+      "what": "the words GitHub's ID tokens name the repository with",
+      "why": "Names the subject the cloud has to trust.",
+      "by": [
+        "cmd/costroid/doctor_trust.go"
+      ],
+      "commands": [
+        "costroid doctor"
+      ]
+    },
+    {
       "id": "gh-api-graphql-read",
       "command": "gh api graphql",
       "signed_in": true,

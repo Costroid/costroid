@@ -172,7 +172,8 @@ func TestInitWritesLintCleanRecipe(t *testing.T) {
 		ran := filepath.Join(t.TempDir(), "ran")
 		bin := t.TempDir()
 		for _, tool := range []string{"gh", "git", "glab"} {
-			writeFile(t, filepath.Join(bin, tool), "#!/bin/sh\necho \"$0 $*\" >>"+ran+"\n")
+			// Reading the name of the remote changes nothing.
+			writeFile(t, filepath.Join(bin, tool), "#!/bin/sh\n[ \"$1 $3 $#\" = \"-C remote 3\" ] || echo \"$0 $*\" >>"+ran+"\n")
 			if err := os.Chmod(filepath.Join(bin, tool), 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -1843,11 +1844,19 @@ func TestGitLabInitWritesTheInclude(t *testing.T) {
 }
 
 // TestGitLabPrintedCommandsRun runs the commands init prints, from the
-// directory init ran in, and finds the three files on the pushed branch.
+// directory init ran in, and finds the three files on the pushed branch. The
+// push asks GitLab for the merge request and for the label the agent waits for.
 func TestGitLabPrintedCommandsRun(t *testing.T) {
 	root := gitRepository(t)
 	remote := t.TempDir()
 	runGit(t, remote, "init", "--quiet", "--bare")
+	runGit(t, remote, "config", "receive.advertisePushOptions", "true")
+	asked := filepath.Join(t.TempDir(), "asked")
+	hook := filepath.Join(remote, "hooks", "pre-receive")
+	writeFile(t, hook, "#!/bin/sh\necho \"$GIT_PUSH_OPTION_0 $GIT_PUSH_OPTION_1 $GIT_PUSH_OPTION_COUNT\" >'"+asked+"'\n")
+	if err := os.Chmod(hook, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	runGit(t, root, "remote", "add", "origin", remote)
 	sub := filepath.Join(root, "app")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -1870,6 +1879,48 @@ func TestGitLabPrintedCommandsRun(t *testing.T) {
 	pushed := strings.Fields(runGit(t, remote, "ls-tree", "-r", "--name-only", "try-costroid"))
 	if want := []string{".gitlab-ci.yml", ".gitlab/costroid.yml", "costroid.yml"}; !slices.Equal(pushed, want) {
 		t.Errorf("the pushed branch holds %v, want %v", pushed, want)
+	}
+	if got, want := readFile(t, asked), "merge_request.create merge_request.label="+agentLabel+" 2\n"; got != want {
+		t.Errorf("the push asks GitLab for %q, want %q", got, want)
+	}
+}
+
+// TestInitOnGitLabSaysWhatAFirstRunNeeds holds what init says of a template
+// that runs an agent to what a person new to GitLab's variables has to know:
+// where they are, each one's scope, which token, and that a protected one never
+// arrives. An address is given on gitlab.com alone.
+func TestInitOnGitLabSaysWhatAFirstRunNeeds(t *testing.T) {
+	for remote, page := range map[string]string{
+		"git@gitlab.com:acme/shop.git":               "Settings > CI/CD > Variables at https://gitlab.com/acme/shop/-/settings/ci_cd.",
+		"https://gitlab.com/acme/team/shop":          "Settings > CI/CD > Variables at https://gitlab.com/acme/team/shop/-/settings/ci_cd.",
+		"ssh://git@gitlab.com/acme/shop.git":         "Settings > CI/CD > Variables at https://gitlab.com/acme/shop/-/settings/ci_cd.",
+		"https://user:word@gitlab.com/acme/shop.git": "Settings > CI/CD > Variables at https://gitlab.com/acme/shop/-/settings/ci_cd.",
+		"git@gitlab.com:acme/a shop.git":             "Settings > CI/CD > Variables.",
+		"ssh://git@git.example.com:2222/acme/shop":   "Settings > CI/CD > Variables.",
+		"": "Settings > CI/CD > Variables.",
+	} {
+		root := gitRepository(t)
+		if remote != "" {
+			runGit(t, root, "remote", "add", "origin", remote)
+		}
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", "codex")
+		if code != 0 {
+			t.Fatalf("%q: init exited %d: %s", remote, code, stderr)
+		}
+		said := strings.Join(strings.Fields(stderr), " ")
+		for _, want := range []string{
+			"Set two CI/CD variables before the push, under " + page + " CODEX_API_KEY holds the agent's key, with costroid-agent under Environments.",
+			"a project access token with the role Reporter and the scope api, with costroid-report under Environments.",
+			"GitLab's form selects Protect variable: clear it on both.",
+			"The push opens the merge request with the label " + agentLabel + ".",
+		} {
+			if !strings.Contains(said, want) {
+				t.Errorf("%q: init does not say %q: %s", remote, want, said)
+			}
+		}
+		if strings.Contains(stderr, "word") {
+			t.Errorf("%q: init prints the remote's password", remote)
+		}
 	}
 }
 
@@ -2040,7 +2091,7 @@ printf 'gh' >> "$FAKE_LOG"
 for arg in "$@"; do printf '\t%s' "$arg" >&2; printf '\t%s' "$arg" >> "$FAKE_LOG"; done
 printf '\n' >&2
 printf '\n' >> "$FAKE_LOG"
-[ "$FAKE_FAIL" = "gh $1 $2" ] && exit 1
+[ "$FAKE_FAIL" = "gh $1 $2" ] && exit "$FAKE_STATUS"
 case "$1 $2" in
 "secret list") printf '%s\n' "$FAKE_SECRETS" ;;
 "secret set") while IFS= read -r line || [ -n "$line" ]; do printf '%s' "$line" >> "$FAKE_STDIN"; done ;;
@@ -2093,7 +2144,7 @@ func installFakes(t *testing.T) fakes {
 	}
 	f := fakes{log: filepath.Join(dir, "calls.log"), stdin: filepath.Join(dir, "stdin")}
 	for name, value := range map[string]string{
-		"PATH": bin, "FAKE_LOG": f.log, "FAKE_STDIN": f.stdin, "FAKE_FAIL": "", "FAKE_SECRETS": "[]",
+		"PATH": bin, "FAKE_LOG": f.log, "FAKE_STDIN": f.stdin, "FAKE_FAIL": "", "FAKE_STATUS": "1", "FAKE_SECRETS": "[]",
 		"FAKE_RUNS":     `[{"databaseId":42,"url":"https://github.com/example/widgets/actions/runs/42","workflowName":"costroid"}]`,
 		"FAKE_COMMENTS": `{"comments":[{"body":"thanks","url":"` + fakePull + `#issuecomment-8"},{"body":"<!-- costroid:comment -->\n### Costroid","url":"` + fakeComment + `"}]}`,
 	} {
@@ -2547,6 +2598,26 @@ func placeholders(steps []string, at int) []string {
 		}
 	}
 	return out
+}
+
+// TestInitPRSaysWhatToDoWithoutASignIn runs init --pr where nobody is signed
+// in to gh, which it says with a status of its own, and where gh is missing.
+func TestInitPRSaysWhatToDoWithoutASignIn(t *testing.T) {
+	installFakes(t)
+	args := []string{githubHost, "--agent", "claude", "--pr"}
+	t.Setenv("FAKE_FAIL", "gh secret list")
+	t.Setenv("FAKE_STATUS", "4")
+	code, output := runPR(t, t.TempDir(), testPR, args...)
+	if want := "gh is signed in to no account: exit status 4. Run gh auth login, then the same costroid init again\n"; code == 0 || !strings.Contains(output, want) {
+		t.Errorf("no sign-in: exit %d, want %q:\n%s", code, want, output)
+	}
+	if err := os.Remove(filepath.Join(os.Getenv("PATH"), "gh")); err != nil {
+		t.Fatal(err)
+	}
+	code, output = runPR(t, t.TempDir(), testPR, args...)
+	if want := "Install GitHub's CLI from https://cli.github.com, run gh auth login, and run the same costroid init again. Without --pr, init writes the workflow and lists the commands\n"; code == 0 || !strings.Contains(output, want) {
+		t.Errorf("no gh: exit %d, want %q:\n%s", code, want, output)
+	}
 }
 
 func TestInitPRRefusesWhatItCannotRun(t *testing.T) {

@@ -152,7 +152,7 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	if host, err := remoteHost(repo.root); err == nil && host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(jenkinsOnAzure, usageWidth))
 	}
-	printCommands(said, repo, "the host your team uses", append(repo.climb(), addingCommands(changed)...))
+	printCommands(said, repo, "the host your team uses", append(repo.climb(), addingCommands(changed, initFlags{})...))
 	fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(jenkinsSteps, shown), usageWidth))
 	if wrote {
 		fmt.Fprint(said, "\n"+wrap(firstPlanComment, usageWidth))

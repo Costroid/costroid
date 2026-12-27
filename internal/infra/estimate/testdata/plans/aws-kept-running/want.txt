@@ -21,10 +21,10 @@ aws_efs_file_system.shared
 aws_eks_node_group.arm
   before spot compute: 1488 Hours x 0.09 USD = 133.92 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
   after spot compute: 1488 Hours x 0.09 USD = 133.92 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out node volume: node_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   note on spot prices: AWS's price list holds no Spot price. The Spot nodes are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
-  left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
   left out other data transfer: Data the group's nodes send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_rds_cluster_instance.reports
   before instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so storage_type defaulted to aurora

@@ -65,12 +65,12 @@ var commands = []command{
 	{name: "doctor", where: startHere, does: "check the repository before its first pull request", help: doctorHelp, run: withOutputs(doctorCommand)},
 	{name: "lint", where: onYourMachine, does: "judge agent workflows", help: lintHelp, run: withoutContext(lintCommand)},
 	{name: "run", where: onYourMachine, does: "run an agent under a cap", help: runHelp, run: runCommand},
+	{name: "infra", where: onYourMachine, does: "price a Terraform plan", help: infraUsage, run: infraCommand, subcommands: true},
 	{name: "policy", where: onYourMachine, does: "give the verdict offline", help: policyHelp, run: policyCommand},
-	{name: "receipt", where: onYourMachine, does: "count your own sessions", help: receiptHelp, run: withoutContext(receiptCommand), subcommands: true},
+	{name: "receipt", where: onYourMachine, does: "price your own sessions", help: receiptHelp, run: withoutContext(receiptCommand), subcommands: true},
 	{name: "validate", where: onYourMachine, does: "check costroid.yml", help: validateHelp, run: validateCommand},
 	{name: "version", where: onYourMachine, does: "print the release", help: versionHelp, run: versionCommand},
 	{name: "report", where: inAWorkflowJob, does: "post the check and comment", help: reportHelp, run: reportCommand},
-	{name: "infra", where: inAWorkflowJob, does: "estimate a Terraform plan", help: infraUsage, run: infraCommand, subcommands: true},
 	{name: "ingest-run", where: inAWorkflowJob, does: "write rows after a run", help: ingestRunHelp, run: withoutContext(ingestRunCommand)},
 	{name: "follow-up", where: inAWorkflowJob, does: "post a fork's check", help: followUpHelp, run: followUpCommand},
 	{name: "approve", where: inAWorkflowJob, does: "post an approved check", help: approveHelp, run: withOutputs(approveCommand)},
@@ -267,6 +267,10 @@ const (
 	nextAfterDemoRows        = "Next: costroid policy --rows FILE holds these rows to costroid.yml here."
 	nextAfterDemoRowsAlone   = "Next: costroid policy --rows FILE gives the verdict on these rows."
 )
+
+// planAfterDemo stands under demo's next step, for a team whose pull requests
+// change infrastructure and run no agent.
+const planAfterDemo = "With --agent none, that workflow prices a Terraform plan and runs no agent."
 
 // nextAfterDemoOut is demo --out's next step, with the file it has just
 // written in place of FILE, as a shell reads it: the reader holds that file,

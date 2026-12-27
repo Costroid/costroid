@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -797,11 +798,14 @@ func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource p
 
 // reads is asks with the usage as the file states it.
 func (r *Result) reads(o Options, m *mapping.Mapping, provider string, resource plan.Resource, after bool) mapping.Input {
-	p := o.Plan
+	p, now := o.Plan, resource
 	if !after {
 		p, resource = p.Stood(resource)
 	}
 	in := inPlace(p, o.Usage, resource, resource.After, r.Hours, o.At)
+	if !after {
+		in.MachineImage = r.imageReplaced(o, m, provider, now, in.MachineImage)
+	}
 	if after && resource.LeftBehind {
 		// It goes on with what it was made from, which the change may take away.
 		stood, was := p.Stood(resource)
@@ -810,18 +814,54 @@ func (r *Result) reads(o Options, m *mapping.Mapping, provider string, resource 
 	if after && len(o.instead) > 0 {
 		in.Referenced = o.referencedInstead(resource, in.Referenced)
 	}
-	group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, p, m, of, object, after) }
+	group := func(of plan.Resource, object plan.Object) string {
+		if other, mapped := o.Mappings.Lookup(of.Provider, of.Type); mapped && of.Type != resource.Type {
+			return r.rankGroup(o, p, other, of, object, after)
+		}
+		return r.rankGroup(o, p, m, of, object, after)
+	}
 	among := in.Region
 	if m.OnePlace() {
 		among = everywhere
 	}
-	in.RankMissed = p.Missed(func() { in.Rank, in.First = r.rank(p, resource, among, after, "", group) })
-	in.RankAmong = func(name string) (int, string) { return r.rank(p, resource, among, after, name, group) }
+	in.RankMissed = p.Missed(func() { in.Rank, in.First = r.rank(p, resource, among, after, "", group, m.RankWith...) })
+	in.RankAmong = func(name string) (int, string) { return r.rank(p, resource, among, after, name, group, m.RankWith...) }
 	in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 	in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 		return skuAttr(o, provider, part, column)
 	}
 	return in
+}
+
+// imageReplaced is stood, which answers the machine images of what stood before
+// the change, but for an image it only takes to be like the one the plan read
+// where the resource stays on it. That one was not replaced, so the plan tells
+// as little of it before the change as it does after it.
+func (r *Result) imageReplaced(o Options, m *mapping.Mapping, provider string, resource plan.Resource, stood func(string) (plan.MachineImage, bool)) func(string) (plan.MachineImage, bool) {
+	// used are the images it runs from after the change.
+	used := sync.OnceValue(func() map[string]bool {
+		ids := map[string]bool{}
+		if resource.Deletes() {
+			return ids
+		}
+		in := r.reads(o, m, provider, resource, true)
+		read := in.MachineImage
+		in.MachineImage = func(id string) (plan.MachineImage, bool) {
+			ids[id] = true
+			return read(id)
+		}
+		// What fails here fails again where the resource is priced after the
+		// change, and is told there.
+		_, _ = m.Evaluate(in)
+		return ids
+	})
+	return func(id string) (plan.MachineImage, bool) {
+		image, ok := stood(id)
+		if ok && image.Assumed != "" && used()[id] {
+			return plan.MachineImage{}, false
+		}
+		return image, ok
+	}
 }
 
 // kept takes what fill read of the resource out of o.read, where Run set it.
@@ -1048,6 +1088,7 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 			}
 			return p.SubnetZones(resource, object, paths...)
 		},
+		MachineImage: p.MachineImage,
 		Referenced: func(path, resourceType string) (plan.Object, bool) {
 			return p.Referenced(resource, path, resourceType)
 		},
@@ -1196,10 +1237,10 @@ func placeOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string, 
 	return p.Region(resource)
 }
 
-// rankKey names the resources rank counts among: one type of one provider
-// in one region, on one side of the change, and those whose attribute of the
-// name holds the text, when a mapping names one, among those the mapping's
-// rank_by answers the same for.
+// rankKey names the resources rank counts among: one type of one provider, or
+// the types counted together, in one region, on one side of the change, and
+// those whose attribute of the name holds the text, when a mapping names one,
+// among those the mapping's rank_by answers the same for.
 type rankKey struct {
 	kind, provider, region string
 	after                  bool
@@ -1257,8 +1298,8 @@ const everywhere = "*"
 // of resources of one type is read once for them, not once for each. With a name it counts the resources whose
 // attribute of that name holds the text this one's does. Group answers the
 // text of the mapping's rank_by, and only the resources of one text count
-// together.
-func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool, name string, group func(plan.Resource, plan.Object) string) (int, string) {
+// together. With names the types that are counted beside the resource's own.
+func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool, name string, group func(plan.Resource, plan.Object) string, with ...string) (int, string) {
 	stated := func(of plan.Resource) (plan.Object, string) {
 		if name == "" {
 			return of.After, ""
@@ -1266,13 +1307,15 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 		return of.After, knownText(of.After, name)
 	}
 	own, text := stated(resource)
-	key := rankKey{resource.Type, providers[resource.Provider], region, after, name, text, group(resource, own)}
+	kinds := append([]string{resource.Type}, with...)
+	slices.Sort(kinds)
+	key := rankKey{strings.Join(kinds, " "), providers[resource.Provider], region, after, name, text, group(resource, own)}
 	of, found := r.ranks[key]
 	if !found {
 		var standing, created []string
 		missed := p.Missed(func() {
 			for _, other := range p.Resources {
-				if other.Type != key.kind || providers[other.Provider] != key.provider || other.Deletes() {
+				if !slices.Contains(kinds, other.Type) || providers[other.Provider] != key.provider || other.Deletes() {
 					continue
 				}
 				p.Miss(other.Untold)

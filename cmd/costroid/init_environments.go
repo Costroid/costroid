@@ -126,7 +126,60 @@ func valuesUnder(root, directory string, roots []string) []string {
 		}
 		return nil
 	})
-	return files
+	kept, _ := keptByGit(root, files)
+	return kept
+}
+
+// valuesRead reads the files of variables in a directory of Terraform. given
+// are the variables that Terraform finds a value for by itself there, in files
+// that a job has too. local are the files that Git ignores and that give a
+// value the directory asks for: they are on this machine alone.
+func valuesRead(root, directory string, needs *tffiles.Needs) (given, local []string) {
+	entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(directory)))
+	if err != nil {
+		return nil, nil
+	}
+	var files []string
+	for _, entry := range entries {
+		if entry.Type().IsRegular() && (loaded.MatchString(entry.Name()) || path.Ext(entry.Name()) == ".tfvars") {
+			files = append(files, path.Join(directory, entry.Name()))
+		}
+	}
+	held := func(file string) []string { return tffiles.Values(filepath.Join(root, filepath.FromSlash(file))) }
+	kept, ignored := keptByGit(root, files)
+	for _, file := range kept {
+		if loaded.MatchString(path.Base(file)) {
+			given = append(given, held(file)...)
+		}
+	}
+	for _, file := range ignored {
+		values := held(file)
+		if slices.ContainsFunc(needs.Variables, func(v tffiles.Variable) bool {
+			return v.Required && slices.Contains(values, v.Name) && !slices.Contains(given, v.Name)
+		}) {
+			local = append(local, file)
+		}
+	}
+	return given, local
+}
+
+// keptByGit parts the files that a clone of the repository can hold from those
+// that Git ignores. Outside a repository it keeps them all.
+func keptByGit(root string, files []string) (kept, ignored []string) {
+	if len(files) == 0 {
+		return nil, nil
+	}
+	// It exits 1 where it ignores none of them.
+	output, _ := gitOutput(root, append([]string{"-c", "core.quotePath=false", "check-ignore", "--"}, files...)...)
+	named := strings.Split(output, "\n")
+	for _, file := range files {
+		if slices.Contains(named, file) {
+			ignored = append(ignored, file)
+		} else {
+			kept = append(kept, file)
+		}
+	}
+	return kept, ignored
 }
 
 // environmentsFrom sorts the files by the environment their paths name, from

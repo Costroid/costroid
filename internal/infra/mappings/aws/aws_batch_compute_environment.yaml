@@ -24,6 +24,14 @@ sources:
     retrieved: 2026-12-22
     for: the regular price is the most a Fargate Spot task costs
     quote: "at up to a 70% discount off the regular Fargate price."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/device_naming.html
+    retrieved: 2026-12-23
+    for: the device names of a root volume, so a template that maps neither leaves it to the AMI
+    quote: "/dev/sda1 or /dev/xvda"
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-25
+    for: the attributes of the aws_ami data source that state an image's root volume and what AWS bills its instances as, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
 usage:
   instance_type:
     kind: text
@@ -47,7 +55,15 @@ usage:
   operating_system:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
-    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+    description: The operating system the AMI runs, as the price list names it, where the plan did not read the AMI. A plan names the AMI and not its operating system.
+  root_volume_type:
+    kind: text
+    values: [gp2, gp3]
+    description: The type of each instance's root volume, when neither the plan nor an image it read states it. The image decides it then.
+  root_volume_gb:
+    kind: number
+    unit: GB
+    description: The size of each instance's root volume, when neither the plan nor an image it read states it.
 let:
   managed: 'attr("type").upperAscii() == "MANAGED"'
   runs: 'managed ? attr("compute_resources[0].type").upperAscii() : ""'
@@ -56,6 +72,50 @@ let:
   listed: 'on_ec2 ? attr("compute_resources[0].instance_type", []) : []'
   kind: 'listed.size() == 1 && listed.exists(t, t.contains(".")) ? string(listed.filter(t, true)[0]) : usage("instance_type")'
   least: 'on_ec2 ? attr("compute_resources[0].min_vcpus", 0) : 0'
+  # The volumes are there while the instances run.
+  hours: 'usage("instance_hours")'
+  runs_hours: 'on_ec2 && usage_stated("instance_hours")'
+  template: 'on_ec2 && attr("compute_resources[0].launch_template", []).size() > 0'
+  template_known: 'template && ref_state("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "id") != "unresolved"'
+  devices: 'template_known && ref_state("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings") != "unset" ? ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings") : []'
+  disks: 'runs_hours ? devices.size() : 0'
+  is_disk: 'ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs").size() > 0'
+  volume_type: 'ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  volume_mapped: 'is_disk ? ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ""'
+  volume_size: 'ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
+  volume_iops_or_included: 'ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
+  volume_iops: 'ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  volume_throughput_or_included: 'ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
+  volume_throughput: 'ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  # The environment and its template can each name an image. Where more than one
+  # does, the plan does not say which one runs.
+  configurations: 'on_ec2 && known("compute_resources[0].ec2_configuration") ? attr("compute_resources[0].ec2_configuration") : []'
+  overrides: 'configurations.filter(c, has(c.image_id_override) && c.image_id_override != null).map(c, string(c.image_id_override))'
+  amis: '(overrides + [attr("compute_resources[0].image_id", "")] + (template_known && ref_state("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "image_id") == "known" ? [ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "image_id")] : [])).filter(a, a != "")'
+  ami: 'on_ec2 && amis.size() == 1 && !known_later("compute_resources[0].ec2_configuration[0].image_id_override") ? string(amis[0]) : ""'
+  image: machine_image(ami)
+  # What AWS bills the hours of the image's instances as.
+  of_image: '!usage_stated("operating_system") && image.size() > 0 && string(image.operation) in table("image_systems")'
+  system: 'of_image ? table("image_systems")[string(image.operation)] : usage("operating_system", "Linux")'
+  software: 'of_image ? table("image_software")[string(image.operation)] : "NA"'
+  licence: 'of_image && string(image.operation) == "RunInstances:0800" ? "Bring your own license" : "No License required"'
+  has_root: 'image.size() > 0 && int(image.root_gb) > 0'
+  root_names: 'has_root ? [string(image.root_device)] : ["/dev/sda1", "/dev/xvda"]'
+  root_left: 'runs_hours && (!template || template_known) && !devices.exists(d, !has(d.device_name) || d.device_name in root_names)'
+  root_of_image: 'root_left && has_root'
+  root_mapped: 'root_of_image ? string(image.root_type) : ""'
+  root_type: 'root_of_image ? string(image.root_type) : usage("root_volume_type")'
+  root_size: 'root_of_image ? int(image.root_gb) : usage("root_volume_gb")'
+  root_iops_or_included: 'root_of_image ? int(image.root_iops) : 3000'
+  root_iops: 'int(image.root_iops)'
+  root_throughput_or_included: 'root_of_image ? int(image.root_throughput) : 125'
+  root_throughput: 'int(image.root_throughput)'
+  # The image's other volumes, without those whose device is mapped to something
+  # else.
+  image_volumes: 'image.volumes.filter(v, !(devices.exists(d, has(d.device_name) && d.device_name == v.device)))'
+  image_disks: 'runs_hours && (!template || template_known) && image.size() > 0 && devices.all(d, has(d.device_name)) ? image_volumes.size() : 0'
+  image_volume: 'image_volumes[place("[each]")]'
+  image_volume_type: 'string(image_volume.type)'
 location: region()
 by_use: 'least == 0'
 not_priced:
@@ -70,9 +130,23 @@ not_priced:
     note: true
     when: 'runs in ["SPOT", "FARGATE_SPOT"]'
     reason: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: template volumes
+    when: 'template && !template_known'
+    reason: The instances of the environment are made from a launch template that the plan does not hold, from more than one, or from a version that it does not state, so the volumes that it maps are not known, nor which volumes of the image are left.
   - name: volumes
-    when: 'on_ec2'
-    reason: Each instance also has its volumes, which are not priced yet for the environment.
+    charge: use
+    when: 'on_ec2 && !usage_stated("instance_hours")'
+    reason: Each instance also has its volumes, for as long as it runs. They are priced once the usage file states instance_hours.
+  - name: software of the image
+    when: 'image.size() > 0 && image.sold'
+    reason: The image is sold on AWS Marketplace, where its seller sets a price for the software beside the hours AWS bills. The price list does not hold it.
+  - name: volumes of the image
+    when: 'runs_hours && (!template || template_known) && !devices.all(d, has(d.device_name))'
+    reason: A device is mapped whose name the plan does not state, so it does not tell which volumes of the image each instance gets. The root volume can be one that is left out.
+  - name: magnetic volume requests
+    charge: use
+    when: 'image_disks > 0 && image_volumes.exists(v, v.type == "standard") || runs_hours && (root_mapped == "standard" || devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard"))'
+    reason: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: fargate on arm
     note: true
     when: 'on_fargate'
@@ -90,11 +164,11 @@ components:
     when: 'runs == "EC2"'
     where:
       Instance Type: 'kind'
-      Operating System: 'usage("operating_system", "Linux")'
+      Operating System: system
       Tenancy: '"Shared"'
       CapacityStatus: '"Used"'
-      Pre Installed S/W: '"NA"'
-      License Model: '"No License required"'
+      Pre Installed S/W: software
+      License Model: licence
       MarketOption: '"OnDemand"'
     quantity: 'usage("instance_hours")'
   - name: spot compute
@@ -105,11 +179,11 @@ components:
     when: 'runs == "SPOT"'
     where:
       Instance Type: 'kind'
-      Operating System: 'usage("operating_system", "Linux")'
+      Operating System: system
       Tenancy: '"Shared"'
       CapacityStatus: '"Used"'
-      Pre Installed S/W: '"NA"'
-      License Model: '"No License required"'
+      Pre Installed S/W: software
+      License Model: licence
       MarketOption: '"OnDemand"'
     quantity: 'usage("instance_hours") * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
     times: "0.01"
@@ -151,3 +225,306 @@ components:
       usageType: '"Fargate-GB-Hours"'
     times: "0.01"
     quantity: 'usage("memory_gb_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+  - name: root volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'root_left'
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: root_type
+    where_ends:
+      usageType: 'cel.bind(t, root_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'root_size * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: root volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "gp3" && root_iops_or_included > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: '(root_iops - 3000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: root volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    when: 'root_mapped == "gp3" && root_throughput_or_included > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: '(root_throughput - 125) * hours * 1000000 / 1024 / month_hours()'
+    times: "0.000001"
+  - name: root volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: 'root_iops * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: root volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: 'math.least(root_iops, 32000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: root volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io2" && root_iops > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: 'math.least(root_iops - 32000, 32000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: root volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io2" && root_iops > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: '(root_iops - 64000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'is_disk'
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: volume_type
+    where_ends:
+      usageType: 'cel.bind(t, volume_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'volume_size * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_iops_or_included > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: '(volume_iops - 3000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_throughput_or_included > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: '(volume_throughput - 125) * hours * 1000000 / 1024 / month_hours()'
+    times: "0.000001"
+  - name: volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: 'volume_iops * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: 'math.least(volume_iops, 32000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: 'math.least(volume_iops - 32000, 32000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: '(volume_iops - 64000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: image volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: image_volume_type
+    where_ends:
+      usageType: 'cel.bind(t, image_volume_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'int(image_volume.gb) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: image volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "gp3" && int(image_volume.iops) > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: '(int(image_volume.iops) - 3000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: image volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "gp3" && int(image_volume.throughput) > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: '(int(image_volume.throughput) - 125) * hours * 1000000 / 1024 / month_hours()'
+    times: "0.000001"
+  - name: image volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: 'int(image_volume.iops) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: image volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: 'math.least(int(image_volume.iops), 32000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: image volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io2" && int(image_volume.iops) > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: 'math.least(int(image_volume.iops) - 32000, 32000) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: image volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: image volume
+      blocks: image_disks
+      optional: true
+    when: 'image_volume_type == "io2" && int(image_volume.iops) > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: '(int(image_volume.iops) - 64000) * hours * 1000000 / month_hours()'
+    times: "0.000001"

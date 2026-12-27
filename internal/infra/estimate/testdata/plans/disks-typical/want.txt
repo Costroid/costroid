@@ -46,7 +46,7 @@ aws_instance.db
   after volume 2 io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   after volume 2 io2 iops tier 3: 26000 IOPS-Months x 0.03 USD = 780 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out magnetic volume requests: A volume of ebs_block_device is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+  left out magnetic volume requests: The instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.untyped
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default

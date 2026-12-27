@@ -124,6 +124,8 @@ type Plan struct {
 	forEach            map[string]stated
 	// read are the data resources the plan's prior state holds.
 	read []readResource
+	// past is set for a plan of what stood before a change.
+	past bool
 	// gaps is set for a redacted plan, which leaves out what others state, and
 	// for one of what stood before a change.
 	gaps *gaps

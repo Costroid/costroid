@@ -116,7 +116,7 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	agentResult := set.String("agent-result", os.Getenv(agentResultVariable), "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent")
 	planResult := set.String("plan-result", os.Getenv(planResultVariable), "on GitHub Actions, the result of the job that plans one project in each of its runs: success, failure, cancelled or skipped")
 	asJSON := set.Bool("json", false, "print the result object on stdout")
-	preview := set.Bool("preview", false, "print the comment as Markdown and post nothing")
+	preview := set.Bool("preview", false, "print the comment and post nothing, as Markdown into a file or a pipe")
 	exitOnVerdict := set.Bool("exit-on-verdict", false, "on GitLab CI and Azure Pipelines, exit 1 on a failure verdict and 3 on a neutral one")
 	recorded := set.String("recorded", "", "RUN_ID,DATE: the rows are the recorded run RUN_ID's from DATE, not the pull request's")
 	pullRequest := set.String("pull-request", "", "the address of the pull request's page, on a build system Costroid does not know")
@@ -711,9 +711,10 @@ func heldCommentSettings(stderr io.Writer) *comment.Config {
 }
 
 // printPreview prints the comment on standard output and nothing else there,
-// so a preview written to a file is what the report would post. The verdict
-// sentence then goes to standard error as the last line, where a terminal
-// leaves the eye. Above it, a preview of the demo's recorded run says whose
+// so a preview written to a file is what the report would post. At a terminal
+// it is the text costroid demo shows, without Markdown or the machine block.
+// The verdict sentence then goes to standard error as the last line, where a
+// terminal leaves the eye. Above it, a preview of the demo's recorded run says whose
 // figures the sentence states. A pipe and a file get the two one to a line.
 // At a terminal the sentence is the last paragraph, wrapped, as costroid
 // policy and costroid demo end on it: a blank line under the note, and the
@@ -722,6 +723,9 @@ func printPreview(stdout, stderr io.Writer, input comment.Input, rows rowsFile) 
 	body, err := comment.Comment(input)
 	if err != nil {
 		return err
+	}
+	if cli.AtTerminal(stdout) {
+		body = forTerminal(body)
 	}
 	if _, err := io.WriteString(stdout, body); err != nil {
 		return err

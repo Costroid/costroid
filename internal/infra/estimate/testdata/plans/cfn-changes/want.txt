@@ -54,7 +54,7 @@ site/Policy
 site/Server
   before compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after compute: 744 Hours x 0.217 USD = 161.448 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
-  left out root volume: Properties.BlockDeviceMappings.Ebs.VolumeType is not set in the plan, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 site/Topic

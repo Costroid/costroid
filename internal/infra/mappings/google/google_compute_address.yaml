@@ -29,6 +29,7 @@ not_priced:
     priced_on: 'referrer("google_compute_router_nat", "nat_ips[]")'
     reason: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
   - name: unused address
+    note: true
     when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0 && referred_by("google_compute_router_nat", "nat_ips[]", 0) == 0'
     reason: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
 components:

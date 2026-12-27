@@ -51,12 +51,12 @@ With `--pull-request`, on [any other build system](other-build-systems.md#what-t
 | `costroid doctor` | yes | a check that fails | yes |  |  |  | yes |
 | `costroid lint` | yes | a high finding, or a medium one under `--strict` | yes |  |  |  | yes |
 | `costroid run` |  |  |  |  | yes | yes | yes |
+| `costroid infra` | yes |  | yes |  |  |  | yes |
 | `costroid policy` | yes | a `failure` verdict | yes |  |  |  | yes |
 | `costroid receipt` | yes |  | yes |  |  |  | yes |
 | `costroid validate` | yes | a file that breaks the schema | yes |  |  |  | yes |
 | `costroid version` | yes |  | yes |  |  |  | yes |
 | `costroid report` | yes | a `failure` verdict, under `--exit-on-verdict` on GitLab CI or Azure Pipelines | yes | a `neutral` verdict but that of a whole plan within its limit, or that of a change set that changes nothing, or the host not reached, under `--exit-on-verdict` |  |  | yes |
-| `costroid infra` | yes |  | yes |  |  |  | yes |
 | `costroid ingest-run` | yes |  | yes |  |  |  | yes |
 | `costroid follow-up` | yes |  | yes |  |  |  | yes |
 | `costroid approve` | yes |  | yes |  |  |  | yes |

@@ -85,7 +85,7 @@ func TestKeysSaysWhatEachKeyIsWorth(t *testing.T) {
 			"cross_region_to, left out",
 		}, 1},
 		// The volume type picks a price once it is stated, and no word stands
-		// in for it.
+		// in for it. node_volume_gb takes the place of the plan's own size.
 		{"nodes-typical", "aws_eks_node_group.general", []string{
 			"node_volume_type, left out",
 			"public_ipv4_addresses, left out, 4.464",
@@ -93,7 +93,7 @@ func TestKeysSaysWhatEachKeyIsWorth(t *testing.T) {
 			"cross_zone_gb, left out, 0.022",
 			"cross_region_gb, left out",
 			"cross_region_to, left out",
-		}, 0},
+		}, 1},
 		// Two words serve one number.
 		{"accelerator-minimal", "aws_globalaccelerator_accelerator.api", []string{
 			"accelerated_gb, left out, 0.019",

@@ -10,18 +10,18 @@ aws_eip.pool
   left out address from an ipam pool: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which.
 aws_instance.interface
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.told
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
   after public ipv4 address: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, public_ipv4_addresses is 1, from the usage file's aws_instance.told
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.untold
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
-  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

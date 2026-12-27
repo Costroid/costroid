@@ -10,7 +10,7 @@ google_dataproc_cluster.gpu_master
   after secondary worker memory: 11904 GiB-Hours x 0.00186 USD = 22.14144 USD, D340-4B39-93880 in europe-west3, complete
   after secondary worker boot disks: 500 GiB-Months x 0.0744 USD = 37.2 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type defaulted to pd-standard, cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb defaulted to 500: Dataproc makes 500 GiB boot disks when the plan names no size
   after management fee: 11904 Hours x 0.0137 USD = 163.0848 USD, 7E41-A09B-5D260 in global, complete
+  left out external ip addresses: external_ip_addresses is not set in the usage file, and the price depends on it
   left out gpus: The GPUs of the nodes are charged by the hour and are not priced here.
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
-  left out external ip addresses: A node with an external address pays for it by the hour, which is not priced here. Dataproc gives each node one unless the cluster or its image version keeps the nodes to internal addresses.
   left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.

@@ -36,6 +36,14 @@ usage:
     kind: number
     unit: percent
     description: What Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+  root_volume_type:
+    kind: text
+    values: [gp2, gp3]
+    description: The type of each instance's root volume, for an environment whose settings state none. The platform decides it then.
+  root_volume_gb:
+    kind: number
+    unit: GB
+    description: The size of each instance's root volume, for an environment whose settings state none.
 let:
   settings: 'attr("setting", [])'
   single_type: 'settings.map(s, s.name == "InstanceType" && s.namespace == "aws:autoscaling:launchconfiguration" && has(s.value), s.value)'
@@ -47,6 +55,7 @@ let:
   spot: 'settings.map(s, s.name == "EnableSpot" && s.namespace == "aws:ec2:instances" && has(s.value), s.value)'
   root_size: 'settings.map(s, s.name == "RootVolumeSize" && s.namespace == "aws:autoscaling:launchconfiguration" && has(s.value), s.value)'
   root_type: 'settings.map(s, s.name == "RootVolumeType" && s.namespace == "aws:autoscaling:launchconfiguration" && has(s.value), s.value)'
+  disk_type: 'root_type.size() > 0 ? string(root_type[0]) : usage("root_volume_type")'
   single: '(shape.size() > 0 ? shape[0] : "LoadBalanced") == "SingleInstance"'
   kind: 'usage_stated("instance_type") ? usage("instance_type") : types.size() > 0 ? string(types[0]).split(",")[0].trim() : single_type.size() > 0 ? string(single_type[0]) : usage("instance_type")'
   count: 'single ? 1 : usage("instances", smallest.size() > 0 ? int(smallest[0]) : 1, "an environment starts at its smallest size")'
@@ -73,9 +82,6 @@ not_priced:
   - name: load balancer known later
     when: '!worker && balancer_later'
     reason: The load balancer is decided by a setting that is not known until apply.
-  - name: root volumes
-    when: 'root_size.size() == 0 || root_type.size() == 0'
-    reason: Each instance has a root volume, whose size and type the settings do not both state.
   - name: load balancer in use
     charge: use
     when: '!balancer_later && balanced'
@@ -110,10 +116,10 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: '!size_later && root_size.size() > 0 && root_type.size() > 0'
+    when: '!size_later'
     where_ends:
-      usageType: 'root_type[0] == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (root_type[0] == "io1" ? "piops" : root_type[0])'
-    quantity: 'count * int(root_size[0])'
+      usageType: 'cel.bind(t, disk_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'count * (root_size.size() > 0 ? int(root_size[0]) : usage("root_volume_gb"))'
   - name: load balancer hours
     service: AWSELB
     class: ondemand

@@ -77,6 +77,7 @@ not_priced:
     when: '!fifo && usage_stated("requests")'
     reason: AWS gives each account 1 million requests, 100,000 HTTP deliveries and 1,000 emails a month free over all its standard topics. The estimate states the list price and takes nothing off for it.
   - name: other deliveries
+    charge: use
     when: '!fifo'
     reason: Text messages, which each country prices, mobile push notifications and message filtering by payload have prices of their own, which are not priced yet.
 components:

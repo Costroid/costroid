@@ -56,6 +56,6 @@ azapi_resource.unsized
 azapi_resource.windows
   after nodes: 1488 Hours x 0.58672 USD = 873.03936 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
   after node public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
-  left out ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
+  note on ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
 azapi_resource.worker
   priced elsewhere workload profile: The replicas run on instances of a workload profile, which their Microsoft.App/managedEnvironments pays for by the hour.

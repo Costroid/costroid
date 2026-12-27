@@ -175,8 +175,8 @@ func TestWhatItsDestroyLeaves(t *testing.T) {
 	result := estimateOf(t, f, outlasting(t, "aws-left"), &usage.File{})
 	if got, want := costs(result), `aws_autoscaling_group.removed: 164.8, 0
 aws_autoscaling_group.shrinks: 247.2, 82.4
-aws_ec2_fleet.ends: 148.8, 0
-aws_ec2_fleet.runs_on: 148.8, 148.8`; got != want {
+aws_ec2_fleet.ends: 164.8, 0
+aws_ec2_fleet.runs_on: 164.8, 164.8`; got != want {
 		t.Errorf("%s\nwant\n%s", got, want)
 	}
 	if got, want := notesOf(result, append([]string{"what stays"}, whatOutlasts...)...), `aws_autoscaling_group.removed: volumes that stay

@@ -53,6 +53,7 @@ not_priced:
     when: 'attr("free_tier_enabled", false)'
     reason: Azure takes the first 1,000 RU/s and 25 GB of the account off the bill. The estimate states the prices without it.
   - name: copies between regions
+    charge: use
     when: 'regions > 1'
     reason: Azure charges for the data it copies between the regions of the account. It is not priced.
   - name: analytical storage

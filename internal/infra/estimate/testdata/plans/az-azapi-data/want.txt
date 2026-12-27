@@ -74,6 +74,6 @@ azapi_resource.stock
   after storage: 32 GB-Months x 0.40016 USD = 12.80512 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
   after log storage: 9.6 GB-Months x 0.40016 USD = 3.841536 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.32016 per unit GB-Months
-  left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
+  note on sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
 azapi_resource.views
   unsupported: Of the services of an account only the dedicated gateway of its SQL API is priced yet.

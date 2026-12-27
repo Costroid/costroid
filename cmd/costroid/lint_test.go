@@ -114,3 +114,17 @@ func TestLintRefusesAPathItCannotRead(t *testing.T) {
 		t.Errorf("an unknown flag: exit %d: %s", code, stderr)
 	}
 }
+
+// TestLintOnGitLabNamesDoctor runs lint in a project of GitLab, which has no
+// workflow for it to read.
+func TestLintOnGitLabNamesDoctor(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, gitlabCI), "build:\n  script: make\n")
+	t.Chdir(root)
+	const line = "costroid: there is no .github/workflows here for lint to read"
+	code, stdout, stderr := runLint(t)
+	if code != exitFailure || stdout != "" || !strings.HasPrefix(stderr, line+"\n") || !strings.Contains(stderr, "Run costroid doctor") {
+		t.Errorf("exit %d, stdout %q, stderr:\n%s", code, stdout, stderr)
+	}
+	troubleshootingLists(t, line)
+}

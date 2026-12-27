@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 3382.58832
+google_dataproc_cluster.asked
+  after master vcpus: 2976 Hours x 0.0558 USD = 166.0608 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after master memory: 11904 GiB-Hours x 0.00729 USD = 86.78016 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after master boot disks: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after worker vcpus: 5952 Hours x 0.0558 USD = 332.1216 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after worker memory: 23808 GiB-Hours x 0.00729 USD = 173.56032 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after worker boot disks: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after management fee: 8928 Hours x 0.0137 USD = 122.3136 USD, 7E41-A09B-5D260 in global, defaulted_attribute: cluster_config[0].preemptible_worker_config[0].num_instances defaulted to 0
+  left out external ip addresses: external_ip_addresses is not set in the usage file, and the price depends on it
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
+google_dataproc_cluster.closed
+  after master vcpus: 2976 Hours x 0.0558 USD = 166.0608 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after master memory: 11904 GiB-Hours x 0.00729 USD = 86.78016 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after master boot disks: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after worker vcpus: 5952 Hours x 0.0558 USD = 332.1216 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after worker memory: 23808 GiB-Hours x 0.00729 USD = 173.56032 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after worker boot disks: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after management fee: 8928 Hours x 0.0137 USD = 122.3136 USD, 7E41-A09B-5D260 in global, defaulted_attribute: cluster_config[0].preemptible_worker_config[0].num_instances defaulted to 0
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
+google_dataproc_cluster.open
+  after master vcpus: 2976 Hours x 0.0558 USD = 166.0608 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after master memory: 11904 GiB-Hours x 0.00729 USD = 86.78016 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after master boot disks: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after worker vcpus: 8928 Hours x 0.0558 USD = 498.1824 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after worker memory: 35712 GiB-Hours x 0.00729 USD = 260.34048 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after worker boot disks: 300 GiB-Months x 0.179 USD = 53.7 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after secondary worker vcpus: 5952 Hours x 0.0136 USD = 80.9472 USD, E823-4290-3A390 in europe-west3, complete
+  after secondary worker memory: 23808 GiB-Hours x 0.00186 USD = 44.28288 USD, D340-4B39-93880 in europe-west3, complete
+  after secondary worker boot disks: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after management fee: 17856 Hours x 0.0137 USD = 244.6272 USD, 7E41-A09B-5D260 in global, complete
+  after external ip addresses: 2976 Hours x 0.00672 USD = 19.99872 USD, C054-7F72-A02E0 in global, assumed_usage: external_ip_addresses is all, from the usage file's google_dataproc_cluster.open
+  after external ip addresses of spot nodes: 1488 Hours x 0.00329 USD = 4.89552 USD, 4AF8-7C1F-39C40 in global, assumed_usage: external_ip_addresses is all, from the usage file's google_dataproc_cluster.open
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.

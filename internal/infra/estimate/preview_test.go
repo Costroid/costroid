@@ -96,6 +96,7 @@ func TestAPreviewCostsWhatTheSamePlanDoes(t *testing.T) {
 		if !bytes.HasPrefix(data, []byte(`{"format_version"`)) && !bytes.Contains(data, []byte(`"format_version"`)) {
 			return
 		}
+		data = withoutImages(t, data)
 		p, err := plan.Parse(data)
 		if err != nil {
 			t.Fatal(err)
@@ -260,6 +261,7 @@ func TestAPreviewOfAWSNativeCostsWhatTheSamePlanDoes(t *testing.T) {
 		if !bytes.Contains(data, []byte(`hashicorp/aws"`)) {
 			return
 		}
+		data = withoutImages(t, data)
 		p, err := plan.Parse(data)
 		if err != nil {
 			t.Fatal(err)
@@ -318,6 +320,8 @@ func TestAPreviewOfAWSNativeCostsWhatTheSamePlanDoes(t *testing.T) {
 // noPreview are the resources of the golden plans that a preview states
 // otherwise, each with the reason.
 var noPreview = map[string]string{
+	"image-volumes: aws_instance.grows":                          "its volumes are in the state, and the program gives none",
+	"image-volumes: aws_instance.runs":                           "its volumes are in the state, and the program gives none",
 	"asg-mixed: aws_autoscaling_group.unstated":                  "the aws provider plans no On-Demand instances where the share is left out, which a preview does not state",
 	"modules-typical: aws_vpc_endpoint.every_zone":               "its subnets come through a module's output, which a preview does not have",
 	"modules-typical: aws_vpc_endpoint.one_zone":                 "its subnet comes through a module's output, which a preview does not have",

@@ -1,0 +1,38 @@
+# The project's pipeline: a job of the team's own makes the plan, and Costroid's
+# recipe as it ships prices it. docs/gitlab-infrastructure.md shows the same
+# parts. The test has no network, so the install step uses the binary built from
+# this checkout, the prices come from a bundle in the repository, and
+# testdata/terraform.sh answers for terraform.
+include:
+  - local: costroid-gitlab-ci.yml
+
+variables:
+  COSTROID_AGENT: none
+  COSTROID_PLAN: own
+  COSTROID_PRICES: prices
+
+.costroid-install:
+  before_script:
+    - costroid version
+
+plan:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - cd infra
+    - terraform init -input=false
+    - terraform plan -input=false -out=plan.cache >/dev/null
+    - terraform show -json plan.cache >plan.json
+  artifacts:
+    access: none
+    expire_in: 1 hour
+    paths:
+      - infra/plan.json
+
+costroid:own:
+  needs:
+    - job: plan
+      optional: true
+  variables:
+    PLAN_FILES: infra/plan.json

@@ -51,6 +51,9 @@ type foundTerraform struct {
 	// ones each is planned for.
 	wants        map[string]*tffiles.Needs
 	environments map[string][]planEnvironment
+	// given are the variables that files of a directory give a value to by
+	// themselves, and local the files that give one and that Git ignores.
+	given, local map[string][]string
 	// host is where the file init writes runs, for GitHub and GitLab.
 	host string
 	// beside says that the file reads the manifests of a cluster too.
@@ -194,6 +197,7 @@ func findTerraform(root string) foundTerraform {
 // directories whose plan would hold nothing to price.
 func (f *foundTerraform) readNeeds(root string) {
 	f.wants, f.environments = map[string]*tffiles.Needs{}, map[string][]planEnvironment{}
+	f.given, f.local = map[string][]string{}, map[string][]string{}
 	var priced, holds []string
 	stated := false
 	for _, directory := range f.directories {
@@ -218,13 +222,14 @@ func (f *foundTerraform) readNeeds(root string) {
 	}
 	for _, directory := range f.directories {
 		f.environments[directory] = environmentsOf(root, directory, f.wants[directory], all)
+		f.given[directory], f.local[directory] = valuesRead(root, directory, f.wants[directory])
 	}
 	// Where the others say where their state is, one that does not, names no
 	// provider's settings and asks for a value that no file gives is a module.
 	if run := slices.DeleteFunc(slices.Clone(f.directories), func(directory string) bool {
 		needs := f.wants[directory]
-		return stated && needs.Backend == "" && !configured(needs) && !needs.Unread && len(f.environments[directory]) == 0 &&
-			slices.ContainsFunc(needs.Variables, func(v tffiles.Variable) bool { return v.Required })
+		return stated && needs.Backend == "" && !configured(needs) && !needs.Unread && len(f.environments[directory]) == 0 && len(f.local[directory]) == 0 &&
+			slices.ContainsFunc(needs.Variables, func(v tffiles.Variable) bool { return v.Required && !slices.Contains(f.given[directory], v.Name) })
 	}); len(run) > 0 {
 		f.directories = run
 	}

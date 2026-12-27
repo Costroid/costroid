@@ -32,7 +32,20 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Compute Engine "Licensing Fee for Google Cloud Dataproc (CPU cost)", "Licensing Fee (Lightning Engine Add-On) for Google Cloud Dataproc on VM (CPU cost)"'
+  - url: https://cloud.google.com/vpc/pricing-announce-external-ips
+    retrieved: 2026-12-20
+    for: the SKUs of an external IPv4 address in use on a VM, as for google_compute_instance
+    quote: '"External IP Charge on a Standard VM" ... "External IP Charge on a Spot Preemptible VM"'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: an address in use on a standard VM has one free hour a month for each billing account
+    quote: 'This free usage is limited to one hour per month per account.'
 location: region()
+usage:
+  external_ip_addresses:
+    kind: text
+    values: [all, none]
+    description: Whether the cluster's nodes have external IP addresses, all of them or none. A plan that does not keep the nodes to internal addresses leaves it to the image version of the cluster.
 let:
   compute: '!configured("virtual_cluster_config")'
   # The provider takes the other groups' flexible blocks only beside the master's.
@@ -46,6 +59,7 @@ let:
   w_count: 'known("cluster_config[0].worker_config[0].num_instances") || known_later("cluster_config[0].worker_config[0].num_instances") ? attr("cluster_config[0].worker_config[0].num_instances") : single ? attr("cluster_config[0].worker_config[0].num_instances", 0) : attr("cluster_config[0].worker_config[0].num_instances", 2, "Dataproc makes two workers when the plan names no number")'
   x_count: 'known_later("cluster_config[0].preemptible_worker_config[0].num_instances") ? attr("cluster_config[0].preemptible_worker_config[0].num_instances") : attr("cluster_config[0].preemptible_worker_config[0].num_instances", 0)'
   spot: '(known_later("cluster_config[0].preemptible_worker_config[0].preemptibility") ? attr("cluster_config[0].preemptible_worker_config[0].preemptibility") : attr("cluster_config[0].preemptible_worker_config[0].preemptibility", "PREEMPTIBLE")) != "NON_PREEMPTIBLE"'
+  internal: 'attr("cluster_config[0].gce_cluster_config[0].internal_ip_only", false)'
   m_sold: 'compute && !flexible && m_type in table("shapes")'
   w_sold: 'compute && !flexible && w_count > 0 && w_type in table("shapes")'
   x_sold: 'compute && !flexible && !mixed && x_count > 0 && w_type in table("shapes")'
@@ -74,9 +88,10 @@ not_priced:
     note: true
     when: 'compute && !flexible && told && [m_type, w_count > 0 ? w_type : m_type].exists(t, ["n1", "n2", "n2d", "c2"].exists(s, t.startsWith(s + "-")))'
     reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
-  - name: external ip addresses
-    when: 'compute && !(known("cluster_config[0].gce_cluster_config[0].internal_ip_only") && attr("cluster_config[0].gce_cluster_config[0].internal_ip_only"))'
-    reason: A node with an external address pays for it by the hour, which is not priced here. Dataproc gives each node one unless the cluster or its image version keeps the nodes to internal addresses.
+  - name: external ip free hour
+    note: true
+    when: 'compute && !internal && usage("external_ip_addresses", "none") == "all"'
+    reason: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
   - name: data transfer
     charge: use
     when: 'compute'
@@ -224,3 +239,23 @@ components:
       description: '"Licensing Fee (Lightning Engine Add-On) for Google Cloud Dataproc on VM (CPU cost)"'
     quantity: 'month_hours() * vcpus'
     times: "0.01"
+  - name: external ip addresses
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"global"'
+    when: 'compute && !internal && usage("external_ip_addresses") == "all"'
+    where_starts:
+      description: '"External IP Charge on a Standard VM"'
+    quantity: 'month_hours() * (m_count + w_count + (spot ? 0 : x_count))'
+  - name: external ip addresses of spot nodes
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"global"'
+    when: 'usage("external_ip_addresses", "none") == "all" && compute && !internal && spot && x_count > 0'
+    where_starts:
+      description: '"External IP Charge on a Spot Preemptible VM"'
+    quantity: 'month_hours() * x_count'

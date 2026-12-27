@@ -16,9 +16,14 @@ import (
 // sensitive value taken out, and neither the configuration, nor the values of
 // the variables, nor what the data sources read.
 //
-// What a data source read is only asked for the zone of a subnet. A zone that
-// is not told has the price of the region, and the estimate says so where the
-// region has Local Zones: that holds for any plan.
+// What a data source read is asked for two things. One is the zone of a subnet.
+// A zone that is not told has the price of the region, and the estimate says so
+// where the region has Local Zones: that holds for any plan.
+//
+// The other is the machine image of an AWS instance. An image that is not told
+// is one like any that a plan names and did not read: the instance runs Linux
+// until the usage file states operating_system, which its quality says, and its
+// root volume waits for the usage file.
 const leftOut = "which HCP Terraform leaves out of the plan"
 
 // gaps are what a redacted plan does not tell and the whole plan does. A

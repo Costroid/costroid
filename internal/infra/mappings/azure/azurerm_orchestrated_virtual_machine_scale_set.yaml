@@ -258,6 +258,7 @@ not_priced:
     when: 'attr("network_interface", []).size() > 3 || attr("network_interface[0].ip_configuration", []).size() > 3 || attr("network_interface[1].ip_configuration", []).size() > 3 || attr("network_interface[2].ip_configuration", []).size() > 3 || attr("network_interface[0].ip_configuration[1].public_ip_address", []).size() > 0 || attr("network_interface[0].ip_configuration[2].public_ip_address", []).size() > 0 || attr("network_interface[1].ip_configuration[0].public_ip_address", []).size() > 0 || attr("network_interface[1].ip_configuration[1].public_ip_address", []).size() > 0 || attr("network_interface[1].ip_configuration[2].public_ip_address", []).size() > 0 || attr("network_interface[2].ip_configuration[0].public_ip_address", []).size() > 0 || attr("network_interface[2].ip_configuration[1].public_ip_address", []).size() > 0 || attr("network_interface[2].ip_configuration[2].public_ip_address", []).size() > 0'
     reason: Only the public IP of the first IP configuration of the first network interface is priced, and this scale set states another, or more network interfaces or IP configurations than are read.
   - name: ephemeral os disk
+    note: true
     when: attr("os_disk[0].diff_disk_settings", []).size() > 0
     reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
   - name: sql server licence

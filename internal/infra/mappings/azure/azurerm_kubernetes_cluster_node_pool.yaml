@@ -85,6 +85,7 @@ not_priced:
     when: 'attr("os_disk_type", "Managed") == "Managed" && !(attr("vm_size").split("_")[1].matches("^[A-Z]+[0-9]+[a-z]*s[a-z]*$"))'
     reason: AKS gives this node a managed OS disk, and the size's name does not show that it can use Premium SSD, the disk type of AKS's default OS disk sizes. It is not priced.
   - name: ephemeral os disks
+    note: true
     when: attr("os_disk_type", "Managed") == "Ephemeral"
     reason: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
 components:

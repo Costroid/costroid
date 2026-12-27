@@ -344,7 +344,7 @@ func TestBillingAccountComesFromTheFlagThenTheVariableAndWarnsOnlyWhenAbsent(t *
 func TestUnknownBillingAccountIsAWarningInCIAndANoteOutside(t *testing.T) {
 	const (
 		warning = "costroid: warning: BillingAccountId reads unknown: pass --billing-account or set " + billingAccountVariable + "\n"
-		note    = "costroid: note: BillingAccountId reads unknown: pass --billing-account or set " + billingAccountVariable + "\n"
+		note    = "costroid: note: BillingAccountId reads unknown, which is fine on your own machine: a ledger needs --billing-account or " + billingAccountVariable + "\n"
 	)
 	for name, check := range map[string]struct {
 		system string

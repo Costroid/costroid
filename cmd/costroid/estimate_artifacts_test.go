@@ -9,8 +9,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// gitLabArtifacts are the paths the jobs of a GitLab CI file keep, by job.
-type gitLabArtifacts map[string]struct {
+// gitLabArtifacts are the paths a job of a GitLab CI file keeps.
+type gitLabArtifacts struct {
 	Artifacts struct {
 		Paths []string `yaml:"paths"`
 	} `yaml:"artifacts"`
@@ -26,7 +26,7 @@ func TestGitLabTemplateKeepsTheEstimatesNote(t *testing.T) {
 		if !strings.Contains(block[1], "artifacts:") {
 			continue
 		}
-		var jobs gitLabArtifacts
+		var jobs map[string]gitLabArtifacts
 		if err := yaml.Unmarshal([]byte(block[1]), &jobs); err != nil {
 			t.Fatal(err)
 		}
@@ -37,11 +37,19 @@ func TestGitLabTemplateKeepsTheEstimatesNote(t *testing.T) {
 	if !slices.Contains(documented, "costroid-rows.infrastructure.json") {
 		t.Fatalf("docs/infrastructure.md keeps no note as an artifact: %v", documented)
 	}
-	var template gitLabArtifacts
+	// Another job of the template refers to the artifacts it keeps, so only
+	// this one is read as holding paths.
+	var template struct {
+		Agent yaml.Node `yaml:".costroid-agent"`
+	}
 	if err := yaml.Unmarshal([]byte(readFile(t, filepath.Join(repositoryRoot, "recipes", "gitlab-ci.yml"))), &template); err != nil {
 		t.Fatal(err)
 	}
-	kept := template[".costroid-agent"].Artifacts.Paths
+	var agent gitLabArtifacts
+	if err := template.Agent.Decode(&agent); err != nil {
+		t.Fatal(err)
+	}
+	kept := agent.Artifacts.Paths
 	for _, path := range documented {
 		if !slices.Contains(kept, path) {
 			t.Errorf("the template's agent jobs keep %v, and docs/infrastructure.md says they keep %s", kept, path)

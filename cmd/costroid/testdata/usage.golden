@@ -8,8 +8,9 @@ Start here
 On your machine
   lint      judge agent workflows
   run       run an agent under a cap
+  infra     price a Terraform plan
   policy    give the verdict offline
-  receipt   count your own sessions
+  receipt   price your own sessions
   validate  check costroid.yml
   version   print the release
 

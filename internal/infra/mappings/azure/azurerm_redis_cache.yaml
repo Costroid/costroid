@@ -46,6 +46,7 @@ not_priced:
     when: 'attr("zones", []).size() > 1'
     reason: Azure charges for the data the nodes of the cache send each other between availability zones. It is not priced.
   - name: copy in another region
+    charge: use
     when: 'premium && referred_by("azurerm_redis_linked_server", "target_redis_cache_name") > 0'
     reason: The data the cache sends to its linked cache in another region is not priced.
 components:

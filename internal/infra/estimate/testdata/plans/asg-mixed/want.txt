@@ -15,8 +15,8 @@ aws_autoscaling_group.burst
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after cpu credits: 40 vCPU-Hours x 0.053 USD = 2.12 USD, EUC1SKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, cpu_credit_vcpu_hours is 40, from the usage file's aws_autoscaling_group.burst
   after public ipv4 addresses: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 1, from the usage file's aws_autoscaling_group.burst
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.cheapest
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_type defaulted to m7i.large: AWS runs the cheapest of the policy's types, and this is the first of them, operating_system defaulted to Linux

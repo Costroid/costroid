@@ -36,8 +36,8 @@ var receiptGroup = cli.Group{
 
 var receiptHelp = cli.Page{
 	Command: "receipt",
-	Summary: `receipt prints the token counts of your own Claude Code sessions on this
-branch, as a comment to post on its pull request.`,
+	Summary: `receipt says what your own Claude Code sessions on this branch cost at list
+prices, and writes their token counts as a comment for its pull request.`,
 	Usage: []string{
 		"costroid receipt",
 		"costroid receipt on",
@@ -59,9 +59,11 @@ file's contents. A request counts when
 its line recorded this branch and a working directory inside the repository,
 from the oldest entry of the branch's reflog on. This release reads Claude Code
 alone.`)}},
-		{Heading: "What it prints", Body: []cli.Block{cli.Text(`Standard output is the comment's body alone: a marker line and the receipt, a
-JSON object of counts by session, model and UTC day, with no amount and no
-working directory. Standard error says what it counted and what it left out.
+		{Heading: "What it prints", Body: []cli.Block{cli.Text(`At a terminal it prints the cost at list prices, by model. Into a file or a
+pipe, standard output is the comment's body alone: a marker line and the
+receipt, a JSON object of counts by session, model and UTC day, with no amount
+and no working directory. Standard error says what it counted, what it left
+out and what the requests cost.
 It opens no connection and posts nothing. Post the body yourself on the pull
 request, as a comment of its own; once posted, everyone who can read the pull
 request can read it. receipt on posts it for you from then on. A report whose workflow asks for receipts prices the
@@ -98,7 +100,7 @@ the run's own rows already hold, and on a detached head.`)}},
 		{"CI, GITHUB_ACTIONS, GITLAB_CI, TF_BUILD", "a CI job, where receipt refuses to run"},
 	}},
 	Exits: []cli.Row{
-		{"0", "the receipt is printed, or the subcommand did its work; post always"},
+		{"0", "the cost or the receipt is printed, or the subcommand did its work; post always"},
 		cli.UsageExit,
 		{"125", "a CI job, no repository, a detached head, or no session on the branch; for on, also no terminal, no gh or no answer from GitHub"},
 	},
@@ -170,14 +172,24 @@ func printReceipt(args []string, getenv func(string) string, now func() time.Tim
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	body, err := stated.Body()
+	if cli.AtTerminal(stdout) {
+		err = printReceiptCost(stated, stdout, stderr)
+	} else if err = sayReceiptCost(stated, stderr); err == nil {
+		err = printReceiptBody(stated, stdout)
+	}
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	if _, err := io.WriteString(stdout, body); err != nil {
-		return cli.Fail(stderr, err)
-	}
 	return 0
+}
+
+func printReceiptBody(stated receipts.Receipt, stdout io.Writer) error {
+	body, err := stated.Body()
+	if err != nil {
+		return err
+	}
+	_, err = io.WriteString(stdout, body)
+	return err
 }
 
 func readSessions(config string, scope receipts.Scope) (claudecode.LocalSessions, error) {

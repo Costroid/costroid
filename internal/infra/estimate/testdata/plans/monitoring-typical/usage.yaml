@@ -11,12 +11,16 @@ resources:
     cpu_credit_vcpu_hours: 7
   aws_autoscaling_group.burst:
     cpu_credit_vcpu_hours: 300
+    root_volume_type: gp2
+    root_volume_gb: 30
     detailed_monitoring_metrics: 600
   aws_autoscaling_group.windows:
     operating_system: Windows
     cpu_credit_vcpu_hours: 9
   aws_eks_node_group.burst:
     cpu_credit_vcpu_hours: 20
+    node_volume_type: gp3
+    node_volume_gb: 20
   aws_eks_node_group.windows:
     cpu_credit_vcpu_hours: 8
   aws_db_instance.orders:
