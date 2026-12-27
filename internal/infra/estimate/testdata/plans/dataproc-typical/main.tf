@@ -136,3 +136,22 @@ resource "google_dataproc_cluster" "hyperdisk" {
     }
   }
 }
+
+# Its secondary workers have the workers' boot disk, of 1,000 GiB at the most.
+resource "google_dataproc_cluster" "disks" {
+  name   = "disks"
+  region = "europe-west3"
+  cluster_config {
+    worker_config {
+      num_instances = 2
+      machine_type  = "n2-standard-4"
+      disk_config {
+        boot_disk_type    = "pd-ssd"
+        boot_disk_size_gb = 2000
+      }
+    }
+    preemptible_worker_config {
+      num_instances = 10
+    }
+  }
+}

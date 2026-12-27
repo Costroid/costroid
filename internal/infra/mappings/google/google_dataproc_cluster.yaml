@@ -4,6 +4,10 @@ type: google_dataproc_cluster
 provider_version: 8.12.0
 schema_version: 1
 sources:
+  - url: https://docs.cloud.google.com/dataproc/docs/concepts/compute/secondary-vms
+    retrieved: 2026-12-05
+    for: the boot disk of a secondary worker whose plan names none
+    quote: "As a default, secondary workers are created with the smaller of 1000GB or the primary worker boot disk size."
   - url: https://docs.cloud.google.com/dataproc/docs/concepts/compute/supported-machine-types
     retrieved: 2026-10-26
     for: the boot disk of a node whose plan names no disk type
@@ -230,8 +234,8 @@ components:
     unit: GiB-Months
     when: 'x_sold'
     where_starts:
-      description: 'table("disk_sku")[known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type", w_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard")]'
-    quantity: '(known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb", 500, "Dataproc makes 500 GiB boot disks when the plan names no size")) * x_count'
+      description: 'table("disk_sku")[known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type", attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type", w_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard"), "secondary workers have the boot disk of the workers")]'
+    quantity: '(known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb", attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb", 500) > 1000 ? 1000 : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb", 500), "secondary workers have a boot disk of the workers'' size, and of 1,000 GiB at the most")) * x_count'
   - name: secondary worker local ssds
     service: Compute Engine
     class: ondemand
