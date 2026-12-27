@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 82984.4762
+month 2026-12, 744 hours; before 0, after 83879.0618
 google_alloydb_backup.manual
   after backup storage: 310 GiB-Months x 0.19 USD = 58.9 USD, 5F94-A2BD-E0830 in europe-west3, assumed_usage: storage_gb is 310, from the usage file's google_alloydb_backup.manual
 google_alloydb_backup.unstated
@@ -54,6 +54,10 @@ google_alloydb_instance.stopped
 google_alloydb_instance.trial
   unsupported: data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
   note on free trial: The cluster is a free trial, which costs nothing for 30 days.
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.typed
+  after vcpus: 2976 Hours x 0.127 USD = 377.952 USD, 2C7E-90B4-F1A60 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.0217 USD = 516.6336 USD, E85D-3A1F-06C90 in europe-west3, complete
   left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
 google_alloydb_instance.zonal
   after vcpus: 5952 Hours x 0.127 USD = 755.904 USD, 2C7E-90B4-F1A60 in europe-west3, complete

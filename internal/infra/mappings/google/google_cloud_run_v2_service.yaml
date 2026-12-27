@@ -4,6 +4,10 @@ type: google_cloud_run_v2_service
 provider_version: 8.12.0
 schema_version: 0
 sources:
+  - url: https://docs.cloud.google.com/run/docs/configuring/services/ephemeral-disk
+    retrieved: 2026-12-07
+    for: a volume of the DISK medium is charged by its size
+    quote: "The entire size of the provisioned disk and the lifetime of the instance that is using it contribute to your cost."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -98,8 +102,8 @@ tables:
       us-west8: "Tier 1"
 let:
   region: 'attr("location").lowerAscii()'
-  priced: 'region in table("tiers")'
-  tier: 'table("tiers")[region] == "Tier 2" ? " Tier 2" : ""'
+  priced: 'region in table("tiers") || !by_request'
+  tier: 'region in table("tiers") && table("tiers")[region] == "Tier 2" ? " Tier 2" : ""'
   by_request: '!known("template[0].containers[0].resources") || attr("template[0].containers[0].resources", []).size() == 0 || attr("template[0].containers[0].resources[0].cpu_idle", false)'
   manual: 'known("scaling") && attr("scaling[0].scaling_mode", "AUTOMATIC") == "MANUAL"'
   by_hand: 'known("scaling") ? attr("scaling[0].manual_instance_count", 0) : 0'
@@ -123,11 +127,14 @@ not_priced:
     when: '!(attr("multi_region_settings", []).size() == 0)'
     reason: A service of several regions runs in each at that region's prices. It is not priced yet.
   - name: region
-    when: 'attr("multi_region_settings", []).size() == 0 && !(region in table("tiers"))'
+    when: 'attr("multi_region_settings", []).size() == 0 && !priced'
     reason: The pricing page read names no price tier for this region, so nothing is priced.
   - name: gpu
     when: 'attr("template[0].containers", []).exists(c, has(c.resources) && c.resources.size() > 0 && has(c.resources[0].limits) && c.resources[0].limits != null && "nvidia.com/gpu" in c.resources[0].limits)'
     reason: The GPU is charged by the second an instance runs, and is not priced yet.
+  - name: ephemeral disk
+    when: 'attr("template[0].volumes", []).exists(v, v.empty_dir.size() > 0 && v.empty_dir[0].medium == "DISK")'
+    reason: The disk of each instance is charged by the GiB for as long as the instance runs, whole and not by what is written. It is not priced.
   - name: data transfer
     reason: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
   - name: free tier
@@ -140,8 +147,8 @@ components:
     category: Compute
     unit: Seconds
     when: 'priced && least_instances > 0'
-    where:
-      description: 'by_request ? "Services Min Instance CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    where_starts:
+      description: 'by_request ? "Services Min Instance CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing)"'
     times: "0.001"
     quantity: 'least_billed * cpu'
   - name: minimum instances memory
@@ -160,8 +167,8 @@ components:
     category: Compute
     unit: Seconds
     when: 'priced && (by_request || !manual)'
-    where:
-      description: 'by_request ? "Services CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    where_starts:
+      description: 'by_request ? "Services CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing)"'
     times: "0.001"
     quantity: 'used_billed * cpu'
   - name: memory

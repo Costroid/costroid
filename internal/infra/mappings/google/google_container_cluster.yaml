@@ -4,6 +4,14 @@ type: google_container_cluster
 provider_version: 8.12.0
 schema_version: 2
 sources:
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-27
+    for: an external address in use on a node is charged
+    quote: "Static and ephemeral IP addresses in use on standard VM instances"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/container_cluster.html.markdown
+    retrieved: 2026-12-27
+    for: a node's boot disk is set in two places, and its type depends on the machine
+    quote: "Defaults to `hyperdisk-balanced` if `hyperdisk-balanced` is supported and `pd-balanced` is not supported for the machine type; otherwise defaults to `pd-balanced`. ... Prefer configuring `boot_disk`."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -83,6 +91,8 @@ usage:
     unit: vCPUs
     description: The vCPUs an Autopilot cluster's general-purpose pods request, on average over the month.
 let:
+  private: 'known("private_cluster_config[0].enable_private_nodes") && attr("private_cluster_config[0].enable_private_nodes", false)'
+  confidential: 'known("confidential_nodes[0].enabled") && attr("confidential_nodes[0].enabled", false) || known("node_config[0].confidential_nodes[0].enabled") && attr("node_config[0].confidential_nodes[0].enabled", false)'
   extended_channel: 'known("release_channel[0].channel") && attr("release_channel[0].channel", "") == "EXTENDED"'
   # The version the plan asks for, and the one the cluster runs: the later of
   # the two counts, since a cluster is upgraded past its min_master_version.
@@ -158,11 +168,25 @@ not_priced:
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && !((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false))) && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t.startsWith("n1-") || t.startsWith("custom-"))'
     reason: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: default pool boot disk performance
-    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(d, attr("node_config[0].disk_type", ""), d in table("iops_sku") || d in table("throughput_sku"))'
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(d, (known("node_config[0].boot_disk[0].disk_type") && attr("node_config[0].boot_disk[0].disk_type", "") != "" ? attr("node_config[0].boot_disk[0].disk_type") : attr("node_config[0].disk_type", "")), d in table("iops_sku") || d in table("throughput_sku"))'
     reason: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   - name: default pool windows server licences
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && known("node_config[0].image_type") && attr("node_config[0].image_type", "").upperAscii().startsWith("WINDOWS")'
     reason: A Windows Server node carries a licence charge for each vCPU on top of the VM's price, which is not priced yet on GKE.
+  - name: default pool node addresses
+    charge: fixed
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && !private'
+    reason: A node that is not private has an external IPv4 address, which is charged for each hour the node runs. The nodes' addresses are not priced here.
+  - name: default pool confidential nodes
+    charge: fixed
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && confidential'
+    reason: A Confidential GKE node carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  - name: default pool flexible start
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && known("node_config[0].flex_start") && attr("node_config[0].flex_start", false)'
+    reason: A flex-start node has prices of its own and runs for a limited time. The estimate has it at the on-demand price for the whole month, which is more than it costs.
+  - name: nodes added by auto provisioning
+    when: '!attr("enable_autopilot", false) && known("cluster_autoscaling[0].enabled") && attr("cluster_autoscaling[0].enabled", false)'
+    reason: Google makes node pools of its own for the cluster as its pods need them. Their nodes are charged as VMs and are not priced here.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
 components:
@@ -321,8 +345,8 @@ components:
     unit: GiB-Months
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool")'
     where_starts:
-      description: 'table("disk_sku")[attr("node_config[0].disk_type", "pd-balanced", "GKE makes pd-balanced boot disks when the plan names no type")]'
-    quantity: 'attr("node_config[0].disk_size_gb", 100, "GKE makes 100 GiB boot disks when the plan names no size") * (attr("initial_node_count", 1) * cel.bind(n, known("node_locations") ? attr("node_locations", []).size() : 0, (known("location") && attr("location", "").split("-").size() == 3) ? 1 + n : (n > 0 ? n : 3)))'
+      description: 'table("disk_sku")[(known_later("node_config[0].boot_disk[0].disk_type") || known("node_config[0].boot_disk[0].disk_type") && attr("node_config[0].boot_disk[0].disk_type", "") != "" ? attr("node_config[0].boot_disk[0].disk_type") : known("node_config[0].machine_type") && attr("node_config[0].machine_type", "").split("-")[0] in ["c4", "n4", "n4d"] ? attr("node_config[0].disk_type", "hyperdisk-balanced", "GKE makes hyperdisk-balanced boot disks for this machine type when the plan names no type") : attr("node_config[0].disk_type", "pd-balanced", "GKE makes pd-balanced boot disks when the plan names no type"))]'
+    quantity: '(known_later("node_config[0].boot_disk[0].size_gb") || known("node_config[0].boot_disk[0].size_gb") && attr("node_config[0].boot_disk[0].size_gb", 0) != 0 ? attr("node_config[0].boot_disk[0].size_gb") : attr("node_config[0].disk_size_gb", 100, "GKE makes 100 GiB boot disks when the plan names no size")) * (attr("initial_node_count", 1) * cel.bind(n, known("node_locations") ? attr("node_locations", []).size() : 0, (known("location") && attr("location", "").split("-").size() == 3) ? 1 + n : (n > 0 ? n : 3)))'
   - name: default pool local ssds
     service: Compute Engine
     class: ondemand
@@ -330,7 +354,9 @@ components:
     unit: GiB-Months
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_ssd") || ((known("node_config[0].local_ssd_count") ? attr("node_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count") ? attr("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count") ? attr("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count", 0) : 0)) > 0)'
     where_starts:
-      description: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? ((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "Spot Preemptible " : "") + table("ssd_sku")[k] : (known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"))'
+      description: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? ((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "Spot Preemptible " : "") + table("ssd_sku")[k] : (known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs" : "SSD backed Local Storage"))'
+    where_without:
+      description: '(known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "" : "attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_ssd") ? int(table("machine_ssd")[t]) : ((known("node_config[0].local_ssd_count") ? attr("node_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count") ? attr("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count") ? attr("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count", 0) : 0)) * 375) * (attr("initial_node_count", 1) * cel.bind(n, known("node_locations") ? attr("node_locations", []).size() : 0, (known("location") && attr("location", "").split("-").size() == 3) ? 1 + n : (n > 0 ? n : 3)))'

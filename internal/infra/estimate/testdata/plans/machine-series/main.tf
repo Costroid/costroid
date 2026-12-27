@@ -143,3 +143,97 @@ resource "google_container_node_pool" "arm" {
     disk_type    = "hyperdisk-balanced"
   }
 }
+
+# Tier 1 networking, and a VM that Google deletes after a day.
+resource "google_compute_instance" "fast_network" {
+  name         = "fast-network"
+  machine_type = "n2-standard-32"
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+      size  = 20
+    }
+  }
+  network_interface {
+    network  = "default"
+    nic_type = "GVNIC"
+  }
+  network_performance_config {
+    total_egress_bandwidth_tier = "TIER_1"
+  }
+}
+
+resource "google_compute_instance" "one_day" {
+  name         = "one-day"
+  machine_type = "e2-standard-4"
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+      size  = 20
+    }
+  }
+  network_interface {
+    network = "default"
+  }
+  scheduling {
+    instance_termination_action = "DELETE"
+    max_run_duration {
+      seconds = 86400
+    }
+  }
+}
+
+resource "google_compute_instance_template" "queued" {
+  machine_type = "n2-standard-32"
+  disk {
+    source_image = "debian-cloud/debian-13"
+    disk_size_gb = 20
+  }
+  network_interface {
+    network  = "default"
+    nic_type = "GVNIC"
+  }
+  network_performance_config {
+    total_egress_bandwidth_tier = "TIER_1"
+  }
+  scheduling {
+    provisioning_model          = "FLEX_START"
+    instance_termination_action = "DELETE"
+    automatic_restart           = false
+    on_host_maintenance         = "TERMINATE"
+    max_run_duration {
+      seconds = 86400
+    }
+  }
+}
+
+resource "google_compute_instance_from_template" "queued" {
+  name                     = "queued"
+  zone                     = "europe-west3-a"
+  source_instance_template = google_compute_instance_template.queued.self_link_unique
+}
+
+resource "google_compute_instance_group_manager" "queued" {
+  name               = "queued"
+  zone               = "europe-west3-a"
+  base_instance_name = "queued"
+  target_size        = 2
+  version {
+    instance_template = google_compute_instance_template.queued.self_link_unique
+  }
+}
+
+# 112 GiB, by the price Google's page states for it.
+resource "google_compute_instance" "compute_56" {
+  name         = "compute-56"
+  machine_type = "c2d-highcpu-56"
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+      size  = 20
+    }
+  }
+  network_interface {
+    network = "default"
+  }
+}

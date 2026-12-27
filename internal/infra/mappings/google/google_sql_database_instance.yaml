@@ -20,6 +20,14 @@ sources:
     retrieved: 2026-12-22
     for: an instance on a major version past its end of life pays for extended support since 1 May 2025, in years 1 and 2 at one price and in year 3 at twice that
     quote: 'Starting on May 1, 2025, all instances running on major versions that have reached end of life (EOL) will be charged for extended support. [...] For dedicated-core instances, extended support is priced per vCPU per hour and charged for every second that the instance is running. For shared-core instances, extended support is priced per instance per hour'
+  - url: https://docs.cloud.google.com/sql/docs/start-stop-restart-instance
+    retrieved: 2026-12-24
+    for: a stopped instance is charged for its storage and its addresses
+    quote: "Stopping an instance suspends instance charges. ... charges for storage and IP addresses continue to apply."
+  - url: https://cloud.google.com/sql/pricing
+    retrieved: 2026-12-27
+    for: Hyperdisk Balanced has prices of its own
+    quote: "With Hyperdisk Balanced you are billed for provisioned capacity, IOPS and throughput independently."
   - url: https://docs.cloud.google.com/sql/docs/postgres/db-versions
     retrieved: 2026-12-22
     for: the day extended support starts for each PostgreSQL version, and the day the version is deprecated
@@ -34,6 +42,9 @@ sources:
     quote: '"Cloud SQL for MySQL: Zonal - Extended support vCPU v57 in Frankfurt", "Cloud SQL for PostgreSQL: Regional - Extended support vCPU v96 in Frankfurt", "Cloud SQL for PostgreSQL: Zonal - Extended support f1-micro v12 in Frankfurt"'
 location: region()
 let:
+  stopped: 'known("settings[0].activation_policy") && attr("settings[0].activation_policy", "ALWAYS") == "NEVER"'
+  # An N4 machine takes no other disk.
+  hyperdisk: 'known("settings[0].disk_type") && attr("settings[0].disk_type", "PD_SSD") == "HYPERDISK_BALANCED" || attr("settings[0].tier").startsWith("db-custom-N4-")'
   words: attr("database_version").split("_")
   release: 'words.size() > 2 && words[0] in ["MYSQL", "POSTGRES"] ? words[0] + "_" + words[1] + "_" + words[2] : attr("database_version")'
   old: release in table("extended_support_starts")
@@ -96,6 +107,14 @@ tables:
       POSTGRES_16: "2032-02-01T00:00:00Z"
       POSTGRES_17: "2033-02-01T00:00:00Z"
 not_priced:
+  - name: stopped
+    when: stopped
+    instead_of: [vcpus, memory, shared core instance, extended support, shared core extended support]
+    reason: The instance is stopped. Google charges its storage, and its public IPv4 address by the hour, which is not priced.
+  - name: hyperdisk
+    when: hyperdisk
+    instead_of: [storage]
+    reason: Hyperdisk Balanced has prices of its own for its size, its IOPS past 3,000 and its throughput past 140 MBps, which are not priced yet.
   - name: extended support year 3
     when: 'old && month_hours_from(timestamp(table("year_three_starts")[release])) > month_hours_from(timestamp(table("extended_support_ends")[release]))'
     reason: The version is in the third year of its extended support, which Google charges at twice the price of the first two. Its price list names one price for each version, and the estimate takes the one it states.
@@ -120,7 +139,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
+    when: '!stopped && attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
     where_starts:
       description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + "vCPU in"'
     quantity: 'month_hours() * numbers(attr("settings[0].tier"), "-")[0]'
@@ -129,7 +148,7 @@ components:
     class: ondemand
     category: Databases
     unit: GiB-Hours
-    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
+    when: '!stopped && attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
     where_starts:
       description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + "RAM in"'
     quantity: 'month_hours() * numbers(attr("settings[0].tier"), "-")[1]'
@@ -139,7 +158,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]'
+    when: '!stopped && attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]'
     where_starts:
       description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + (attr("settings[0].tier") == "db-f1-micro" ? "Micro instance in" : "Small instance in")'
     quantity: 'month_hours()'
@@ -148,7 +167,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: 'attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && old && supported_hours > 0 && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
+    when: '!stopped && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && old && supported_hours > 0 && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
     where_starts:
       description: '"Cloud SQL for " + table("engines")[words[0]] + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - Extended support " + "vCPU v" + release.replace(words[0], "").replace("_", "") + " in"'
     unsold: '"extended support of " + release'
@@ -158,7 +177,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: 'attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && old && supported_hours > 0 && attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]'
+    when: '!stopped && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && old && supported_hours > 0 && attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]'
     where_starts:
       description: '"Cloud SQL for " + table("engines")[words[0]] + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - Extended support " + attr("settings[0].tier").replace("db-", "") + " v" + release.replace(words[0], "").replace("_", "") + " in"'
     unsold: '"extended support of " + release'
@@ -168,7 +187,7 @@ components:
     class: ondemand
     category: Storage
     unit: GiB-Months
-    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && true'
+    when: '!hyperdisk && attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && true'
     where_starts:
       description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + (attr("settings[0].disk_type", "PD_SSD", "Cloud SQL makes an SSD disk when the plan names no type") == "PD_HDD" ? "Low cost storage in" : "Standard storage in")'
     quantity: 'attr("settings[0].disk_size", 10, "Cloud SQL makes a 10 GiB disk when the plan names no size")'

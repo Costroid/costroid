@@ -1576,12 +1576,12 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		// A value that starts so may also have to end, or not end, with a
 		// text, as Google names a storage class's price and its early
 		// deletion's alike but for " (Early Delete)" at the end.
-		end, notEnd := part.WhereEnding[key], part.WhereNotEnding[key]
+		end, notEnd, without := part.WhereEnding[key], part.WhereNotEnding[key], part.WhereWithout[key]
 		// Google writes one word of a SKU's name in either case from one
 		// region to the next, as "RAM" and "Ram", so its names start alike
 		// in any case.
 		matches := slices.DeleteFunc(starting(values, start, provider == "google"), func(v string) bool {
-			return !strings.HasSuffix(v, end) || notEnd != "" && strings.HasSuffix(v, notEnd)
+			return !strings.HasSuffix(v, end) || notEnd != "" && strings.HasSuffix(v, notEnd) || without != "" && strings.Contains(v, without)
 		})
 		if len(matches) == 0 && part.Unsold != "" {
 			return query, unsold(o, provider, location, part)

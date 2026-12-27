@@ -128,7 +128,9 @@ components:
     unit: GiB-Months
     when: 'type_sold && spare > 0 && (machine in table("machine_ssd") || ssds > 0)'
     where_starts:
-      description: 'cel.bind(k, machine in table("ssd_sku") ? machine : series, machine in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+      description: 'cel.bind(k, machine in table("ssd_sku") ? machine : series, machine in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage")'
+    where_without:
+      description: '"attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     unsold: '"local SSD"'

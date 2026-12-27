@@ -1,10 +1,20 @@
-month 2026-12, 744 hours; before 0, after 309.83968
+month 2026-12, 744 hours; before 0, after 375.77296
+google_compute_address.made
+  priced on google_compute_instance_from_template.made, address in use on a vm: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
 google_compute_address.nat[0]
   priced on google_compute_router_nat.reserved, address used by a nat gateway: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
 google_compute_address.nat[1]
   priced on google_compute_router_nat.reserved, address used by a nat gateway: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
+google_compute_address.partner
+  priced on google_compute_router_nat.ruled, address used by a nat gateway: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
+google_compute_address.six
+  note on ipv6 address: Google does not charge for a static IPv6 address of a region.
 google_compute_address.web
   priced on google_compute_instance.web, address in use on a vm: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
+google_compute_forwarding_rule.other_project
+  after first five rules: 744 Hours x 0.0391 USD = 29.0904 USD, C68C-D380-ED830 in europe-west3, complete
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
 google_compute_forwarding_rule.service[0]
   after first five rules: 744 Hours x 0.0391 USD = 29.0904 USD, C68C-D380-ED830 in europe-west3, complete
   left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
@@ -48,11 +58,25 @@ google_compute_instance.web
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_from_template.made
+  after vcpus: 372 Hours x 0.0386 USD = 14.3592 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: scheduling[0].node_affinities of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].node_affinities defaulted to [], scheduling[0].provisioning_model of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].provisioning_model defaulted to STANDARD, scheduling[0].preemptible of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].preemptible defaulted to false
+  after memory: 1488 GiB-Hours x 0.00515 USD = 7.6632 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: scheduling[0].node_affinities of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].node_affinities defaulted to [], scheduling[0].provisioning_model of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].provisioning_model defaulted to STANDARD, scheduling[0].preemptible of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].preemptible defaulted to false
+  after first disk: 10 GiB-Months x 0.0744 USD = 0.744 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: disk[0].disk_type of the google_compute_instance_template that source_instance_template refers to is not known until apply, so disk[0].disk_type defaulted to pd-standard
+  after external ip addresses: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, defaulted_attribute: scheduling[0].provisioning_model of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].provisioning_model defaulted to STANDARD, scheduling[0].preemptible of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].preemptible defaulted to false
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_template.made
+  priced on google_compute_instance_from_template.made, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_router_nat.egress
   after gateway: 23808 Hours x 0.0017 USD = 40.4736 USD, 32E2-4EFC-EF9F0 in global, assumed_usage: vm_count is 40, from the usage file's google_compute_router_nat.egress
   after ip addresses: 1488 Hours x 0.0061 USD = 9.0768 USD, 8515-9425-D2CE0 in global, complete
   after data processing: 2500 GiB x 0.052 USD = 130 USD, 015F-5732-FFF00 in global, assumed_usage: data_processed_gb is 2500, from the usage file's google_compute_router_nat.egress
 google_compute_router_nat.reserved
+  after ip addresses: 1488 Hours x 0.0061 USD = 9.0768 USD, 8515-9425-D2CE0 in global, complete
+  left out gateway: vm_count is not set in the usage file, so the quantity is not known; the price is USD 0.0017 per unit Hours
+  left out data processing: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit GiB
+google_compute_router_nat.ruled
   after ip addresses: 1488 Hours x 0.0061 USD = 9.0768 USD, 8515-9425-D2CE0 in global, complete
   left out gateway: vm_count is not set in the usage file, so the quantity is not known; the price is USD 0.0017 per unit Hours
   left out data processing: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit GiB

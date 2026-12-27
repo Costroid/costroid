@@ -45,7 +45,7 @@ sources:
     for: the scheme of a rule that states none, and of an endpoint
     quote: 'Note that an empty string value (`""`) is also supported for some use cases, for example PSC (private service connection) regional forwarding rules. [...] Default value is `EXTERNAL`. Possible values are: `EXTERNAL`, `EXTERNAL_MANAGED`, `INTERNAL`, `INTERNAL_MANAGED`.'
 location: region()
-rank_by: kind
+rank_by: 'kind + " " + attr("project", "")'
 usage:
   inbound_gb:
     kind: number

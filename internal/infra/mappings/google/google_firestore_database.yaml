@@ -111,7 +111,7 @@ components:
     when: 'priced'
     where_starts:
       description: 'sku + "Storage "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"storage"'
     quantity: 'usage("stored_gb")'
@@ -123,7 +123,7 @@ components:
     when: 'standard'
     where_starts:
       description: '"Cloud Firestore Read Ops "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"document reads"'
     quantity: 'usage("document_reads")'
@@ -135,7 +135,7 @@ components:
     when: 'standard'
     where_starts:
       description: '"Cloud Firestore Entity Writes "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"document writes"'
     quantity: 'usage("document_writes")'
@@ -147,7 +147,7 @@ components:
     when: 'standard'
     where_starts:
       description: '"Cloud Firestore Entity Deletes "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"document deletes"'
     quantity: 'usage("document_deletes")'
@@ -159,7 +159,7 @@ components:
     when: 'standard && usage_stated("ttl_deletes")'
     where_starts:
       description: '"Cloud Firestore TTL Deletes "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"time to live deletes"'
     quantity: 'usage("ttl_deletes")'
@@ -171,7 +171,7 @@ components:
     when: 'enterprise'
     where_starts:
       description: '"Cloud Firestore Enterprise Read Units "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"read units"'
     quantity: 'usage("read_units")'
@@ -183,7 +183,7 @@ components:
     when: 'enterprise'
     where_starts:
       description: '"Cloud Firestore Enterprise Write Units "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"write units"'
     quantity: 'usage("write_units")'
@@ -195,7 +195,7 @@ components:
     when: 'enterprise && usage_stated("realtime_units")'
     where_starts:
       description: '"Cloud Firestore Enterprise Real-time Update Units "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"real time updates"'
     quantity: 'usage("realtime_units")'
@@ -207,7 +207,7 @@ components:
     when: 'priced && recovery'
     where_starts:
       description: 'enterprise ? "Cloud Firestore Enterprise PITR Storage " : "Cloud Firestore Point-in-time Recovery Storage "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"point in time recovery"'
     quantity: 'usage("stored_gb")'
@@ -219,7 +219,7 @@ components:
     when: 'priced && usage_stated("backup_gb")'
     where_starts:
       description: 'sku + "Zonal Backup Storage "'
-    where_not_ending:
+    where_without:
       description: '"(with free tier)"'
     unsold: '"backups"'
     quantity: 'usage("backup_gb")'

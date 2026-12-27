@@ -17,5 +17,11 @@
     {"id": "8ECB-737F-8A2E", "description": "Jobs Memory in me-west1", "place": "me-west1", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.0000035"]], "family": "ApplicationServices", "group": "Compute"},
     {"id": "BF01-19BE-212E", "description": "Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000061"]], "family": "ApplicationServices", "group": "Requests"},
     {"id": "98D7-CBB0-FC34", "description": "Worker Pools CPU in europe-west3", "place": "europe-west3", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.0000193"]], "family": "Compute", "group": "CPU"},
-    {"id": "FC30-9A40-BF7B", "description": "Worker Pools Memory in europe-west3", "place": "europe-west3", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.00000207"]], "family": "Compute", "group": "RAM"}
+    {"id": "FC30-9A40-BF7B", "description": "Worker Pools Memory in europe-west3", "place": "europe-west3", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.00000207"]], "family": "Compute", "group": "RAM"},
+    {"id": "490F-75A9-E3F1", "description": "Services CPU (Instance-based billing) in in asia-northeast1", "place": "asia-northeast1", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.0000262"]], "family": "ApplicationServices", "group": "Compute"},
+    {"id": "C94F-363D-4E12", "description": "Services Memory (Instance-based billing) in asia-northeast1", "place": "asia-northeast1", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.0000029"]], "family": "ApplicationServices", "group": "Compute"},
+    {"id": "E7C8-F579-B5B6", "description": "Delayed Jobs CPU in europe-west3", "place": "europe-west3", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.0000219"]], "family": "ApplicationServices", "group": "Compute"},
+    {"id": "7980-7CE0-62C3", "description": "Delayed Jobs Memory in europe-west3", "place": "europe-west3", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.0000024"]], "family": "ApplicationServices", "group": "Compute"},
+    {"id": "74CC-17AC-FF48", "description": "Services CPU (Instance-based billing) in us-east7", "place": "us-east7", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.0000253"]], "family": "ApplicationServices", "group": "Compute"},
+    {"id": "F2B8-B990-8F9D", "description": "Services Memory (Instance-based billing) in us-east7", "place": "us-east7", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.0000028"]], "family": "ApplicationServices", "group": "Compute"}
 ]}

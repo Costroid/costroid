@@ -1,4 +1,25 @@
-month 2026-12, 744 hours; before 0, after 149589.690232
+month 2026-12, 744 hours; before 0, after 161118.833272
+google_compute_instance.compute_56
+  after vcpus: 41664 Hours x 0.0615 USD = 2562.336 USD, 2898-B9EC-B5B30 in europe-west3, complete
+  after memory: 83328 GiB-Hours x 0.00829 USD = 690.78912 USD, 40DE-6073-970E0 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.0744 USD = 1.488 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.fast_network
+  after vcpus: 23808 Hours x 0.0558 USD = 1328.4864 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 95232 GiB-Hours x 0.00729 USD = 694.24128 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.0744 USD = 1.488 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out tier 1 networking: Tier 1 networking has a price for each hour the VM runs, which depends on its bandwidth. It is not priced yet.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.one_day
+  after vcpus: 2976 Hours x 0.0386 USD = 114.8736 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00515 USD = 61.3056 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disk: 20 GiB-Months x 0.0744 USD = 1.488 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on limited run time: Google stops or deletes the VM after max_run_duration. The estimate has it for the whole month, which is more than it costs.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_compute_instance.spot["amd"]
   after vcpus: 5952 Hours x 0.0146 USD = 86.8992 USD, 0B6C-FBF5-413A0 in europe-west3, complete
   after memory: 23064 GiB-Hours x 0.00167 USD = 38.51688 USD, 2FF6-CC7A-F0080 in europe-west3, complete
@@ -106,6 +127,24 @@ google_compute_instance.standard["upgrade"]
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_from_template.queued
+  after vcpus: 23808 Hours x 0.0558 USD = 1328.4864 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 95232 GiB-Hours x 0.00729 USD = 694.24128 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after first disk: 20 GiB-Months x 0.0744 USD = 1.488 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: disk[0].disk_type of the google_compute_instance_template that source_instance_template refers to is not known until apply, so disk[0].disk_type defaulted to pd-standard
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out tier 1 networking: Tier 1 networking has a price for each hour the VM runs, which depends on its bandwidth. It is not priced yet.
+  left out flexible start: A flex-start VM has prices of its own, and is deleted after max_run_duration. The estimate has it at the on-demand price for the whole month, which is more than it costs.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_group_manager.queued
+  after vcpus: 47616 Hours x 0.0558 USD = 2656.9728 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 190464 GiB-Hours x 0.00729 USD = 1388.48256 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after first disks: 40 GiB-Months x 0.0744 USD = 2.976 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: disk[0].disk_type of the google_compute_instance_template that version[].instance_template refers to is not known until apply, so disk[0].disk_type defaulted to pd-standard
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out tier 1 networking: Tier 1 networking has a price for each hour a VM runs, which depends on its bandwidth. It is not priced yet.
+  left out flexible start: A flex-start VM has prices of its own, and is deleted after max_run_duration. The estimate has it at the on-demand price for the whole month, which is more than it costs.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_compute_instance_group_manager.web
   after vcpus: 4464 Hours x 0.0317 USD = 141.5088 USD, BF67-08B7-B87C0 in europe-west3, complete
   after memory: 17856 GiB-Hours x 0.0036 USD = 64.2816 USD, 9FDB-316D-E7380 in europe-west3, complete
@@ -113,6 +152,8 @@ google_compute_instance_group_manager.web
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out first disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_template.queued
+  priced on google_compute_instance_group_manager.queued, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_instance_template.web
   priced on google_compute_instance_group_manager.web, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_reservation.memory
@@ -139,4 +180,5 @@ google_container_node_pool.arm
   after boot disks: 100 GiB-Months x 0.14 USD = 14 USD, 3AEC-A178-88B20 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out node addresses: A node that is not private has an external IPv4 address, which is charged for each hour the node runs. The nodes' addresses are not priced here.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

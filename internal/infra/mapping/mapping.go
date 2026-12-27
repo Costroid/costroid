@@ -455,6 +455,12 @@ type Component struct {
 	// but for " (Early Delete)" at the end.
 	WhereEnding    map[string]string `yaml:"where_ending"`
 	WhereNotEnding map[string]string `yaml:"where_not_ending"`
+	// WhereWithout maps a price list attribute that where_starts names to a
+	// CEL text its value must not hold anywhere: Google writes "Cloud
+	// Firestore Storage Frankfurt (with free tier)" and "Cloud Firestore
+	// Storage (with free tier) Iowa", each beside the price without a free
+	// tier.
+	WhereWithout map[string]string `yaml:"where_without"`
 	// VMSystem is a CEL text, Linux or Windows, for a part that is the hours
 	// of an Azure VM: among the products that sell the size, the price is
 	// that of the VM with this system. azure.VMSystem reads the products'
@@ -516,6 +522,7 @@ type Component struct {
 	when, quantity, unsold, location cel.Program
 	where, whereEnds, whereStarts    map[string]cel.Program
 	whereEnding, whereNotEnding      map[string]cel.Program
+	whereWithout                     map[string]cel.Program
 	vmSystem                         cel.Program
 	// factors are the usage keys the quantity only multiplies by.
 	factors                map[string]bool
@@ -1124,6 +1131,15 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		for attribute, expression := range c.WhereNotEnding {
 			if c.whereNotEnding[attribute], err = programs.compile(expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where_not_ending "+attribute), err)
+			}
+		}
+		c.whereWithout = map[string]cel.Program{}
+		for attribute, expression := range c.WhereWithout {
+			if c.WhereStarts[attribute] == "" {
+				return nil, fail("%s: where_starts does not name the attribute", what("where_without "+attribute))
+			}
+			if c.whereWithout[attribute], err = programs.compile(expression, cel.StringType); err != nil {
+				return nil, fail("%s: %v", what("where_without "+attribute), err)
 			}
 		}
 		if c.VMSystem != "" {
@@ -2793,6 +2809,8 @@ type Part struct {
 	// WhereEnding and WhereNotEnding are texts an attribute's value must end
 	// with, or must not; an empty text asks nothing.
 	WhereEnding, WhereNotEnding map[string]string
+	// WhereWithout is a text the value where_starts finds must not hold.
+	WhereWithout map[string]string
 	// VMSystem is the system of the Azure VM the part is the hours of, Linux
 	// or Windows, and empty for any other part.
 	VMSystem string
@@ -4266,7 +4284,7 @@ func (e *evaluation) unpicked(part *Part) {
 
 // part is the component's part before its programs ran.
 func (c Component) part() Part {
-	return Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut, ThousandthBelow: c.thousandth}
+	return Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, WhereWithout: map[string]string{}, Withheld: c.LeftOut, ThousandthBelow: c.thousandth}
 }
 
 // price prices one component of a resource, for the block at the
@@ -4305,7 +4323,7 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	for _, field := range []struct {
 		programs map[string]cel.Program
 		into     map[string]string
-	}{{c.where, part.Where}, {c.whereEnds, part.WhereEnds}, {c.whereStarts, part.WhereStarts}, {c.whereEnding, part.WhereEnding}, {c.whereNotEnding, part.WhereNotEnding}} {
+	}{{c.where, part.Where}, {c.whereEnds, part.WhereEnds}, {c.whereStarts, part.WhereStarts}, {c.whereEnding, part.WhereEnding}, {c.whereNotEnding, part.WhereNotEnding}, {c.whereWithout, part.WhereWithout}} {
 		for _, attribute := range slices.Sorted(keysOf(field.programs)) {
 			out, ok := e.run(field.programs[attribute], vars)
 			text, isText := out.(types.String)

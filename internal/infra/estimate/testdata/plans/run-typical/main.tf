@@ -192,3 +192,82 @@ resource "google_cloud_run_v2_job" "hourly" {
     }
   }
 }
+
+# Google runs a delayed job when it has room, at a price of its own.
+resource "google_cloud_run_v2_job" "delayed" {
+  name     = "delayed"
+  location = "europe-west3"
+
+  template {
+    delay_execution = true
+    template {
+      containers {
+        image = "europe-west3-docker.pkg.dev/costroid-example/apps/report:1"
+        resources {
+          limits = {
+            cpu    = "1"
+            memory = "1Gi"
+          }
+        }
+      }
+    }
+  }
+}
+
+# A volume on disk is charged by its size for as long as an instance runs.
+resource "google_cloud_run_v2_service" "scratch" {
+  name     = "scratch"
+  location = "europe-west3"
+  template {
+    containers {
+      image = "europe-west3-docker.pkg.dev/costroid-example/apps/api:1"
+      volume_mounts {
+        name       = "scratch"
+        mount_path = "/scratch"
+      }
+    }
+    volumes {
+      name = "scratch"
+      empty_dir {
+        medium     = "DISK"
+        size_limit = "100Gi"
+      }
+    }
+  }
+}
+
+resource "google_cloud_run_v2_job" "scratch" {
+  name     = "scratch"
+  location = "europe-west3"
+  template {
+    template {
+      containers {
+        image = "europe-west3-docker.pkg.dev/costroid-example/apps/report:1"
+      }
+      volumes {
+        name = "scratch"
+        empty_dir {
+          medium     = "DISK"
+          size_limit = "10Gi"
+        }
+      }
+    }
+  }
+}
+
+resource "google_cloud_run_v2_worker_pool" "scratch" {
+  name     = "scratch"
+  location = "europe-west3"
+  template {
+    containers {
+      image = "europe-west3-docker.pkg.dev/costroid-example/apps/worker:1"
+    }
+    volumes {
+      name = "scratch"
+      empty_dir {
+        medium     = "DISK"
+        size_limit = "10Gi"
+      }
+    }
+  }
+}

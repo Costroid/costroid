@@ -80,3 +80,71 @@ resource "google_compute_instance" "web" {
     }
   }
 }
+
+# An address in a rule of a gateway counts among the gateway's.
+resource "google_compute_address" "partner" {
+  name   = "partner"
+  region = "europe-west3"
+}
+
+resource "google_compute_router_nat" "ruled" {
+  name                               = "ruled"
+  router                             = "ruled"
+  region                             = "europe-west3"
+  nat_ip_allocate_option             = "MANUAL_ONLY"
+  nat_ips                            = ["projects/costroid-example/regions/europe-west3/addresses/nat-c"]
+  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+  rules {
+    rule_number = 100
+    match       = "destination.ip == '203.0.113.7'"
+    action {
+      source_nat_active_ips = [google_compute_address.partner.self_link]
+    }
+  }
+}
+
+# Google charges for no static IPv6 address of a region.
+resource "google_compute_address" "six" {
+  name               = "six"
+  region             = "europe-west3"
+  ip_version         = "IPV6"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = "projects/costroid-example/regions/europe-west3/subnetworks/default"
+}
+
+# An address on a VM made from a template is priced with the VM.
+resource "google_compute_address" "made" {
+  name   = "made"
+  region = "europe-west3"
+}
+
+resource "google_compute_instance_template" "made" {
+  machine_type = "e2-small"
+  disk {
+    source_image = "debian-cloud/debian-13"
+    disk_size_gb = 10
+  }
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_instance_from_template" "made" {
+  name                     = "made"
+  zone                     = "europe-west3-a"
+  source_instance_template = google_compute_instance_template.made.self_link_unique
+  network_interface {
+    network = "default"
+    access_config {
+      nat_ip = google_compute_address.made.address
+    }
+  }
+}
+
+# Google counts the rules of each project apart.
+resource "google_compute_forwarding_rule" "other_project" {
+  name       = "other-project"
+  project    = "costroid-example-2"
+  target     = "projects/costroid-example-2/regions/europe-west3/targetPools/service"
+  port_range = "443"
+}
