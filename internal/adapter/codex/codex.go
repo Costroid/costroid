@@ -52,7 +52,7 @@ const (
 var versionPattern = regexp.MustCompile(`[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*`)
 
 // valueFlags are the exec flags that take the next argument as their value,
-// from codex exec --help of 0.164.0 to 0.180.0. A flag not listed is read as
+// from codex exec --help of 0.164.0 to 0.181.0-alpha.29. A flag not listed is read as
 // taking none.
 var valueFlags = []string{
 	"-m", "--model", "-c", "--config", "-p", "--profile", "-s", "--sandbox",
