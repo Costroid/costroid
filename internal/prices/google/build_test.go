@@ -116,6 +116,29 @@ func TestEveryPageIsReadAndEachSKUReachesTheShardOfItsPlace(t *testing.T) {
 	}
 }
 
+// TestAPriceOfSeveralRegionsIsInTheShardOfEach builds a SKU Google sells in
+// three regions at once, as it names the VMs of its first three American
+// ones: each region asked for has the price, and no place is named by the
+// three joined, where nothing would look for it.
+func TestAPriceOfSeveralRegionsIsInTheShardOfEach(t *testing.T) {
+	americas := googletest.SKU("Compute Engine", "us-central1", 90004)
+	americas["description"] = "E2 Instance Core running in Americas"
+	americas["serviceRegions"] = []string{"us-central1", "us-east1", "us-west1"}
+	americas["geoTaxonomy"] = map[string]any{"type": "MULTI_REGIONAL", "regions": []string{"us-central1", "us-east1", "us-west1"}}
+	server := &googletest.Server{Services: compute([]map[string]any{americas})}
+	m, _, _, err := run(t, server, nil, []string{"us-central1", "us-west1", "europe-west3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	places := map[string]int64{}
+	for _, source := range m.Sources {
+		places[source.Region] = source.Rows
+	}
+	if len(places) != 2 || places["us-central1"] != 1 || places["us-west1"] != 1 {
+		t.Errorf("the build wrote the places %v", places)
+	}
+}
+
 func TestAPriceIsUnitsAndBillionthsExactly(t *testing.T) {
 	for _, c := range []struct{ units, nanos, want string }{
 		{"1", "750000000", "1.75"}, {"0", "0", "0"}, {"", "1", "0.000000001"}, {"12", "", "12"},

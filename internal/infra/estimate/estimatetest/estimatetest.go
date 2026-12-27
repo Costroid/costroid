@@ -53,8 +53,9 @@ var (
 	// GoogleRegions and GoogleServices are Google's: its SKUs are in
 	// prices/google/<service id>.json, in the short form of
 	// googletest.Fixture. "global" holds the prices Google states for every
-	// region.
-	GoogleRegions  = []string{"europe-west3", "global", "me-west1", "southamerica-east1"}
+	// region. A price of several regions names them all, joined by "+", and
+	// one of them at least is built.
+	GoogleRegions  = []string{"europe-west3", "global", "me-west1", "southamerica-east1", "us-central1"}
 	GoogleServices = []string{"AlloyDB", "Apigee", "App Engine", "Application Integration", "Artifact Registry", "Backup and DR Service", "Backup for GKE", "BigQuery", "BigQuery BI Engine", "BigQuery Reservation API", "Binary Authorization", "Certificate Authority Service", "Certificate Manager", "Cloud Bigtable", "Cloud Build", "Cloud Composer", "Cloud DNS", "Cloud Data Fusion", "Cloud Data Loss Prevention", "Cloud Dataflow", "Cloud Deploy", "Cloud Dialogflow API", "Cloud Document AI API", "Cloud Filestore", "Cloud Firestore", "Cloud Healthcare", "Cloud IDS", "Cloud Key Management Service (KMS)", "Cloud Logging", "Cloud Memorystore", "Cloud Memorystore for Memcached", "Cloud Memorystore for Redis", "Cloud Monitoring", "Cloud Pub/Sub", "Cloud Run", "Cloud Run Functions", "Cloud SQL", "Cloud Scheduler", "Cloud Spanner", "Cloud Storage", "Cloud Tasks", "Cloud Workstations", "Compute Engine", "Database Migration", "Dataproc Metastore", "Datastream", "Eventarc", "Google Service Control", "Identity Platform", "Integration Connectors", "Kubernetes Engine", "Managed Lustre", "Managed Service for Apache Kafka", "NetApp Volumes", "Network Security", "Networking", "Notebooks", "Parallelstore", "Parameter Manager", "Secret Manager", "Source Repository", "Transfer Service", "Vertex AI", "Vertex AI Search", "Workflows", "reCAPTCHA Enterprise"}
 )
 
@@ -161,7 +162,7 @@ func CatalogAPI(t testing.TB) *googletest.Server {
 		}
 		service := googletest.Service{ID: file.ServiceID, DisplayName: file.DisplayName}
 		for _, fixture := range file.SKUs {
-			if !slices.Contains(GoogleRegions, fixture.Place) {
+			if !slices.ContainsFunc(strings.Split(fixture.Place, "+"), func(place string) bool { return slices.Contains(GoogleRegions, place) }) {
 				t.Fatalf("%s: SKU %s is sold in %s, which the bundle is not built for", name, fixture.ID, fixture.Place)
 			}
 			item, err := fixture.Item(file.ServiceID, file.DisplayName)

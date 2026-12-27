@@ -203,10 +203,12 @@ func write(into *prices.Builder, raw []json.RawMessage, service, id string, opts
 
 // placesOf answers the places of the asked ones a SKU's prices hold in: a
 // regional SKU each region it names, a global SKU global, and a
-// multi-regional SKU the name Google gives the multi-region, when it holds
-// a region asked for or is itself asked for. The serviceRegions value names
-// a multi-region; one SKU stated for several is named by them all, joined
-// by "+".
+// multi-regional SKU each region asked for that its serviceRegions name.
+// Google sells the VMs of Iowa, South Carolina and Oregon by one such SKU,
+// "E2 Instance Core running in Americas". One whose serviceRegions name a
+// multi-region, as "europe", goes to that name when the multi-region holds a
+// region asked for or is itself asked for; one stated for several is named
+// by them all, joined by "+".
 func placesOf(s sku, asked map[string]bool) []string {
 	var places []string
 	switch s.GeoTaxonomy.Type {
@@ -219,6 +221,14 @@ func placesOf(s sku, asked map[string]bool) []string {
 			}
 		}
 	case "MULTI_REGIONAL":
+		for _, region := range s.ServiceRegions {
+			if asked[region] {
+				places = append(places, region)
+			}
+		}
+		if len(places) > 0 {
+			break
+		}
 		name := strings.Join(slices.Sorted(slices.Values(s.ServiceRegions)), "+")
 		if name != "" && (asked[name] || slices.ContainsFunc(s.GeoTaxonomy.Regions, func(r string) bool { return asked[r] })) {
 			places = append(places, name)

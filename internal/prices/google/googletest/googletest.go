@@ -49,8 +49,8 @@ func SKU(service, region string, n int) map[string]any {
 }
 
 // Fixture is an invented SKU in a short form, as a test's file states it:
-// its id and description, the place it is sold in, "global" or a region,
-// its usage unit and usage type, its resource family and group, and its
+// its id and description, the place it is sold in, "global", a region or
+// several joined by "+", its usage unit and usage type, its resource family and group, and its
 // tiers, each a start amount and a price in USD, both decimal texts.
 type Fixture struct {
 	ID          string      `json:"id"`
@@ -79,8 +79,12 @@ func (f Fixture) Item(serviceID, service string) (map[string]any, error) {
 	}
 	taxonomy := map[string]any{"type": "REGIONAL", "regions": []string{f.Place}}
 	regions := []string{f.Place}
-	if f.Place == "global" {
+	switch {
+	case f.Place == "global":
 		taxonomy = map[string]any{"type": "GLOBAL"}
+	case strings.Contains(f.Place, "+"):
+		regions = strings.Split(f.Place, "+")
+		taxonomy = map[string]any{"type": "MULTI_REGIONAL", "regions": regions}
 	}
 	return map[string]any{
 		"name":        "services/" + serviceID + "/skus/" + f.ID,
