@@ -10,6 +10,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A Codex run with `approvals_reviewer` set to `auto_review`, or with `--approve-for-me`, costs more than earlier versions said. What Codex's reviewer spends now counts, also toward the cap and the budgets, so such a run can stop or fail where it passed.
 - **If you copied `recipes/github-gh-aw-follow-up.yml`, copy it again.** The earlier recipe also sent the rows of a run on a fork's pull request, and your ledger took them as your repository's own. The new one sends the rows of your repository's runs alone. `costroid lint` and `costroid doctor` fail on a follow-up that sends rows and does not test whose run left them.
 - The check's title opens with "Over the cap" where it opened with "No budget set" for a run that cost more than its cap. A script that looks for the old words has to know the new ones. The check stays neutral.
+- `costroid serve` with `sslmode=verify-ca` in its database URL and no `sslrootcert` holds the certificate to the host's name. A URL whose host is not in the certificate stops connecting: name the authority with `sslrootcert`. Before, a certificate of any host passed, if a public authority had signed it.
 
 ### Added
 
@@ -34,6 +35,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - On a pull request from a fork, the log says that the fork's token only reads and names the page on posting its check. The two refusals of GitHub stood there alone. The follow-up no longer warns of the rows that a fork's run never leaves.
 - A check that fails for the first time no longer warns that nobody has approved it.
 - A change to another machine image says when the plan does not hold the image that ran before. The estimate takes the old image to be like the new one, so a change from Linux to Windows read as no change in cost. The table notes it under each such resource, and the comment says it once beside the figure. The amounts are the same as before.
+- Five modules moved, two of them for published faults. pgx 5.14.1 closes four, of which the one above can reach `costroid serve`. OPA 1.23.3 closes eight. Costroid's own rules meet none of them, and a policy pack of your own can: an object with lists as keys could lose a key.
 
 ## 1.0.0-alpha.71 (2026-12-28)
 
