@@ -100,3 +100,13 @@ func TestAPoolStatesItsSizeInBytes(t *testing.T) {
 		t.Errorf("the extra storage of an eDTU pool is not named: %v", left)
 	}
 }
+
+// TestAMachineLearningClusterIsPricedInItsOwnRegion prices the nodes of a
+// compute cluster that stands in another region than its workspace.
+func TestAMachineLearningClusterIsPricedInItsOwnRegion(t *testing.T) {
+	const cluster = "azurerm_machine_learning_compute_cluster.kept"
+	priced, _ := azurePriced(t, "az-ml", sqlEdit(cluster, map[string]any{"location": "North Europe"}))
+	if part := priced[cluster+" nodes"]; part.Region != "northeurope" {
+		t.Errorf("nodes: %+v", part)
+	}
+}

@@ -16,7 +16,11 @@ sources:
     retrieved: 2026-12-22
     for: a compute is charged as the VMs it runs, with nothing on top
     quote: 'there is no additional charge to use Azure Machine Learning. However, along with compute, you will incur separate charges for other Azure services consumed'
-location: ref_attr("machine_learning_workspace_id", "azurerm_machine_learning_workspace", "location").lowerAscii().replace(" ", "")
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/machine_learning_compute_cluster.html.markdown
+    retrieved: 2026-12-27
+    for: a cluster states its region, which may be another than its workspace's. A body of the azapi provider may leave it out
+    quote: "The Azure Region where the Machine Learning Compute Cluster should exist."
+location: '(known("location") ? attr("location") : ref_attr("machine_learning_workspace_id", "azurerm_machine_learning_workspace", "location")).lowerAscii().replace(" ", "")'
 by_use: 'attr("scale_settings[0].min_node_count") == 0'
 usage:
   node_hours:
