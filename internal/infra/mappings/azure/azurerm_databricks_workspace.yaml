@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-22
     for: enhanced security adds to the bill of a workspace
     quote: 'It is offered at 10% of list price added to the Azure Databricks product spend in a selected workspace.'
+  - url: https://learn.microsoft.com/en-us/azure/databricks/security/network/classic/secure-cluster-connectivity
+    retrieved: 2026-12-27
+    for: a workspace with no public IPs on its nodes has a NAT gateway in the network Azure makes for it, which is charged
+    quote: "If you use secure cluster connectivity with the default VNet that Azure Databricks creates, Azure Databricks automatically creates a NAT gateway for outbound traffic from your workspace's subnets to the Azure backbone and public network. [...] This NAT gateway incurs additional cost."
 location: attr("location").lowerAscii().replace(" ", "")
 by_use: true
 usage:
@@ -55,6 +59,9 @@ let:
   tier: 'attr("sku") == "standard" ? "Standard" : "Premium"'
   priced: 'attr("sku") in ["standard", "premium"]'
 not_priced:
+  - name: nat gateway of the workspace
+    when: '!(known("custom_parameters[0].virtual_network_id") || known_later("custom_parameters[0].virtual_network_id")) && attr("custom_parameters[0].no_public_ip", true)'
+    reason: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   - name: trial
     note: true
     when: 'known("sku") && !priced'

@@ -956,6 +956,8 @@ types:
   Microsoft.Databricks/workspaces:
     as: azurerm_databricks_workspace
     settings:
+      custom_parameters[0].no_public_ip: {from: properties.parameters.enableNoPublicIp.value}
+      custom_parameters[0].virtual_network_id: {from: properties.parameters.customVirtualNetworkId.value}
       enhanced_security_compliance:
         from: properties.enhancedSecurityCompliance
         items:

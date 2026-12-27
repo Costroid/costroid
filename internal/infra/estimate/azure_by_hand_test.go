@@ -408,3 +408,24 @@ func TestAnAutoscaleSettingSetsTheUnitsOfAnIntegrationService(t *testing.T) {
 		api + "standard units":           "1488 Hours defaulted_attribute",
 	})
 }
+
+// TestADatabricksWorkspaceNamesTheGatewayAzureMakes names the NAT gateway of
+// a workspace that brings no network of its own and keeps its nodes private.
+func TestADatabricksWorkspaceNamesTheGatewayAzureMakes(t *testing.T) {
+	const workspace = "azurerm_databricks_workspace.premium"
+	network := "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/a/providers/Microsoft.Network/virtualNetworks/own"
+	for _, c := range []struct {
+		parameters any
+		named      bool
+	}{
+		{nil, true},
+		{[]any{map[string]any{"no_public_ip": true}}, true},
+		{[]any{map[string]any{"no_public_ip": false}}, false},
+		{[]any{map[string]any{"no_public_ip": true, "virtual_network_id": network}}, false},
+	} {
+		_, left := azureParts(t, "az-databricks", sqlEdit(workspace, map[string]any{"custom_parameters": c.parameters}))
+		if got := left[workspace+" nat gateway of the workspace"]; strings.Contains(got, "NAT gateway and its public address") != c.named {
+			t.Errorf("%v: %q", c.parameters, got)
+		}
+	}
+}
