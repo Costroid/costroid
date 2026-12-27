@@ -201,5 +201,6 @@
   {"id": "D895-D501-5E80", "description": "Z4D-HIGHMEM-HIGHLSSD Instance Core running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0402"]], "family": "Compute", "group": "CPU"},
   {"id": "BA5B-BCBF-0A85", "description": "Z4D-HIGHMEM-HIGHLSSD Instance Ram running in Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00461"]], "family": "Compute", "group": "RAM"},
   {"id": "0D55-B7A2-F5D6", "description": "Z4D-HIGHMEM-HIGHLSSD Instance Local SSD running in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.111"]], "family": "Storage", "group": "LocalSSD"},
-  {"id": "DAEF-8A87-E3CE", "description": "Z4D-HIGHMEM-STANDARDLSSD Instance Core running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0444"]], "family": "Compute", "group": "CPU"}
+  {"id": "DAEF-8A87-E3CE", "description": "Z4D-HIGHMEM-STANDARDLSSD Instance Core running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0444"]], "family": "Compute", "group": "CPU"},
+  {"id": "5D1E-7A42-C0B8", "description": "Network Packet Mirroring: Data Processing Charge in EMEA", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0113"]], "family": "Network", "group": "PacketMirroring"}
 ]}

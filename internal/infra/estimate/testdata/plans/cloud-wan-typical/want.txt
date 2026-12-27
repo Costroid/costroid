@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 0, after 2446.548
+aws_customer_gateway.office
+  free: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html aws_vpn_connection
+aws_networkmanager_core_network.bare
+  unsupported: edges: The plan holds no policy for the core network. AWS charges by the hour for each edge that a policy names, so what a policy from elsewhere puts there is not counted
+  left out edges: The plan holds no policy for the core network. AWS charges by the hour for each edge that a policy names, so what a policy from elsewhere puts there is not counted.
+aws_networkmanager_core_network.base
+  after edge hours: 744 Hours x 0.53 USD = 394.32 USD, CWANSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_networkmanager_core_network.document
+  after edge of the base policy document hours: 744 Hours x 0.47 USD = 349.68 USD, CWANSKU0010.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_networkmanager_core_network.main
+  priced on aws_networkmanager_core_network_policy_attachment.main, edges of the policy: AWS charges for each edge that the core network's policy names. They are priced on the aws_networkmanager_core_network_policy_attachment that puts the policy in force.
+aws_networkmanager_core_network.regions
+  after edge of the base policy hours: 744 Hours x 0.53 USD = 394.32 USD, CWANSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after edge 2 of the base policy hours: 744 Hours x 0.47 USD = 349.68 USD, CWANSKU0010.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_networkmanager_core_network_policy_attachment.main
+  after edge hours: 744 Hours x 0.53 USD = 394.32 USD, CWANSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after edge 2 hours: 744 Hours x 0.47 USD = 349.68 USD, CWANSKU0010.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_networkmanager_global_network.main
+  free: https://aws.amazon.com/cloud-wan/pricing/
+aws_networkmanager_site_to_site_vpn_attachment.office
+  after attachment hours: 744 Hours x 0.073 USD = 54.312 USD, CWANSKU0013.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB
+aws_networkmanager_vpc_attachment.frankfurt
+  after attachment hours: 744 Hours x 0.087 USD = 64.728 USD, CWANSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 1500 GB x 0.023 USD = 34.5 USD, CWANSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 1500, from the usage file's aws_networkmanager_vpc_attachment.frankfurt
+aws_networkmanager_vpc_attachment.virginia
+  after attachment hours: 744 Hours x 0.071 USD = 52.824 USD, CWANSKU0011.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.019 per unit GB
+aws_subnet.frankfurt
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc.frankfurt
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpn_connection.office
+  after public ipv4 addresses: 1488 Hours x 0.0055 USD = 8.184 USD, VPCSKU0200.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  left out connection hours: the prices of AmazonVPC in us-east-1 state no usageType VPN-Usage-Hours:ipsec.1, so the price list sells no such part there
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.078 per unit GB

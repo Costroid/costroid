@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 0, after 1031.225
+aws_kinesisanalyticsv2_application.by_hand
+  after kpus: 1860 KPU-Hours x 0.14 USD = 260.4 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].configuration_type defaulted to DEFAULT, kpus is 2.5, from the usage file's aws_kinesisanalyticsv2_application.by_hand
+  after orchestration kpu: 744 KPU-Hours x 0.14 USD = 104.16 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after running application storage: 125 GB-Months x 0.125 USD = 15.625 USD, KPUSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].configuration_type defaulted to DEFAULT, kpus is 2.5, from the usage file's aws_kinesisanalyticsv2_application.by_hand
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.027 per unit GB-Months
+aws_kinesisanalyticsv2_application.orders
+  after kpus: 2232 KPU-Hours x 0.14 USD = 312.48 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: kpus defaulted to 3: AWS adds KPUs with the load, and keeps those of the parallelism the plan states
+  after orchestration kpu: 744 KPU-Hours x 0.14 USD = 104.16 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after running application storage: 150 GB-Months x 0.125 USD = 18.75 USD, KPUSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: kpus defaulted to 3: AWS adds KPUs with the load, and keeps those of the parallelism the plan states
+  after snapshots: 40 GB-Months x 0.027 USD = 1.08 USD, KPUSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_gb is 40, from the usage file's aws_kinesisanalyticsv2_application.orders
+aws_kinesisanalyticsv2_application.small
+  after kpus: 744 KPU-Hours x 0.14 USD = 104.16 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].configuration_type defaulted to DEFAULT, kpus defaulted to 1: AWS adds KPUs with the load, and keeps those of the parallelism the plan states
+  after orchestration kpu: 744 KPU-Hours x 0.14 USD = 104.16 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after running application storage: 50 GB-Months x 0.125 USD = 6.25 USD, KPUSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].configuration_type defaulted to DEFAULT, kpus defaulted to 1: AWS adds KPUs with the load, and keeps those of the parallelism the plan states
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.027 per unit GB-Months
+aws_kinesisanalyticsv2_application.stopped
+  unsupported: application that is not started: The plan does not start the application, and AWS charges for its KPUs while it runs. It is priced once the plan sets start_application, or the usage file states its kpus
+  left out application that is not started: The plan does not start the application, and AWS charges for its KPUs while it runs. It is priced once the plan sets start_application, or the usage file states its kpus.

@@ -181,6 +181,9 @@ type Resource struct {
 	// apply tells whether it has them again, each by the start of its name.
 	Again []Part
 
+	// old is set for a resource of a type that newer versions of its provider
+	// do not have, whose Type is the one they make in its place.
+	old *old
 	// n is the number of the resource in its plan.
 	n int
 	// region is the Region of a resource whose plan states it beside it.
@@ -220,10 +223,12 @@ func (r Resource) Body() *Body {
 }
 
 // WrittenAs is the type the resource is written as where that is another
-// than Type, as Microsoft.Network/publicIPAddresses or AWS::EC2::EIP, and
-// empty for any other.
+// than Type, as Microsoft.Network/publicIPAddresses, AWS::EC2::EIP or
+// azurerm_app_service_plan, and empty for any other.
 func (r Resource) WrittenAs() string {
 	switch {
+	case r.old != nil:
+		return r.old.name
 	case r.Pulumi != nil:
 		return r.Pulumi.Type
 	case r.CloudFormation != nil:
@@ -499,6 +504,7 @@ func (p *Plan) add(r Resource) {
 	p.number++
 	r.n = p.number
 	r.openJSON()
+	r.fromOld()
 	p.Resources = append(p.Resources, r)
 	if r.Deletes() {
 		p.absent[r.configAddress] = append(p.absent[r.configAddress], r)

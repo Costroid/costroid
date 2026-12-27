@@ -41,7 +41,7 @@ const (
 // families the estimator prices.
 var Services = []string{
 	"AWSAmplify", "AWSAppRunner", "AWSAppSync", "AWSBackup", "AWSCertificateManager",
-	"AWSCloudFormation", "AWSCloudMap", "AWSCloudTrail", "AWSCodeArtifact",
+	"AWSCloudFormation", "AWSCloudMap", "AWSCloudTrail", "AWSCloudWAN", "AWSCodeArtifact",
 	"AWSCodeCommit", "AWSCodePipeline", "AWSConfig", "AWSDataTransfer",
 	"AWSDatabaseMigrationSvc", "AWSDirectConnect", "AWSDirectoryService", "AWSELB",
 	"AWSEvents", "AWSFMS", "AWSGlobalAccelerator", "AWSGlue", "AWSLambda",
@@ -52,7 +52,7 @@ var Services = []string{
 	"AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECRPublic", "AmazonECS",
 	"AmazonEFS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx",
 	"AmazonGrafana", "AmazonGuardDuty", "AmazonInspectorV2", "AmazonKinesis",
-	"AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMWAA", "AmazonMacie",
+	"AmazonKinesisAnalytics", "AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMWAA", "AmazonMacie",
 	"AmazonMemoryDB", "AmazonNeptune", "AmazonPrometheus", "AmazonRDS", "AmazonRedshift",
 	"AmazonRoute53", "AmazonS3", "AmazonSES", "AmazonSNS", "AmazonSageMaker",
 	"AmazonSecurityLake", "AmazonStates", "AmazonVPC", "AuroraDSQL", "CodeBuild", "ElasticMapReduce",

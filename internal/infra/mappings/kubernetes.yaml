@@ -1,0 +1,85 @@
+# The types of the Kubernetes provider that make objects a cluster keeps, and
+# nothing in a cloud: the cluster is billed where it is made. The types that
+# make pods, disks or load balancers are in named.yaml.
+schema: costroid.mapping/v1
+provider: hashicorp/kubernetes
+groups:
+  - source:
+      url: https://raw.githubusercontent.com/kubernetes/website/main/content/en/docs/concepts/overview/working-with-objects/_index.md
+      retrieved: 2026-12-27
+      for: an object is a record in the cluster
+      quote: "Kubernetes objects are persistent entities in the Kubernetes system. Kubernetes uses these entities to represent the state of your cluster."
+    types:
+      - kubernetes_annotations
+      - kubernetes_api_service
+      - kubernetes_api_service_v1
+      - kubernetes_certificate_signing_request
+      - kubernetes_certificate_signing_request_v1
+      - kubernetes_cluster_role
+      - kubernetes_cluster_role_binding
+      - kubernetes_cluster_role_binding_v1
+      - kubernetes_cluster_role_v1
+      - kubernetes_config_map
+      - kubernetes_config_map_v1
+      - kubernetes_config_map_v1_data
+      - kubernetes_csi_driver
+      - kubernetes_csi_driver_v1
+      - kubernetes_default_service_account
+      - kubernetes_default_service_account_v1
+      - kubernetes_endpoint_slice_v1
+      - kubernetes_endpoints
+      - kubernetes_endpoints_v1
+      - kubernetes_env
+      - kubernetes_ingress_class
+      - kubernetes_ingress_class_v1
+      - kubernetes_labels
+      - kubernetes_limit_range
+      - kubernetes_limit_range_v1
+      - kubernetes_mutating_webhook_configuration
+      - kubernetes_mutating_webhook_configuration_v1
+      - kubernetes_namespace
+      - kubernetes_namespace_v1
+      - kubernetes_network_policy
+      - kubernetes_network_policy_v1
+      - kubernetes_node_taint
+      - kubernetes_pod_disruption_budget
+      - kubernetes_pod_disruption_budget_v1
+      - kubernetes_pod_security_policy
+      - kubernetes_pod_security_policy_v1beta1
+      - kubernetes_priority_class
+      - kubernetes_priority_class_v1
+      - kubernetes_resource_quota
+      - kubernetes_resource_quota_v1
+      - kubernetes_role
+      - kubernetes_role_binding
+      - kubernetes_role_binding_v1
+      - kubernetes_role_v1
+      - kubernetes_runtime_class_v1
+      - kubernetes_secret
+      - kubernetes_secret_v1
+      - kubernetes_secret_v1_data
+      - kubernetes_service_account
+      - kubernetes_service_account_v1
+      - kubernetes_storage_class
+      - kubernetes_storage_class_v1
+      - kubernetes_token_request_v1
+      - kubernetes_validating_admission_policy
+      - kubernetes_validating_webhook_configuration
+      - kubernetes_validating_webhook_configuration_v1
+  - source:
+      url: https://raw.githubusercontent.com/kubernetes/website/main/content/en/docs/concepts/storage/persistent-volumes.md
+      retrieved: 2026-12-27
+      for: a volume names storage that is made elsewhere, and is priced there
+      quote: "A _PersistentVolume_ (PV) is a piece of storage in the cluster that has been provisioned by an administrator or dynamically provisioned using"
+    types:
+      - kubernetes_persistent_volume
+      - kubernetes_persistent_volume_v1
+  - source:
+      url: https://raw.githubusercontent.com/kubernetes/website/main/content/en/docs/concepts/services-networking/service.md
+      retrieved: 2026-12-27
+      for: a service is a load balancer of the cloud only when its type is LoadBalancer
+      quote: "Exposes the Service externally using an external load balancer. Kubernetes does not directly offer a load balancing component; you must provide one, or you can integrate your Kubernetes cluster with a cloud provider."
+    unless: ["spec[0].type=LoadBalancer"]
+    types:
+      - kubernetes_service
+      - kubernetes_service_v1

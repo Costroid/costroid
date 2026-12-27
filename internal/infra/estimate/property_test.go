@@ -324,8 +324,9 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // OpenSearch's collections, the first of which pays the least compute, a
 // Kinesis stream and its consumers, which read its shards, a network firewall
 // and its policy, which says whether it inspects TLS, and a web ACL and its
-// rule groups, whose rules count in each web ACL that has them, and SES's
-// managed pools, the first of which carries their fee. In a plan with
+// rule groups, whose rules count in each web ACL that has them, SES's managed
+// pools, the first of which carries their fee, and a Cloud WAN core network and
+// its policy, which carries the edges once it is in force. In a plan with
 // an Elastic IP address, so do AWS's instances, NAT gateways and load
 // balancers, whose use of the address prices it, and the health checks, which
 // are priced by what they check. An instance and an environment of AWS Batch
@@ -415,6 +416,7 @@ func together(kind string) bool {
 		"aws_launch_",
 		"aws_lb",
 		"aws_networkfirewall_",
+		"aws_networkmanager_",
 		"aws_opensearchserverless_",
 		"aws_route53_resolver_firewall_",
 		"aws_memorydb_",
@@ -435,10 +437,12 @@ func together(kind string) bool {
 		"aws_spot_fleet_request",
 		"aws_shield_",
 		"aws_vpc_ipam",
+		"aws_vpn_connection",
 		"aws_wafv2_",
 		"azurerm_active_directory_domain_service",
 		"azurerm_api_management",
 		"azurerm_app_service_environment_v3",
+		"azurerm_app_service_plan",
 		"azurerm_application_load_balancer",
 		"azurerm_backup_",
 		"azurerm_batch_",
@@ -640,25 +644,29 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // hour of fast restores, of a mirrored interface and of a peering, an analysis
 // of the network, and what Lambda Web and the snapshots of a MicroVM use. So
 // have an operation of a CloudFormation hook and a query a DNS firewall reads,
-// what a data protection policy of SNS scans, and each part of an Aurora DSQL
-// cluster.
+// what a data protection policy of SNS scans, each part of an Aurora DSQL
+// cluster and of a VPC Lattice service, and the sessions and commands on a
+// server registered with an activation.
 //
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
 // It states one price for a public DNS zone and one for a private, and one for
 // a private endpoint in every region. A route server, a network manager and a
 // device provisioning service have one price for each of their parts, and so
-// have the people who use a Grafana workspace.
+// have the people who use a Grafana workspace. Defender for Storage has one for
+// an account and one for its transactions.
 //
 // Google prices a VPN tunnel by its region alone, a Cloud Armor policy and
 // its requests at one price each, and every kind of DNS zone alike, as every
 // scheduled job, every task queue, every workflow, and every event over a bus
 // or a channel. The backlog of any Pub/Sub subscription, an access of any
 // secret, a request to any 2nd generation function, the backups of any Redis
-// cluster, a firewall endpoint and the VMs of a firewall policy have one price.
+// cluster, a firewall endpoint, the VMs of a firewall policy and the data that
+// a mirroring policy copies have one price.
 var chosenByNothing = map[string]bool{"aws_dsql_cluster": true, "aws_sns_topic_data_protection_policy": true, "aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_backup_framework": true, "aws_backup_logically_air_gapped_vault": true, "aws_backup_restore_testing_plan": true, "aws_backup_vault": true, "aws_efs_file_system backups": true,
 	"aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
+	"aws_cloudwatch_contributor_insight_rule matched events": true, "aws_ssm_activation": true, "aws_vpclattice_service": true,
 	"aws_dx_private_virtual_interface data out": true, "aws_emrcontainers_virtual_cluster": true, "aws_emrserverless_application storage past 20 gb": true, "aws_grafana_workspace": true, "aws_prometheus_workspace": true, "aws_synthetics_canary": true,
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
 	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
@@ -691,6 +699,7 @@ var chosenByNothing = map[string]bool{"aws_dsql_cluster": true, "aws_sns_topic_d
 	"azurerm_dns_zone":              true,
 	"azurerm_nat_gateway":           true,
 	"azurerm_communication_service": true, "azurerm_private_dns_zone": true, "azurerm_private_endpoint": true, "azurerm_route_server": true,
+	"azurerm_security_center_storage_defender defender for storage": true, "azurerm_security_center_storage_defender transactions past 73 million": true,
 	"azurerm_network_manager": true, "azurerm_iothub_dps": true, "azurerm_dashboard_grafana active users": true,
 	"azurerm_traffic_manager_profile queries": true, "azurerm_traffic_manager_profile queries over 1 billion": true,
 
@@ -723,8 +732,9 @@ var chosenByNothing = map[string]bool{"aws_dsql_cluster": true, "aws_sns_topic_d
 	"google_pubsub_subscription backlog":                    true,
 	"google_secret_manager_secret access operations":        true,
 	"google_secret_manager_regional_secret active versions": true, "google_secret_manager_regional_secret access operations": true, "google_secret_manager_regional_secret_version": true,
-	"google_redis_cluster backups":   true,
-	"google_compute_firewall_policy": true, "google_compute_firewall_policy_with_rules policy coverage": true, "google_network_security_firewall_endpoint": true,
+	"google_redis_cluster backups":    true,
+	"google_compute_packet_mirroring": true,
+	"google_compute_firewall_policy":  true, "google_compute_firewall_policy_with_rules policy coverage": true, "google_network_security_firewall_endpoint": true,
 }
 
 // chosenByConfiguration names the types whose prices are chosen by what
@@ -734,6 +744,7 @@ var chosenByNothing = map[string]bool{"aws_dsql_cluster": true, "aws_sns_topic_d
 // unpriced: the unknowns goldens hold each type to that. A name with a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{
+	"azurerm_kubernetes_automatic_cluster nat gateway hours": true, "azurerm_kubernetes_automatic_cluster nat gateway data processed": true,
 	"aws_acmpca_certificate_authority": true, "aws_cloudwatch_event_bus": true, "aws_cognito_user_pool essentials users": true, "aws_vpc_peering_connection": true,
 	"aws_ami_copy": true, "aws_ebs_snapshot_import": true, "aws_imagebuilder_image storage": true, "aws_imagebuilder_image_pipeline": true, "aws_lambda_capacity_provider": true, "aws_lambdamicrovms_microvm vcpu": true, "aws_lambdamicrovms_microvm memory": true,
 	"aws_route53_resolver_firewall_domain_list": true,

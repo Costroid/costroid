@@ -1,0 +1,62 @@
+# Types that make something else, which the plan does not state, so no mapping
+# can price them. The estimate gives the reason in place of saying that no
+# mapping prices the type yet.
+schema: costroid.mapping/v1
+groups:
+  - provider: alekc/kubectl
+    reason: The manifest makes an object in a cluster, and its pods, disks and load balancers are not priced here. costroid infra manifests compares and prices manifests.
+    types:
+      - kubectl_manifest
+  - provider: gavinbunney/kubectl
+    reason: The manifest makes an object in a cluster, and its pods, disks and load balancers are not priced here. costroid infra manifests compares and prices manifests.
+    types:
+      - kubectl_manifest
+  - provider: hashicorp/azurerm
+    reason: It deploys a template, and the plan does not list what the template makes. costroid infra estimate prices the template from the result of az deployment group what-if.
+    types:
+      - azurerm_resource_group_template_deployment
+  - provider: hashicorp/azurerm
+    reason: It deploys a template, and the plan does not list what the template makes, so none of it is priced.
+    types:
+      - azurerm_management_group_template_deployment
+      - azurerm_subscription_template_deployment
+      - azurerm_tenant_template_deployment
+  - provider: hashicorp/helm
+    reason: A chart makes objects in a cluster, and the plan does not list them. Their pods, disks and load balancers are not priced here. costroid infra manifests compares and prices what helm template writes.
+    types:
+      - helm_release
+  - provider: hashicorp/kubernetes
+    reason: The pods run on the cluster's nodes, which are priced where the plan makes them. Pods that are billed apart from nodes are not priced here. costroid infra manifests says what a change to pods asks for, and prices those.
+    types:
+      - kubernetes_cron_job
+      - kubernetes_cron_job_v1
+      - kubernetes_daemon_set_v1
+      - kubernetes_daemonset
+      - kubernetes_deployment
+      - kubernetes_deployment_v1
+      - kubernetes_horizontal_pod_autoscaler
+      - kubernetes_horizontal_pod_autoscaler_v1
+      - kubernetes_horizontal_pod_autoscaler_v2
+      - kubernetes_horizontal_pod_autoscaler_v2beta2
+      - kubernetes_job
+      - kubernetes_job_v1
+      - kubernetes_pod
+      - kubernetes_pod_v1
+      - kubernetes_replication_controller
+      - kubernetes_replication_controller_v1
+      - kubernetes_stateful_set
+      - kubernetes_stateful_set_v1
+  - provider: hashicorp/kubernetes
+    reason: A claim has the cluster make a disk or a file share, which the cloud bills. The plan does not say in which cloud. costroid infra manifests prices the claims of rendered manifests.
+    types:
+      - kubernetes_persistent_volume_claim
+      - kubernetes_persistent_volume_claim_v1
+  - provider: hashicorp/kubernetes
+    reason: The cluster's ingress controller can make a load balancer for it, which the cloud bills. The plan does not say which controller answers, so it is not priced.
+    types:
+      - kubernetes_ingress
+      - kubernetes_ingress_v1
+  - provider: hashicorp/kubernetes
+    reason: The manifest makes an object in a cluster, and its pods, disks and load balancers are not priced here. costroid infra manifests compares and prices manifests.
+    types:
+      - kubernetes_manifest

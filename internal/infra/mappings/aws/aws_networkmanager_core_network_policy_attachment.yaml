@@ -1,0 +1,36 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_networkmanager_core_network_policy_attachment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-27
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCloudWAN/20261221192322/eu-central-1/index.csv
+    retrieved: 2026-12-27
+    for: a core network is billed by the hour for each of its edges, at the price of the edge's Region
+    sha256: 46f83ecc538582c17e4232e297fb0b8963baed974ae85d707a08871c95f8c353
+  - url: https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/networkmanager_core_network_policy_attachment.html.markdown
+    retrieved: 2026-12-27
+    for: the policy a resource of the type holds is the one in force
+    quote: "Use this resource to attach a Core Network Policy to an existing Core Network and execute the change set, which deploys changes globally based on the policy submitted (sets the policy to `LIVE`)."
+  - url: https://aws.amazon.com/cloud-wan/pricing/
+    retrieved: 2026-12-27
+    for: each edge is billed by the hour, whole hours, for as long as it stands
+    quote: "When Cloud WAN deploys a core network edge, you pay $0.50 USD per hour (we round any partial hours up to the next hour)."
+location: region()
+components:
+  - name: edge hours
+    service: AWSCloudWAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    each: {name: edge, blocks: 'attr("policy_document[0].edge_locations").size()'}
+    location: 'attr("policy_document[0].edge_locations[each].location")'
+    where:
+      operation: '"CloudWANCoreNetworkEdge"'
+    where_ends:
+      usageType: '"CloudWAN-CoreNetworkEdge-Hours"'
+    quantity: month_hours()

@@ -1,0 +1,24 @@
+month 2026-12, 744 hours; before 0, after 214.57
+aws_kinesisanalyticsv2_application.parallelism
+  after kpus: 744 KPU-Hours x 0.14 USD = 104.16 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].parallelism defaulted to 1, kpus defaulted to 1: AWS adds KPUs with the load, and keeps those of the parallelism the plan states
+  after orchestration kpu: 744 KPU-Hours x 0.14 USD = 104.16 USD, KPUSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after running application storage: 50 GB-Months x 0.125 USD = 6.25 USD, KPUSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].parallelism defaulted to 1, kpus defaulted to 1: AWS adds KPUs with the load, and keeps those of the parallelism the plan states
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.027 per unit GB-Months
+aws_kinesisanalyticsv2_application.runtime
+  unsupported: kpus: runtime_environment is not known until apply, and the mapping gives no default; orchestration kpu: runtime_environment is not known until apply, and the mapping gives no default; running application storage: runtime_environment is not known until apply, and the mapping gives no default; snapshots: runtime_environment is not known until apply, and the mapping gives no default; studio kpus: runtime_environment is not known until apply, and the mapping gives no default; orchestration and notebook kpus: runtime_environment is not known until apply, and the mapping gives no default; studio running application storage: runtime_environment is not known until apply, and the mapping gives no default; sql kpus: runtime_environment is not known until apply, and the mapping gives no default
+  left out kpus: runtime_environment is not known until apply, and the mapping gives no default
+  left out orchestration kpu: runtime_environment is not known until apply, and the mapping gives no default
+  left out running application storage: runtime_environment is not known until apply, and the mapping gives no default
+  left out snapshots: runtime_environment is not known until apply, and the mapping gives no default
+  left out studio kpus: runtime_environment is not known until apply, and the mapping gives no default
+  left out orchestration and notebook kpus: runtime_environment is not known until apply, and the mapping gives no default
+  left out studio running application storage: runtime_environment is not known until apply, and the mapping gives no default
+  left out sql kpus: runtime_environment is not known until apply, and the mapping gives no default
+aws_kinesisanalyticsv2_application.sql
+  unsupported: sql kpus: kpus is not set in the usage file, so the quantity is not known; the price is USD 0.139 per unit KPU-Hours
+  left out sql kpus: kpus is not set in the usage file, so the quantity is not known; the price is USD 0.139 per unit KPU-Hours
+aws_kinesisanalyticsv2_application.started
+  unsupported: kpus, orchestration kpu, running application storage and snapshots: start_application decides, and is not known until apply
+  left out kpus, orchestration kpu, running application storage and snapshots: start_application decides, and is not known until apply
+terraform_data.late
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
