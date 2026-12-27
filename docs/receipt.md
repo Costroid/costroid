@@ -87,7 +87,32 @@ costroid receipt | gh pr comment <number> --body-file -
 
 Or paste the body into a new comment in the browser. A browser can store a comment with CRLF line endings, and a copy can gain or lose a final line feed: the report reads each CRLF as LF and ignores blank lines after the closing fence, and changes nothing else, so a space added at the end of a line refuses the receipt.
 
-Printing opens no connection and holds no token. The command refuses to run in a CI job, where the run's own rows already hold the agent's sessions, and on a detached head, which has no branch. This release reads Claude Code alone.
+Printing opens no connection and holds no token. The command refuses to run in a CI job, where the run's own rows already hold the agent's sessions, and on a detached head, which has no branch. A receipt holds the sessions of Claude Code alone.
+
+## The cost of your last session
+
+```sh
+costroid receipt --last
+```
+
+It prices one session, the one of Claude Code or Codex that began last, on any branch. In a git repository it looks at the sessions that ran in any of its worktrees. Elsewhere it looks at those that ran in the current directory or under it:
+
+```text
+USD 0.029324 at list prices: the last Codex session in this directory.
+
+Session 00000000-0000-4000-8000-000000000001 began 2026-11-07 13:28 UTC.
+
+Model        Requests  At list prices
+gpt-6.1-sol  2         USD 0.029324
+```
+
+A last line names the catalog the prices are of, and says that a subscription bills its own price in place of this amount.
+
+The session counts whole, with its subagents, wherever it went and whatever branch it was on. Its web searches are in the amount where the catalog states a price for them, and a warning counts them where it states none. A model the catalog does not name takes the [fallback price](catalog.md#the-fallback-tier), never zero, and a warning names it, as `costroid receipt` does.
+
+Neither agent's files say that a session has ended. Inside a Claude Code session the command knows its own session and says that it is still running. Of any other session written to in the last 5 minutes it says how long ago, because the amount grows with each request. Where you took an older session up again after the newest one, a line names it and what it cost.
+
+It reads Claude Code's files under `CLAUDE_CONFIG_DIR` or `~/.claude`, and Codex's under `CODEX_HOME` or `~/.codex`. It opens no connection, writes no file, and its output is for you to read, not a comment to post. It refuses to run in a CI job.
 
 ## What it counts
 

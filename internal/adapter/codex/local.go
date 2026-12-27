@@ -1,0 +1,85 @@
+package codex
+
+import (
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/Costroid/costroid/internal/adapter"
+	"github.com/Costroid/costroid/internal/focus"
+)
+
+// ReadNewestLocal reads, of the sessions Codex wrote under home, the one that
+// began last of those started in a working directory under roots, and those
+// used after it began, each with its subagents' threads. unread counts the
+// sessions a line of which cannot be read, and that may be newer.
+func ReadNewestLocal(home string, roots []string) (sessions []adapter.LocalSession, unread int, err error) {
+	names, err := fs.Glob(os.DirFS(home), rolloutPattern)
+	if err != nil {
+		return nil, 0, err
+	}
+	var files []adapter.LocalFile
+	for _, name := range names {
+		path := filepath.Join(home, filepath.FromSlash(name))
+		// A file that went away since it was listed holds nothing to read.
+		if info, err := os.Stat(path); err == nil {
+			files = append(files, adapter.LocalFile{Path: path, Written: info.ModTime()})
+		}
+	}
+	config := filepath.Join(home, "config.toml")
+	asked := asked{modelFrom(nil, config), tierFrom(nil, config)}
+	sessions, unread = adapter.ReadNewest(files, func(file adapter.LocalFile) (adapter.LocalSession, bool, error) {
+		meta, whole := firstMeta(file.Path, time.Time{})
+		if !whole || string(meta.ThreadSource) == subagentSource || !adapter.Inside(meta.CWD, roots) {
+			return adapter.LocalSession{}, false, nil
+		}
+		return readThread(home, file, meta, asked)
+	})
+	return sessions, unread, nil
+}
+
+// readThread is the session of one thread and of the threads it started. A
+// line Codex has not finished writing is left for a later reading.
+func readThread(home string, file adapter.LocalFile, meta sessionMeta, asked asked) (adapter.LocalSession, bool, error) {
+	opened, err := os.Open(file.Path)
+	if err != nil {
+		return adapter.LocalSession{}, false, err
+	}
+	main := subagentFile{file: rolloutFile{file: opened}, log: rolloutLog{thread: meta.ID, opened: true}}
+	defer main.file.close()
+	lines, err := main.file.lines()
+	if err != nil {
+		return adapter.LocalSession{}, false, err
+	}
+	var first rolloutEntry
+	if err := json.Unmarshal(lines[0], &first); err != nil {
+		return adapter.LocalSession{}, false, err
+	}
+	var started subagents
+	defer started.close()
+	reads := append([]subagentRead{{sub: &main, lines: lines}}, started.read(home, meta.ID, first.Timestamp)...)
+
+	report := adapter.Report{SessionID: meta.ID, AgentVersion: meta.CLIVersion, CostBasis: focus.ListEquivalent, CostSource: costSourceRollout}
+	written := file.Written
+	for _, read := range reads {
+		if read.err != nil {
+			return adapter.LocalSession{}, false, read.err
+		}
+		log := &read.sub.log
+		for _, line := range read.lines {
+			log.apply(line, asked)
+		}
+		if log.problem != "" {
+			return adapter.LocalSession{}, false, errors.New(log.problem)
+		}
+		report.Requests = append(report.Requests, log.requests...)
+		if info, err := read.sub.file.file.Stat(); err == nil && info.ModTime().After(written) {
+			written = info.ModTime()
+		}
+	}
+	session, found := adapter.NewLocalSession(Agent{}.Name(), report, written)
+	return session, found, nil
+}
