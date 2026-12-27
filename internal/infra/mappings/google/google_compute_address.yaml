@@ -4,6 +4,10 @@ type: google_compute_address
 provider_version: 8.12.0
 schema_version: 0
 sources:
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-27
+    for: a static IPv6 address of a region has no charge
+    quote: "You are not charged for static regional IPv6 addresses ( Preview )."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -17,28 +21,39 @@ sources:
     for: the SKU of a static address
     quote: 'Compute Engine "Static Ip Charge in Frankfurt", "Static Ip Charge"'
 location: region()
+let:
+  # Google charges for no IPv6 address.
+  charged: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && attr("ip_version", "IPV4") != "IPV6"'
+  on_vms: 'referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0)'
+  on_made_vms: 'referred_by("google_compute_instance_from_template", "network_interface[].access_config[].nat_ip", 0)'
+  on_gateways: 'referred_by("google_compute_router_nat", "nat_ips[]", 0)'
+  on_rules: 'referred_by("google_compute_router_nat", "rules[].action[].source_nat_active_ips[]", 0)'
 not_priced:
   - name: address in use on a vm
-    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) > 0'
+    when: 'charged && on_vms + on_made_vms > 0'
     elsewhere: true
-    priced_on: 'referrer("google_compute_instance", "network_interface[].access_config[].nat_ip")'
+    priced_on: 'on_vms > 0 ? referrer("google_compute_instance", "network_interface[].access_config[].nat_ip") : referrer("google_compute_instance_from_template", "network_interface[].access_config[].nat_ip")'
     reason: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
   - name: address used by a nat gateway
-    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0 && referred_by("google_compute_router_nat", "nat_ips[]", 0) > 0'
+    when: 'charged && on_vms + on_made_vms == 0 && on_gateways + on_rules > 0'
     elsewhere: true
-    priced_on: 'referrer("google_compute_router_nat", "nat_ips[]")'
+    priced_on: 'on_gateways > 0 ? referrer("google_compute_router_nat", "nat_ips[]") : referrer("google_compute_router_nat", "rules[].action[].source_nat_active_ips[]")'
     reason: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
   - name: unused address
     note: true
-    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0 && referred_by("google_compute_router_nat", "nat_ips[]", 0) == 0'
+    when: 'charged && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && on_vms + on_made_vms + on_gateways + on_rules == 0'
     reason: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
+  - name: ipv6 address
+    note: true
+    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && attr("ip_version", "IPV4") == "IPV6"'
+    reason: Google does not charge for a static IPv6 address of a region.
 components:
   - name: unused static address
     service: Compute Engine
     class: ondemand
     category: Networking
     unit: Hours
-    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0 && referred_by("google_compute_router_nat", "nat_ips[]", 0) == 0'
+    when: 'charged && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && on_vms + on_made_vms + on_gateways + on_rules == 0'
     where_starts:
       description: '"Static Ip Charge"'
     quantity: month_hours()
