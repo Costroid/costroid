@@ -135,6 +135,7 @@ aws_instance.runs
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out magnetic volume requests: The instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  note on the image before the change: The plan does not hold the image ami-0000000000000a000 that ran before the change, so it is taken to be like the image the plan read. Where the two images differ in their operating system, their software or their root volume, the monthly change does not hold that difference.
 aws_instance.untold
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tenancy defaulted to default
   after root volume: 8 GB-Months x 0.08 USD = 0.64 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

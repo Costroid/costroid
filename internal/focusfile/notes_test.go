@@ -171,6 +171,19 @@ func TestTheNoteOfWhatAnEstimateHoldsIsReadBack(t *testing.T) {
 	}
 }
 
+// TestTheNoteOfAnAssumedImageIsReadBack writes the note and reads it, and takes
+// none from a resource's name.
+func TestTheNoteOfAnAssumedImageIsReadBack(t *testing.T) {
+	const note = "image before the change assumed"
+	text := Notes{AssumedImage: true}.DescribeName("shop/Web")
+	if text != "resource name shop/Web; "+note || !ReadNotes(text).AssumedImage {
+		t.Errorf("%s reads back as %+v", text, ReadNotes(text))
+	}
+	if text := (Notes{}).DescribeName("shop/Web; " + note); ReadNotes(text).AssumedImage {
+		t.Errorf("%s reads as the note", text)
+	}
+}
+
 // TestEstimatesTogetherHoldNoMoreThanEach adds up what two estimates hold.
 func TestEstimatesTogetherHoldNoMoreThanEach(t *testing.T) {
 	for _, c := range [][3]string{
