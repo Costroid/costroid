@@ -190,3 +190,25 @@ func TestASharedDiskPaysWhatItGivesMachinesThatOnlyRead(t *testing.T) {
 		}
 	}
 }
+
+// TestAProvisionedV2ShareIsNotPaidByUse leaves a share of a provisioned v2
+// account out whole: it pays for what the account sets aside, whatever the
+// usage file says it holds.
+func TestAProvisionedV2ShareIsNotPaidByUse(t *testing.T) {
+	const share = "azurerm_storage_share.team"
+	priced, _ := azureParts(t, "az-storage-typical", nil)
+	if priced[share+" capacity"] == "" {
+		t.Fatal("the golden's share has no capacity to leave out")
+	}
+	priced, left := azureParts(t, "az-storage-typical", sqlEdit("azurerm_storage_account.media", map[string]any{"account_kind": "FileStorage", "provisioned_billing_model_version": "V2"}))
+	for part := range priced {
+		if strings.HasPrefix(part, share+" ") {
+			t.Errorf("%s: %s", part, priced[part])
+		}
+	}
+	for part := range left {
+		if strings.HasPrefix(part, share+" ") && part != share+" provisioned v2 share" && part != share+" geo replication data transfer" {
+			t.Errorf("%s is named: %s", part, left[part])
+		}
+	}
+}
