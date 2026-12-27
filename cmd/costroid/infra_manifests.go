@@ -306,6 +306,7 @@ func inDeployment(name string) string {
 // printDeployments prints what each deployment asks for as a person reads it at
 // a terminal.
 func printDeployments(stdout io.Writer, deployments []focusfile.Deployment) error {
+	stdout = cli.Log(stdout)
 	plain := func(name string) string { return name }
 	for n, d := range deployments {
 		if n > 0 {

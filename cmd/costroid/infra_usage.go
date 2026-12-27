@@ -38,6 +38,7 @@ func infraUsageFile(ctx context.Context, args []string, now func() time.Time, st
 	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
 		return err
 	}
+	stdout = cli.Log(stdout)
 	switch {
 	case set.NArg() > 0:
 		return cli.Mistaken("infra", fmt.Errorf("infra usage takes no arguments, and was given %q: name the plan with --plan", set.Arg(0)))
