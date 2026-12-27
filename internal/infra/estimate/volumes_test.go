@@ -1,6 +1,7 @@
 package estimate
 
 import (
+	"cmp"
 	"encoding/json"
 	"path/filepath"
 	"regexp"
@@ -87,7 +88,7 @@ func TestEachVolumePaysForItsOwnSpeed(t *testing.T) {
 					what := names[2] + " " + names[3]
 					paid[names[1]] = append(paid[names[1]], what)
 					seen[kind+" "+strings.TrimRight(names[1], " 0123456789")+" "+what] = true
-					want := decimal.MustParse(c.want[what]).Mul(stored[names[1]]).DivPow10(2)
+					want := decimal.MustParse(cmp.Or(c.want[what], "0")).Mul(stored[names[1]]).DivPow10(2)
 					if apart := decimal.MustParse("0.001"); part.Quantity.Cmp(want.Add(apart)) > 0 || want.Cmp(part.Quantity.Add(apart)) > 0 {
 						t.Errorf("%s, %s at %s IOPS and %s MiB/s: %s %s is %s, want %s", golden, c.kind, c.iops, c.throughput, resource.Address, part.Component, part.Quantity, want)
 					}
