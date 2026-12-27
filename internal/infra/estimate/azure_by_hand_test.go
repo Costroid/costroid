@@ -283,3 +283,22 @@ func TestTheLargestZoneRedundantGatewaysPayTheirConnections(t *testing.T) {
 		})
 	}
 }
+
+// TestAWAFGatewaySaysWhatDDoSProtectionTakesOff notes on a WAF gateway, and on
+// no other, that Azure charges it less in a network with DDoS protection.
+func TestAWAFGatewaySaysWhatDDoSProtectionTakesOff(t *testing.T) {
+	for sku, noted := range map[string]bool{"Standard_v2": false, "WAF_v2": true} {
+		_, left := azureParts(t, "az-appgw-typical", func(change map[string]any) {
+			if change["type"] == "azurerm_application_gateway" {
+				change["change"].(map[string]any)["after"].(map[string]any)["sku"].([]any)[0].(map[string]any)["name"] = sku
+			}
+		})
+		found := false
+		for part, reason := range left {
+			found = found || strings.HasSuffix(part, " ddos protected network") && strings.Contains(reason, "at the lower rate")
+		}
+		if found != noted {
+			t.Errorf("%s: noted %v: %v", sku, found, left)
+		}
+	}
+}
