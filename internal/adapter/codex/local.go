@@ -153,12 +153,11 @@ func readThread(home string, file adapter.LocalFile, meta sessionMeta, asked ask
 			return adapter.LocalSession{}, false, errors.New(log.problem)
 		}
 		logs = append(logs, log)
-		report.Requests = append(report.Requests, log.requests...)
 		if info, err := read.sub.file.file.Stat(); err == nil && info.ModTime().After(written) {
 			written = info.ModTime()
 		}
 	}
-	report.Requests = withReviews(report.Requests, logs)
+	report.Requests = withReviews(logs)
 	if reviewsUnseen(logs) {
 		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
 	}

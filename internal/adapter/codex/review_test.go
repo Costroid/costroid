@@ -245,3 +245,29 @@ func TestAReviewThatCannotBeReadStopsTheReading(t *testing.T) {
 		})
 	}
 }
+
+// TestAGatewayThatGivesOneResponseIDLosesNoRequest: a gateway of a company's
+// own can answer every request under one id. The running total moves by each,
+// so each is counted, in a subagent's file too. The one a subagent's file
+// repeats of its parent's is counted once.
+func TestAGatewayThatGivesOneResponseIDLosesNoRequest(t *testing.T) {
+	file := func(thread string, inputs ...int64) *rolloutLog {
+		log := &rolloutLog{thread: thread, version: "0.180.0"}
+		var total int64
+		for _, input := range inputs {
+			total += input
+			log.settle(usageRecord{ResponseID: "resp_0", Usage: usage{InputTokens: input}, Thread: usage{InputTokens: total}}, time.Time{}, asked{})
+		}
+		if log.problem != "" {
+			t.Fatal(log.problem)
+		}
+		return log
+	}
+	var got []int64
+	for _, request := range withReviews([]*rolloutLog{file("parent", 100, 100, 200), file("subagent", 100, 300, 300)}) {
+		got = append(got, request.Tokens.InputUncached)
+	}
+	if want := []int64{100, 100, 200, 300, 300}; !slices.Equal(got, want) {
+		t.Errorf("requests of %d input tokens, want %d", got, want)
+	}
+}
