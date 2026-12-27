@@ -2,7 +2,7 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
-## 1.0.0-alpha.69 (2026-12-26)
+## 1.0.0-alpha.69 (2026-12-27)
 
 ### Before you move the pin
 
@@ -48,7 +48,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The templates for Azure DevOps ran as scripts, on one plan, on several and on one that is missing. No real organization, no cloud account and no real sign-in was used.
 - The install pages were followed on 1.0.0-alpha.64 as published, on Linux and macOS, from a mirror, on a GitLab and with the image. No release before this one carries `trusted_root.json`, so the install that reads it was tried with the file served beside that release.
 
-## 1.0.0-alpha.68 (2026-12-26)
+## 1.0.0-alpha.68 (2026-12-27)
 
 ### Before you move the pin
 
@@ -79,7 +79,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The figures for volumes were worked out by hand first, from plans that Terraform made with invented images. The samples' totals agree to the last digit, and a second reader summed the largest one apart. No cloud account was read.
 - No refused sign-in was seen on a real cloud, and no provider signed in to a real Azure. The tests hold the messages that the clouds' own pages and tools give.
 
-## 1.0.0-alpha.67 (2026-12-26)
+## 1.0.0-alpha.67 (2026-12-27)
 
 ### Before you move the pin
 
@@ -111,7 +111,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The new figures were worked out by hand from AWS's own price list for Frankfurt of 2026-12-24. The plans are Terraform's, made against a server on the same machine that answered with invented images. No cloud account was read.
 - The sign-ins to Azure and Google Cloud were not tried on a real cloud.
 
-## 1.0.0-alpha.66 (2026-12-26)
+## 1.0.0-alpha.66 (2026-12-25)
 
 ### Before you move the pin
 
