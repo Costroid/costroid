@@ -251,3 +251,20 @@ func TestTheEncryptionOfAConfidentialDiskIsNamed(t *testing.T) {
 		}
 	}
 }
+
+// TestAHubOfNoVirtualWANIsARouteServer prices a hub that states no virtual
+// WAN as the route server it is, and as no hub.
+func TestAHubOfNoVirtualWANIsARouteServer(t *testing.T) {
+	priced, left := azurePriced(t, "az-route-server-hub", nil)
+	const hub = "azurerm_virtual_hub.server"
+	server, ok := priced[hub+" route server"]
+	if !ok || server.Quantity.String() != "744" || server.Service != "Azure Route Server" || server.Region != "Global" {
+		t.Errorf("route server: %+v", server)
+	}
+	if part, ok := priced[hub+" hub"]; ok {
+		t.Errorf("hub: %+v", part)
+	}
+	if left[hub+" data processed"] != "" {
+		t.Errorf("a route server has the data of a hub: %v", left)
+	}
+}

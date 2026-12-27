@@ -744,7 +744,7 @@ var chosenByConfiguration = map[string]bool{
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
 
 	// Azure.
-	"azurerm_eventgrid_event_subscription": true,
+	"azurerm_eventgrid_event_subscription": true, "azurerm_virtual_hub route server": true,
 
 	// Google Cloud.
 	"google_eventarc_trigger events published": true,
