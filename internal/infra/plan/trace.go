@@ -106,6 +106,50 @@ func (p *Plan) leftUnset(r Resource, name string) bool {
 	return t.told && t.null
 }
 
+// HandsOnNothing says the value the configuration gives r at a top-level
+// attribute is not known until apply, and that the plan shows nothing the
+// value waits for. That is how a module hands on null for a setting of a map
+// it builds from its inputs, as capacity_type = each.value.capacity_type: the
+// provider then fills the attribute in. A plan holds no local value, so one on
+// the way can hide a value that the apply tells, and what is read so is read
+// for granted. Where the way ends in a resource or a data source, the value
+// waits for that.
+func (p *Plan) HandsOnNothing(r Resource, name string) bool {
+	s, ok := p.arguments[r.configAddress][name]
+	value, err := r.After.Get(name)
+	if !ok || s.constant || len(s.refs) == 0 || err != nil || value.State != Unknown {
+		return false
+	}
+	return !p.shown(s, strings.TrimSuffix(r.configAddress, configName(r.configAddress)), r.configAddress, 0)
+}
+
+// shown says an expression of the module at prefix comes from something only
+// the apply tells, as far as the plan shows. each is that of trace.
+func (p *Plan) shown(s stated, prefix, each string, depth int) bool {
+	if s.constant {
+		return false
+	}
+	return depth > maxInputDepth || slices.ContainsFunc(s.refs, func(ref string) bool {
+		if strings.HasPrefix(ref, "local.") || slices.ContainsFunc(neverNull, func(n string) bool { return strings.HasPrefix(ref, n) }) {
+			return false
+		}
+		if strings.HasPrefix(ref, "each.value") {
+			of, ok := p.forEach[each]
+			return !ok || p.shown(of, prefix, "", depth+1)
+		}
+		if name, _, ok := inputOf(ref); ok {
+			given, ok := p.arguments[prefix][name]
+			return prefix != "" && ok && p.shown(given, callerOf(prefix), prefix, depth+1)
+		}
+		if call, output, _, ok := outputOf(ref); ok {
+			inner := prefix + call.name + "."
+			of, ok := p.outputs[inner][output]
+			return !ok || p.shown(of, inner, "", depth+1)
+		}
+		return true
+	})
+}
+
 // trace follows an expression of the module at prefix. each is the resource
 // or the module call whose for_each its each.value is of.
 func (p *Plan) trace(s stated, prefix, each string, depth int) traced {

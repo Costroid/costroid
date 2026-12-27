@@ -2692,6 +2692,10 @@ type Input struct {
 	// Stands says whether the resource has a value of its own at a top-level
 	// attribute, which stands() answers.
 	Stands func(name string, beside ...string) bool
+	// HandsOnNothing says the configuration gives a top-level attribute a value
+	// that is not known until apply, and the plan shows nothing it waits for.
+	// stands() then reads it as null, at defaulted_attribute.
+	HandsOnNothing func(name string) bool
 	// Unlinked says whether the last reference of a resource of a type at a
 	// path goes with the change, which unlinked() answers.
 	Unlinked func(resourceType, path string) bool
@@ -3164,7 +3168,14 @@ var helpers = sync.OnceValue(func() map[string]helper {
 			}
 			asked := names.([]string)
 			return e.has(asked[0], func(name string) bool {
-				return e.in.Stands != nil && e.in.Stands(name, asked[1:]...)
+				if e.in.Stands == nil || !e.in.Stands(name, asked[1:]...) {
+					return false
+				}
+				if e.in.HandsOnNothing == nil || !e.in.HandsOnNothing(name) {
+					return true
+				}
+				e.degrade(DefaultedAttribute, name+" is taken to be unset, as the plan shows nothing it waits for")
+				return false
 			})
 		},
 		unlinkedFrom: func(e *evaluation, _ string, args ...ref.Val) ref.Val {

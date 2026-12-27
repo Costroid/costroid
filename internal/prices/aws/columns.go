@@ -137,9 +137,9 @@ var units = map[string]string{
 
 // Unit answers the FOCUS unit for one of the price list's. AWS Config states
 // some of its units with the Region's prefix, as in
-// EUC1-ConfigurationItemRecorded.
+// EUC1-ConfigurationItemRecorded, and EU- in Ireland and Stockholm.
 func Unit(provider string) (string, bool) {
-	if prefix, item, cut := strings.Cut(provider, "-"); cut && item == "ConfigurationItemRecorded" && len(prefix) == 4 {
+	if prefix, item, cut := strings.Cut(provider, "-"); cut && item == "ConfigurationItemRecorded" && (len(prefix) == 2 || len(prefix) == 4) {
 		provider = item
 	}
 	unit, ok := units[provider]

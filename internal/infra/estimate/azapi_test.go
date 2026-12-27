@@ -807,7 +807,8 @@ func list(value any) []map[string]any {
 // TestAChangeOfAResourceMadeElsewhereNeedsNoOtherOfItsType prices a plan with
 // the mappings its own types name, as the command does. An update of an agent
 // pool ended the command when no pool was in the plan as a resource. An action
-// that asks for credentials, or registers a provider of resources, is free.
+// that asks for credentials, registers a provider of resources or makes a pair
+// of SSH keys is free.
 func TestAChangeOfAResourceMadeElsewhereNeedsNoOtherOfItsType(t *testing.T) {
 	bundle := newFixture(t).bundle
 	for _, c := range []struct{ change, kind, sets, reason string }{
@@ -815,6 +816,8 @@ func TestAChangeOfAResourceMadeElsewhereNeedsNoOtherOfItsType(t *testing.T) {
 		{"azapi_update_resource", "Microsoft.Compute/disks", `"body": {"properties": {"networkAccessPolicy": "DenyAll"}}`, ""},
 		{"azapi_resource_action", "Microsoft.ContainerService/managedClusters", `"action": "listClusterUserCredential", "method": "POST"`, ""},
 		{"azapi_resource_action", "Microsoft.Resources/subscriptions", `"action": "providers/Microsoft.App/register", "method": "POST"`, ""},
+		{"azapi_resource_action", "Microsoft.Compute/sshPublicKeys", `"action": "generateKeyPair", "method": "POST"`, ""},
+		{"azapi_resource", "Microsoft.Compute/sshPublicKeys", `"name": "a"`, ""},
 		{"azapi_resource_action", "Microsoft.Compute/virtualMachines", `"action": "start"`, "it changes a Microsoft.Compute/virtualMachines"},
 	} {
 		p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "` + c.change + `.a", "mode": "managed", "type": "` + c.change + `",

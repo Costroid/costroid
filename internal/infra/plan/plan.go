@@ -124,6 +124,9 @@ type Plan struct {
 	forEach            map[string]stated
 	// read are the data resources the plan's prior state holds.
 	read []readResource
+	// told are the regions of the provider configurations, by their keys, that
+	// what the plan read and made through them tells.
+	told map[string]string
 	// past is set for a plan of what stood before a change.
 	past bool
 	// gaps is set for a redacted plan, which leaves out what others state, and
@@ -244,6 +247,9 @@ func (r Resource) Creates() bool {
 
 type provider struct {
 	fullName string
+	// inModule is set for one that a module below the root asks for and that
+	// states nothing.
+	inModule bool
 	// region is nil when the configuration states none.
 	region *expression
 	// features are those of a block of azurerm, as the plan writes them.
@@ -281,8 +287,9 @@ type document struct {
 
 type configuration struct {
 	ProviderConfig map[string]struct {
-		FullName    string `json:"full_name"`
-		Expressions struct {
+		FullName      string `json:"full_name"`
+		ModuleAddress string `json:"module_address"`
+		Expressions   *struct {
 			Region   *expression     `json:"region"`
 			Features json.RawMessage `json:"features"`
 		} `json:"expressions"`
@@ -430,7 +437,12 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored
 	p.Partial = doc.partial()
 	for key, config := range doc.Configuration.ProviderConfig {
-		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region, features: config.Expressions.Features}
+		stated := provider{fullName: config.FullName, inModule: config.ModuleAddress != ""}
+		if config.Expressions != nil {
+			stated.region, stated.features = config.Expressions.Region, config.Expressions.Features
+			stated.inModule = false
+		}
+		p.providers[key] = stated
 	}
 	for name, variable := range doc.Variables {
 		p.variables[name] = variable.Value
@@ -439,6 +451,9 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 		p.Timestamp = stamp.UTC()
 	}
 	p.configure("", doc.Configuration.RootModule, 0)
+	for address, key := range p.configured {
+		p.configured[address] = p.inherited(key)
+	}
 	p.state(doc.PriorState.Values.RootModule, 0)
 	for n := range doc.ResourceChanges {
 		p.dropUnset(&doc.ResourceChanges[n])
@@ -446,6 +461,7 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 	if err := p.take(doc.ResourceChanges); err != nil {
 		return nil, err
 	}
+	p.tell()
 	return p, nil
 }
 
@@ -471,6 +487,7 @@ func newPlan() *Plan {
 		links:        map[int]*linked{},
 		answers:      map[question]*answer{},
 		held:         map[question]map[string]bool{},
+		told:         map[string]string{},
 	}
 }
 
@@ -648,8 +665,30 @@ func source(name string) string {
 	return name
 }
 
-// Region is the region the provider configuration of r states: a constant, or
-// a variable the plan states the value of. An error says why it is not known.
+// inherited answers the key of the provider configuration that a module uses
+// where the one at key states nothing. A plan names the one a module takes from
+// the module that calls it, but not through a module between them that asks for
+// no such provider itself. The root's only one is meant then: where it has
+// several, the plan does not say which.
+func (p *Plan) inherited(key string) string {
+	if !p.providers[key].inModule {
+		return key
+	}
+	var others []string
+	for other, config := range p.providers {
+		if !config.inModule && config.fullName == p.providers[key].fullName {
+			others = append(others, other)
+		}
+	}
+	if len(others) != 1 {
+		return key
+	}
+	return others[0]
+}
+
+// Region is the region the provider configuration of r states: a constant, a
+// variable the plan states the value of, or the one that what the plan read or
+// made through the configuration is in. An error says why it is not known.
 func (p *Plan) Region(r Resource) (string, error) {
 	if r.region != "" {
 		return r.region, nil
@@ -660,16 +699,16 @@ func (p *Plan) Region(r Resource) (string, error) {
 	if p.Preview != nil {
 		return "", fmt.Errorf("the preview does not say which region %s is in: run pulumi preview with --show-sames, so that it lists the provider, or set the region in the stack's configuration", r.Address)
 	}
-	var candidates []provider
+	var candidates []string
 	if key, ok := p.configured[r.configAddress]; ok {
-		if config, ok := p.providers[key]; ok {
-			candidates = append(candidates, config)
+		if _, ok := p.providers[key]; ok {
+			candidates = append(candidates, key)
 		}
 	}
 	if len(candidates) == 0 {
-		for _, config := range p.providers {
+		for key, config := range p.providers {
 			if source(config.fullName) == r.Provider {
-				candidates = append(candidates, config)
+				candidates = append(candidates, key)
 			}
 		}
 	}
@@ -679,8 +718,11 @@ func (p *Plan) Region(r Resource) (string, error) {
 	if len(candidates) != 1 {
 		return "", fmt.Errorf("the plan names %d configurations of provider %s, and does not say which one %s uses", len(candidates), r.Provider, r.Address)
 	}
-	region := candidates[0].region
+	region, told := p.providers[candidates[0]].region, p.told[candidates[0]]
 	if region == nil {
+		if told != "" {
+			return told, nil
+		}
 		return "", fmt.Errorf("no region is stated for %s or for its provider, and a plan file does not hold one that an environment variable or the provider's own settings give: set region in the provider block", r.Address)
 	}
 	if text, ok := region.ConstantValue.(string); ok && text != "" {
@@ -699,6 +741,9 @@ func (p *Plan) Region(r Resource) (string, error) {
 			p.gaps.meet(why)
 			return "", errors.New(why)
 		}
+	}
+	if told != "" {
+		return told, nil
 	}
 	return "", fmt.Errorf("the provider configuration of %s states its region in a way the plan does not resolve: set region to a constant or a variable", r.Address)
 }
