@@ -4,12 +4,12 @@ import (
 	"cmp"
 	"errors"
 	"maps"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/Costroid/costroid/internal/adapter"
 	"github.com/Costroid/costroid/internal/adapter/claudecode"
 	"github.com/Costroid/costroid/internal/catalog"
 )
@@ -122,7 +122,7 @@ func (s Scope) admit(request claudecode.LocalRequest, tally *Tally) bool {
 		tally.NoBranch++
 	case request.Branch != s.Branch:
 		tally.Elsewhere++
-	case !s.inside(request.Dir):
+	case !adapter.Inside(request.Dir, s.Roots):
 		tally.Outside++
 	case request.Start.IsZero() || request.Start.UTC().Format(dayLayout) > s.Now.UTC().Format(dayLayout):
 		tally.Untimed++
@@ -134,18 +134,6 @@ func (s Scope) admit(request claudecode.LocalRequest, tally *Tally) bool {
 		return true
 	}
 	return false
-}
-
-// inside reports a working directory that is a root or under one.
-func (s Scope) inside(dir string) bool {
-	if dir == "" || !filepath.IsAbs(dir) {
-		return false
-	}
-	dir = filepath.Clean(dir)
-	return slices.ContainsFunc(s.Roots, func(root string) bool {
-		root = filepath.Clean(root)
-		return dir == root || strings.HasPrefix(dir, root+string(filepath.Separator))
-	})
 }
 
 func add(entries map[key]*entry, request claudecode.LocalRequest) error {
