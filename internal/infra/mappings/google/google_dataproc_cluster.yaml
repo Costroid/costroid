@@ -4,6 +4,10 @@ type: google_dataproc_cluster
 provider_version: 8.12.0
 schema_version: 1
 sources:
+  - url: https://docs.cloud.google.com/dataproc/docs/concepts/compute/supported-machine-types
+    retrieved: 2026-10-26
+    for: the boot disk of a node whose plan names no disk type
+    quote: "selects hyperdisk-balanced as the boot-disk type if machine type is C4, N4 or N4D."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -130,7 +134,7 @@ components:
     unit: GiB-Months
     when: 'm_sold'
     where_starts:
-      description: 'table("disk_sku")[known_later("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type", "pd-standard")]'
+      description: 'table("disk_sku")[known_later("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type", m_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard")]'
     quantity: '(known_later("cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb", 500, "Dataproc makes 500 GiB boot disks when the plan names no size")) * m_count'
   - name: master local ssds
     service: Compute Engine
@@ -178,7 +182,7 @@ components:
     unit: GiB-Months
     when: 'w_sold'
     where_starts:
-      description: 'table("disk_sku")[known_later("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type", "pd-standard")]'
+      description: 'table("disk_sku")[known_later("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type", w_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard")]'
     quantity: '(known_later("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb", 500, "Dataproc makes 500 GiB boot disks when the plan names no size")) * w_count'
   - name: worker local ssds
     service: Compute Engine
@@ -226,7 +230,7 @@ components:
     unit: GiB-Months
     when: 'x_sold'
     where_starts:
-      description: 'table("disk_sku")[known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type", "pd-standard")]'
+      description: 'table("disk_sku")[known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type", w_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard")]'
     quantity: '(known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb", 500, "Dataproc makes 500 GiB boot disks when the plan names no size")) * x_count'
   - name: secondary worker local ssds
     service: Compute Engine
