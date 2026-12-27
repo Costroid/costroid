@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 279.15136
+azurerm_linux_virtual_machine.restored
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  priced elsewhere attached os disk: The VM starts from a managed disk made beside it, which is priced on its azurerm_managed_disk.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+  left out image software: The image's publisher may bill a software or support charge by the hour on top of the VM's price, which is not priced. Microsoft states only Canonical's Ubuntu images as carrying no such charge.
+azurerm_managed_disk.restored[0]
+  after disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_managed_disk.restored[1]
+  after disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_network_interface.main[0]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-cost-optimization.md
+azurerm_network_interface.main[1]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-cost-optimization.md
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_machine.restored
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  priced elsewhere attached os disk: The VM starts from a managed disk made beside it, which is priced on its azurerm_managed_disk.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
