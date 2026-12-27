@@ -1261,9 +1261,9 @@ groups:
   - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
       retrieved: 2026-12-22
-      for: the usage types of the EKS price list, none of which is an add-on; the nodes pay for what it runs, and one of another vendor, as those with an underscore in their name are, can be charged for on AWS Marketplace
+      for: the usage types of the EKS price list, none of which is an add-on; the nodes pay for what it runs, and one of another vendor, as those with an underscore in their name are, can be charged for on AWS Marketplace. The two of CloudWatch turn on Container Insights and Network Flow Monitor, which CloudWatch bills
       quote: "AmazonEKS-Hours:perCluster [...] AmazonEKSCapabilities-ACK-Hours:perCapability [...] AmazonEKSHybridNodes-Hours:pervCPU"
-    unless: [addon_name~_, addon_name=instana-agent, addon_name=upwind]
+    unless: [addon_name~_, addon_name=amazon-cloudwatch-observability, addon_name=aws-network-flow-monitoring-agent, addon_name=instana-agent, addon_name=upwind]
     types:
       - aws_eks_addon
   - source:
