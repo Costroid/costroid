@@ -385,6 +385,7 @@ func TestWhatASwitchAddsToABillIsNamed(t *testing.T) {
 		{"az-firewall-typical", "azurerm_firewall_policy.branch", "policy analytics", "", map[string]any{"insights": []any{map[string]any{"enabled": false}}}, false},
 		{"az-mysql-typical", "azurerm_mysql_flexible_server.shop", "accelerated logs", "General Purpose", map[string]any{"storage": []any{map[string]any{"log_on_disk_enabled": true, "size_gb": 64}}}, true},
 		{"az-mysql-typical", "azurerm_mysql_flexible_server.shop", "accelerated logs", "", map[string]any{"sku_name": "MO_Standard_E2ds_v4", "storage": []any{map[string]any{"log_on_disk_enabled": true, "size_gb": 64}}}, false},
+		{"az-fabric", "azurerm_fabric_capacity.main", "compute on demand", "charged on demand", map[string]any{"sku": []any{map[string]any{"name": "F0", "tier": "Fabric"}}}, true},
 	} {
 		_, left := azureParts(t, c.golden, sqlEdit(c.address, c.set))
 		if got := left[c.address+" "+c.part]; (got != "") != c.named || !strings.Contains(got, c.says) {
