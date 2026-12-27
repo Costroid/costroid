@@ -302,3 +302,26 @@ func TestAWAFGatewaySaysWhatDDoSProtectionTakesOff(t *testing.T) {
 		}
 	}
 }
+
+// TestAWorkspaceOfAClusterPaysForWhatItKeeps prices the data that a workspace
+// joined to a dedicated cluster keeps, and none of what it takes in, which
+// the cluster pays for.
+func TestAWorkspaceOfAClusterPaysForWhatItKeeps(t *testing.T) {
+	seen := false
+	parts, left := azureParts(t, "az-logs-typical", nil)
+	for part := range parts {
+		address, found := strings.CutSuffix(part, " data retained")
+		if !found || !strings.HasPrefix(address, "azurerm_log_analytics_workspace.") {
+			continue
+		}
+		seen = true
+		partsAre(t, "az-logs-typical", sqlEdit(address, map[string]any{"sku": "LACluster"}), map[string]string{
+			part:                       parts[part],
+			address + " data ingested": "",
+			address + " commitment":    "",
+		})
+	}
+	if !seen {
+		t.Errorf("no workspace of the golden keeps data: %v, left out %v", parts, left)
+	}
+}
