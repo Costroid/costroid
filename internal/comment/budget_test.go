@@ -50,7 +50,7 @@ func capLineOf(t *testing.T, input Input) string {
 
 func TestCapLineStatesTheCodexOvershootInUSDAndTokens(t *testing.T) {
 	input := capInput(codexStoppedLedger(t), "0.001")
-	want := "Cap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136 at list (Measured), USD 0.0273136 and 16960 tokens over the cap. " + stoppedShort
+	want := "Cap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136 at list (Measured), USD 0.0273136 and 16960 tokens over the cap. " + whetherStopped
 	if line := capLineOf(t, input); line != want {
 		t.Errorf("cap line\n%s\nwant\n%s", line, want)
 	}
@@ -79,7 +79,7 @@ func TestCapLineSaysAnAgentFlagCapIsAClientSideEstimate(t *testing.T) {
 // with 3501 tokens, and two more follow with 6701 and 7255.
 func TestCapLineCountsTheTokensFromTheRequestThatCrossedTheCap(t *testing.T) {
 	line := capLineOf(t, capInput(realLedger(t), "0.001"))
-	if want := ", USD 0.000619725 and 17457 tokens over the cap. " + stoppedShort; !strings.HasSuffix(line, want) {
+	if want := ", USD 0.000619725 and 17457 tokens over the cap. " + whetherStopped; !strings.HasSuffix(line, want) {
 		t.Errorf("cap line\n%s\nwant it to end\n%s", line, want)
 	}
 }

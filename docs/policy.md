@@ -280,6 +280,7 @@ Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed)
 Over limit: this run cost USD 0.001619725 at list (List-equivalent, not billed), over 1.5 times the USD 0.0006 at list P95 of this agent's latest 20 runs.
 Over budget, demoted to a warning: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. After 2026-12-12 09:00 UTC this fails the check.
 No budget set: this run cost USD 0.10 at list (Measured). No rule decides this check.
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 No figure (agent_error): the agent ended in an error before it reported usage, so the run wrote no rows. No rule ran.
 ```
 
@@ -306,7 +307,7 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | `Pack stopped` and a code in brackets                  | The pack passed its bound on this run's rows, `pack_bound`, or answered outside its words, `pack_result` | `failure`, or `neutral` in the warn-only period |
 | `No figure` and a code in brackets                     | The report has no figures. The code is the result object's `run_reason`, `reason` or `state` | `neutral`, or `failure` for `artifact_refused` |
 | `No agent run`                                         | The workflow skipped the agent's job                                                         | `neutral`  |
-| `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. | `neutral`  |
+| `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. Or an agent ran within its cap beside an estimate, and `costroid.yml` sets nothing a rule reads: the change to the month comes before what the run cost once | `neutral`  |
 | `No infrastructure estimate`                           | The workflow runs no agent, and its plan could not be priced. | `neutral`  |
 | `Kubernetes`                                           | The workflow runs no agent and [reads Kubernetes manifests](infrastructure.md#say-what-a-kubernetes-change-asks-for), and the sentence says what the change asks of the cluster. No rule reads that. | `neutral`  |
 

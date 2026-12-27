@@ -1,11 +1,11 @@
 <!-- costroid:comment -->
-**No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
 ### Costroid
 
-Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, from `hcp-terraform`. 1 resource is left out of it.
+Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`. 1 resource is left out of it.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 

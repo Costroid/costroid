@@ -67,17 +67,17 @@ func inputCheck(input comment.Input) checkRender {
 
 // postInputCheck posts a report's check and names it, and returns the input
 // as posted: with the check run's id, and IDInCheck when the check names
-// itself. A check that is not posted ends as a line on stderr.
-func postInputCheck(ctx context.Context, host scm.Reporter, input comment.Input, stderr io.Writer) comment.Input {
+// itself. A check that is not posted ends as a line on stderr and the error.
+func postInputCheck(ctx context.Context, host scm.Reporter, input comment.Input, stderr io.Writer) (comment.Input, error) {
 	render := inputCheck(input)
 	id, err := postCheck(ctx, host, input.HeadSHA, input.Conclusion(), render, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: check not posted: %s\n", cli.Plain(err))
-		return input
+		return input, err
 	}
 	input.CheckRunID = id
 	input.IDInCheck = nameCheck(ctx, host, *id, render, stderr)
-	return input
+	return input, nil
 }
 
 // verdictRequest is what a flow holds a run's rows to. commits names where

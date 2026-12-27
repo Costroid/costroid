@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -479,6 +480,71 @@ func TestTheCommentListsWhatTheUseCosts(t *testing.T) {
 		}
 		if state != "no-agent" && (strings.Contains(body, "same use") || strings.Contains(body, "100%")) {
 			t.Errorf("the comment that withholds amounts says what use costs:\n%s", body)
+		}
+	}
+}
+
+// TestThePlanLeadsWhereNothingIsLimited reads the first line of a report on an
+// agent's run beside an estimate. Where no rule holds either, what the change
+// does to each month comes before what the run cost once. A run past its cap,
+// a rule or a costroid.yml that could not be read come first.
+func TestThePlanLeadsWhereNothingIsLimited(t *testing.T) {
+	both := withHCPEstimate(t, realInput(t), hcpEstimateLines(t, "USD"))
+	capped := both
+	budget, err := decimal.Parse("0.001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	capped.Budget = &budget
+	unread := both
+	unread.Verdict = &policy.Verdict{Conclusion: policy.Neutral, Config: policy.ConfigUnread}
+	missing := realInput(t)
+	note := focusfile.NotAvailable(focusfile.DefaultSource)
+	missing.EstimateNote = &note
+	long := withHCPEstimate(t, realInput(t), hcpEstimateLines(t, "USD", `"164.27"`, `"`+strings.Repeat("9", 26)+`.27"`, `"118.42"`, `"`+strings.Repeat("8", 26)+`.42"`, `"45.85"`, `"`+strings.Repeat("1", 25)+`0.85"`))
+	for name, one := range map[string]struct {
+		input Input
+		opens string
+	}{
+		"nothing limited": {both, "Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check."},
+		"past the cap":    {capped, "Over the cap: this run cost "},
+		"no settings":     {unread, "Not decided: "},
+		"a budget":        {hcpBudgetInput(t, "USD", "500", time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)), "Within budget, by the job's own figures: "},
+		"no estimate":     {missing, "No budget set: this run cost "},
+		"long amounts":    {long, "Infrastructure, estimated: "},
+	} {
+		sentence := VerdictSentence(one.input)
+		if !strings.HasPrefix(sentence, one.opens) || utf8.RuneCountInString(sentence) > StatusLimit {
+			t.Errorf("%s: %d characters, want a title that opens %q:\n%s", name, utf8.RuneCountInString(sentence), one.opens, sentence)
+		}
+	}
+	// The longest amounts a row can state leave the plan no room beside the run.
+	longest := both.telling()
+	longest.Estimates, longest.Figures = slices.Clone(longest.Estimates), slices.Clone(longest.Figures)
+	longest.Estimates[0].ListCost, longest.Figures[0].ListCost = strings.Repeat("9", 64), strings.Repeat("9", 64)
+	longest.Estimates[0].Covers = focusfile.CoversPart
+	if sentence := longest.sentence(); utf8.RuneCountInString(sentence) > StatusLimit {
+		t.Errorf("%d characters:\n%s", utf8.RuneCountInString(sentence), sentence)
+	}
+}
+
+// TestNoForkIsNamedOnABranchOfTheRepository: a plan that is not there is the
+// fault of the step before it, and a fork is a cause only on a fork.
+func TestNoForkIsNamedOnABranchOfTheRepository(t *testing.T) {
+	for _, reason := range []string{focusfile.ReasonNoFile, focusfile.ReasonPriceKeyNotSet} {
+		for _, input := range []Input{noFigures(NoRows, NoAgent), realInput(t)} {
+			note := focusfile.NotAvailableFor(focusfile.DefaultSource, reason)
+			input.EstimateNote = &note
+			for _, own := range []bool{false, true} {
+				input.OwnBranch = own
+				body, err := Comment(input)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if strings.Contains(body, "a fork's pull request") == own || !strings.Contains(body, focusfile.WithoutFork(note.Sentence())) {
+					t.Errorf("%s, on a branch of the repository %t:\n%s", reason, own, body)
+				}
+			}
 		}
 	}
 }

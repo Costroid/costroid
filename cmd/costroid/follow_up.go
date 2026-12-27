@@ -334,7 +334,8 @@ func postFollowUp(ctx context.Context, host scm.Reporter, pull pullContext, work
 	if fork {
 		input = input.OnForkRows()
 	}
-	return postInputCheck(ctx, host, input, stderr)
+	input, _ = postInputCheck(ctx, host, input, stderr)
+	return input
 }
 
 // finishedWorkflowStart reads the history of the workflow file the finished

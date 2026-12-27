@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 

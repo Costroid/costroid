@@ -88,6 +88,22 @@ func readPullEvent(path string) (baseBranch, description string, fork bool) {
 	return pull.Base.Ref, description, fork
 }
 
+// onOwnBranch reports a job of a pull request or a merge request whose head is
+// a branch of the repository itself, by what the job's environment says.
+func onOwnBranch() bool {
+	switch cicontext.Detect(os.Getenv) {
+	case cicontext.GitHubActions:
+		pull, err := readPullContext()
+		return err == nil && pull.pullRequest > 0 && !pull.fork
+	case cicontext.GitLabCI:
+		project := os.Getenv("CI_MERGE_REQUEST_PROJECT_ID")
+		return project != "" && os.Getenv("CI_MERGE_REQUEST_SOURCE_PROJECT_ID") == project
+	case cicontext.AzurePipelines:
+		return os.Getenv("SYSTEM_PULLREQUEST_PULLREQUESTID") != "" && !strings.EqualFold(os.Getenv("SYSTEM_PULLREQUEST_ISFORK"), "true")
+	}
+	return false
+}
+
 // settingsRef is the commit costroid.yml is read from. On a pull request that
 // is the base branch's head, or the event's base when the head was not
 // resolved, so a pull request cannot change its own setting. Nor can a branch an agent

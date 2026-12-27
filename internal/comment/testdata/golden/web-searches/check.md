@@ -18,7 +18,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 0.0817 | Measured | the wrapper stops the process at the cap |
 
-Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.0817 at list (Measured), USD 0.0217 and 1000000 tokens over the cap. This run's web searches took it over. The agent stops at its cap, so its work may be unfinished. If so, raise the cap.
+Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.0817 at list (Measured), USD 0.0217 and 1000000 tokens over the cap. This run's web searches took it over. If the cap stopped the agent before its work was done, its job log says so.
 
 <details>
 <summary>Budget, policy, web searches, agents, models and catalog</summary>

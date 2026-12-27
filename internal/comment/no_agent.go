@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -38,7 +39,7 @@ func standsWithin(result policy.Result) bool {
 // the whole. It is empty when none is missing. A change set that changes
 // nothing adds nothing, so it is missing from a budget for the month and not
 // from a limit on the increase.
-func (b Block) estimateMissing(rule string) string {
+func (b telling) estimateMissing(rule string) string {
 	if !slices.Contains(infrastructureRules, rule) {
 		return ""
 	}
@@ -46,7 +47,7 @@ func (b Block) estimateMissing(rule string) string {
 		if estimate.Reason == "" || estimate.Reason == focusfile.ReasonUnchanged && rule == policy.RuleInfrastructureIncrease {
 			continue
 		}
-		return focusfile.EstimateNote{Reason: estimate.Reason}.Sentence()
+		return b.why(estimate.Reason)
 	}
 	return ""
 }
@@ -60,13 +61,10 @@ func (b telling) noAgent(said cut) string {
 	if decided, ruled := infrastructureDeciding(b.Policy); ruled && standsWithin(decided) {
 		return b.keptClaim(decided, said).text(said, withheld)
 	}
-	var figures []BlockEstimate
 	missing := "the job that prices the plan left no estimate, and its log says why"
 	for _, estimate := range b.Estimates {
-		if estimate.Reason == "" {
-			figures = append(figures, estimate)
-		} else {
-			missing = focusfile.EstimateNote{Reason: estimate.Reason}.Sentence()
+		if estimate.Reason != "" {
+			missing = b.why(estimate.Reason)
 		}
 	}
 	// An estimate that found nothing to price says less than what the change
@@ -77,9 +75,36 @@ func (b telling) noAgent(said cut) string {
 	}) {
 		return b.cluster
 	}
-	if len(figures) == 0 {
+	text := b.estimated(said)
+	if text == "" {
 		return "No infrastructure estimate: " + missing + "."
 	}
+	if said.closing && b.use != "" {
+		text += " " + b.use
+	}
+	note := ""
+	if withheld {
+		note = " Amounts are withheld here."
+	}
+	if whole := text + " " + noLimit + note; b.unlimited() && utf8.RuneCountInString(whole) <= StatusLimit {
+		return whole
+	}
+	return text + note
+}
+
+// estimated is the sentence that states the infrastructure estimate and what
+// the change moves in it, empty where no estimate has a figure.
+func (b telling) estimated(said cut) string {
+	var figures []BlockEstimate
+	for _, estimate := range b.Estimates {
+		if estimate.Reason == "" {
+			figures = append(figures, estimate)
+		}
+	}
+	if len(figures) == 0 {
+		return ""
+	}
+	withheld := b.Amounts != amountsShown
 	first := figures[0]
 	figure := ": " + b.lead + Money(first.Currency, first.ListCost)
 	if withheld {
@@ -92,19 +117,51 @@ func (b telling) noAgent(said cut) string {
 	if more := len(figures) - 1 + b.EstimatesOmitted; more > 0 {
 		figure += fmt.Sprintf(", and %d more %s", more, plural(more, "figure", "figures"))
 	}
-	figure += b.lacking(said)
-	text := "Infrastructure, estimated" + figure + "."
-	if said.closing && b.use != "" {
-		text += " " + b.use
+	return "Infrastructure, estimated" + figure + b.lacking(said) + "."
+}
+
+// planLeads reports an agent's run beside an infrastructure estimate where no
+// rule holds either and the run stayed within its cap. What the change does to
+// the bill each month then comes before what the run cost once.
+func (b telling) planLeads() bool {
+	if b.State != Reported || b.keepsFailure() || b.RunReason == ArtifactRefused || b.overCap() != "" || b.estimated(cuts[0]) == "" {
+		return false
 	}
-	note := ""
-	if withheld {
-		note = " Amounts are withheld here."
+	if b.Policy != nil && (b.Policy.Config == policy.ConfigInvalid || b.Policy.Config == policy.ConfigUnread) {
+		return false
 	}
-	if whole := text + " " + noLimit + note; b.unlimited() && utf8.RuneCountInString(whole) <= StatusLimit {
-		return whole
+	_, ruled := b.deciding()
+	_, packDecides := packDeciding(b.Policy, b.State)
+	return !ruled && !packDecides
+}
+
+// planFirst is the sentence of a report that planLeads is true of.
+func (b telling) planFirst(said cut) string {
+	run := strings.Replace(b.runCost(said), "this run", "the agent's run", 1)
+	text := b.estimated(said) + " " + strings.ToUpper(run[:1]) + run[1:] + "."
+	if said.closing {
+		text += " " + noBudget
 	}
-	return text + note
+	if b.Amounts != amountsShown {
+		text += " Amounts are withheld here."
+	}
+	return text
+}
+
+// noBudget closes a sentence on a run that no rule holds to an amount, where
+// the state it opens with does not say so.
+const noBudget = "No budget is set, so no rule decides this check."
+
+// why is a reason's sentence. On a branch of the repository itself it names no
+// fork as a cause.
+func (b telling) why(reason string) string { return whyMissing(reason, b.ownBranch) }
+
+func whyMissing(reason string, ownBranch bool) string {
+	sentence := focusfile.EstimateNote{Reason: reason}.Sentence()
+	if ownBranch {
+		return focusfile.WithoutFork(sentence)
+	}
+	return sentence
 }
 
 // noLimit closes the sentence on an estimate that no rule holds to an amount,

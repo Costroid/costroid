@@ -971,9 +971,9 @@ func (i Input) estimateLacks(sentence string) bool {
 
 // missingProjects says why there is no estimate, and of which projects when the
 // note names them. Projects with one reason stand together.
-func missingProjects(note *focusfile.EstimateNote) string {
+func missingProjects(note *focusfile.EstimateNote, ownBranch bool) string {
 	if len(note.Projects) == 0 {
-		return " (" + note.Sentence() + ")"
+		return " (" + whyMissing(note.Reason, ownBranch) + ")"
 	}
 	var reasons []string
 	named := map[string][]string{}
@@ -985,7 +985,7 @@ func missingProjects(note *focusfile.EstimateNote) string {
 	}
 	said := make([]string, len(reasons))
 	for n, reason := range reasons {
-		said[n] = " for " + listed(named[reason], 0) + " (" + focusfile.MissingProject{Reason: reason}.Sentence() + ")"
+		said[n] = " for " + listed(named[reason], 0) + " (" + whyMissing(reason, ownBranch) + ")"
 	}
 	text := strings.Join(said, ", or")
 	if note.ProjectsMore > 0 {
@@ -1005,7 +1005,7 @@ func (i Input) estimateUnavailable() string {
 	if len(i.Ledger.Infrastructure.Figures) > 0 {
 		lead = "Another infrastructure estimate: "
 	}
-	line := lead + "not available" + missingProjects(i.EstimateNote) + "."
+	line := lead + "not available" + missingProjects(i.EstimateNote, i.OwnBranch) + "."
 	if i.EstimateNote.Reason == focusfile.ReasonUnchanged {
 		// Nothing failed, so no word says that something is missing.
 		line = lead + "none, because " + i.EstimateNote.Sentence() + "."
