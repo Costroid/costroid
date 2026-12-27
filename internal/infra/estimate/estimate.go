@@ -399,9 +399,9 @@ type Priced struct {
 	UnitPrice, Quantity, Cost decimal.Decimal
 	Quality                   mapping.Quality
 	Reasons                   []string
-	// Spot says the price is a Spot price, which the provider may change on
-	// any day, and SpotRead when the oldest prices of that provider were read,
-	// zero when the bundle does not say.
+	// Spot says the part is Spot capacity, whose price the provider may change
+	// on any day, and SpotRead when the oldest prices of that provider were
+	// read, zero when the bundle does not say or holds no Spot price of it.
 	Spot     bool
 	SpotRead time.Time
 
@@ -1450,6 +1450,9 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		}
 		part.Quantity = part.Quantity.Mul(thousand)
 	}
+	if part.SpotShare != nil {
+		unitPrice = unitPrice.Mul(*part.SpotShare)
+	}
 	if part.Withheld != "" {
 		_, left := leave(fmt.Sprintf("%s; the price is %s %s per unit %s", part.Withheld, currency, unitPrice, row.PricingUnit))
 		left.ByUse = true
@@ -1467,17 +1470,17 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		part.Quantity = part.Quantity.Round(max(0, min(part.Quantity.Scale(), maxScale-unitPrice.Scale())))
 	}
 	cost := unitPrice.Mul(part.Quantity)
-	if part.Quantity.Scale() > maxScale || cost.Scale() > maxScale {
+	if unitPrice.Scale() > maxScale || part.Quantity.Scale() > maxScale || cost.Scale() > maxScale {
 		return leave(fmt.Sprintf("the quantity %s times the price %s has more than %d digits after the point", part.Quantity, unitPrice, maxScale))
 	}
 	priced := Priced{
 		Component: part.Component, BillIDs: part.BillIDs, Service: part.Service, Category: part.Category, Region: location,
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
-		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row), sensitive: part.Sensitive,
+		Quality: part.Quality, Reasons: part.Reasons, Spot: part.SpotShare != nil || spot(provider, row), sensitive: part.Sensitive,
 		eachProject: provider == "google" && eachProject(row),
 	}
-	if priced.Spot {
+	if priced.Spot && part.SpotShare == nil {
 		priced.SpotRead, _, _ = readOf(o.Bundle.Manifest, provider)
 	}
 	return priced, nil

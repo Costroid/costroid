@@ -265,6 +265,26 @@ func TestAQuantityMultipliesByAFraction(t *testing.T) {
 	}
 }
 
+// TestASpotPercentIsAShareOfThePrice leaves the quantity at what is used, and
+// gives the share apart from it, also for a percentage with a fraction.
+func TestASpotPercentIsAShareOfThePrice(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: '3 * month_hours()'`, `spot_percent: 'usage("hours", 100, "it is the most")'`)
+	for _, tc := range []struct{ percent, want string }{{"", "1"}, {"35", "0.35"}, {"40.5", "0.405"}} {
+		var usage map[string]Value
+		if tc.percent != "" {
+			percent := decimal.MustParse(tc.percent)
+			usage = map[string]Value{"hours": {Number: &percent, From: "example_disk"}}
+		}
+		part := evaluate(t, m, `{}`, `{}`, usage)
+		if part.Quantity.Cmp(decimal.FromInt(2232)) != 0 || part.SpotShare == nil || part.SpotShare.Cmp(decimal.MustParse(tc.want)) != 0 {
+			t.Errorf("%q: %s at a share of %v, %q; want 2232 at %s", tc.percent, part.Quantity, part.SpotShare, part.Unsupported, tc.want)
+		}
+	}
+	if part := evaluate(t, mustLoad(t, `where: {Kind: '"x"'}`, `quantity: '3'`), `{}`, `{}`, nil); part.SpotShare != nil {
+		t.Errorf("a part that is no Spot capacity costs a share %s of its price", part.SpotShare)
+	}
+}
+
 func TestAQuantityIsExactAndCountsWholeUnits(t *testing.T) {
 	half, whole := decimal.MustParse("2.5"), decimal.MustParse("3.0")
 	alone := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: usage("hours")`)

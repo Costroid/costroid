@@ -1097,7 +1097,7 @@ A proxy is billed by the size of the databases behind it, and its target names a
 
 A mapping counts in whole numbers, except that a quantity may multiply by a usage number with a fraction: at a `cross_zone_gb` of 1.5, `2 * usage("cross_zone_gb")` is 3. Two keys of a part turn the count into what the price is stated for. `times: "0.0009765625"` multiplies it by a decimal. `per: "60"` divides it and keeps the fraction, to six digits: 103 minutes at 7 DPUs are 12.016667 DPU-hours, as AWS bills a Glue job by the second.
 
-Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are free from 0 and priced from 3,000. `tier_minimum: "3000"` picks the price whose tier starts there, and the quantity already leaves out what is free. A part whose price list states two tiers and whose mapping names none is not priced, and the reason names the tiers. `tiers` splits a quantity over them: S3 states one price for the first 51,200 GB a month and another past them, and `- {from: "51200", name: standard storage next 450 tb}` prices what is past 51,200 as a part of its own. The parts of a plan that pay one price fill its tiers together. `tiers_alone: true` gives each resource tiers of its own, as each S3 Storage Lens dashboard and each migration job of Google's has.
+Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are free from 0 and priced from 3,000. `tier_minimum: "3000"` picks the price whose tier starts there, and the quantity already leaves out what is free. A part whose price list states two tiers and whose mapping names none is not priced, and the reason names the tiers. `tiers` splits a quantity over them: S3 states one price for the first 51,200 GB a month and another past them, and `- {from: "51200", name: standard storage next 450 tb}` prices what is past 51,200 as a part of its own. The parts of a plan that pay one price fill its tiers together. `tiers_alone: true` gives each resource tiers of its own, as each S3 Storage Lens dashboard and each migration job of Google's has. `spot_percent` says that a part is Spot capacity whose price list holds no Spot price, and what it costs in percent of the price found.
 
 `ref_numbers("managed_disk", "azurerm_managed_disk", "disk_size_gb")` lists a number of each resource of a type that an attribute refers to, as the sizes of the disks that the blocks of a replica name. One that is not known until apply leaves the part unpriced.
 
@@ -1410,6 +1410,8 @@ resources:
 ```
 
 The Spot part of a group, a node group, a cluster or a service is a row of its own, beside the On-Demand part. The On-Demand part is as exact as it would be alone.
+
+Its quantity is the hours that run on Spot, and its unit price is the share you state of the On-Demand price: 1,488 hours of an instance at USD 0.10 with `spot_price_percent: 35` are 1,488 hours at USD 0.035. Its rows state `PricingCategory` `Dynamic`, as Azure's and Google's Spot rows do, and no day on which a Spot price was read.
 
 A plan can state the most it pays for a Spot instance, as `max_price`, `spot_max_price`, `spot_price` or `bid_price`. Where that is below the On-Demand price, it is a lower limit than the one the estimate takes, and the estimate says so. State it as `spot_price_percent` to count it.
 

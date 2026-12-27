@@ -218,8 +218,8 @@ components:
       Pre Installed S/W: '"NA"'
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
-    quantity: 'usage("auto_mode_spot_instances") * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
-    times: "0.01"
+    quantity: 'usage("auto_mode_spot_instances") * month_hours()'
+    spot_percent: 'usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
   - name: auto mode management
     service: AmazonEKS
     class: ondemand

@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 1398.296
 aws_autoscaling_group.web
   after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
-  after spot compute: 520.8 Hours x 0.1 USD = 52.08 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, spot_price_percent is 35, from the usage file's aws_autoscaling_group.web
+  after spot compute: 1488 Hours x 0.035 USD = 52.08 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, spot_price_percent is 35, from the usage file's aws_autoscaling_group.web
   after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
@@ -9,7 +9,7 @@ aws_autoscaling_group.web
 aws_eks_cluster.both
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after auto mode instances: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: auto_mode_instance_type is m7i.large, from the usage file's aws_eks_cluster.both, auto_mode_instances is 2, from the usage file's aws_eks_cluster.both
-  after auto mode spot instances: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: auto_mode_instance_type is m7i.large, from the usage file's aws_eks_cluster.both, auto_mode_spot_instances is 5, from the usage file's aws_eks_cluster.both, spot_price_percent is 40, from the usage file's aws_eks_cluster.both
+  after auto mode spot instances: 3720 Hours x 0.04 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: auto_mode_instance_type is m7i.large, from the usage file's aws_eks_cluster.both, auto_mode_spot_instances is 5, from the usage file's aws_eks_cluster.both, spot_price_percent is 40, from the usage file's aws_eks_cluster.both
   after auto mode management: 5208 Hours x 0.01 USD = 52.08 USD, EKSSKU0307.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: auto_mode_instance_type is m7i.large, from the usage file's aws_eks_cluster.both, auto_mode_spot_instances is 5, from the usage file's aws_eks_cluster.both, auto_mode_instances is 2, from the usage file's aws_eks_cluster.both
   left out auto mode volumes: Each instance EKS Auto Mode launches has EBS volumes, whose size and type the plan does not state.
   note on spot prices: AWS's price list holds no Spot price. The Spot instances of EKS Auto Mode are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
@@ -20,7 +20,7 @@ aws_eks_cluster.spot_alone
   left out auto mode volumes: Each instance EKS Auto Mode launches has EBS volumes, whose size and type the plan does not state.
   note on spot prices: AWS's price list holds no Spot price. The Spot instances of EKS Auto Mode are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
 aws_eks_node_group.spot
-  after spot compute: 1004.4 Hours x 0.1 USD = 100.44 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, spot_price_percent is 45, from the usage file's aws_eks_node_group.spot
+  after spot compute: 2232 Hours x 0.045 USD = 100.44 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, spot_price_percent is 45, from the usage file's aws_eks_node_group.spot
   left out node volume: node_volume_type is not set in the usage file, and the price depends on it
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
@@ -58,7 +58,7 @@ aws_launch_template.spot
 aws_launch_template.web
   priced on aws_autoscaling_group.web, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
 aws_spot_instance_request.worker
-  after spot compute: 223.2 Hours x 0.05 USD = 11.16 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default, spot_price_percent is 30, from the usage file's aws_spot_instance_request.worker
+  after spot compute: 744 Hours x 0.015 USD = 11.16 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default, spot_price_percent is 30, from the usage file's aws_spot_instance_request.worker
   after root volume: 30 GB-Months x 0.08 USD = 2.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.053 per unit vCPU-Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB

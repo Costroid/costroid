@@ -364,8 +364,8 @@ components:
       Pre Installed S/W: software
       License Model: licence
       MarketOption: '"OnDemand"'
-    quantity: 'spot * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
-    times: "0.01"
+    quantity: 'spot * month_hours()'
+    spot_percent: 'usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
   - name: root volume
     service: AmazonEC2
     class: ondemand

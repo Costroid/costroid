@@ -472,6 +472,12 @@ type Component struct {
 	// provider bills by the second into the hours a price states. The
 	// quantity keeps its fraction: a CEL division drops it.
 	Per string `yaml:"per"`
+	// SpotPercent, a CEL int, says the part is Spot capacity of a provider
+	// whose price list holds no Spot price, and what it costs in percent of
+	// the price found: the row's price is that share of it, and its quantity
+	// stays what is used. A usage number with a fraction is read as in
+	// Quantity.
+	SpotPercent string `yaml:"spot_percent"`
 	// ThousandthBelow, a decimal, tells a price for a thousandth of the unit
 	// from one for the unit: Google's price list names the price of an
 	// Autopilot pod's CPU by the thousandth of a vCPU, and its price page
@@ -516,9 +522,10 @@ type Component struct {
 	when, quantity, unsold, location cel.Program
 	where, whereEnds, whereStarts    map[string]cel.Program
 	whereEnding, whereNotEnding      map[string]cel.Program
-	vmSystem                         cel.Program
-	// factors are the usage keys the quantity only multiplies by.
-	factors                map[string]bool
+	vmSystem, spotPercent            cel.Program
+	// factors are the usage keys the quantity only multiplies by, and
+	// spotFactors those of the Spot percentage.
+	factors, spotFactors   map[string]bool
 	times, per, thousandth *decimal.Decimal
 	// starts is TierMinimum, where the component's own tier starts.
 	starts decimal.Decimal
@@ -1030,6 +1037,11 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		}
 		if c.quantity, c.factors, err = programs.quantity(c.Quantity); err != nil {
 			return nil, fail("%s: %v", what("quantity"), err)
+		}
+		if c.SpotPercent != "" {
+			if c.spotPercent, c.spotFactors, err = programs.quantity(c.SpotPercent); err != nil {
+				return nil, fail("%s: %v", what("spot_percent"), err)
+			}
 		}
 		if c.Times != "" {
 			times, err := decimal.Parse(c.Times)
@@ -2759,6 +2771,10 @@ type Part struct {
 	// or Windows, and empty for any other part.
 	VMSystem string
 	Quantity decimal.Decimal
+	// SpotShare is the share of the price found that the part costs, as Spot
+	// capacity of a provider whose price list holds no Spot price. Nil for any
+	// other part.
+	SpotShare *decimal.Decimal
 	// Divided says the quantity is a quotient, rounded, which may be rounded
 	// further so that its cost holds no more digits than a row does.
 	Divided bool
@@ -4211,6 +4227,9 @@ func (e *evaluation) unpicked(part *Part) {
 	e.finish(part)
 }
 
+// hundredth turns a percentage into a share.
+var hundredth = decimal.MustParse("0.01")
+
 // part is the component's part before its programs ran.
 func (c Component) part() Part {
 	return Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut, ThousandthBelow: c.thousandth}
@@ -4307,6 +4326,20 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 		}
 		if c.per != nil {
 			part.Quantity, part.Divided = part.Quantity.Quo(*c.per, dividedPlaces), true
+		}
+	}
+	if c.spotPercent != nil {
+		e.factors, e.exact = c.spotFactors, nil
+		if out, ok := e.run(c.spotPercent, vars); ok {
+			percent, err := quantity(out)
+			if err != nil {
+				e.failed = err.Error()
+			}
+			for _, value := range e.exact {
+				percent = percent.Mul(value)
+			}
+			share := percent.Mul(hundredth)
+			part.SpotShare = &share
 		}
 	}
 	e.finish(&part)

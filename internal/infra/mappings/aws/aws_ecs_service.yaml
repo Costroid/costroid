@@ -207,8 +207,9 @@ components:
     when: 'runs_on in ["several", "spot"] || on_fargate && usage_stated("fargate_spot_tasks")'
     where_ends:
       usageType: platform + "vCPU-Hours:perCPU"
-    quantity: 'cpu_units * spot_tasks * month_hours() * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
-    times: "0.000009765625"
+    quantity: 'cpu_units * spot_tasks * month_hours()'
+    spot_percent: 'usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.0009765625"
   - name: memory
     service: AmazonECS
     class: ondemand
@@ -227,8 +228,9 @@ components:
     when: 'runs_on in ["several", "spot"] || on_fargate && usage_stated("fargate_spot_tasks")'
     where_ends:
       usageType: platform + "GB-Hours"
-    quantity: 'memory_mib * spot_tasks * month_hours() * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
-    times: "0.000009765625"
+    quantity: 'memory_mib * spot_tasks * month_hours()'
+    spot_percent: 'usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.0009765625"
   - name: windows licence
     service: AmazonECS
     class: ondemand

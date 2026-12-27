@@ -202,8 +202,8 @@ components:
       Pre Installed S/W: software
       License Model: licence
       MarketOption: '"OnDemand"'
-    quantity: 'usage("instance_hours") * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
-    times: "0.01"
+    quantity: 'usage("instance_hours")'
+    spot_percent: 'usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
   - name: vcpu
     service: AmazonECS
     class: ondemand
@@ -230,8 +230,8 @@ components:
     when: 'runs == "FARGATE_SPOT"'
     where_ends:
       usageType: '"Fargate-vCPU-Hours:perCPU"'
-    times: "0.01"
-    quantity: 'usage("vcpu_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    quantity: 'usage("vcpu_hours")'
+    spot_percent: 'usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
   - name: spot memory
     service: AmazonECS
     class: ondemand
@@ -240,8 +240,8 @@ components:
     when: 'runs == "FARGATE_SPOT"'
     where_ends:
       usageType: '"Fargate-GB-Hours"'
-    times: "0.01"
-    quantity: 'usage("memory_gb_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    quantity: 'usage("memory_gb_hours")'
+    spot_percent: 'usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
   - name: root volume
     service: AmazonEC2
     class: ondemand

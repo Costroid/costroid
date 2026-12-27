@@ -77,9 +77,9 @@ aws_ecs_service.small
   left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_ecs_service.split
   after vcpu: 1488 Hours x 0.05 USD = 74.4 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after spot vcpu: 651 Hours x 0.05 USD = 32.55 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: spot_price_percent is 35, from the usage file's aws_ecs_service.split
+  after spot vcpu: 1860 Hours x 0.0175 USD = 32.55 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: spot_price_percent is 35, from the usage file's aws_ecs_service.split
   after memory: 2976 Hours x 0.006 USD = 17.856 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after spot memory: 1302 Hours x 0.006 USD = 7.812 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: spot_price_percent is 35, from the usage file's aws_ecs_service.split
+  after spot memory: 3720 Hours x 0.0021 USD = 7.812 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: spot_price_percent is 35, from the usage file's aws_ecs_service.split
   after storage past 20 gb: 66960 GB-Hours x 0.0002 USD = 13.392 USD, ECSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after public ipv4 addresses: 6696 Hours x 0.006 USD = 40.176 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB

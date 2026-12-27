@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 6.2652
 aws_batch_job_definition.crawl
-  after spot vcpu: 40 Hours x 0.05 USD = 2 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_job_hours is 200, from the usage file's aws_batch_job_definition.crawl, spot_price_percent is 40, from the usage file's aws_batch_job_definition.crawl
-  after spot memory: 80 Hours x 0.006 USD = 0.48 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_job_hours is 200, from the usage file's aws_batch_job_definition.crawl, spot_price_percent is 40, from the usage file's aws_batch_job_definition.crawl
+  after spot vcpu: 100 Hours x 0.02 USD = 2 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_job_hours is 200, from the usage file's aws_batch_job_definition.crawl, spot_price_percent is 40, from the usage file's aws_batch_job_definition.crawl
+  after spot memory: 200 Hours x 0.0024 USD = 0.48 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_job_hours is 200, from the usage file's aws_batch_job_definition.crawl, spot_price_percent is 40, from the usage file's aws_batch_job_definition.crawl
   after spot storage past 20 gb: 2000 GB-Hours x 0.0002 USD = 0.4 USD, ECSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_job_hours is 200, from the usage file's aws_batch_job_definition.crawl
   note on spot prices: AWS's price list holds no Spot price. The Spot jobs are priced at the regular Fargate price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   left out public addresses and data transfer: AWS bills a public IPv4 address that a job is given for its hours, and the data the job sends out. Neither is priced yet.

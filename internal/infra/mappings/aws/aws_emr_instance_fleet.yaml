@@ -127,8 +127,8 @@ components:
       Pre Installed S/W: '"NA"'
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
-    quantity: 'node_spot * hours * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
-    times: "0.01"
+    quantity: 'node_spot * hours'
+    spot_percent: 'usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
   - name: volumes
     service: AmazonEC2
     class: ondemand
