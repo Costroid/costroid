@@ -204,5 +204,6 @@
   {"id": "DAEF-8A87-E3CE", "description": "Z4D-HIGHMEM-STANDARDLSSD Instance Core running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0444"]], "family": "Compute", "group": "CPU"},
   {"id": "CF4E-A0C7-E3BF", "description": "E2 Instance Core running in Americas", "place": "us-central1+us-east1+us-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0263"]], "family": "Compute", "group": "CPU"},
   {"id": "F449-33EC-A5EF", "description": "E2 Instance Ram running in Americas", "place": "us-central1+us-east1+us-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00352"]], "family": "Compute", "group": "RAM"},
-  {"id": "6AE1-525F-8B80", "description": "Balanced PD Capacity", "place": "asia-east1+europe-west1+us-central1+us-east1+us-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.121"]], "family": "Storage", "group": "SSD"}
+  {"id": "6AE1-525F-8B80", "description": "Balanced PD Capacity", "place": "asia-east1+europe-west1+us-central1+us-east1+us-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.121"]], "family": "Storage", "group": "SSD"},
+  {"id": "03D5-54BA-C8B2", "description": "Hyperdisk Balanced Capacity Confidential Mode in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0281"]], "family": "Storage", "group": "SSD"}
 ]}
