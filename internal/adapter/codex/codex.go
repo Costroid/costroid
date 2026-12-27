@@ -747,7 +747,10 @@ func (s *Session) Finish() (adapter.Report, error) {
 			report.Requests[i].Note = predatesNote
 		}
 	}
-	if report.CostSource == costSourceRollout && reviewsUnseen(s.logs()) {
+	switch logs := s.logs(); {
+	case report.CostSource == costSourceStream && reviewedSince(logs, s.runStart):
+		report.Warnings = append(report.Warnings, reviewsLeftOutWarning)
+	case report.CostSource == costSourceRollout && reviewsUnseen(logs):
 		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
 	}
 	if len(report.Requests) == 0 {
@@ -835,7 +838,7 @@ func (s *Session) reportInFlight(report *adapter.Report) {
 // judgeRollout decides whether the files held the run. The totals are compared
 // only when the stream closed its last turn, because a stopped turn has no
 // stream total to compare. Whether the stream's total holds the subagents'
-// spend is not recorded, so either sum agrees.
+// spend, or the reviewer's, is not recorded, so each of the sums agrees.
 func (s *Session) judgeRollout() {
 	own := s.log.settled
 	switch {
@@ -843,15 +846,20 @@ func (s *Session) judgeRollout() {
 	case !s.log.opened:
 		s.log.refuse("no rollout file appeared for this thread")
 	case !s.turnOpen && len(s.turns) > 0 && own != s.total:
-		withSubagents, ok := s.subagents.settled()
-		if ok {
-			withSubagents, ok = own.plus(withSubagents)
+		for _, reviewer := range []bool{false, true} {
+			sum, ok := s.subagents.settled(reviewer)
+			if ok {
+				sum, ok = own.plus(sum)
+			}
+			if !ok {
+				s.log.refuse("the rollout files' totals pass the largest count this reader holds")
+				return
+			}
+			if sum == s.total {
+				return
+			}
 		}
-		if !ok {
-			s.log.refuse("the rollout files' totals pass the largest count this reader holds")
-		} else if withSubagents != s.total {
-			s.log.refuse("the rollout file's total differs from the stream's")
-		}
+		s.log.refuse("the rollout file's total differs from the stream's")
 	}
 }
 

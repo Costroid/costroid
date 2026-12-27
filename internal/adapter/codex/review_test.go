@@ -38,13 +38,22 @@ func withoutReviews(content string) string {
 // number of requests the watch priced against the cap.
 func watchReviewed(t *testing.T, asking, reviewer string) (adapter.Report, int) {
 	t.Helper()
-	session := watchedSession(homeWith(t, rollout{askingThread, asking, reviewedAt}, rollout{reviewerThread, reviewer, reviewedAt}))
+	return watchThreads(t, `{"input_tokens":6512,"cached_input_tokens":6000,"cache_write_input_tokens":406,"output_tokens":206,"reasoning_output_tokens":86}`, time.Time{},
+		rollout{askingThread, asking, reviewedAt}, rollout{reviewerThread, reviewer, reviewedAt})
+}
+
+// watchThreads is watchReviewed over the threads given, with the total that the
+// stream states at its end and the time the run started.
+func watchThreads(t *testing.T, total string, start time.Time, threads ...rollout) (adapter.Report, int) {
+	t.Helper()
+	session := watchedSession(homeWith(t, threads...))
+	session.RunWindow(start, time.Time{})
 	fed(t, session, `{"type":"thread.started","thread_id":"`+askingThread+`"}`, `{"type":"turn.started"}`)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	var priced int
 	session.Tail(ctx, func(requests []adapter.Request) { priced = max(priced, len(requests)) })
-	fed(t, session, `{"type":"turn.completed","usage":{"input_tokens":6512,"cached_input_tokens":6000,"cache_write_input_tokens":406,"output_tokens":206,"reasoning_output_tokens":86}}`)
+	fed(t, session, `{"type":"turn.completed","usage":`+total+`}`)
 	report, err := session.Finish()
 	if err != nil {
 		t.Fatal(err)
@@ -108,6 +117,59 @@ func TestTheReviewersRequestsAreTheRuns(t *testing.T) {
 			t.Errorf("%d nested reports, the watch saw %d settlements", len(report.Nested), len(settled))
 		}
 	})
+}
+
+// The stream's total can hold the thread and its subagents and leave the
+// reviewer out. That contradicts no file.
+func TestAStreamTotalWithoutTheReviewerAgrees(t *testing.T) {
+	const worker = "00000000-0000-4000-8000-0000000000d3"
+	asking, reviewer := fixture(t, askingFixture), fixture(t, reviewFixture)
+	subagent := strings.NewReplacer(reviewerThread, worker, `"guardian_review"`, `"subagent"`, "response-4", "response-6").Replace(reviewer)
+	threads := []rollout{{askingThread, asking, reviewedAt}, {reviewerThread, reviewer, reviewedAt}, {worker, subagent, reviewedAt}}
+	for name, total := range map[string]string{
+		"the thread":                 `{"input_tokens":6512,"cached_input_tokens":6000,"cache_write_input_tokens":406,"output_tokens":206,"reasoning_output_tokens":86}`,
+		"with its subagent":          `{"input_tokens":10770,"cached_input_tokens":10000,"cache_write_input_tokens":610,"output_tokens":310,"reasoning_output_tokens":130}`,
+		"with subagent and reviewer": `{"input_tokens":15028,"cached_input_tokens":14000,"cache_write_input_tokens":814,"output_tokens":414,"reasoning_output_tokens":174}`,
+	} {
+		report, _ := watchThreads(t, total, time.Time{}, threads...)
+		if report.Enforcement.Grade != adapter.GradeWrapperWatchdog || len(report.Requests) != 6 || slices.Contains(report.Warnings, reviewsLeftOutWarning) {
+			t.Errorf("%s: %+v, %d requests, warnings %q", name, report.Enforcement, len(report.Requests), report.Warnings)
+		}
+	}
+}
+
+// Where the files do not decide, the rows hold the stream's totals, which name
+// no review, and the run says so. A review of an earlier run is none of this
+// one's.
+func TestReviewsThatTheStreamLeavesOutAreSaid(t *testing.T) {
+	const contradicts = `{"input_tokens":9999,"cached_input_tokens":6000,"cache_write_input_tokens":406,"output_tokens":206,"reasoning_output_tokens":86}`
+	for name, test := range map[string]struct {
+		asking string
+		start  time.Time
+		says   bool
+	}{
+		"both files name them":     {fixture(t, askingFixture), reviewedAt.Add(-time.Minute), true},
+		"the reviewer's file does": {withoutReviews(fixture(t, askingFixture)), reviewedAt.Add(-time.Minute), true},
+		"an earlier run's":         {fixture(t, askingFixture), reviewedAt.Add(time.Minute), false},
+	} {
+		report, _ := watchThreads(t, contradicts, test.start, rollout{askingThread, test.asking, reviewedAt}, rollout{reviewerThread, fixture(t, reviewFixture), reviewedAt})
+		if len(report.Requests) != 1 || slices.Contains(report.Warnings, reviewsLeftOutWarning) != test.says || slices.Contains(report.Warnings, reviewsUnseenWarning) {
+			t.Errorf("%s: %d requests, warnings %q", name, len(report.Requests), report.Warnings)
+		}
+	}
+}
+
+// A file that states the thread's source and no object beside it is the
+// reviewer's too.
+func TestTheReviewerIsKnownByItsThreadSourceAlone(t *testing.T) {
+	reviewer := strings.Replace(fixture(t, reviewFixture), `"source":{"subagent":{"other":"guardian"}},`, "", 1)
+	if reviewer == fixture(t, reviewFixture) {
+		t.Fatal("the fixture states no source")
+	}
+	report, _ := watchReviewed(t, withoutReviews(fixture(t, askingFixture)), reviewer)
+	if len(report.Requests) != 3 || !slices.Contains(report.Warnings, reviewsUnseenWarning) {
+		t.Errorf("%d requests, warnings %q", len(report.Requests), report.Warnings)
+	}
 }
 
 // Codex 0.164.0 names no review in the thread's own file. The reviewer's file

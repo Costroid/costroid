@@ -167,7 +167,7 @@ The log says why in one sentence, and Costroid Platform says it under **When eac
 | `Anthropic refused the key in ANTHROPIC_ADMIN_KEY`, or OpenAI's | The key was revoked, or it is no admin key. Make a new one |
 | `did not answer, asked 4 times` | Nothing. The next run brings the same days |
 | `Costroid Platform refused the token in COSTROID_PLATFORM_TOKEN` | Issue a new token with `bills:write` and put it in the old one's place |
-| `may not list the workspaces, so the bill names each by its id` | Nothing. The costs are whole. For the names, use an Admin API key of the Claude Console |
+| `may not list the workspaces, so the bill names each by its id` | Nothing. The costs are whole. A key that may read the costs alone, such as one with `read:analytics` on Claude Enterprise, gives no names |
 | `took no more files, because a limit of the organization is reached` | Nothing. It is a warning, the job stays green, and the next run tries again. Where every run says so, the plan is full: make room there, or choose a larger plan |
 | `the teams in ... could not be read, so no bill is brought without them` | The line that follows says which line of the file to correct |
 | `has a person's name where the team stands` | Write the name of a team on that line |

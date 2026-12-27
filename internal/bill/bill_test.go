@@ -267,6 +267,29 @@ func TestACostOfNoModelIsKeptAndNamesNone(t *testing.T) {
 	}
 }
 
+// A flat fee stands beside usage of no model, and pays for none of it.
+func TestAFlatFeeTakesNoCountOfTokens(t *testing.T) {
+	unnamed := strings.NewReplacer(`"model-1"`, `null`, `"ws-1"`, `null`, `"key-1"`, `null`)
+	const usage = `{"starting_at":"2027-01-11T00:00:00Z","ending_at":"2027-01-12T00:00:00Z","group":{"workspace_id":%s,"api_key_id":%s,"model":%s,"service_tier":"standard","speed":null},"usage":{"uncached_input_tokens":0,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"cache_read_input_tokens":0,"output_tokens":1200,"server_tool_use":{"web_search_requests":0}}}`
+	client := &answers{bodies: map[string][]string{
+		anthropicUsagePath:      {analyticsBody("2027-01-13T04:00:00Z", fmt.Sprintf(usage, "null", "null", "null"), fmt.Sprintf(usage, `"ws-1"`, `"key-1"`, `"model-1"`))},
+		anthropicCostPath:       {analyticsBody("2027-01-13T04:00:00Z", unnamed.Replace(costOn(t, "2027-01-11", "4128")), costOn(t, "2027-01-11", "7")), analyticsBody("null")},
+		anthropicWorkspacesPath: {workspacesBody},
+	}}
+	bill, err := reader(anthropic, client).Read(t.Context(), MonthOf(at(t, "2027-01-01T00:00:00Z")), at(t, "2027-01-13T06:00:00Z"))
+	if err != nil || bill.Rows != 2 {
+		t.Fatalf("%d rows, error %v", bill.Rows, err)
+	}
+	for _, row := range strings.Split(string(bill.File), "\n") {
+		if strings.HasPrefix(row, "41.28,") && !strings.HasSuffix(row, ",tokens|output_tokens|standard|,,,,tokens") {
+			t.Errorf("the flat fee states a count: %s", row)
+		}
+		if strings.HasPrefix(row, "0.07,") && !strings.Contains(row, ",1200,Tokens,") {
+			t.Errorf("the model's cost states no count: %s", row)
+		}
+	}
+}
+
 func TestAKeyThatMayNotListTheWorkspacesStillBringsTheBill(t *testing.T) {
 	for status, reason := range map[string]Reason{"status 403": "", "status 401": KeyRefused, "status 400": AnswerNotRead} {
 		client := &answers{bodies: map[string][]string{

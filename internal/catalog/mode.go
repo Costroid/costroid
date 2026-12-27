@@ -53,10 +53,17 @@ func (c *Catalog) Mode(provider, name string) (Mode, bool) {
 }
 
 // LacksTier reports whether the provider's sheet prices the model and prices
-// it in no such service tier.
+// it in no such service tier. A model that onAKey names is judged by the one
+// that does its work.
 func (c *Catalog) LacksTier(provider, model, tier string) bool {
 	s := c.sheets[provider]
-	if s == nil || !s.names(model) {
+	if s == nil {
+		return false
+	}
+	if priced := onAKey[model]; priced != "" && !s.names(model) {
+		model = priced
+	}
+	if !s.names(model) {
 		return false
 	}
 	for i := range s.Rows {
