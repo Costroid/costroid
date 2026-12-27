@@ -708,13 +708,13 @@ func updates(object Object) bool {
 }
 
 // asks says an action reads what Azure holds, as the keys of a storage account
-// or the credentials of a cluster, or registers a provider of resources with
-// the subscription.
+// or the credentials of a cluster, registers a provider of resources with the
+// subscription, or makes the keys of an SSH public key resource.
 func asks(object Object) bool {
 	stated, err := object.Get("action")
 	action, _ := stated.Raw.(string)
 	action = strings.ToLower(path.Base(action))
-	return err == nil && !updates(object) && (action == "register" || strings.HasPrefix(action, "list"))
+	return err == nil && !updates(object) && (action == "register" || action == "generatekeypair" || strings.HasPrefix(action, "list"))
 }
 
 // changedBy answers the properties a price reads that the body of a resource

@@ -1372,6 +1372,14 @@ groups:
     types:
       - azurerm_virtual_machine_extension
   - source:
+      url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/compute/resource-manager/Microsoft.Compute/Compute/stable/2026-04-01/ComputeRP.json
+      retrieved: 2026-12-27
+      for: an SSH public key is a text that VMs take, which are charged for their hours and their disks
+      quote: "Specifies information about the SSH public key."
+    part_of: azurerm_linux_virtual_machine
+    types:
+      - azurerm_ssh_public_key
+  - source:
       url: https://learn.microsoft.com/en-us/azure/virtual-machines/run-command-overview
       retrieved: 2026-11-01
       for: a run command is a script that runs in a VM, which is charged for its hours and its disks

@@ -709,6 +709,8 @@ types:
     unread:
       - when: {sku.name: [Premium_LRS, Standard_ZRS]}
         reason: The snapshot is kept on another storage than Standard_LRS, whose price is not read yet.
+  Microsoft.Compute/sshPublicKeys:
+    as: azurerm_ssh_public_key
   Microsoft.Compute/virtualMachineScaleSets:
     else: the body does not tell whether it runs Linux or Windows
     kinds:
