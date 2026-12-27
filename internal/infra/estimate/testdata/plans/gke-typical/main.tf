@@ -46,3 +46,35 @@ resource "google_container_node_pool" "batch" {
     spot         = true
   }
 }
+
+# The boot disk in the block that the provider prefers to disk_size_gb and
+# disk_type.
+resource "google_container_node_pool" "builds" {
+  name       = "builds"
+  cluster    = google_container_cluster.prod.id
+  location   = "europe-west3"
+  node_count = 1
+  node_config {
+    machine_type = "e2-standard-4"
+    boot_disk {
+      size_gb   = 500
+      disk_type = "pd-ssd"
+    }
+  }
+}
+
+resource "google_container_cluster" "tools" {
+  name                = "tools"
+  location            = "europe-west3-a"
+  initial_node_count  = 1
+  deletion_protection = false
+  node_config {
+    machine_type = "n4-standard-2"
+    boot_disk {
+      size_gb                = 80
+      disk_type              = "hyperdisk-balanced"
+      provisioned_iops       = 6000
+      provisioned_throughput = 300
+    }
+  }
+}
