@@ -2,6 +2,27 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.73 (2026-12-30)
+
+### Before you move the pin
+
+- An infrastructure estimate can hold more than it did, for a plan that did not change. The OS disk of an Azure VM that states no size is priced now, and so are AWS resources whose module hands on null for a setting. A budget near its limit can stop a pull request that passed.
+
+### Fixed
+
+- An EKS node group, an ECS service, a VPN connection and a log group have a price in a module that hands on null for a setting, as `try(each.value.capacity_type, null)` does. A plan says that such a value comes later, and earlier versions left the resource out. The setting has its default now, at `defaulted_attribute`, while the plan shows nothing that the value waits for.
+- A plan whose AWS provider reads its Region from a local value is priced in the Region that the plan tells elsewhere, as in a `data "aws_region"`. A module below another module has the Region of the root's provider.
+- The OS disk of an Azure VM or scale set that states no size has the size Microsoft gives its image: 30 GiB for an image of Canonical's and 127 GiB for one of Windows Server.
+- A VM size of Azure's is found in any case, as `STANDARD_DS2_V2`.
+- An SSH public key of Azure's, and the action that makes its pair, are free and no longer named as unknown.
+- A GKE node pool that states no location is priced in its cluster's.
+- `costroid prices build` reads the prices of AWS Config in Ireland and Stockholm.
+
+### How we checked it
+
+- 127 published examples of Terraform, from 56 public repositories, were planned without a cloud account and priced before and after. None stopped the command. 19 of them have more priced lines, and no line that had a price changed.
+- The ten most expensive of them were worked out by hand from the price lists of AWS and Azure, and agree to the cent. Google's list needs a key, so no amount of Google's was checked this way.
+
 ## 1.0.0-alpha.72 (2026-12-29)
 
 ### Before you move the pin
