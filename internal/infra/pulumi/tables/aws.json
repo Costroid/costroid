@@ -7486,6 +7486,18 @@
     "workgroup_id"
    ]
   },
+  "aws:resourcegroups/group:Group": {
+   "as": "aws_resourcegroups_group",
+   "one": [
+    "resource_query"
+   ],
+   "computed": [
+    "arn",
+    "id",
+    "region",
+    "tags_all"
+   ]
+  },
   "aws:route53/delegationSet:DelegationSet": {
    "as": "aws_route53_delegation_set"
   },

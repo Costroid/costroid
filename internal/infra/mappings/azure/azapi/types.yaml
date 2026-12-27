@@ -812,6 +812,7 @@ types:
           storage_account_type: {from: managedDisk.storageAccountType, unless: [managedDisk.id]}
           id: {from: managedDisk.id}
           name: {from: name}
+      os_managed_disk_id: {from: properties.storageProfile.osDisk.managedDisk.id, to: azurerm_managed_disk}
       plan: {from: plan, items: {}}
       priority: {from: properties.priority, words: [Regular, Spot], default: Regular}
       size: {from: properties.hardwareProfile.vmSize}
@@ -820,8 +821,6 @@ types:
         from: properties.storageProfile.imageReference
         unless: [properties.storageProfile.imageReference.id, properties.storageProfile.imageReference.sharedGalleryImageId, properties.storageProfile.imageReference.communityGalleryImageId]
         items: {offer: {from: offer}, publisher: {from: publisher}, sku: {from: sku}}
-    ignores:
-      os_managed_disk_id: a disk with an id is made beside the VM, and os_disk leaves out its type
     unread:
       - name: data disks
         from: properties.storageProfile.dataDisks

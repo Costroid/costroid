@@ -110,6 +110,7 @@ var noTwin = map[string]string{
 	`eks-by-module: module.cluster.module.nodes["windows"].aws_eks_node_group.this`: "its settings are variables of a module left at null, which a change set does not have",
 	"eks-by-module: module.others.aws_ecs_service.this":                             "its launch type is a variable of a module left at null, which a change set does not have",
 	"eks-by-module: module.others.aws_vpn_connection.this":                          "its acceleration is a variable of a module left at null, which a change set does not have",
+	`az-vm-os-disks: module.machines.azurerm_linux_virtual_machine.this["web"]`:     "its disk is a variable of a module left at null, which a body does not have",
 	"modules-typical: aws_vpc_endpoint.every_zone":                                  "its subnets come through a module's output, which a change set does not have",
 	"modules-typical: aws_vpc_endpoint.one_zone":                                    "its subnet comes through a module's output, which a change set does not have",
 	"modules-typical: module.shop.aws_autoscaling_group.this":                       "it names its template through a local value of a module, which a change set does not have",
