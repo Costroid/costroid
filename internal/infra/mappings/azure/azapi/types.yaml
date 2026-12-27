@@ -2052,6 +2052,7 @@ types:
       max_size_gb: {from: properties.maxSizeBytes, per: 1073741824}
       min_capacity: {from: properties.minCapacity}
       read_replica_count: {from: properties.highAvailabilityReplicaCount}
+      secondary_type: {from: properties.secondaryType, words: [Geo, Named, Standby]}
       server_id: {parent: true}
       # The name of a SKU may leave out its size, which sku.capacity then
       # states: the vCores, or the DTUs of a Standard or a Premium database.
@@ -2080,8 +2081,8 @@ types:
     ignores:
       long_term_retention_policy: a policy is a resource of its own in Azure's API
     unread:
-      - when: {properties.secondaryType: [Named, Standby]}
-        reason: A standby replica pays no licence, and a named replica shares the storage of its database. Neither is priced yet.
+      - when: {properties.secondaryType: [Named]}
+        reason: A named replica shares the storage of its database. That is not priced yet.
       - when: {properties.useFreeLimit: ["true"]}
         reason: The database is on Azure's free offer, which takes a part of each month off the bill that is not read yet.
   Microsoft.Sql/servers/databases/auditingSettings:

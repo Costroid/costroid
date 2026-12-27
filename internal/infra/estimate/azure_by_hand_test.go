@@ -65,3 +65,15 @@ func TestAHyperscalePoolHasOneReplicaUnlessItStatesAnother(t *testing.T) {
 		}, map[string]string{pool + " hyperscale compute": want})
 	}
 }
+
+// TestAStandbyReplicaPaysNoLicence prices a database kept as a standby
+// replica: its compute and storage, and no SQL Server licence.
+func TestAStandbyReplicaPaysNoLicence(t *testing.T) {
+	const database = "azurerm_mssql_database.catalog"
+	for kind, licence := range map[string]string{"Geo": "2976 Hours complete", "Standby": ""} {
+		partsAre(t, "az-sql-typical", sqlEdit(database, map[string]any{"secondary_type": kind, "sku_name": "GP_Gen5_4", "zone_redundant": false}), map[string]string{
+			database + " compute":     "744 Hours complete",
+			database + " sql licence": licence,
+		})
+	}
+}
