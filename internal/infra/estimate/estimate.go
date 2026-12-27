@@ -1446,6 +1446,11 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	if err != nil {
 		return leave(fmt.Sprintf("price %s: %v", row.SkuPriceId, err))
 	}
+	if provider == "azure" && part.Service == "Virtual Machines" && unitPrice.Sign() == 0 {
+		// Azure gives no VM away. Its list holds sizes at zero from before it
+		// states what they cost.
+		return leave(fmt.Sprintf("the price list states %s 0 for it in %s, and Azure gives no VM away, so its price is not known", currency, location))
+	}
 	if part.ThousandthBelow != nil && unitPrice.Cmp(*part.ThousandthBelow) < 0 {
 		thousand := decimal.FromInt(1000)
 		if part.NotSet != "" {
