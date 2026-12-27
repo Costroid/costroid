@@ -87,7 +87,7 @@ func TestAPullRequestOnAzureFromItsFirstPushToItsLast(t *testing.T) {
 		says        string
 	}{
 		{"first push", "200", nil, 0, "closed", "Within budget, by the job's own figures"},
-		{"over the limit", "50", nil, exitRejected, "active", "Over budget: an infrastructure estimate is USD 91.68"},
+		{"over the limit", "50", nil, exitRejected, "active", "Over budget: the change takes USD 18.88 a month off, to an estimate of USD 91.68"},
 		{"within it again", "200", nil, 0, "closed", "Within budget, by the job's own figures"},
 		{"the plan failed", "200", []string{"--unavailable", "plan_failed"}, exitVerdictNeutral, "closed", "No infrastructure estimate: the plan ended in an error"},
 	} {

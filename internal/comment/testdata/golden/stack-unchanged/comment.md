@@ -3,14 +3,14 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure estimate</summary>
 
 Infrastructure estimate: none, because the template changes nothing in the stack, so there is nothing to price.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

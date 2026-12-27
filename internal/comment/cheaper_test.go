@@ -3,6 +3,7 @@ package comment
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -97,8 +98,12 @@ func cheaperStates(t *testing.T) map[string]Input {
 	return states
 }
 
+// payLessFold is the comment's fold with the ways to pay less.
+var payLessFold = regexp.MustCompile(`(?s)<details>\n<summary>[0-9]+ ways? to pay less.*?\n</details>`)
+
 // TestTheCommentStatesTheCheaperSettings reads the paragraphs of each state.
-// The comment holds each in the open, and a copy that withholds amounts none.
+// The comment folds them under a label that counts them, and a copy that
+// withholds amounts has none.
 func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 	const rds = "The instance class and the storage stay as they are ([page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html))."
 	const graviton = "The class has the same vCPUs and memory, and AWS says that the move needs no change of code ([page](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/))."
@@ -134,11 +139,11 @@ func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, paragraph := range want[name] {
-			if !strings.Contains(visiblePart(comment), "\n"+paragraph+"\n") {
-				t.Errorf("%s: the comment does not say in the open\n%s", name, paragraph)
+			if fold := payLessFold.FindString(comment); !strings.Contains(fold, "\n"+paragraph+"\n") {
+				t.Errorf("%s: the fold with the ways to pay less does not say\n%s", name, paragraph)
 			}
 		}
-		if len(want[name]) == 0 && strings.Contains(visiblePart(comment), "at list price") {
+		if len(want[name]) == 0 && strings.Contains(readable(comment), "at list price") {
 			t.Errorf("%s: the comment states a cheaper setting", name)
 		}
 	}

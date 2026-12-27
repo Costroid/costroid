@@ -6,8 +6,6 @@ Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, room wor
 
 **Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, room worth USD 90.68 to USD 167.40 a month. When it is scaled out, it asks for 6.5 vCPU and 13.75 GiB more, room worth USD 127.88 to USD 241.80 a month.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>What the pods ask for</summary>
 
@@ -25,6 +23,8 @@ The room is priced on `m7g.xlarge` in eu-central-1, on demand at list price: 4 v
 Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

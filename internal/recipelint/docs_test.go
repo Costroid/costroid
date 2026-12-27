@@ -2,6 +2,8 @@ package recipelint
 
 import (
 	"encoding/json"
+	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -549,9 +551,42 @@ func tagDates(t *testing.T) map[string]string {
 	return dates
 }
 
+// tagProblems says where the changelog's entries, newest first, and the tags'
+// dates disagree, and which releases wait for their tags. Releases go out one
+// after the other, so a branch can hold several entries that are newer than
+// every tag. They wait there. On main and on a tag, landed is true, and the
+// newest entry alone may wait: a release lands before its tag is pushed.
+func tagProblems(entries []changelogEntry, tags map[string]string, landed bool) (problems, waiting []string) {
+	newestTag := 0
+	for version := range tags {
+		n, _ := strconv.Atoi(releaseNumber.FindStringSubmatch(version)[1])
+		newestTag = max(newestTag, n)
+	}
+	listed := map[string]bool{}
+	for i, entry := range entries {
+		listed[entry.version] = true
+		date, tagged := tags[entry.version]
+		switch {
+		case !tagged && entry.number > newestTag && (i == 0 || !landed):
+			waiting = append(waiting, entry.version)
+		case !tagged:
+			problems = append(problems, entry.version+" has no tag")
+		case date != entry.date:
+			problems = append(problems, fmt.Sprintf("%s is dated %s, and its tag %s", entry.version, entry.date, date))
+		}
+	}
+	for _, version := range slices.Sorted(maps.Keys(tags)) {
+		if !listed[version] {
+			problems = append(problems, "the tag v"+version+" has no entry")
+		}
+	}
+	return problems, waiting
+}
+
 // TestChangelogMatchesTags holds CHANGELOG.md to the release tags: one entry
-// per tag, newest first, each dated by its tag in UTC. The newest entry may
-// precede its tag, for the release being prepared.
+// per tag, newest first, each dated by its tag in UTC. An entry newer than
+// every tag may precede its tag, as tagProblems says. The check job runs this
+// test once more with -v, so its log names the releases that wait.
 func TestChangelogMatchesTags(t *testing.T) {
 	entries := changelogEntries(t)
 	if len(entries) == 0 {
@@ -569,27 +604,45 @@ func TestChangelogMatchesTags(t *testing.T) {
 	if len(tags) == 0 {
 		t.Skip("this checkout holds no release tags")
 	}
-	newestTag := 0
-	for version := range tags {
-		n, _ := strconv.Atoi(releaseNumber.FindStringSubmatch(version)[1])
-		newestTag = max(newestTag, n)
+	landed := os.Getenv("GITHUB_REF") == "refs/heads/main" || os.Getenv("GITHUB_REF_TYPE") == "tag"
+	problems, waiting := tagProblems(entries, tags, landed)
+	for _, problem := range problems {
+		t.Error(problem)
 	}
-	listed := map[string]bool{}
-	for i, entry := range entries {
-		listed[entry.version] = true
-		date, tagged := tags[entry.version]
-		switch {
-		case !tagged && i == 0 && entry.number == newestTag+1:
-			t.Logf("%s has no tag yet", entry.version)
-		case !tagged:
-			t.Errorf("%s has no tag", entry.version)
-		case date != entry.date:
-			t.Errorf("%s is dated %s, and its tag %s", entry.version, entry.date, date)
-		}
+	for _, version := range waiting {
+		t.Logf("%s waits for its tag", version)
 	}
-	for version := range tags {
-		if !listed[version] {
-			t.Errorf("the tag v%s has no entry", version)
+}
+
+// TestTagProblems holds each way in which the changelog and the tags differ.
+func TestTagProblems(t *testing.T) {
+	entries := []changelogEntry{
+		{"1.0.0-alpha.4", "2026-12-04", 4}, {"1.0.0-alpha.3", "2026-12-03", 3},
+		{"1.0.0-alpha.2", "2026-12-02", 2}, {"1.0.0-alpha.1", "2026-12-01", 1},
+	}
+	for _, c := range []struct {
+		name     string
+		tags     map[string]string
+		landed   bool
+		problems []string
+		waiting  []string
+	}{
+		{"two releases wait on a branch", map[string]string{"1.0.0-alpha.2": "2026-12-02", "1.0.0-alpha.1": "2026-12-01"}, false,
+			nil, []string{"1.0.0-alpha.4", "1.0.0-alpha.3"}},
+		{"the second of them landed before the first was tagged", map[string]string{"1.0.0-alpha.2": "2026-12-02", "1.0.0-alpha.1": "2026-12-01"}, true,
+			[]string{"1.0.0-alpha.3 has no tag"}, []string{"1.0.0-alpha.4"}},
+		{"the newest alone waits on main", map[string]string{"1.0.0-alpha.3": "2026-12-03", "1.0.0-alpha.2": "2026-12-02", "1.0.0-alpha.1": "2026-12-01"}, true,
+			nil, []string{"1.0.0-alpha.4"}},
+		{"a release between two tags has none", map[string]string{"1.0.0-alpha.3": "2026-12-03", "1.0.0-alpha.1": "2026-12-01"}, false,
+			[]string{"1.0.0-alpha.2 has no tag"}, []string{"1.0.0-alpha.4"}},
+		{"a tag of another day", map[string]string{"1.0.0-alpha.4": "2026-12-05", "1.0.0-alpha.3": "2026-12-03", "1.0.0-alpha.2": "2026-12-02", "1.0.0-alpha.1": "2026-12-01"}, false,
+			[]string{"1.0.0-alpha.4 is dated 2026-12-04, and its tag 2026-12-05"}, nil},
+		{"a tag with no entry", map[string]string{"1.0.0-alpha.5": "2026-12-05", "1.0.0-alpha.4": "2026-12-04", "1.0.0-alpha.3": "2026-12-03", "1.0.0-alpha.2": "2026-12-02", "1.0.0-alpha.1": "2026-12-01"}, false,
+			[]string{"the tag v1.0.0-alpha.5 has no entry"}, nil},
+	} {
+		problems, waiting := tagProblems(entries, c.tags, c.landed)
+		if !slices.Equal(problems, c.problems) || !slices.Equal(waiting, c.waiting) {
+			t.Errorf("%s: problems %q and waiting %q, want %q and %q", c.name, problems, waiting, c.problems, c.waiting)
 		}
 	}
 }

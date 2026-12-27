@@ -3,28 +3,23 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure figures</summary>
 
 Infrastructure, estimated, in USD for 2026-12, from `hcp-terraform`.
-
-The rows carry their amounts, and so does the check run's machine block.
-
-<details>
-<summary>Infrastructure rows</summary>
 
 | Project | Resource | Service | Period |
 | --- | --- | --- | --- |
 | `web prod` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
 | `app prod` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
 
-</details>
+The rows carry their amounts, and so does the check run's machine block.
 
 Another infrastructure estimate: not available for `app dev`, `data dev`, `dns dev`, `edge dev` and `jobs dev` (the change reaches more than ten plans, and one run makes ten), nor for 2 more.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

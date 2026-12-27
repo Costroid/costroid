@@ -229,6 +229,8 @@ func TestARefusedStatementFailsNothing(t *testing.T) {
 			"costroid: warning: Costroid Platform refused estimate 903114-16873409921-1: 409 ESTIMATE_CONFLICT. The platform is not told that 1 plan of pull request 7 changes no cost\n"},
 		"no binding": {[]turn{refusal(http.StatusConflict, "INSTALLATION_NOT_BOUND")}, 1,
 			"costroid: warning: Costroid Platform refused estimate 903114-16873409921-1: 409 INSTALLATION_NOT_BOUND. The tenant holds no binding of " + testInstallation + ": run costroid connect, as https://docs.costroid.com/connect shows. The platform is not told that 1 plan of pull request 7 changes no cost\n"},
+		"a day that is spent": {[]turn{refusal(http.StatusTooManyRequests, "QUOTA_ESTIMATES_PER_DAY")}, 1,
+			"costroid: warning: Costroid Platform refused estimate 903114-16873409921-1: 429 QUOTA_ESTIMATES_PER_DAY. The tenant stored as many estimate statements today as it may, so the platform is not told that 1 plan of pull request 7 changes no cost: run this job again after midnight UTC\n"},
 		"keys that cannot be read once": {[]turn{refusal(http.StatusServiceUnavailable, "INSTALLATION_PROOF_KEYS_UNAVAILABLE")}, 2,
 			"costroid: estimate 903114-16873409921-1: Costroid Platform is told that 1 plan of pull request 7 changes no cost, stored as token_verified\n"},
 	} {

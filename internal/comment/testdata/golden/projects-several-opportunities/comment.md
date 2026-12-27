@@ -3,9 +3,7 @@
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
-Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`. The change adds USD 7.00 a month to the estimate.
+Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`.
 
 In `live/shop staging`, `module.db.aws_db_instance.billing` is named by the opportunity `Idle databases (USD)` on Costroid Platform.
 
@@ -18,9 +16,6 @@ This change ends Extended Support on `module.db.aws_db_instance.orders` in `live
 
 Before the change the estimate was USD 20.00 a month.
 
-<details>
-<summary>Infrastructure rows</summary>
-
 | Project | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- | --- |
 | `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 5.00 | Estimated |
@@ -28,7 +23,7 @@ Before the change the estimate was USD 20.00 a month.
 
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

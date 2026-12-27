@@ -1,12 +1,10 @@
 # Title
 
-Infrastructure, estimated in USD for 2026-12, for the resources that change. Amounts are withheld here.
+Infrastructure, estimated in USD for 2026-12, for the resources that change. No infrastructure limit is set, so this estimate asks nothing of you. Amounts are withheld here.
 
 # Summary
 
-**Infrastructure, estimated in USD for 2026-12, for the resources that change. Amounts are withheld here.**
-
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+**Infrastructure, estimated in USD for 2026-12, for the resources that change. No infrastructure limit is set, so this estimate asks nothing of you. Amounts are withheld here.**
 
 <details>
 <summary>Infrastructure figures</summary>
@@ -15,18 +13,15 @@ Infrastructure, estimated, in USD for 2026-12, for the resources that change, fr
 
 The estimate states no currency, so USD is the currency the workflow stated. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
-The rows carry their amounts, and so does the check run's machine block.
-
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period |
 | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 |
 
-</details>
+The rows carry their amounts, and so does the check run's machine block.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

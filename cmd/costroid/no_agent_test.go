@@ -35,8 +35,8 @@ func TestAWorkflowWithNoAgentReportsItsPlanAlone(t *testing.T) {
 	}
 	validateResult(t, reported)
 	body, check := stub.Comments[0].Body, stub.Checks[0]
-	const opening = "Infrastructure, estimated: USD "
-	if !strings.HasPrefix(check.Title, opening) || !strings.Contains(check.Title, "The change ") || !strings.Contains(body, "**"+opening) {
+	const opening = "Infrastructure, estimated: the change "
+	if !strings.HasPrefix(check.Title, opening) || !strings.Contains(check.Title, " for 2026-12") || !strings.Contains(body, "**"+opening) {
 		t.Errorf("title %q, comment:\n%s", check.Title, body)
 	}
 	people, _, _ := strings.Cut(body, "<details>\n<summary>Machine")
@@ -90,9 +90,9 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 		opens    string
 		says     string
 	}{
-		{"no limit set", plan(goldenPlan(t, "update")), "", 3, "**Infrastructure, estimated: USD 91.68 for 2026-12. The change takes USD 18.88 a month off.**", ""},
-		{"within the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "200"), 0, "**Within budget, by the job's own figures: an infrastructure estimate is USD 91.68 for 2026-12, within the USD 200.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.**", ""},
-		{"over the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "50"), 1, "**Over budget: an infrastructure estimate is USD 91.68 for 2026-12, over the USD 50.00 infrastructure budget.**", ""},
+		{"no limit set", plan(goldenPlan(t, "update")), "", 3, "**Infrastructure, estimated: the change takes USD 18.88 a month off, to USD 91.68 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.**", ""},
+		{"within the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "200"), 0, "**Within budget, by the job's own figures: the change takes USD 18.88 a month off, to an estimate of USD 91.68 for 2026-12, within the USD 200.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.**", ""},
+		{"over the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "50"), 1, "**Over budget: the change takes USD 18.88 a month off, to an estimate of USD 91.68 for 2026-12, over the USD 50.00 infrastructure budget.**", ""},
 		{"part of the resources, within the budget", plan(part), limit("infrastructure_budget", "200"), 3, "", "could not be judged"},
 		{"within the increase", plan(goldenPlan(t, "update")), limit("infrastructure_increase", "200"), 0, "", "Nothing outside the job checked the figures"},
 		{"an agent's rule beside the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "200") + "  run_budget_usd: 5\n", 3, "", "no rule on an agent's run was checked"},
@@ -100,7 +100,7 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 		{"the plan failed", []string{"--unavailable", "plan_failed"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**", ""},
 		{"no price list answered", []string{"--unavailable", "prices_not_built"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the prices the plan needs could not be built, as the job log says", ""},
 		{"nothing priced", plan(unknown), limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says", ""},
-		{"nothing costs anything", plan(free), limit("infrastructure_budget", "200"), 0, "**Within budget, by the job's own figures: an infrastructure estimate is USD 0.00 for 2026-12, within the USD 200.00 infrastructure budget.", "1 resource is known and has no charge of its own: it is free."},
+		{"nothing costs anything", plan(free), limit("infrastructure_budget", "200"), 0, "**Within budget, by the job's own figures: the change does not move the month, an estimate of USD 0.00 for 2026-12, within the USD 200.00 infrastructure budget.", "1 resource is known and has no charge of its own: it is free."},
 		{"a change set of free resources, with a limit on the increase", plan(freeStack), limit("infrastructure_increase", "200"), 0, "**Within limit, by the job's own figures: an infrastructure estimate adds nothing for 2026-12,", ""},
 		{"a change set of free resources, with a budget", plan(freeStack), limit("infrastructure_budget", "200"), 3, "", "an estimate holds only the resources that change, so whether the whole month is within the USD 200.00 budget could not be judged"},
 		{"no project planned", []string{"--unavailable", "no_project"}, limit("infrastructure_budget", "200"), 0, "", ""},
@@ -189,7 +189,7 @@ func TestAMissingEstimateIsNotForgottenBesideAnother(t *testing.T) {
 		because string
 	}{
 		{"a plan that failed", []string{"--unavailable", "plan_failed", "--source", "network"}, 0, increase, 3, "**Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, ", "The plan ended in an error"},
-		{"a plan the command refuses", []string{"--plan", broken, "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: an infrastructure estimate is USD 91.68 for 2026-12, ", "Costroid could not read the plan"},
+		{"a plan the command refuses", []string{"--plan", broken, "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: the change takes USD 18.88 a month off, to an estimate of USD 91.68 for 2026-12, ", "Costroid could not read the plan"},
 		{"a plan that is not there", []string{"--plan", filepath.Join(t.TempDir(), "none.json"), "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: ", "The step before it failed or did not run"},
 		{"no price bundle", []string{"--plan", goldenPlan(t, "update"), "--prices", t.TempDir(), "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: ", "The prices the workflow names hold no price bundle"},
 		{"no change, under a budget", unchanged, 0, budget, 3, "**Not decided, because another estimate is missing: ", "The template changes nothing"},

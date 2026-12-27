@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -70,7 +71,7 @@ to.`,
 		{"--force", "replace a file that exists"},
 		{"--action-ref SHA", "the commit of Costroid's action to pin"},
 		{"--skills", "write the skill for Codex and Claude Code"},
-		{"--post-review", "post the agent's answer as a second comment"},
+		{"--post-review", "post the agent's answer as a second comment, and do not ask; --post-review=false leaves it off"},
 		{"--receipts", "have the report state the agent sessions developers ran on their own machines"},
 		{"--platform-url URL", "Costroid Platform's address, for the ingest job"},
 		{"--pr", "run the commands that are left and open the pull request"},
@@ -155,7 +156,11 @@ rows. None with an agent in the calling job is recorded yet, so the job with
 one step stays the default.`)}},
 		{Heading: "What it can add", Body: []cli.Block{cli.Text(`--post-review adds post-review: "true" to the agent's step and the report's
 step, so the agent's own answer is posted as a second comment. https://docs.costroid.com/review
-says what that comment shows.
+says what that comment shows. With no --post-review, init asks at a terminal
+before it writes a GitHub workflow for claude, codex, claude-code-action or
+codex-action. Only y or yes posts the answer, and Enter leaves it off. Where
+standard input or standard error is not a terminal, init does not ask and the
+answer is not posted.
 
 --receipts adds receipts: "true" to the report's step on GitHub. The report then
 reads the newest comment of the pull request's author that costroid receipt
@@ -456,14 +461,17 @@ func (r repository) file(relative string) string {
 // locate finds the repository a command was started in.
 type locate func() (repository, error)
 
-func initCommand(args []string, stdout, stderr io.Writer) int {
+func initCommand(ctx context.Context, args []string, std stdio) int {
+	stdout, stderr := std.stdout, std.stderr
 	// A build that records no commit reads it from the tag on github.com, and
 	// says so before it waits there.
 	tagCommit := func(tag string) (string, error) {
 		cli.Say(stderr, "costroid: asking github.com for the commit of %s\n", tag)
 		return remoteTagCommit(tag)
 	}
-	return initRepository(locateRepository, buildInfo{version: version, commit: commit, tagCommit: tagCommit}, costroid.Recipes, prDefaults, args, stdout, stderr)
+	settings := prDefaults
+	settings.ended = ctx.Done()
+	return initRepository(locateRepository, buildInfo{version: version, commit: commit, tagCommit: tagCommit}, costroid.Recipes, settings, args, stdout, stderr)
 }
 
 // locateRepository asks git for the root of the working tree the current
@@ -545,6 +553,8 @@ type initFlags struct {
 	force, postReview, receipts, skills             bool
 	pr, keepOrg                                     bool
 	reportWorkflow                                  bool
+	// reviewStated says --post-review was given, as true or as false.
+	reviewStated bool
 	// plan is what the template of GitLab or of Azure Pipelines prices with
 	// no agent, which init reads from the repository.
 	plan string
@@ -607,6 +617,7 @@ func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
 	if err := parse(set, args, initHelp, stdout, stderr); err != nil {
 		return flags, err
 	}
+	set.Visit(func(given *flag.Flag) { flags.reviewStated = flags.reviewStated || given.Name == "post-review" })
 	rest := set.Args()
 	if flags.host == "" && len(rest) > 0 {
 		flags.host, rest = rest[0], rest[1:]
@@ -1211,13 +1222,17 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	if flags.host == gitlabHost && shown == gitlabCI {
 		return cli.Fail(stderr, fmt.Errorf("--out %s would replace the pipeline that includes the template: name another file", gitlabCI))
 	}
-	report := recipelint.LintBytes(shown, recipe)
-	if len(report.Findings) > 0 {
-		for _, finding := range report.Findings {
-			fmt.Fprintln(stderr, finding)
-		}
-		fmt.Fprintf(stderr, "costroid: init wrote nothing: recipes/%s breaks a rule of lint-recipes, which is a defect in costroid\n", name)
+	if !keepsRules(shown, name, recipe, stderr) {
 		return exitRejected
+	}
+	var posting []byte
+	if flags.mayPostReview() {
+		if posting, err = withReview(name, source, release, flags); err != nil {
+			return cli.Fail(stderr, err)
+		}
+		if !keepsRules(shown, name, posting, stderr) {
+			return exitRejected
+		}
 	}
 	if flags.agent == noAgent && flags.host == githubHost {
 		other, err := reportingWorkflow(repo.root, shown)
@@ -1249,6 +1264,10 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		case !flags.force:
 			return cli.Fail(stderr, notAsWritten([]string{shown}))
 		}
+	}
+	if posting != nil && !flags.force && isWritten(repo.file(out), posting) {
+		// An earlier init asked, and the answer was yes.
+		recipe, flags.postReview = posting, true
 	}
 	if flags.pr {
 		if kept, err = keptForPR(repo, shown, recipe, flags.force); err != nil {
@@ -1284,6 +1303,16 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	if flags.host == gitlabHost {
 		if pipeline, include, err = planInclude(repo, shown); err != nil {
 			return cli.Fail(stderr, err)
+		}
+	}
+	if posting != nil && (flags.force || absent(repo.file(out))) {
+		// Every check has passed and nothing is written yet, so whoever leaves
+		// the question leaves the repository as it was.
+		if flags.postReview, err = askReview(pr, stderr); err != nil {
+			return cli.Fail(stderr, err)
+		}
+		if flags.postReview {
+			recipe = posting
 		}
 	}
 	if kept {
@@ -1349,7 +1378,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		}
 		printAfterSteps(said, flags, changed, recipe)
 	}
-	for _, note := range report.Notes {
+	for _, note := range recipelint.LintBytes(shown, recipe).Notes {
 		fmt.Fprintf(said, "\nnote: %s\n", note)
 	}
 	if flow == nil {
@@ -1515,14 +1544,24 @@ func pinnedConnect(recipes fs.FS, release pin, stderr io.Writer) ([]byte, error)
 		return nil, err
 	}
 	recipe = dropCopyInstruction(recipe)
-	if report := recipelint.LintBytes(connectWorkflow, recipe); len(report.Findings) > 0 {
-		for _, finding := range report.Findings {
-			fmt.Fprintln(stderr, finding)
-		}
-		fmt.Fprintf(stderr, "costroid: init wrote nothing: recipes/%s breaks a rule of lint-recipes, which is a defect in costroid\n", connectRecipeName)
+	if !keepsRules(connectWorkflow, connectRecipeName, recipe, stderr) {
 		return nil, errRecipeRule
 	}
 	return recipe, nil
+}
+
+// keepsRules holds recipe, which init is to write at file from the shipped
+// recipe name, to the rules of lint-recipes. It prints what breaks one.
+func keepsRules(file, name string, recipe []byte, stderr io.Writer) bool {
+	report := recipelint.LintBytes(file, recipe)
+	if len(report.Findings) == 0 {
+		return true
+	}
+	for _, finding := range report.Findings {
+		fmt.Fprintln(stderr, finding)
+	}
+	fmt.Fprintf(stderr, "costroid: init wrote nothing: recipes/%s breaks a rule of lint-recipes, which is a defect in costroid\n", name)
+	return false
 }
 
 // buildRecipe is a shipped recipe as init writes it: pinned to release,
@@ -2144,6 +2183,9 @@ func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe [
 	if flags.host == githubHost && bytes.Contains(recipe, []byte(agentLabel)) {
 		fmt.Fprintf(said, "\nBefore a first-time contributor's pull request:\n  gh label create %s\n", agentLabel)
 		fmt.Fprint(said, wrap(fmt.Sprintf("The label %s lets a maintainer start the agent on a first-time contributor's pull request.", agentLabel), usageWidth))
+	}
+	if flags.mayPostReview() && !flags.postReview {
+		fmt.Fprint(said, "\n"+wrap(reviewLeftOff, usageWidth))
 	}
 	if slices.Contains(changed, configFile) {
 		first := firstComment

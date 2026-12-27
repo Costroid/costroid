@@ -6,14 +6,14 @@ No infrastructure estimate: no project of this change was planned at this commit
 
 **No infrastructure estimate: no project of this change was planned at this commit, so there is nothing to price.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure estimate</summary>
 
 Infrastructure estimate: not available (no project of this change was planned at this commit, so there is nothing to price).
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

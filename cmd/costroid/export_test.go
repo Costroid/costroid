@@ -1063,6 +1063,29 @@ func TestExportFormatWritesAFileAndSendsNothing(t *testing.T) {
 	}
 }
 
+// The help and docs/export.md state how many columns focus-csv holds, and how
+// many of them are FOCUS's.
+func TestExportCountsTheColumnsOfFocusCSV(t *testing.T) {
+	_, stdout, _ := runExport(t, "--rows", exampleRows, "--format", "focus-csv")
+	header, _, _ := strings.Cut(stdout, "\n")
+	columns := strings.Split(strings.TrimSpace(header), ",")
+	custom := 0
+	for _, column := range columns {
+		if strings.HasPrefix(column, "x_") {
+			custom++
+		}
+	}
+	page, err := os.ReadFile(filepath.Join("..", "..", "docs", "export.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := fmt.Sprintf("the row contract's %d columns", len(columns))
+	parts := fmt.Sprintf("%d are FOCUS 1.5 columns, and %d are Costroid's own", len(columns)-custom, custom)
+	if !strings.Contains(exportHelp, count) || !strings.Contains(string(page), count) || !strings.Contains(string(page), parts) {
+		t.Errorf("focus-csv holds %d columns, %d of them Costroid's own, and the help or docs/export.md says another number", len(columns), custom)
+	}
+}
+
 // Without --format, export sends to the platform as before, and --out alone
 // is refused, so no file is written by mistake.
 func TestExportWithoutFormatStillSends(t *testing.T) {

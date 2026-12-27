@@ -224,7 +224,7 @@ func TestAPlanThatFailedIsWrittenAsV020(t *testing.T) {
 // it moves nothing and leave it there. An amount that moves says what it did
 // before, and so does a figure that no use is missing from.
 func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
-	const still = "The change does not move it"
+	const still, by = "the change does not move the month, USD ", " for 2026-12. "
 	part := focusfile.MissingPart{Resource: "shop/Worker", Part: "requests", Key: "requests", Currency: "USD", UnitPrice: "0.0000003", Unit: "Requests"}
 	dearer := []focusfile.UseMove{{Type: "AWS::Lambda::Function", Count: 8, Key: "average_duration_ms", Price: focusfile.UsePriceMoves, Percent: "100"}}
 	starts := []focusfile.UseMove{{Resource: "shop/Orders", Type: "AWS::DynamoDB::Table", Count: 1, Key: "read_request_units", Price: focusfile.UsePriceStarts}}
@@ -233,17 +233,17 @@ func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
 	for name, c := range map[string]struct {
 		cost, change string
 		note         focusfile.EstimateNote
-		want         string
+		want, use    string
 	}{
-		"several by use":                  {"0", "0", focusfile.LeftOut(estimateSource, nil, 8), still + ", and it leaves out what the use of 8 resources costs."},
-		"several beside a monthly charge": {"73", "0", focusfile.LeftOut(estimateSource, nil, 8), still + ", and it leaves out what the use of 8 resources costs."},
-		"one by use":                      {"0", "0", focusfile.LeftOut(estimateSource, []focusfile.MissingPart{part, other}, 0), still + ", and it leaves out what the use of 1 resource costs."},
-		"a part beside a monthly charge":  {"73", "0", focusfile.LeftOut(estimateSource, []focusfile.MissingPart{part}, 0), still + "."},
-		"no use left out":                 {"0", "0", focusfile.LeftOut(estimateSource, nil, 0), still + "."},
-		"an amount that moves":            {"73", "20", focusfile.LeftOut(estimateSource, nil, 8), "The change adds USD 20.00 a month."},
-		"a dearer use":                    {"0", "0", focusfile.LeftOut(estimateSource, nil, 8).WithUse(dearer, 8), still + ", but the use of 8 resources costs up to 100% more."},
-		"a dearer use beside an amount":   {"73", "20", focusfile.LeftOut(estimateSource, nil, 8).WithUse(dearer, 8), "The change adds USD 20.00 a month, and the use of 8 resources costs up to 100% more."},
-		"a use that starts to cost":       {"73", "-20", focusfile.LeftOut(estimateSource, nil, 0).WithUse(starts, 1), "The change takes USD 20.00 a month off, and 1 resource has a new cost for its use."},
+		"several by use":                  {"0", "0", focusfile.LeftOut(estimateSource, nil, 8), still + "0.00" + by, "The estimate leaves out what the use of 8 resources costs."},
+		"several beside a monthly charge": {"73", "0", focusfile.LeftOut(estimateSource, nil, 8), still + "73.00" + by, "The estimate leaves out what the use of 8 resources costs."},
+		"one by use":                      {"0", "0", focusfile.LeftOut(estimateSource, []focusfile.MissingPart{part, other}, 0), still + "0.00" + by, "The estimate leaves out what the use of 1 resource costs."},
+		"a part beside a monthly charge":  {"73", "0", focusfile.LeftOut(estimateSource, []focusfile.MissingPart{part}, 0), still + "73.00" + by, ""},
+		"no use left out":                 {"0", "0", focusfile.LeftOut(estimateSource, nil, 0), still + "0.00" + by, ""},
+		"an amount that moves":            {"73", "20", focusfile.LeftOut(estimateSource, nil, 8), "the change adds USD 20.00 a month, to USD 73.00" + by, ""},
+		"a dearer use":                    {"0", "0", focusfile.LeftOut(estimateSource, nil, 8).WithUse(dearer, 8), still + "0.00" + by, "The use of 8 resources costs up to 100% more."},
+		"a dearer use beside an amount":   {"73", "20", focusfile.LeftOut(estimateSource, nil, 8).WithUse(dearer, 8), "the change adds USD 20.00 a month, to USD 73.00" + by, "The use of 8 resources costs up to 100% more."},
+		"a use that starts to cost":       {"73", "-20", focusfile.LeftOut(estimateSource, nil, 0).WithUse(starts, 1), "the change takes USD 20.00 a month off, to USD 73.00" + by, "1 resource has a new cost for its use."},
 	} {
 		input := noAgentStates(t)["no-agent"]
 		figure := &input.Ledger.Infrastructure.Figures[0]
@@ -254,12 +254,13 @@ func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
 		}
 		figure.Cost, figure.Stated.Change = cost, &change
 		input.EstimateNote = &c.note
-		if title := VerdictSentence(input); !strings.HasSuffix(title, " "+c.want) {
-			t.Errorf("%s: the title is %q, want it to end with %q", name, title, c.want)
+		want := strings.Replace("Infrastructure, estimated: "+c.want+c.use+" "+noLimit, "  ", " ", 1)
+		if title := VerdictSentence(input); title != want {
+			t.Errorf("%s: the title is %q, want %q", name, title, want)
 		}
-		beside := input.Ledger.Infrastructure.openLines(true, false, input.unstatedUse())
-		if want := strings.Replace(c.want, "move it", "move the estimate", 1); c.change == "0" && !strings.Contains(beside[0], want) {
-			t.Errorf("%s: beside an agent's figure the comment says %q, want %q", name, beside[0], want)
+		beside := input.Ledger.Infrastructure.openLines(true, false, "", input.unstatedUse())
+		if first := strings.TrimSuffix(c.want, ". ") + ", from "; !strings.Contains(beside[0], first) || !strings.Contains(beside[0], "`. "+c.use) {
+			t.Errorf("%s: beside an agent's figure the comment says %q, want %q and %q", name, beside[0], first, c.use)
 		}
 	}
 }
@@ -278,7 +279,7 @@ func TestTheTitleNamesTheProjectsWithNoEstimate(t *testing.T) {
 		want     string
 	}{
 		"one":                      {[]string{"terraform/live"}, 0, "0", figure + ", without terraform/live, which has no estimate."},
-		"one beside a change":      {[]string{"terraform/live"}, 0, "20", figure + ", without terraform/live, which has no estimate. The change adds USD 20.00 a month."},
+		"one beside a change":      {[]string{"terraform/live"}, 0, "20", "Infrastructure, estimated: the change adds USD 20.00 a month, to USD 164.27 for 2026-12, without terraform/live, which has no estimate."},
 		"two":                      {[]string{"network", "my_app (eu)"}, 0, "0", figure + ", without network and my_app (eu), which have no estimate."},
 		"three":                    {[]string{"network", "shop", "jobs"}, 0, "0", figure + ", without network, shop and jobs, which have no estimate."},
 		"four":                     {[]string{"network", "shop", "jobs", "edge"}, 0, "0", figure + ", without network, shop, jobs and 1 more, which have no estimate."},
@@ -328,6 +329,7 @@ func TestTheTitleNamesTheProjectsWithNoEstimate(t *testing.T) {
 func TestABudgetIsNotKeptByAMonthThatLeavesPlansOut(t *testing.T) {
 	const (
 		figure  = "an infrastructure estimate is USD 164.27 for 2026-12, "
+		moved   = "the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, "
 		started = "Not over budget in what this pull request changes, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget."
 		budget  = "policy:\n  infrastructure_budget:\n    amount: \"%s\"\n    currency: USD\n"
 		limit   = "  infrastructure_increase:\n    amount: \"200\"\n    currency: USD\n"
@@ -344,9 +346,9 @@ func TestABudgetIsNotKeptByAMonthThatLeavesPlansOut(t *testing.T) {
 		"both sides":         {fmt.Sprintf(budget, "200"), &focusfile.Unchanged{Plans: 12, Kubernetes: true}, false, started + " This month leaves out 12 Terraform plans and the Kubernetes deployments."},
 		"both limits":        {fmt.Sprintf(budget, "200") + limit, some, false, started + " This month leaves out 2 Terraform plans."},
 		"the increase alone": {"policy:\n" + limit, some, false, "Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the USD 200.00 infrastructure increase limit. " + uncheckedClosing},
-		"everything":         {fmt.Sprintf(budget, "200"), nil, false, "Within budget, by the job's own figures: " + figure + "within the USD 200.00 infrastructure budget. " + uncheckedClosing},
-		"over":               {fmt.Sprintf(budget, "150"), some, false, "Over budget: " + figure + "over the USD 150.00 infrastructure budget."},
-		"one failed too":     {fmt.Sprintf(budget, "200"), some, true, missingEstimate + ": " + figure + "within the USD 200.00 infrastructure budget. The plan ended in an error, so it holds nothing to price, as the job log says."},
+		"everything":         {fmt.Sprintf(budget, "200"), nil, false, "Within budget, by the job's own figures: " + moved + "within the USD 200.00 infrastructure budget. " + uncheckedClosing},
+		"over":               {fmt.Sprintf(budget, "150"), some, false, "Over budget: " + moved + "over the USD 150.00 infrastructure budget."},
+		"one failed too":     {fmt.Sprintf(budget, "200"), some, true, missingEstimate + ": " + moved + "within the USD 200.00 infrastructure budget. The plan ended in an error, so it holds nothing to price, as the job log says."},
 	} {
 		input := noAgentInput(t, lines, c.config, afterPeriod)
 		note := focusfile.LeftOut(estimateSource, nil, 0)
@@ -377,8 +379,9 @@ func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
 	const (
 		config = "policy:\n  infrastructure_budget:\n    amount: \"%s\"\n    currency: USD\n"
 		figure = "an infrastructure estimate is USD 164.27 for 2026-12, "
+		moved  = "the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, "
 		held   = "Not over budget in what has a price, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget."
-		kept   = "Within budget, by the job's own figures: " + figure + "within the USD 200.00 infrastructure budget. " + uncheckedClosing
+		kept   = "Within budget, by the job's own figures: " + moved + "within the USD 200.00 infrastructure budget. " + uncheckedClosing
 		start  = "The infrastructure budget is judged without "
 	)
 	of := func(parts ...focusfile.NoPricePart) *focusfile.EstimateNote {
@@ -416,7 +419,7 @@ func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
 		"another tool's beside one of Costroid's": {other + own, "200", of(seven.NoPrice[2]), held + " 1 part of the plan has no price.",
 			start + "1 part of the plan that has no price: `azurerm_frontdoor.edge`."},
 		"Costroid's with no note": {costroidUnmatchedLines(t), "200", nil, held + " 1 resource of the plan has no price.", start + "1 resource of the plan that has no price."},
-		"over by what has a price": {own, "150", of(seven.NoPrice[0]), "Over budget: " + figure + "over the USD 150.00 infrastructure budget.",
+		"over by what has a price": {own, "150", of(seven.NoPrice[0]), "Over budget: " + moved + "over the USD 150.00 infrastructure budget.",
 			start + "1 part of the plan that had a price before the change and has none after it: `aws_db_instance.orders`."},
 		"on part of the repository": {own, "200", &onPart, "Not over budget in the priced part of this pull request, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans.",
 			start + "7 parts of the plan"},
@@ -449,7 +452,7 @@ func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
 		}
 	}
 	result := policy.Result{Rule: policy.RuleInfrastructureBudget, Outcome: policy.Unproven, Reason: policy.ReasonUnverifiedRows, LimitAmount: "200", LimitCurrency: "USD"}
-	if got, want := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub), true), "Infrastructure budget: an estimate a workflow step wrote cannot satisfy a budget. What has a price is within the USD 200.00 budget."; got != want {
+	if got, want := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub), true), "Infrastructure budget: what has a price is within the USD 200.00 budget, by the job's own figures, so this rule stays neutral."; got != want {
 		t.Errorf("the rule's own line is %q, want %q", got, want)
 	}
 }

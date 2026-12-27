@@ -169,11 +169,11 @@ func TestTheCommentSaysWhichResourcesAnEstimateHolds(t *testing.T) {
 	states := partialStates(t)
 	type said struct{ title, body, conclusion string }
 	wants := map[string]said{
-		"changes-only":                      {"Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.", "", policy.Neutral},
-		"changes-only-withheld":             {"Infrastructure, estimated in USD for 2026-12, for the resources that change. Amounts are withheld here.", line, policy.Neutral},
-		"changes-only-budget-over":          {"Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.", line, policy.Failure},
+		"changes-only":                      {"Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for the resources that change.", "", policy.Neutral},
+		"changes-only-withheld":             {"Infrastructure, estimated in USD for 2026-12, for the resources that change. " + noLimit + " Amounts are withheld here.", line, policy.Neutral},
+		"changes-only-budget-over":          {"Over budget: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.", line, policy.Failure},
 		"changes-only-budget-over-withheld": {"Over budget: an infrastructure estimate is over the infrastructure budget.", line, policy.Failure},
-		"changes-only-budget-under": {"Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.",
+		"changes-only-budget-under": {"Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for the resources that change.",
 			"Infrastructure budget: an estimate holds only the resources that change, so whether the whole month is within the USD 500.00 budget could not be judged.", policy.Neutral},
 		"changes-only-increase-over":    {"Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, over the USD 40.00 infrastructure increase limit.", line, policy.Failure},
 		"changes-only-increase-under":   {"Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the USD 200.00 infrastructure increase limit.", line, policy.Neutral},

@@ -38,6 +38,19 @@ func goldenPlan(t *testing.T, name string) string {
 	return path
 }
 
+// TestTheTablesTotalSaysWhatTheChangeMoves reads the clause in each direction.
+func TestTheTablesTotalSaysWhatTheChangeMoves(t *testing.T) {
+	for _, c := range [][3]string{
+		{"712.296", "788.48", "the change adds USD 76.184 to the USD 712.296 before it"},
+		{"788.48", "712.296", "the change takes USD 76.184 off the USD 788.48 before it"},
+		{"712.296", "712.296", "the change does not move the month"},
+	} {
+		if got := monthMoves(dec(t, c[0]), dec(t, c[1])); got != c[2] {
+			t.Errorf("from %s to %s: %q, want %q", c[0], c[1], got, c[2])
+		}
+	}
+}
+
 func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	bundle, plan, notPriced := estimatetest.Bundle(t), goldenPlan(t, "typical"), goldenPlan(t, "snapshot-unknowns")
 	t.Chdir(t.TempDir())
@@ -49,7 +62,7 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 		"aws_ebs_volume.data   io2 iops             4000 IOPS-Months  USD 0.065   USD 260.00  complete\n",
 		"aws_eip.nat           address in use       744 Hours         USD 0.006   USD 4.464   complete\n",
 		"aws_instance.web      public ipv4 address                                            left out\n",
-		"USD 383.524 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
+		"USD 383.524 a month for 2026-12 (744 hours): the change adds USD 383.524 to the USD 0.00 before it, from price bundle ",
 		"6 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
@@ -220,9 +233,8 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 		t.Fatalf("report: exit %d: %s", code, stderr)
 	}
 	for _, want := range []string{
-		"Infrastructure, estimated: USD 95.68 for 2026-12, from `infrastructure`.",
+		"Infrastructure, estimated: the change takes USD 18.88 a month off, to USD 95.68 for 2026-12, from `infrastructure`.",
 		"Before the change the estimate was USD 114.56 a month.",
-		"The change takes USD 18.88 a month off the estimate.",
 		"Rows by quality: complete 2, assumed_usage 1, defaulted_attribute 2.",
 	} {
 		if !strings.Contains(comment, want) {
@@ -272,8 +284,8 @@ func TestTheInfrastructureBudgetHoldsARunWithNoAgentRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ rows, budget, want string }{
-		{"rows.jsonl", "300", "**Over budget: an infrastructure estimate is USD 383.524 for 2026-12, over the USD 300.00 infrastructure budget"},
-		{"rows.jsonl", "400", "\nInfrastructure budget: an estimate a workflow step wrote cannot satisfy a budget. Every estimate is within the USD 400.00 budget.\n"},
+		{"rows.jsonl", "300", "an estimate of USD 383.524 for 2026-12, over the USD 300.00 infrastructure budget"},
+		{"rows.jsonl", "400", "\nInfrastructure budget: every estimate is within the USD 400.00 budget, by the job's own figures, so this rule stays neutral.\n"},
 		{"empty.jsonl", "300", "\nInfrastructure budget: the rows hold no infrastructure estimate, so the rule did not run.\n"},
 	} {
 		config := "policy:\n  infrastructure_budget:\n    amount: " + tc.budget + "\n    currency: USD\n  enforce: true\n"
@@ -758,7 +770,7 @@ func TestAPlanThatCostsNothingIsAnEstimateOfZero(t *testing.T) {
 			strings.Contains(row, "costroid/price_bundle") != c.bundle || strings.Contains(row, "costroid/estimate_quality") != c.bundle {
 			t.Errorf("%s: the rows are %s", name, row)
 		}
-		if comment, _ := previewed(t, rows); !strings.Contains(comment, "Infrastructure, estimated: USD 0.00 for ") {
+		if comment, _ := previewed(t, rows); !strings.Contains(comment, "Infrastructure, estimated: the change does not move the month, USD 0.00 for ") {
 			t.Errorf("%s: the comment reads\n%s", name, comment)
 		}
 	}

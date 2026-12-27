@@ -6,14 +6,14 @@ No infrastructure estimate: the plan ended in an error, so it holds nothing to p
 
 **No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure estimate</summary>
 
 Infrastructure estimate: not available (the plan ended in an error, so it holds nothing to price, as the job log says).
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

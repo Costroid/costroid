@@ -123,7 +123,7 @@ func avoidableStates(t *testing.T) map[string]Input {
 }
 
 // TestTheCommentStatesTheAvoidableCharges reads the paragraphs of each state,
-// which the comment holds in the open. A copy that withholds amounts has none.
+// which the comment folds. A copy that withholds amounts has none.
 func TestTheCommentStatesTheAvoidableCharges(t *testing.T) {
 	const (
 		s3       = "This plan has no gateway endpoint for S3 in its VPC. Adding one is free, and the data then no longer passes the NAT gateway ([page](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html))."
@@ -154,11 +154,11 @@ func TestTheCommentStatesTheAvoidableCharges(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, paragraph := range want[name] {
-			if !strings.Contains(visiblePart(comment), "\n"+paragraph+"\n") {
-				t.Errorf("%s: the comment does not say in the open\n%s", name, paragraph)
+			if fold := payLessFold.FindString(comment); !strings.Contains(fold, "\n"+paragraph+"\n") {
+				t.Errorf("%s: the fold with the ways to pay less does not say\n%s", name, paragraph)
 			}
 		}
-		if len(want[name]) == 0 && strings.Contains(visiblePart(comment), "NAT gateway") {
+		if len(want[name]) == 0 && strings.Contains(readable(comment), "NAT gateway") {
 			t.Errorf("%s: the comment names a charge", name)
 		}
 	}

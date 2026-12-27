@@ -1,12 +1,10 @@
 # Title
 
-Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The use of 1 resource costs up to 100% more.
 
 # Summary
 
-**Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.**
-
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The use of 1 resource costs up to 100% more.**
 
 1 resource is left out of the estimate.
 
@@ -16,6 +14,10 @@ Another infrastructure estimate: not available for `network` (the plan ended in 
 <summary>Infrastructure figures</summary>
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
+
+| Project | Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| Not stated | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
 
 Left out until the usage file states their quantities:
 
@@ -33,16 +35,9 @@ At the same use, the change moves what a unit of it costs, and no figure here ho
 
 4 resources are known and have no charge of their own: 3 are free, and 1 is billed as part of another resource.
 
-<details>
-<summary>Infrastructure rows</summary>
-
-| Project | Resource | Service | Period | Amount | Monthly change | Basis |
-| --- | --- | --- | --- | --- | --- | --- |
-| Not stated | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
-
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

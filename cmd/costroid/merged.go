@@ -152,7 +152,8 @@ and the job's id, joined by hyphens.`)}},
 		{Heading: "When the platform does not take a fact", Body: []cli.Block{cli.Text(`A server error or a lost connection is sent again every 2 s for up to 60 s.
 On 402 or 409 INSTALLATION_NOT_BOUND nothing in the fact is wrong, and
 nothing keeps it: merged warns and exits 0, and the job sends it when it runs
-again. On 409 MERGE_FACT_CONFLICT the pull request already holds a different
+again. On 429 it does the same. Where the code names a daily limit, such as
+QUOTA_MERGES_PER_DAY, a job run after midnight UTC sends the fact. On 409 MERGE_FACT_CONFLICT the pull request already holds a different
 fact, and merged does not send it again. https://docs.costroid.com/export lists every answer.`)}},
 		{Heading: "What it prints", Body: []cli.Block{cli.Text(`--json prints, on standard output, one object per fact sent: its merge id,
 its pull request, the status the platform answered, the fact's run_identity
@@ -170,8 +171,8 @@ then each closure's id and document, and reaches nothing but the job's host.`)}}
 	}},
 	Exits: []cli.Row{
 		{"0", `every fact and closure was stored or already held, or
-there was nothing to send, or the platform answered 402 or
-409 INSTALLATION_NOT_BOUND`},
+there was nothing to send, or the platform answered 402,
+409 INSTALLATION_NOT_BOUND or 429`},
 		{"1", `the platform refused a fact, a closure, a withdrawal or a
 sweep, and the line names its code`},
 		cli.UsageExit,
@@ -309,7 +310,7 @@ type mergedSend struct {
 	// reports reads the comment a report left, nil on a host whose job token
 	// cannot.
 	reports reportHost
-	// held is set when the platform answered 402 or an unbound installation,
+	// held is set when the platform answered 402, 429 or an unbound installation,
 	// which nothing in a fact can change.
 	held           bool
 	pace           verdictPace
@@ -404,7 +405,8 @@ type endedHost interface {
 
 // run reads the push from its host, opens the send, and sends the facts of
 // the push and then what the sweep finds. open settles the version and the
-// run token, and returns the exit code of a failure, or 0.
+// run token, and returns the exit code of a failure, or 0. It sets held where
+// the platform takes nothing for now.
 func (s *mergedSend) run(ctx context.Context, host endedHost, push pushRun, since, now time.Time, dry bool, open func() int) int {
 	stderr := s.stderr
 	var facts []mergeFact
@@ -433,7 +435,7 @@ func (s *mergedSend) run(ctx context.Context, host endedHost, push pushRun, sinc
 		return s.dryRun(ctx, facts, host, push, since, now)
 	}
 	s.tip = push.tip
-	if code := open(); code != 0 {
+	if code := open(); code != 0 || s.held {
 		return code
 	}
 	if s.readsReports() {
@@ -645,7 +647,7 @@ func printFacts(facts []mergeFact, stdout, stderr io.Writer) int {
 // sends its facts without a run token, and each is stored as unverified.
 func (s *mergedSend) open(ctx context.Context, getenv func(string) string) int {
 	tenant, code := s.negotiate(ctx, mergedContracts)
-	if code != 0 || getenv("ACTIONS_ID_TOKEN_REQUEST_URL") == "" || getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN") == "" {
+	if code != 0 || s.held || getenv("ACTIONS_ID_TOKEN_REQUEST_URL") == "" || getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN") == "" {
 		return code
 	}
 	var err error
@@ -657,7 +659,8 @@ func (s *mergedSend) open(ctx context.Context, getenv func(string) string) int {
 
 // negotiate checks the integration token and reads which of versions, newest
 // first, the platform states. It returns the token's tenant, and the exit code
-// of a failure, or 0.
+// of a failure, or 0. It sets held where the platform answers 429, and then
+// nothing can be sent.
 func (s *mergedSend) negotiate(ctx context.Context, versions []contract) (string, int) {
 	if err := checkIntegrationToken(s.target.token); err != nil {
 		return "", cli.Fail(s.stderr, err)
@@ -672,6 +675,10 @@ func (s *mergedSend) negotiate(ctx context.Context, versions []contract) (string
 	case errors.As(err, &refused) && refused.status == http.StatusNotFound:
 		fmt.Fprintf(s.stderr, "costroid: Costroid Platform does not serve integration/v%s, and a merge fact needs integration/v%s or later, so nothing was sent\n", least.Version, least.Version)
 		return "", exitFailure
+	case errors.As(err, &refused) && refused.tooMany():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v%s, so nothing was sent: run this job again later\n", err, refused.wait())
+		s.held = true
+		return "", 0
 	case errors.As(err, &refused):
 		fmt.Fprintf(s.stderr, "costroid: %v\n", err)
 		return "", exitRejected
@@ -865,6 +872,14 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 	switch meaning, known := mergeRefusals[refused.code]; {
 	case refused.status == http.StatusPaymentRequired:
 		fmt.Fprintf(s.stderr, "costroid: warning: %v. Nothing in the merge fact is wrong, and nothing keeps it: run this job again once the plan allows writes\n", refused)
+		s.held = true
+		return 0
+	case refused.spentDay():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v. The tenant stored as many merge facts today as it may, and nothing keeps this one: run this job again after midnight UTC\n", refused)
+		s.held = true
+		return 0
+	case refused.tooMany():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v%s. Nothing in the merge fact is wrong, and nothing keeps it: run this job again later\n", refused, refused.wait())
 		s.held = true
 		return 0
 	case refused.unbound():

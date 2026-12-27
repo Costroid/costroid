@@ -535,8 +535,8 @@ func TestTheResourcesTheChangeMovesMostComeFirst(t *testing.T) {
 			t.Errorf("row %d reads %s %s %q, want %s %s %q", n, got.Resource, got.Amount, got.Change, want.Resource, want.Amount, want.Change)
 		}
 	}
-	want := "Infrastructure, estimated: USD 802.50 for 2026-12, from `infrastructure`. The change takes USD 237.50 a month off the estimate."
-	if open := read.openLines(true, false, unstatedUse{}); len(open) != 1 || open[0] != want {
+	want := "Infrastructure, estimated: the change takes USD 237.50 a month off, to USD 802.50 for 2026-12, from `infrastructure`."
+	if open := read.openLines(true, false, "", unstatedUse{}); len(open) != 1 || open[0] != want {
 		t.Errorf("the open lines read %q, want %q", open, want)
 	}
 }
@@ -616,23 +616,23 @@ func TestAFigureInTheOpenIsNotSaidTwice(t *testing.T) {
 		rows = append(rows, strings.ReplaceAll(row, `"infrastructure"`, fmt.Sprintf(`"estimator-%d"`, n)))
 	}
 	read := readStated(t, rows...)
-	open := read.openLines(true, false, unstatedUse{})
+	open := read.openLines(true, false, "", unstatedUse{})
 	if len(open) != 4 || open[3] != "1 more infrastructure figure is in the section below." {
 		t.Fatalf("the open lines read %q", open)
 	}
 	section := strings.Join(read.view(true, true, true, false).Lines, "\n")
 	for _, want := range []string{
 		"The USD figure for 2026-12, from `estimator-0`: Before the change the estimate was USD 0.50 a month. Rows by quality: complete 1.",
-		"Infrastructure, estimated: USD 1.00 for 2026-12, from `estimator-3`.\nBefore the change the estimate was USD 0.50 a month. The change adds USD 0.50 a month to the estimate. Rows by quality: complete 1.",
+		"Infrastructure, estimated: the change adds USD 0.50 a month, to USD 1.00 for 2026-12, from `estimator-3`.\nBefore the change the estimate was USD 0.50 a month. Rows by quality: complete 1.",
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("the section lacks %q:\n%s", want, section)
 		}
 	}
-	if strings.Count(section, "The change adds") != 1 {
+	if strings.Count(section, "the change adds") != 1 {
 		t.Errorf("the section says again what stands in the open:\n%s", section)
 	}
-	if lines := read.openLines(false, false, unstatedUse{}); lines != nil {
+	if lines := read.openLines(false, false, "", unstatedUse{}); lines != nil {
 		t.Errorf("a comment that withholds amounts opens %q", lines)
 	}
 	if withheld := read.view(false, true, true, false).Lines; len(withheld) != 8 || !strings.HasPrefix(withheld[0], "Infrastructure, estimated, in USD for 2026-12, from `estimator-0`.") {

@@ -88,7 +88,7 @@ func TestAnHCPEstimateSaysWhoStatedItsCurrencyWhatTheChangeMovesAndWhatIsUnmatch
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.",
+		"Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, from `hcp-terraform`. 1 resource is left out of it.",
 		"The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.",
 		"| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |",
 	} {
@@ -115,7 +115,7 @@ func TestAChangeThatLowersTheEstimateIsTakenOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"The change takes EUR 25.85 a month off the estimate.\n",
+		"Infrastructure, estimated: the change takes EUR 25.85 a month off, to EUR 164.27 for 2026-12, from `hcp-terraform`.\n",
 		"The estimate states no currency, so EUR is the currency the workflow stated. Before the change the estimate was EUR 190.12 a month.\n",
 		"| -EUR 25.85 |",
 	} {

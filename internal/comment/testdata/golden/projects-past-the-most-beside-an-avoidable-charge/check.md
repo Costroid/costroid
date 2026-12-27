@@ -6,30 +6,30 @@ Not decided, because another estimate is missing: an infrastructure estimate add
 
 **Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more than ten plans, and one run makes ten.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`.
 
-Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`. The change adds USD 7.00 a month to the estimate.
+<details>
+<summary>1 way to pay less</summary>
 
 Data to S3 through `aws_nat_gateway.main` costs USD 0.052 a GB at list price. This plan has no gateway endpoint for S3 in its VPC. Adding one is free, and the data then no longer passes the NAT gateway ([page](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)). Check first: a bucket policy that lets a caller in by its public IP address.
+
+</details>
 
 <details>
 <summary>Infrastructure figures</summary>
 
 Before the change the estimate was USD 20.00 a month.
 
-<details>
-<summary>Infrastructure rows</summary>
-
 | Project | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- | --- |
 | `web prod` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 5.00 | Estimated |
 | `app prod` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 2.00 | Estimated |
 
-</details>
-
 Another infrastructure estimate: not available for `app dev`, `data dev`, `dns dev`, `edge dev` and `jobs dev` (the change reaches more than ten plans, and one run makes ten), nor for 2 more.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

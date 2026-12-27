@@ -1,7 +1,7 @@
 <!-- costroid:comment -->
 **Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.**
 
-Infrastructure increase: an estimate a workflow step wrote cannot satisfy a limit. The change adds no more than the limit.
+Infrastructure increase: the change adds no more than the limit, by the job's own figures, so this rule stays neutral.
 
 ### Costroid
 

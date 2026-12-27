@@ -21,17 +21,12 @@ Infrastructure, estimated, in EUR for 2026-12, from `infrastructure`.
 
 Infrastructure, estimated, in USD for 2026-12, from `infrastructure`.
 
-The agent figure and these infrastructure figures are not added together, and no currency is added to another. The rows carry their amounts, and so does the check run's machine block.
-
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period |
 | --- | --- | --- |
 | `aws_instance.web` | `Amazon EC2` | 2026-12 |
 | `google_compute_instance.batch` | `Compute Engine` | 2026-12 |
 
-</details>
+The agent figure and these infrastructure figures are not added together, and no currency is added to another. The rows carry their amounts, and so does the check run's machine block.
 
 </details>
 

@@ -452,7 +452,7 @@ func (i Input) runBases() []string {
 // change, bases are the bases each amount it names adds, and lacks says that the
 // infrastructure budget is judged without a part that has no price.
 func resultSentence(result policy.Result, joinable int, shown bool, bases addedBases, request string, lacks bool) string {
-	label, noun := ruleLabel(result.Rule, request), limitNouns[result.Rule]
+	label, noun, neutral := ruleLabel(result.Rule, request), limitNouns[result.Rule], neutralClause(result.Reason)
 	switch {
 	case result.Rule == policy.RuleCustomerPack:
 		return label + ": " + packFaultSentence(result)
@@ -460,6 +460,8 @@ func resultSentence(result policy.Result, joinable int, shown bool, bases addedB
 		return label + ": " + allowlistSentence(result)
 	case result.Rule == policy.RuleInfrastructureBudget || result.Rule == policy.RuleInfrastructureIncrease:
 		return label + ": " + infrastructureSentence(result, shown, lacks)
+	case neutral != "" && result.CostUSD == "":
+		return label + ": " + neutralWithoutFigure(result.Reason)
 	case result.Rule == policy.RuleRunIncrease || result.Rule == policy.RuleRunIncreasePercent:
 		if sentence := increaseSentence(result, shown, bases.run); sentence != "" {
 			return label + ": " + sentence
@@ -481,15 +483,11 @@ func resultSentence(result policy.Result, joinable int, shown bool, bases addedB
 			return fmt.Sprintf("%s: %s is over the %s %s.", label, cost, Money(budgetCurrency, result.LimitUSD), noun)
 		}
 		return fmt.Sprintf("%s: the run is over the %s.", label, noun)
-	case policy.ReasonWithinLimit:
+	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
 		if amounts {
-			return fmt.Sprintf("%s: %s is within the %s %s.", label, cost, Money(budgetCurrency, result.LimitUSD), noun)
+			return fmt.Sprintf("%s: %s is within the %s %s%s.", label, cost, Money(budgetCurrency, result.LimitUSD), noun, neutral)
 		}
-		return fmt.Sprintf("%s: the run is within the %s.", label, noun)
-	case policy.ReasonUnverifiedRows:
-		return label + ": unchecked rows cannot satisfy a budget." + standing(result, shown, bases, request)
-	case policy.ReasonUnattributedRows:
-		return label + ": unattributed rows cannot satisfy a budget." + standing(result, shown, bases, request)
+		return fmt.Sprintf("%s: the run is within the %s%s.", label, noun, neutral)
 	case policy.ReasonNoRows:
 		return label + ": this check read no rows, so it cannot pass."
 	case policy.ReasonOtherCurrency:
@@ -528,24 +526,26 @@ func packFaultSentence(result policy.Result) string {
 // budgetRules are the rules that hold a figure to a USD budget or threshold.
 var budgetRules = []string{policy.RuleRunBudget, policy.RuleRunCostThreshold, policy.RulePullRequestBudget}
 
-// standing says where a budget rule's figure stands against its limit, when
-// the rows kept the rule from passing although the figure was within it. It
-// is empty for any other rule, and for a rule that held no figure. The pack
-// reaches these reasons only after it found the figure not over the limit.
-func standing(result policy.Result, shown bool, bases addedBases, request string) string {
-	if !slices.Contains(budgetRules, result.Rule) || result.CostUSD == "" || result.LimitUSD == "" {
-		return ""
+// neutralClause ends the line of a rule whose limit holds, on rows that cannot
+// let it pass: only the agent's job wrote them, or a ledger that checked them
+// did not attribute each one. It is empty for any other reason. The pack
+// reaches the two reasons only after it found the figure not over the limit.
+func neutralClause(reason string) string {
+	switch reason {
+	case policy.ReasonUnverifiedRows:
+		return ", by the job's own figures, so this rule stays neutral"
+	case policy.ReasonUnattributedRows:
+		return ", but a ledger did not attribute every row, so this rule stays neutral"
 	}
-	noun := limitNouns[result.Rule]
-	switch {
-	case result.Rule == policy.RulePullRequestBudget && shown:
-		return fmt.Sprintf(" This %s's runs cost %s%s of the %s budget.", request, Money(budgetCurrency, result.CostUSD), atList(bases.total), Money(budgetCurrency, result.LimitUSD))
-	case result.Rule == policy.RulePullRequestBudget:
-		return " This " + request + "'s runs are within the budget. " + totalBases(bases.total)
-	case shown:
-		return fmt.Sprintf(" The run cost %s%s of the %s %s.", Money(budgetCurrency, result.CostUSD), atList(bases.run), Money(budgetCurrency, result.LimitUSD), noun)
+	return ""
+}
+
+// neutralWithoutFigure says the same of a rule that states no figure.
+func neutralWithoutFigure(reason string) string {
+	if reason == policy.ReasonUnattributedRows {
+		return "a ledger did not attribute every row, so this rule stays neutral."
 	}
-	return fmt.Sprintf(" The run is within the %s.", noun)
+	return "only the job itself wrote the figures, so this rule stays neutral."
 }
 
 // policyPage says what lets a rule pass, on each trust path.
@@ -647,11 +647,11 @@ func increaseSentence(result policy.Result, shown bool, run []string) string {
 			return fmt.Sprintf("%s%s is more than %s over the %s median of earlier runs.", Money(budgetCurrency, result.CostUSD), atList(run), allowed, baselineFigure(result.BaselineUSD))
 		}
 		return fmt.Sprintf("the run is more than %s over the median of earlier runs.", allowed)
-	case policy.ReasonWithinLimit:
+	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
 		if amounts {
-			return fmt.Sprintf("%s%s is at most %s over the %s median of earlier runs.", Money(budgetCurrency, result.CostUSD), atList(run), allowed, baselineFigure(result.BaselineUSD))
+			return fmt.Sprintf("%s%s is at most %s over the %s median of earlier runs%s.", Money(budgetCurrency, result.CostUSD), atList(run), allowed, baselineFigure(result.BaselineUSD), neutralClause(result.Reason))
 		}
-		return fmt.Sprintf("the run is at most %s over the median of earlier runs.", allowed)
+		return fmt.Sprintf("the run is at most %s over the median of earlier runs%s.", allowed, neutralClause(result.Reason))
 	case policy.ReasonNoBaseline:
 		return fmt.Sprintf("no baseline of %d or more earlier runs reached this check, so the rule did not run.", policy.MinBaselineRuns)
 	}
@@ -668,8 +668,8 @@ func p95Sentence(result policy.Result, shown bool, run []string) string {
 	switch result.Reason {
 	case policy.ReasonOverBaseline:
 		return cost + " is over " + p95Limit(result, shown) + "."
-	case policy.ReasonWithinLimit:
-		return cost + " is within " + p95Limit(result, shown) + "."
+	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
+		return cost + " is within " + p95Limit(result, shown) + neutralClause(result.Reason) + "."
 	case policy.ReasonNoBaseline:
 		return fmt.Sprintf("%d earlier runs of this agent reached this check, and the rule needs %d, so it did not run.", baselineRuns(result), policy.MinP95Runs)
 	}
@@ -689,11 +689,11 @@ func pullRequestSentence(result policy.Result, shown bool, bases []string, reque
 			return fmt.Sprintf("%s over this %s's runs is over the %s budget.", total, request, Money(budgetCurrency, result.LimitUSD))
 		}
 		return "this " + request + "'s runs are over the budget. " + totalBases(bases)
-	case policy.ReasonWithinLimit:
+	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
 		if amounts {
-			return fmt.Sprintf("%s over this %s's runs is within the %s budget.", total, request, Money(budgetCurrency, result.LimitUSD))
+			return fmt.Sprintf("%s over this %s's runs is within the %s budget%s.", total, request, Money(budgetCurrency, result.LimitUSD), neutralClause(result.Reason))
 		}
-		return "this " + request + "'s runs are within the budget. " + totalBases(bases)
+		return "this " + request + "'s runs are within the budget" + neutralClause(result.Reason) + ". " + totalBases(bases)
 	case policy.ReasonNoLifetime:
 		return "this check read no total for the " + request + "'s earlier runs, so the rule did not run."
 	case policy.ReasonRepeatPossible:

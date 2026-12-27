@@ -198,11 +198,14 @@ func TestAV016ObjectIsReadAsItsReleaseWroteIt(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// An object of that release does not count what the estimate leaves out.
+		// An object of that release does not count what the estimate leaves out,
+		// and none says what the change moves in it.
 		shown := whole(states[name])
 		shown.Amounts = AmountsShown
-		if repeated.Title != VerdictSentence(shown) {
-			t.Errorf("%s: the object alone words %q, the report %q", name, repeated.Title, VerdictSentence(shown))
+		told := shown.telling()
+		told.lead = ""
+		if want := told.sentence(); repeated.Title != want {
+			t.Errorf("%s: the object alone words %q, the report %q", name, repeated.Title, want)
 		}
 		older := strings.Replace(object, `"`+schemaV016+`"`, `"`+schemaV014+`"`, 1)
 		if _, err := ParseResult(fenced(older)); err == nil || !strings.Contains(err.Error(), "which only costroid.result/0.16 defines") {
@@ -237,7 +240,7 @@ func TestTheInfrastructureBudgetsLinesNameItsBudgetAndNoEstimatesAmount(t *testi
 	cases := map[string]struct{ outcome, shown, withheld string }{
 		policy.ReasonOverLimit:      {policy.Fail, "Infrastructure budget: an estimate for a month is over the USD 500.00 budget.", "Infrastructure budget: an estimate for a month is over the budget."},
 		policy.ReasonWithinLimit:    {policy.Pass, "Infrastructure budget: every estimate is within the USD 500.00 budget.", "Infrastructure budget: every estimate is within the budget."},
-		policy.ReasonUnverifiedRows: {policy.Unproven, "Infrastructure budget: an estimate a workflow step wrote cannot satisfy a budget. Every estimate is within the USD 500.00 budget.", "Infrastructure budget: an estimate a workflow step wrote cannot satisfy a budget. Every estimate is within the budget."},
+		policy.ReasonUnverifiedRows: {policy.Unproven, "Infrastructure budget: every estimate is within the USD 500.00 budget, by the job's own figures, so this rule stays neutral.", "Infrastructure budget: every estimate is within the budget, by the job's own figures, so this rule stays neutral."},
 		policy.ReasonNoEstimate:     {policy.Unproven, "Infrastructure budget: the rows hold no infrastructure estimate, so the rule did not run.", ""},
 		policy.ReasonOtherCurrency:  {policy.Unproven, "Infrastructure budget: an estimate is not in USD, and Costroid converts none, so the rule cannot pass.", ""},
 		policy.ReasonOtherPeriod:    {policy.Unproven, "Infrastructure budget: an estimate is not for one calendar month, so the rule cannot pass.", ""},

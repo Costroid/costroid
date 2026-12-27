@@ -36,7 +36,7 @@ google_compute_instance_group_manager.batch
   after data to another region: 33 GiB x 0.256 USD = 8.448 USD, F963-5AF2-08E30 in southamerica-east1, assumed_usage: cross_region_to is us-east4, from the usage file's google_compute_instance_group_manager.batch, cross_region_gb is 33, from the usage file's google_compute_instance_group_manager.batch
   left out vcpus: southamerica-east1 sells no vCPU of the n2 series
   left out memory: southamerica-east1 sells no memory of the n2 series
-  left out first disks: the prices of Compute Engine in southamerica-east1 state no description that starts Balanced PD Capacity for , so the price list sells no such part there
+  left out first disks: the prices of Compute Engine in southamerica-east1 state no description that starts Balanced PD Capacity, so the price list sells no such part there
   left out internet data transfer: southamerica-east1 sells no data transfer from there to Western Europe
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
@@ -46,7 +46,7 @@ google_compute_region_instance_group_manager.south
   after data to other zones: 44 GiB x 0.0388 USD = 1.7072 USD, 4B15-30EF-FEEB0 in southamerica-east1, assumed_usage: cross_zone_gb is 44, from the usage file's google_compute_region_instance_group_manager.south
   left out vcpus: southamerica-east1 sells no vCPU of the n2 series
   left out memory: southamerica-east1 sells no memory of the n2 series
-  left out first disks: the prices of Compute Engine in southamerica-east1 state no description that starts Balanced PD Capacity for , so the price list sells no such part there
+  left out first disks: the prices of Compute Engine in southamerica-east1 state no description that starts Balanced PD Capacity, so the price list sells no such part there
   left out internet data transfer: southamerica-east1 sells no data transfer from there to Western Europe
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
@@ -68,7 +68,7 @@ google_container_node_pool.main
   after data to another region: 20 GiB x 0.256 USD = 5.12 USD, F963-5AF2-08E30 in southamerica-east1, assumed_usage: cross_region_to is us-east4, from the usage file's google_container_node_pool.main, cross_region_gb is 20, from the usage file's google_container_node_pool.main
   left out vcpus: southamerica-east1 sells no vCPU of the n2 series
   left out memory: southamerica-east1 sells no memory of the n2 series
-  left out boot disks: the prices of Compute Engine in southamerica-east1 state no description that starts Balanced PD Capacity for , so the price list sells no such part there
+  left out boot disks: the prices of Compute Engine in southamerica-east1 state no description that starts Balanced PD Capacity, so the price list sells no such part there
   left out internet data transfer: southamerica-east1 sells no data transfer from there to Western Europe
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

@@ -86,7 +86,7 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 	report := job.report(t, rows)
 	for _, want := range []string{
 		"USD " + recordedTotal,
-		"Infrastructure, estimated: USD ",
+		"Infrastructure, estimated: the change ",
 		"from `infrastructure`.",
 		"Rows by quality: complete 2, assumed_usage 1, defaulted_attribute 2.",
 		"The agent figure and these infrastructure figures are not added together",
@@ -202,7 +202,7 @@ func TestAnRDSPlanTravelsThroughTheActionIntoTheComment(t *testing.T) {
 	}
 	report := job.report(t, rows)
 	for _, want := range []string{
-		"Infrastructure, estimated: USD ",
+		"Infrastructure, estimated: the change ",
 		"Rows by quality: complete 23, assumed_usage 4, defaulted_attribute 8.",
 	} {
 		if !strings.Contains(report.comment, want) {
@@ -274,7 +274,7 @@ func TestAPlanOfAWSAndAzureTravelsThroughTheActionIntoTheComment(t *testing.T) {
 		}
 	}
 	report := job.report(t, rows)
-	for _, want := range []string{"Infrastructure, estimated: USD ", "aws_instance.web", "azurerm_linux_virtual_machine.app"} {
+	for _, want := range []string{"Infrastructure, estimated: the change ", "aws_instance.web", "azurerm_linux_virtual_machine.app"} {
 		if !strings.Contains(report.comment, want) {
 			t.Errorf("comment: want %q in:\n%s", want, report.comment)
 		}
@@ -351,7 +351,7 @@ func TestAGooglePlanTravelsThroughTheActionIntoTheComment(t *testing.T) {
 		t.Fatalf("the API was asked with the key headers %q", api.Keys)
 	}
 	report := job.report(t, rows)
-	for _, want := range []string{"Infrastructure, estimated: USD ", "google_compute_instance.app"} {
+	for _, want := range []string{"Infrastructure, estimated: the change ", "google_compute_instance.app"} {
 		if !strings.Contains(report.comment, want) {
 			t.Errorf("comment: want %q in:\n%s", want, report.comment)
 		}

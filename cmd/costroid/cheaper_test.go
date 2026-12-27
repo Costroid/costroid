@@ -169,7 +169,7 @@ func TestAPreviewOfAPlanReadsAsTheReportDoes(t *testing.T) {
 			writeFile(t, configFile, c.config)
 		}
 		_, body, stderr := execute(t, "report", "--preview", "--rows", "rows.jsonl")
-		if !strings.HasPrefix(body, "<!-- costroid:comment -->\n**Infrastructure, estimated: USD ") || strings.Contains(body, "No figure") || strings.Contains(body, offer) != c.offers {
+		if !strings.HasPrefix(body, "<!-- costroid:comment -->\n**Infrastructure, estimated: the change ") || strings.Contains(body, "No figure") || strings.Contains(body, offer) != c.offers {
 			t.Errorf("with the settings %q the preview reads\n%s%s", c.config, body, stderr)
 		}
 	}

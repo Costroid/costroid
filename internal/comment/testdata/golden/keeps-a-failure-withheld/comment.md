@@ -5,7 +5,7 @@
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Run budget: unchecked rows cannot satisfy a budget. The run is within the budget.
+Run budget: the run is within the budget, by the job's own figures, so this rule stays neutral.
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 

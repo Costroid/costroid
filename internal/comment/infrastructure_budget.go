@@ -50,16 +50,21 @@ func infrastructureLimit(result policy.Result, shown bool) string {
 }
 
 // infrastructureAgainst is the verdict sentence's figure for the
-// infrastructure budget: the estimate it names against the budget. The
+// infrastructure budget: what the change moves, and the estimate it names
+// against the budget. The
 // estimate's source came from the workflow, and the sentence is plain text
 // on every surface, so it names no source: the infrastructure section does.
-func (b telling) infrastructureAgainst(result policy.Result, over bool) (figure, limit string) {
+func (b telling) infrastructureAgainst(result policy.Result, said cut, over bool) (figure, limit string) {
 	shown := b.Amounts == amountsShown
 	estimate, period, found := b.heldEstimate(result)
 	if !shown || !found {
 		return "an infrastructure estimate is " + standingWord(over) + " the " + infrastructureLimit(result, shown), ""
 	}
-	return "an infrastructure estimate is " + Money(estimate.Currency, estimate.ListCost) + " for " + period.String() + aside(estimate.Covers), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
+	stated := "an infrastructure estimate is "
+	if said.lead && b.lead != "" {
+		stated = b.lead + "an estimate of "
+	}
+	return stated + Money(estimate.Currency, estimate.ListCost) + " for " + period.String() + aside(estimate.Covers), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
 }
 
 // increaseAgainst is the verdict sentence's figure for the infrastructure
@@ -133,18 +138,34 @@ func (e BlockEstimate) period() (period Period, timed bool) {
 
 // unpricedChanges names the parts of the change that the infrastructure
 // increase leaves out because they have no price, or a price on one side of
-// the change only, so that no verdict of the rule hides them. The rows count
-// them, and the note beside the rows names the first of them. It is empty
-// when the rule did not run or left nothing out.
+// the change only, so that no verdict of the rule hides them. Where no rule is
+// on the increase it names those that the estimate leaves out, unless
+// budgetWithout names what has no price. The rows count them, and the note
+// beside the rows names the first of them. The parts with no price that the
+// change does not touch are counted after them, as the month leaves those out
+// too. It is empty when nothing is left out.
 func (i Input) unpricedChanges() string {
-	if i.Verdict == nil {
+	count, from := 0, "estimate"
+	for _, figure := range i.Ledger.Infrastructure.Figures {
+		count += figure.Stated.Unpriced
+	}
+	if i.budgetNoPrice().parts > 0 {
+		count = 0
+	}
+	if i.Verdict != nil {
+		for _, result := range i.Verdict.Results {
+			if result.Rule == policy.RuleInfrastructureIncrease {
+				count, from = result.UnpricedChanges, "increase"
+			}
+		}
+	}
+	still := i.unpricedStill(count)
+	if count == 0 && still == 0 {
 		return ""
 	}
-	index := slices.IndexFunc(i.Verdict.Results, func(result policy.Result) bool { return result.Rule == policy.RuleInfrastructureIncrease })
-	if index < 0 || i.Verdict.Results[index].UnpricedChanges == 0 {
-		return ""
+	if count == 0 {
+		return fmt.Sprintf("%d %s, so the estimate leaves %s out.", still, plural(still, "part that the change does not touch has no price", "parts that the change does not touch have no price"), plural(still, "it", "them"))
 	}
-	count := i.Verdict.Results[index].UnpricedChanges
 	var names []string
 	if i.EstimateNote != nil {
 		several := i.severalProjects()
@@ -152,7 +173,28 @@ func (i Input) unpricedChanges() string {
 			names = append(names, partName(part, several))
 		}
 	}
-	return fmt.Sprintf("The change adds or changes %d %s no price, so the increase leaves %s out", count, plural(count, "part that has", "parts that have"), plural(count, "it", "them")) + listedParts(names, count)
+	said := fmt.Sprintf("The change adds or changes %d %s no price, so the %s leaves %s out", count, plural(count, "part that has", "parts that have"), from, plural(count, "it", "them")) + listedParts(names, count)
+	if still > 0 {
+		said += fmt.Sprintf(" %d more %s.", still, plural(still, "that does not change has no price either", "that do not change have no price either"))
+	}
+	return said
+}
+
+// unpricedStill counts the parts with no price that the change does not touch,
+// beside the changed ones counted. The note counts all that have none after the
+// change and names some, so it is zero where the note does not name every
+// changed part among them, and where budgetWithout names them all.
+func (i Input) unpricedStill(changed int) int {
+	note := i.EstimateNote
+	if note == nil || len(i.Ledger.Infrastructure.Figures) == 0 || i.budgetNoPrice().parts > 0 || len(note.UnpricedChanges)+note.UnpricedChangesMore != changed || note.UnpricedChangesMore > 0 {
+		return 0
+	}
+	for _, part := range note.UnpricedChanges {
+		if !slices.ContainsFunc(note.NoPrice, func(of focusfile.NoPricePart) bool { return of.UnpricedPart == part }) {
+			return 0
+		}
+	}
+	return len(note.NoPrice) + note.NoPriceMore - changed
 }
 
 // partName names a part with no price, or the whole resource. The note's
@@ -353,10 +395,8 @@ func infrastructureSentence(result policy.Result, shown, lacks bool) string {
 	switch result.Reason {
 	case policy.ReasonOverLimit:
 		return over + " " + limit + "."
-	case policy.ReasonWithinLimit:
-		return within + " " + limit + "."
-	case policy.ReasonUnverifiedRows:
-		return "an estimate a workflow step wrote cannot satisfy a " + held + ". " + capital(within) + " " + limit + "."
+	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows:
+		return within + " " + limit + neutralClause(result.Reason) + "."
 	case policy.ReasonNoEstimate:
 		return "the rows hold no infrastructure estimate, so the rule did not run."
 	case policy.ReasonOtherCurrency:

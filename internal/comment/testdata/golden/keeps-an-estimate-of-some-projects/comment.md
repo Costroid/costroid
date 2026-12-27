@@ -3,15 +3,15 @@
 
 ### Costroid
 
+Infrastructure, estimated: USD 164.27 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it.
+
+Another infrastructure estimate was not available there for `network` (the plan ended in an error, so it holds nothing to price, as the job log says), or for `shop (eu)` and `jobs` (the prices the plan needs could not be built, as the job log says, and the cache kept none), nor for 2 more.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
-Infrastructure, estimated: USD 164.27 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it.
-
-Another infrastructure estimate was not available there for `network` (the plan ended in an error, so it holds nothing to price, as the job log says), or for `shop (eu)` and `jobs` (the prices the plan needs could not be built, as the job log says, and the cache kept none), nor for 2 more.
 
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>

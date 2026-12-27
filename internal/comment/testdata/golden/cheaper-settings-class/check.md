@@ -8,33 +8,33 @@ No budget set: this run cost USD 0.001619725 at list (List-equivalent, not bille
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, from `hcp-terraform`. 1 resource is left out of it.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
-Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.
+<details>
+<summary>2 ways to pay less, the first by USD 29.76 a month at list price</summary>
 
 `aws_db_instance.stock` would cost USD 29.76 a month less at list price with `instance_class` set to `db.t4g.medium`. The class has the same vCPUs and memory, and AWS says that the move needs no change of code ([page](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/)). The database is down while AWS changes its class, in its next maintenance window unless the change is applied immediately.
 
 `aws_rds_cluster_instance.shop` would cost USD 27.528 a month less at list price with `instance_class` set to `db.r6g.large`. The class has the same vCPUs and memory, and AWS says that the move needs no change of code ([page](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/)).
+
+</details>
 
 <details>
 <summary>Infrastructure figures</summary>
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
-The agent figure and these infrastructure figures are not added together.
-
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
 
-</details>
+The agent figure and these infrastructure figures are not added together.
 
 </details>
 

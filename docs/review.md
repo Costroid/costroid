@@ -6,7 +6,9 @@ It is off by default. Nothing posts the answer unless the workflow turns it on.
 
 ## Turn it on
 
-Add `post-review: "true"` to two steps that use `Costroid/costroid/action`: the agent's step (`stage: run` or `stage: read`) and the report's step. A report's step without it refuses an artifact that holds the answer, and its check fails with `artifact_refused`. The ingest step needs nothing: it reads the rows alone, takes an artifact that holds the answer whatever `post-review` says, and deletes the answer unread.
+When `costroid init github` writes a workflow for `claude`, `codex`, `claude-code-action` or `codex-action`, it asks at a terminal whether to post the answer. `y` or `yes` turns it on, and Enter leaves it off. `--post-review` and `--post-review=false` say so with no question. Where standard input or standard error is not a terminal, as in a CI job, `init` does not ask and leaves it off.
+
+In a workflow you have, add `post-review: "true"` to two steps that use `Costroid/costroid/action`: the agent's step (`stage: run` or `stage: read`) and the report's step. A report's step without it refuses an artifact that holds the answer, and its check fails with `artifact_refused`. The ingest step needs nothing: it reads the rows alone, takes an artifact that holds the answer whatever `post-review` says, and deletes the answer unread.
 
 ```yaml
         with:

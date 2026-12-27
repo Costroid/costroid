@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -227,5 +228,33 @@ func TestARequestNobodyIsNamedForPricesAtItsPublisher(t *testing.T) {
 				t.Errorf("keyed %v: a request reads %s noted %q", keyed, request.Provider, request.Note)
 			}
 		}
+	}
+}
+
+// TestAGatewayInFrontOfAProviderIsPricedByTheModel holds a request on the
+// user's own key through a base URL that is no provider's own. Copilot CLI
+// 1.0.103 names its provider "other" there, and 1.0.129 names none. Both are
+// priced at the sheet of the model's own provider, so the budget holds.
+func TestAGatewayInFrontOfAProviderIsPricedByTheModel(t *testing.T) {
+	recorded := readEvents(t, editedEvents(t, func([]line) {}), true)
+	behind := readEvents(t, editedEvents(t, func(events []line) {
+		for _, record := range ofType(events, "session.usage_record") {
+			usageOf(t, record)["modelProvider"] = "other"
+		}
+	}), true)
+	if len(recorded.Requests) != 3 || !reflect.DeepEqual(behind.Requests, recorded.Requests) {
+		t.Errorf("behind a gateway the requests read\n%+v, want those at the provider's own address\n%+v", behind.Requests, recorded.Requests)
+	}
+	if behind.CostBasis != focus.Measured || !slices.Equal(behind.Warnings, recorded.Warnings) {
+		t.Errorf("behind a gateway the run reads %s with the warnings %q", behind.CostBasis, behind.Warnings)
+	}
+
+	unknown := readEvents(t, editedEvents(t, func(events []line) {
+		renameRecord(t, events, 1, "corp-large")
+		usageOf(t, ofType(events, "session.usage_record")[1])["modelProvider"] = "other"
+	}), true)
+	warning := `1 request on the model "corp-large" wrote no row: the catalog holds no sheet of the provider that publishes the model, so their spend is not stated`
+	if len(unknown.Requests) != 2 || !slices.Contains(unknown.Warnings, warning) {
+		t.Errorf("a gateway's own name for a model read %d requests with %q", len(unknown.Requests), unknown.Warnings)
 	}
 }

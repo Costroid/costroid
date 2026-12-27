@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"unicode/utf8"
 
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
@@ -80,7 +81,7 @@ func (b telling) noAgent(said cut) string {
 		return "No infrastructure estimate: " + missing + "."
 	}
 	first := figures[0]
-	figure := ": " + Money(first.Currency, first.ListCost)
+	figure := ": " + b.lead + Money(first.Currency, first.ListCost)
 	if withheld {
 		figure = " in " + first.Currency
 	}
@@ -93,13 +94,37 @@ func (b telling) noAgent(said cut) string {
 	}
 	figure += b.lacking(said)
 	text := "Infrastructure, estimated" + figure + "."
-	if said.closing && b.moves != "" {
-		text += " " + b.moves
+	if said.closing && b.use != "" {
+		text += " " + b.use
 	}
+	note := ""
 	if withheld {
-		text += " Amounts are withheld here."
+		note = " Amounts are withheld here."
 	}
-	return text
+	if whole := text + " " + noLimit + note; b.unlimited() && utf8.RuneCountInString(whole) <= StatusLimit {
+		return whole
+	}
+	return text + note
+}
+
+// noLimit closes the sentence on an estimate that no rule holds to an amount,
+// so that a reviewer knows what the check wants of them.
+const noLimit = "No infrastructure limit is set, so this estimate asks nothing of you."
+
+// unlimited reports a policy that was read, sets no infrastructure rule and has
+// no other that broke, over estimates of which none is missing.
+func (b Block) unlimited() bool {
+	if b.Policy == nil || b.Policy.Config == policy.ConfigInvalid || b.Policy.Config == policy.ConfigUnread || b.Policy.Conclusion == policy.Failure {
+		return false
+	}
+	if slices.ContainsFunc(b.Policy.Results, func(result policy.Result) bool { return broken(result) || result.Demoted != nil }) {
+		return false
+	}
+	if _, packDecides := packDeciding(b.Policy, b.State); packDecides {
+		return false
+	}
+	_, ruled := infrastructureDeciding(b.Policy)
+	return !ruled && b.lacking(cuts[0]) == ""
 }
 
 // lacking names the projects that failed to give an estimate, after the figure

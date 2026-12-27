@@ -55,7 +55,7 @@ func mergedOnGitLab(ctx context.Context, flags mergedFlags, client *http.Client,
 	}
 	return send.run(ctx, host, push, since, now, flags.dryRun, func() int {
 		_, code := send.negotiate(ctx, versions)
-		if code != 0 {
+		if code != 0 || send.held {
 			return code
 		}
 		if send.runToken, err = gitLabRunToken(getenv, send.version); err != nil {

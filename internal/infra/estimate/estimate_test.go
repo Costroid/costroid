@@ -443,3 +443,18 @@ func TestExtendedSupportFollowsTheVersionsDates(t *testing.T) {
 		}
 	}
 }
+
+// TestAReasonNamesNoEmptyPlace holds the sentence of a price that is looked up
+// in no location or by no other attribute to say neither.
+func TestAReasonNamesNoEmptyPlace(t *testing.T) {
+	for got, want := range map[string]string{
+		pricesOf("Compute Engine", ""):             "the prices of Compute Engine",
+		pricesOf("Compute Engine", "europe-west1"): "the prices of Compute Engine in europe-west1",
+		forWhere(nil): "",
+		forWhere(map[string]string{"b": "2", "a": "1"}): " for a=1, b=2",
+	} {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

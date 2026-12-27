@@ -40,6 +40,28 @@ func (i Input) cheaperParagraphs(shown bool) []string {
 	return paragraphs
 }
 
+// payLessSummary labels the fold with the ways to pay less: how many it names,
+// and what the first setting would take off, which is the most. It is empty when
+// there is none.
+func (i Input) payLessSummary(ways int) string {
+	if ways == 0 {
+		return ""
+	}
+	label := fmt.Sprintf("%d %s to pay less", ways, plural(ways, "way", "ways"))
+	if i.CheaperSettings == nil || len(i.CheaperSettings.Entries) == 0 {
+		return label
+	}
+	first := i.CheaperSettings.Entries[0].Change
+	if opportunity.CompareLess(first.ListCostDecrease, leastCheaper) < 0 {
+		return label
+	}
+	by := ", by "
+	if ways > 1 {
+		by = ", the first by "
+	}
+	return label + by + Money(first.Currency, first.ListCostDecrease) + " a month at list price"
+}
+
 func cheaperParagraph(entry opportunity.CheaperEntry) string {
 	words, change := entry.Words, entry.Change
 	resource, together := ofConstruct(entry.Address, entry.Construct), ""

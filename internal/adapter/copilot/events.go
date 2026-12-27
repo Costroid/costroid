@@ -426,11 +426,16 @@ func (r usageRecord) billsKey(keyed bool) bool {
 	return r.byok(keyed) && !strings.HasPrefix(r.ByokKind, "local_")
 }
 
+// otherProvider is what Copilot CLI 1.0.103 writes as the modelProvider of a
+// request whose base URL is no provider's own, such as a company's gateway. It
+// names nobody, and 1.0.129 writes no modelProvider there at all.
+const otherProvider = "other"
+
 // keyProvider is the provider of the user's own key that served the record,
 // as modelProvider names it, and empty when Copilot's own routing served it
 // or the record names none.
 func (r usageRecord) keyProvider(keyed bool) string {
-	if !r.byok(keyed) {
+	if !r.byok(keyed) || r.ModelProvider == otherProvider {
 		return ""
 	}
 	return r.ModelProvider
@@ -448,9 +453,9 @@ func (r usageRecord) pricedAt(keyed bool, names catalog.Names) string {
 	if !r.byok(keyed) {
 		return names.OwnerOf(r.Model)
 	}
-	switch r.ModelProvider {
+	switch provider := r.keyProvider(keyed); provider {
 	case providerAnthropic, providerOpenAI:
-		return r.ModelProvider
+		return provider
 	case "":
 		return names.OwnerOf(r.Model)
 	}

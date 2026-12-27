@@ -11,6 +11,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Costroid/costroid/internal/comment"
 	reviewcomment "github.com/Costroid/costroid/internal/review"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
 )
@@ -343,6 +344,35 @@ func TestPostReadsTheKeptFileAsDataUpToItsCap(t *testing.T) {
 	code, _, stderr := execute(t, "review", "--post", "--file", link)
 	if code != 0 || !strings.Contains(stderr, "is not a plain file") || strings.Contains(stub.Comments[0].Body, "secret") {
 		t.Fatalf("exit %d, body %q: %s", code, stub.Comments[0].Body, stderr)
+	}
+}
+
+// TestAHostileAnswerIsPostedAsTextWithinTheReportsLimit posts the longest
+// answer the agent's job keeps, made of what a comment must not render and of
+// the runs that take the longest fence. The body holds no more than the
+// report's own comment may, and all of the answer stands inside the fence.
+func TestAHostileAnswerIsPostedAsTextWithinTheReportsLimit(t *testing.T) {
+	const links = "@octocat #1 <img src=https://example.com/a.png> [open](https://example.com)\u202e\x1b[31m\n" + comment.Marker + "\n"
+	half := reviewcomment.MaxAnswerBytes/2 - len(links)
+	for name, answer := range map[string]string{
+		"links and markers": strings.Repeat(links, reviewcomment.MaxFileBytes/len(links)),
+		"long fences":       links + strings.Repeat("`", half) + "\n" + strings.Repeat("~", half) + "\n" + strings.Repeat("x", reviewcomment.MaxFileBytes/2),
+	} {
+		stub := reportEnvironment(t, pullRequestEvent())
+		if code, _, stderr := execute(t, "review", "--post", "--file", keptFile(t, answer)); code != 0 || len(stub.Comments) != 1 {
+			t.Fatalf("%s: exit %d, %d comments: %s", name, code, len(stub.Comments), stderr)
+		}
+		body := stub.Comments[0].Body
+		if len(body) > comment.MaxText || !strings.HasPrefix(body, reviewcomment.Marker+"\n") || strings.ContainsAny(body, "\u202e\x1b") {
+			t.Errorf("%s: the body holds %d bytes of %d, or a character that hides text", name, len(body), comment.MaxText)
+		}
+		text, _ := reviewcomment.Clean(answer)
+		fence := reviewcomment.Fence(text)
+		lead, rest, opened := strings.Cut(body, "\n"+fence+"text\n")
+		inside, after, closed := strings.Cut(rest, "\n"+fence+"\n")
+		if !opened || !closed || inside != text || strings.Contains(lead+after, "example.com") || strings.Contains(lead+after, "octocat") {
+			t.Errorf("%s: the answer stands outside its fence:\n%.300s", name, body)
+		}
 	}
 }
 

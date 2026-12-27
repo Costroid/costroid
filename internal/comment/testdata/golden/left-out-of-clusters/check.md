@@ -1,12 +1,12 @@
 # Title
 
-Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 40.00 a month.
+Infrastructure, estimated: the change adds USD 40.00 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.
 
 # Summary
 
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 40.00 a month.**
+**Infrastructure, estimated: the change adds USD 40.00 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.**
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+The change adds or changes 7 parts that have no price, so the estimate leaves them out. The estimate's log names each.
 
 1 resource and 4 parts are left out of the estimate.
 
@@ -21,14 +21,9 @@ Kubernetes, `preview`: the change asks for 20 GiB more of volumes, and for as mu
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. The rest of the difference, USD 5.85 a month, is of parts with a price on one side of the change only, so what the change does to their cost is not known. 1 of 9 resources is unmatched, and no figure here holds its cost. 4 cost components of priced resources are left out, and no figure here holds their cost. The estimate's log names each.
 
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 40.00 | Estimated |
-
-</details>
 
 </details>
 
@@ -54,6 +49,8 @@ The change also asks for 20 GiB more of volumes. The estimate leaves out volumes
 The change also asks for 20 GiB more of volumes. For their price, state the cluster's region under `kubernetes` in `costroid.yml`.
 
 </details>
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

@@ -353,7 +353,7 @@ func TestTheSampleClaimsCostTheSameOnEachHost(t *testing.T) {
 		}
 		comment, _, ended := strings.Cut(output, "Costroid is the cost check for pull requests.")
 		for _, want := range []string{
-			"The change adds USD 16.00 a month.", "The change also asks for 200 GiB more of volumes. The estimate prices them.",
+			"the change adds USD 16.00 a month, to USD ", "The change also asks for 200 GiB more of volumes. The estimate prices them.",
 			"| `PersistentVolumeClaim data-db-1` |", "room worth USD ",
 		} {
 			if !ended || !strings.Contains(comment, want) {

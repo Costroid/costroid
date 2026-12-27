@@ -1,26 +1,21 @@
 # Title
 
-Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.
+Over budget: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.
 
 # Summary
 
-**Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.**
+**Over budget: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.**
 
 The infrastructure budget is judged without 1 resource of the plan that has no price.
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
-Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.
+Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change, from `hcp-terraform`. 1 resource is left out of it.
 
 <details>
 <summary>Infrastructure figures</summary>
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
-
-<details>
-<summary>Infrastructure rows</summary>
 
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
@@ -28,7 +23,7 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
 
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 # Text
 

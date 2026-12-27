@@ -6,15 +6,15 @@ Within budget, by the job's own figures: this run is within its run budget, pric
 
 **Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.**
 
+Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out.
+
+That is what [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit says of Kubernetes.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Basis | Enforcement |
 | --- | --- |
 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
-Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out.
-
-That is what [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit says of Kubernetes.
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 

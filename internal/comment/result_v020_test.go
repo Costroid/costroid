@@ -234,7 +234,7 @@ func TestTheIncreaseIsSaidWithTheLimitAndThePartsItLeavesOut(t *testing.T) {
 	}
 	body, err := Comment(states["infrastructure-increase-over-warn-only"])
 	for _, want := range []string{
-		"The change adds USD 40.00 a month to the estimate.",
+		"infrastructure estimate adds USD 40.00 a month for 2026-12",
 		"The rest of the difference, USD 5.85 a month, is of parts with a price on one side of the change only, so what the change does to their cost is not known.",
 		"| +USD 40.00 |",
 	} {
@@ -256,7 +256,7 @@ func TestAFigureOverByLessThanACentShowsTheDigitsThatTellItApart(t *testing.T) {
 		t.Errorf("an increase over by a fraction of a cent: %s", title)
 	}
 	budget := hcpBudgetInput(t, "USD", "164.2699996", afterPeriod)
-	if title := VerdictSentence(budget); !strings.Contains(title, "is USD 164.27 for 2026-12, over the USD 164.2699996 infrastructure budget") {
+	if title := VerdictSentence(budget); !strings.Contains(title, "to an estimate of USD 164.27 for 2026-12, over the USD 164.2699996 infrastructure budget") {
 		t.Errorf("an estimate over by a fraction of a cent: %s", title)
 	}
 }
@@ -268,7 +268,7 @@ func TestTheInfrastructureIncreasesLines(t *testing.T) {
 	for reason, want := range map[string]struct{ shown, withheld string }{
 		policy.ReasonOverLimit:      {"the change adds more than the USD 200.00 limit.", "the change adds more than the limit."},
 		policy.ReasonWithinLimit:    {"the change adds no more than the USD 200.00 limit.", "the change adds no more than the limit."},
-		policy.ReasonUnverifiedRows: {"an estimate a workflow step wrote cannot satisfy a limit. The change adds no more than the USD 200.00 limit.", "an estimate a workflow step wrote cannot satisfy a limit. The change adds no more than the limit."},
+		policy.ReasonUnverifiedRows: {"the change adds no more than the USD 200.00 limit, by the job's own figures, so this rule stays neutral.", "the change adds no more than the limit, by the job's own figures, so this rule stays neutral."},
 		policy.ReasonNoEstimate:     {"the rows hold no infrastructure estimate, so the rule did not run.", "the rows hold no infrastructure estimate, so the rule did not run."},
 		policy.ReasonOtherCurrency:  {"an estimate is not in USD, and Costroid converts none, so the rule cannot pass.", "an estimate is not in USD, and Costroid converts none, so the rule cannot pass."},
 		policy.ReasonOtherPeriod:    {"an estimate is not for one calendar month, so the rule cannot pass.", "an estimate is not for one calendar month, so the rule cannot pass."},
@@ -282,6 +282,63 @@ func TestTheInfrastructureIncreasesLines(t *testing.T) {
 		result.LimitAmount = ""
 		if got := resultSentence(result, 0, false, addedBases{}, RequestNoun(AccountGitHub), false); got != "Infrastructure increase: "+want.withheld {
 			t.Errorf("%s, withheld: %q, want %q", reason, got, want.withheld)
+		}
+	}
+}
+
+// TestTheCommentNamesWhatHasNoPriceWithNoLimitSet reads the line under the
+// title of an estimate that no rule holds: the parts the change adds or changes
+// that have no price, and the count of those it does not touch, which the month
+// leaves out too. The count is said only where the note tells the two apart, and
+// a budget names every part in a line of its own.
+func TestTheCommentNamesWhatHasNoPriceWithNoLimitSet(t *testing.T) {
+	const config = "policy:\n  infrastructure_%s:\n    amount: \"200\"\n    currency: USD\n"
+	named := func(resource, part string) focusfile.UnpricedPart {
+		return focusfile.UnpricedPart{Resource: resource, Part: part}
+	}
+	edge, units, desk := named("azurerm_frontdoor.edge", ""), named("aws_lb.api", "capacity units"), named("aws_workspaces_workspace.desk", "")
+	plan := func(parts ...focusfile.UnpricedPart) []focusfile.NoPricePart {
+		var all []focusfile.NoPricePart
+		for _, part := range parts {
+			all = append(all, focusfile.NoPricePart{UnpricedPart: part})
+		}
+		return all
+	}
+	type parts []focusfile.UnpricedPart
+	for name, c := range map[string]struct {
+		rule    string
+		changed parts
+		plan    []focusfile.NoPricePart
+		want    string
+	}{
+		"one that changes":              {"", parts{units}, plan(units), "The change adds or changes 1 part that has no price, so the estimate leaves it out: `aws_lb.api`, capacity units."},
+		"one beside one that does not":  {"", parts{units}, plan(edge, units), "The change adds or changes 1 part that has no price, so the estimate leaves it out: `aws_lb.api`, capacity units. 1 more that does not change has no price either."},
+		"one beside two that do not":    {"", parts{units}, plan(edge, desk, units), "The change adds or changes 1 part that has no price, so the estimate leaves it out: `aws_lb.api`, capacity units. 2 more that do not change have no price either."},
+		"none that changes":             {"", nil, plan(edge), "1 part that the change does not touch has no price, so the estimate leaves it out."},
+		"two, and none that changes":    {"", nil, plan(edge, desk), "2 parts that the change does not touch have no price, so the estimate leaves them out."},
+		"one with a price after it":     {"", parts{units}, plan(edge), "The change adds or changes 1 part that has no price, so the estimate leaves it out: `aws_lb.api`, capacity units."},
+		"every part has a price":        {"", nil, nil, ""},
+		"under a limit on the increase": {"increase", parts{units}, plan(edge, units), "The change adds or changes 1 part that has no price, so the increase leaves it out: `aws_lb.api`, capacity units. 1 more that does not change has no price either."},
+		"under a budget":                {"budget", parts{units}, plan(edge, units), "The infrastructure budget is judged without 2 parts of the plan that have no price: `azurerm_frontdoor.edge`; and `aws_lb.api`, capacity units."},
+	} {
+		settings := ""
+		if c.rule != "" {
+			settings = fmt.Sprintf(config, c.rule)
+		}
+		lines := costroidEstimateLines(t)
+		if len(c.changed) > 0 {
+			lines = strings.Replace(lines, "; monthly change ", fmt.Sprintf("; changed parts with no price %d; monthly change ", len(c.changed)), 1)
+		}
+		input := noAgentInput(t, lines, settings, afterPeriod)
+		note := focusfile.LeftOut(focusfile.DefaultSource, nil, 0).WithUnpriced(c.changed).WithNoPrice(c.plan)
+		input.EstimateNote = &note
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, under, _ := strings.Cut(visiblePart(body), "**\n\n")
+		if line, _, _ := strings.Cut(under, "\n\n"); line != c.want && (c.want != "" || !strings.HasPrefix(line, "### Costroid")) {
+			t.Errorf("%s: under the title stands\n%q, want\n%q", name, line, c.want)
 		}
 	}
 }

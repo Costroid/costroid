@@ -232,7 +232,7 @@ func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan, se
 		numbers = append(numbers, c.document.PullRequest)
 	}
 	closures, code := s.heldClosures(ctx, run.repo, numbers)
-	if code != 0 {
+	if closures == nil {
 		return max(worst, code)
 	}
 	for _, number := range plan.open {
@@ -359,6 +359,8 @@ func (s *mergedSend) asHeld(ctx context.Context, fact *mergeFact) (held bool, er
 }
 
 // heldClosures asks which of the numbers hold a closure, a hundred at a time.
+// It returns none, not an empty list, where the platform did not answer, with
+// the exit code of that.
 func (s *mergedSend) heldClosures(ctx context.Context, repo string, numbers []int) (map[int]heldClosure, int) {
 	held := map[int]heldClosure{}
 	for batch := range slices.Chunk(numbers, closuresAsked) {
@@ -459,12 +461,18 @@ func (s *mergedSend) sendSweep(ctx context.Context, run sweepRun, plan sweepPlan
 }
 
 // closureRefused states a refusal of a closure, a withdrawal, a list or a
-// sweep, and returns its exit code. 402 and an unbound installation keep
+// sweep, and returns its exit code. 402, 429 and an unbound installation keep
 // nothing from the next run.
 func (s *mergedSend) closureRefused(refused *refusal) int {
 	switch meaning, known := closureRefusals[refused.code]; {
 	case refused.status == http.StatusPaymentRequired:
 		fmt.Fprintf(s.stderr, "costroid: warning: %v. Nothing in it is wrong: run this job again once the plan allows writes\n", refused)
+		return 0
+	case refused.spentDay():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v. The tenant stored as many of these today as it may: run this job again after midnight UTC\n", refused)
+		return 0
+	case refused.tooMany():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v%s. Nothing in it is wrong: run this job again later\n", refused, refused.wait())
 		return 0
 	case refused.unbound():
 		fmt.Fprintf(s.stderr, "costroid: warning: %v. %s, as https://docs.costroid.com/connect shows, then run this job again\n", refused, bindingCure(s.installation))

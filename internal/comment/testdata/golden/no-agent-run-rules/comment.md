@@ -1,11 +1,9 @@
 <!-- costroid:comment -->
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.**
 
 The workflow runs no agent, so no rule on an agent's run was checked.
 
 ### Costroid
-
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 1 resource is left out of the estimate.
 
@@ -14,16 +12,13 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period | Amount | Monthly change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
 
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

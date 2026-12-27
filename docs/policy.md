@@ -60,7 +60,7 @@ When any part of the baseline cannot be read, there is none, and every rule that
 
 Any job of the repository can post a check run named `costroid`, so a baseline is unverified, as the pull request's total is. It can show a run over it, never within it: the rules warn or fail, or conclude `unproven`. It is the one figure from a claim that can still move a limit: a check run posted on a merged head can raise the median, and a raised median spares a run a failure. A pull request's own check runs no longer can.
 
-`model_allowlist` takes exact model ids, and prefixes that end in `*`: `claude-*` admits `claude-sonnet-5-5`, and `claude` admits only `claude`. A row whose tag is absent, or is not a model id, cannot pass the rule: it concludes `unproven` with reason `unreadable_model`. A model id is at most 128 characters, opens with a letter or a digit, and holds letters, digits and `._:/-`, with `+` or `@` but not both, such as a cloud's id with an `@` version. A model off the list fails the rule whatever else the rows hold, and the verdict names at most 10 such models. It names only models of letters, digits and `._:/+-`, so a name with `@` fails the rule unnamed.
+`model_allowlist` takes exact model ids, and prefixes that end in `*`: `claude-*` admits `claude-sonnet-5-5`, and `claude` admits only `claude`. A `*` with nothing before it is not an entry: to admit every model, leave the setting out. A row whose tag is absent, or is not a model id, cannot pass the rule: it concludes `unproven` with reason `unreadable_model`. A model id is at most 128 characters, opens with a letter or a digit, and holds letters, digits and `._:/-`, with `+` or `@` but not both, such as a cloud's id with an `@` version. A model off the list fails the rule whatever else the rows hold, and the verdict names at most 10 such models. It names only models of letters, digits and `._:/+-`, so a name with `@` fails the rule unnamed.
 
 ## The P95 limit
 
@@ -317,7 +317,7 @@ A rule of the pack's names the sentence after every failing rule of Costroid's: 
 
 An amount shows at least two decimal places and every digit, such as `USD 5.00` and `USD 0.001619725`. Where amounts are withheld, the sentence names none and ends "Amounts are withheld here."
 
-The sentence is at most 255 characters. A longer one is cut in a fixed order: the figures after the first are counted, then the last clause goes, then the budget. The state and the first figure are never cut.
+The sentence is at most 255 characters. A longer one is cut in a fixed order: the figures after the first are counted, then what the change adds leaves the sentence on an infrastructure budget, then the last clause goes, then the budget. The state and the first figure are never cut.
 
 The sentence is written for a reader, and its words can change between releases. A script reads the `conclusion` output or the result object, never the title.
 

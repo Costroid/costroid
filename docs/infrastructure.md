@@ -88,7 +88,7 @@ aws_nat_gateway.main  data processed                                            
 aws_nat_gateway.main  internet egress                                             left out
 aws_nat_gateway.main  other data transfer                                         left out
 
-USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+USD 135.102 a month for 2026-12 (744 hours): the change adds USD 135.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
 QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, or the change takes it out, so a stated default stands in.
 4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json writes a usage file with a line for each.
@@ -115,7 +115,7 @@ The same `costroid infra estimate` then prices 500 GB through the gateway:
 
 ```text
 aws_nat_gateway.main  data processed       500 GB        USD 0.052    USD 26.00   defaulted_attribute
-USD 161.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+USD 161.102 a month for 2026-12 (744 hours): the change adds USD 161.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 ```
 
 Where both places hold a file, the one in the directory you run the command from is read. Standard error names the file, and so does the comment on a pull request.
@@ -239,7 +239,7 @@ Then start it once by hand from the Actions tab, for the first file.
 
 ### What a change adds
 
-Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference. [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that difference to an amount.
+Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month after the change, what the change adds or takes off, and the month before it. The pull request's comment opens with what it adds or takes off, and [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that to an amount.
 
 The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
 
@@ -298,7 +298,7 @@ An instance that is replaced costs what it ran with in the month before, also wh
 A function has no monthly charge, so twice the memory adds nothing to the month. It still makes each millisecond cost twice as much. The estimate says so with no usage file, because that holds however often the function runs. The comment on a change that doubles the memory of one function, and moves one table to the infrequent-access class, opens with it:
 
 ```markdown
-**Infrastructure, estimated: USD 0.00 for 2026-12. The change does not move it, but the use of 2 resources costs from 57.1% less to 100% more.**
+**Infrastructure, estimated: the change does not move the month, USD 0.00 for 2026-12. The use of 2 resources costs from 57.1% less to 100% more. No infrastructure limit is set, so this estimate asks nothing of you.**
 ```
 
 The folded section says which use it is, by its [usage key](#every-key). The command prints the same on standard error:
@@ -371,7 +371,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle ad3a7c3f40e5aec1.
+USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.568 to the USD 121.272 before it, from price bundle ad3a7c3f40e5aec1.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -443,7 +443,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ad3a7c3f40e5aec1.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle ad3a7c3f40e5aec1.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -538,7 +538,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ad3a7c3f40e5aec1.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle ad3a7c3f40e5aec1.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
@@ -2394,7 +2394,7 @@ The comment never restates a figure to another period. A file that holds two mon
 
 ## What the comment shows
 
-Under the agent's figure and its table stands one line for each currency, basis, source and period, at most three. When the rows state the cost before the change, the line says what the change adds or takes off. It also counts the resources and parts that are left out of the figure.
+Above the agent's table stands one line for each currency, basis, source and period, at most three. When the rows state the cost before the change, the line opens with what the change adds or takes off. It also counts the resources and parts that are left out of the figure.
 
 ```markdown
 Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
@@ -2402,25 +2402,18 @@ Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
 Infrastructure, estimated: USD 1000.00 for 2026-12, from `infrastructure`.
 ```
 
-Below them, the comment folds a section labelled `Infrastructure figures`. It says what the figures rest on and that they are not added together. The rows are folded again inside it, in a table of at most 20 rows:
+Below the table, the comment folds a section labelled `Infrastructure figures`. It says what the figures rest on and that they are not added together. The rows stand in it, in a table of at most 20:
 
 ```markdown
-The agent figure and these infrastructure figures are not added together, and no currency is added to another.
-
-<details>
-<summary>Infrastructure rows</summary>
-
 | Resource | Service | Period | Amount | Basis |
 | --- | --- | --- | --- | --- |
 | `aws_instance.web` | `Amazon EC2` | 2026-12 | EUR 25.488 | Estimated |
 | `google_compute_instance.batch` | `Compute Engine` | 2026-12 | USD 1000.00 | Estimated |
-
-</details>
 ```
 
 An estimate that Costroid made has a column `Part` after the resource. It names what each row prices, such as `compute`, `root volume` or `image volume io2 iops`, so the rows of one server can be told apart.
 
-The resources whose monthly cost the change moves most come first, up or down, and a `Monthly change` column states the move beside the resource's first row. When no row states a change, the table has no such column and keeps the order of the file.
+The resources whose monthly cost the change moves most come first, up or down, and a `Monthly change` column states the move beside the resource's first row. Those that the change moves alike, or not at all, go by what they cost, the largest first. When no row states a change, the table has no such column and keeps the order of the file.
 
 Each currency stands alone, and none is converted. A comment whose amounts are withheld names each figure's currency, period and source without its amount, in the folded section alone.
 
@@ -2455,7 +2448,7 @@ Where [the change does not reach every plan](#more-than-ten-plans) of the reposi
 
 An estimate with no agent rows beside it, as when the agent stopped before it reported usage, is held to the budget too.
 
-Over a USD 150 budget, the HCP Terraform estimate below gives the check the title `Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.` [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what the rule concludes in each case.
+Over a USD 150 budget, the HCP Terraform estimate below gives the check the title `Over budget: the change adds USD 45.85 a month, to an estimate of USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.` [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what the rule concludes in each case.
 
 ### A budget where something has no price
 
@@ -2490,7 +2483,7 @@ Costroid cannot count a part it has no price for. So the comment names each part
 The change adds or changes 3 parts that have no price, so the increase leaves them out: `azurerm_frontdoor.edge`; `aws_lb.api`, capacity units; and 1 more.
 ```
 
-Parts with no price on both sides are not counted. [The infrastructure increase](policy.md#the-infrastructure-increase) in `docs/policy.md` says what counts and what the rule concludes in each case.
+Parts with no price on both sides are not among them. The line counts those the change does not touch at its end, as in `2 more that do not change have no price either.` With no limit set, the comment names and counts the same parts, and says that the estimate leaves them out. Beside a budget, [the line on the budget](#a-budget-where-something-has-no-price) names them all. [The infrastructure increase](policy.md#the-infrastructure-increase) in `docs/policy.md` says what counts and what the rule concludes in each case.
 
 ## Make the file
 
@@ -2549,10 +2542,10 @@ Where every resource is unmatched and both monthly costs are 0, HCP Terraform pr
 
 ### What the comment adds
 
-The figure stands under the agent's, with what the change moves:
+The figure stands above the agent's table, after what the change moves:
 
 ```markdown
-Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, from `hcp-terraform`. 1 resource is left out of it.
 ```
 
 In the `Infrastructure figures` section, one paragraph says who stated the currency, what the month cost before the change, and how many resources are unmatched:
@@ -2660,7 +2653,7 @@ If your organization allows only some actions, [allow these first](recipes.md#wh
 The check and the comment then open with the estimate:
 
 ```markdown
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. No infrastructure limit is set, so this estimate asks nothing of you.**
 ```
 
 To see a first comment before you make a key, leave out step 3. In place of step 2, set `TF_DIRECTORY` to `infra` and save the `main.tf` of [a first figure](#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
@@ -3272,7 +3265,7 @@ The check, the comment and [the policy](#the-policy) then work as they do [for a
 The month's cost is that of the resources in the change set, and the comment says so:
 
 ```markdown
-**Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, for the resources that change. No infrastructure limit is set, so this estimate asks nothing of you.**
 ```
 
 For a new stack that is every resource, and the comment does not say it. Set [`policy.infrastructure_increase`](#hold-what-a-change-adds) to hold what each pull request adds. [A budget for the whole month](#the-policy) can fail on these resources alone, and never pass on them.
@@ -3927,7 +3920,7 @@ Not decided, because another estimate is missing: an infrastructure estimate tak
 
 ## Cheaper settings
 
-When a pull request adds or changes a resource that has a cheaper setting, the comment names the setting, what it would cost less and what stays the same:
+When a pull request adds or changes a resource that has a cheaper setting, the comment names the setting, what it would cost less and what stays the same. These lines stand in a fold whose label counts them and states the largest, such as `3 ways to pay less, the first by USD 297.60 a month at list price`:
 
 ```markdown
 2 of `aws_ebs_volume.data` would together cost USD 32.234375 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)).

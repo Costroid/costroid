@@ -59,7 +59,7 @@ func TestAnHCPTerraformEstimateAddsOneRowInTheCurrencyStated(t *testing.T) {
 		}
 	}
 	code, comment, stderr := execute(t, "report", "--rows", out, "--preview")
-	if code != 0 || !strings.Contains(comment, "Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`.") ||
+	if code != 0 || !strings.Contains(comment, "Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12, from `hcp-terraform`.") ||
 		!strings.Contains(comment, "The estimate states no currency, so USD is the currency the workflow stated.") {
 		t.Errorf("the report on those rows: exit %d: %s%s", code, comment, stderr)
 	}

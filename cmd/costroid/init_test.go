@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -47,6 +49,7 @@ var testPR = prSettings{
 	getenv:   os.Getenv,
 	terminal: filepath.Join(os.TempDir(), "costroid-no-terminal"),
 	attended: func() bool { return true },
+	watched:  func(io.Writer) bool { return true },
 	polls:    3,
 }
 
@@ -403,7 +406,7 @@ func TestInitRefusesDevWithoutRef(t *testing.T) {
 		root := gitRepository(t)
 		t.Chdir(root)
 		var stdout, stderr bytes.Buffer
-		if code := initCommand([]string{"github", "--agent", "claude"}, &stdout, &stderr); code != exitFailure || !strings.Contains(stderr.String(), "development build") {
+		if code := initCommand(context.Background(), []string{"github", "--agent", "claude"}, stdio{stdout: &stdout, stderr: &stderr}); code != exitFailure || !strings.Contains(stderr.String(), "development build") {
 			t.Errorf("exit %d, stderr %q", code, stderr.String())
 		}
 		if files := tree(t, root); len(files) != 0 {

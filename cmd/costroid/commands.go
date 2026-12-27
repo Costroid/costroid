@@ -61,7 +61,7 @@ type stdio struct {
 // the order to run them.
 var commands = []command{
 	{name: "demo", where: startHere, does: "print an example comment, with nothing set up", help: demoHelp, run: withOutputs(demoCommand)},
-	{name: "init", where: startHere, does: "write the workflow that posts one on your pull requests", help: initHelp, run: withoutContext(initCommand)},
+	{name: "init", where: startHere, does: "write the workflow that posts one on your pull requests", help: initHelp, run: initCommand},
 	{name: "doctor", where: startHere, does: "check the repository before its first pull request", help: doctorHelp, run: withOutputs(doctorCommand)},
 	{name: "lint", where: onYourMachine, does: "judge agent workflows", help: lintHelp, run: withoutContext(lintCommand)},
 	{name: "run", where: onYourMachine, does: "run an agent under a cap", help: runHelp, run: runCommand},

@@ -1265,6 +1265,10 @@ var (
 			"TOOL_INPUT_INVALID": "The key id in the path is malformed, a header is missing or malformed, or the body is not a spend of this version",
 			"RUN_TOKEN_INVALID":  "The run token is not valid for this spend's audience",
 		}),
+		// Close cannot see what mint's job printed.
+		afterwards: map[string]string{
+			"CREDENTIAL_NOT_ATTESTED": "If mint warned that the platform did not take the key's attestation, this follows from it, and there is nothing to do",
+		},
 	}
 )
 
@@ -1502,10 +1506,10 @@ func (k *keyPlatform) taken(status int, data []byte, spend string) {
 
 // refused prints a write the platform did not take, and answers the error the
 // step ends on. A platform that does not mount the path, a refusal of a run
-// no protected branch holds, and one of an installation the tenant has not
-// bound, warn and end on none. Every other refusal is
-// printed with its code and the contract's sentence for it, and anything
-// else is an error of the job's.
+// no protected branch holds, one of an installation the tenant has not
+// bound, and one that asks for fewer requests warn and end on none. Every
+// other refusal is printed with its code and the contract's sentence for it,
+// and anything else is an error of the job's.
 func (k *keyPlatform) refused(write credentialWrite, err error) error {
 	var refused *refusal
 	if !errors.As(err, &refused) {
@@ -1523,6 +1527,12 @@ func (k *keyPlatform) refused(write credentialWrite, err error) error {
 		return nil
 	case refused.unbound():
 		fmt.Fprintf(k.stderr, "costroid: warning: %v. The tenant holds no binding of %s, so the rows of the run the key serves read windowed there until it is bound: run costroid connect, as https://docs.costroid.com/connect shows\n", err, k.installation)
+		return nil
+	case refused.spentDay():
+		fmt.Fprintf(k.stderr, "costroid: warning: %v. The tenant stored as many attestations today as it may, so the rows of the run the key serves read windowed there. There is nothing to do: a run after midnight UTC is attested again\n", err)
+		return nil
+	case refused.tooMany():
+		fmt.Fprintf(k.stderr, "costroid: warning: %v%s: %s\n", err, refused.wait(), write.unstated)
 		return nil
 	case known && refused.what == write.what && write.afterwards[refused.code] != "":
 		fmt.Fprintf(k.stderr, "costroid: %v. %s. Nothing was stored. %s\n", err, sentence, write.afterwards[refused.code])

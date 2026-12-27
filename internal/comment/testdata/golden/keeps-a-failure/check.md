@@ -10,7 +10,7 @@ Failed by an earlier report on this commit: this run cost USD 0.001619725 at lis
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Run budget: unchecked rows cannot satisfy a budget. The run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 budget.
+Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral.
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 

@@ -1017,6 +1017,43 @@ func TestAnUnboundInstallationIsWarnedOfAndTheStepGoesOn(t *testing.T) {
 	}
 }
 
+// TestADailyLimitOfAttestationsLetsTheAgentGo mints against a platform whose
+// tenant stored as many attestations today as it may. The key works, so mint
+// warns and exits 0, and the agent it is for starts.
+func TestADailyLimitOfAttestationsLetsTheAgentGo(t *testing.T) {
+	platform := newStatementPlatform(t)
+	job, key := exampleJob(t)
+	platform.names(t)
+	platform.turns = []statementTurn{{status: http.StatusTooManyRequests, body: `{"error":{"code":"QUOTA_ATTESTATIONS_PER_DAY","message":"::error::forged"}}`}}
+	code, stdout, stderr := job.mintFor(t, gatewaytest.New(t, gatewayAdmin))
+	want := "costroid: warning: Costroid Platform refused the key's attestation: 429 QUOTA_ATTESTATIONS_PER_DAY. The tenant stored as many attestations today as it may, so the rows of the run the key serves read windowed there. There is nothing to do: a run after midnight UTC is attested again\n"
+	if code != 0 || strings.TrimSpace(stdout) != gateway.KeyID(key) || !strings.Contains(stderr, want) || strings.Contains(stderr, "forged") {
+		t.Errorf("mint: exit %d: %s", code, stderr)
+	}
+}
+
+// TestTooManyRequestsStopNeitherMintNorClose answers both writes with a 429
+// that names no daily limit, as a proxy in front of the platform can. Each
+// step warns, names the wait and what is missing, and exits 0.
+func TestTooManyRequestsStopNeitherMintNorClose(t *testing.T) {
+	platform := newStatementPlatform(t)
+	job, key := exampleJob(t)
+	platform.names(t)
+	slower := statementTurn{status: http.StatusTooManyRequests, body: "<html>slow down</html>", retry: "30"}
+	line := func(write credentialWrite) string {
+		return "costroid: warning: Costroid Platform refused " + write.what + ": 429 with no refusal code, retry after 30 s: " + write.unstated + "\n"
+	}
+	platform.turns = []statementTurn{slower}
+	code, stdout, stderr := job.mintFor(t, gatewaytest.New(t, gatewayAdmin))
+	if code != 0 || strings.TrimSpace(stdout) != gateway.KeyID(key) || !strings.Contains(stderr, line(keyWrite)) {
+		t.Errorf("mint: exit %d: %s", code, stderr)
+	}
+	platform.turns = []statementTurn{slower}
+	if stderr, err := closeFor(t, key, exampleSpend); err != nil || !strings.Contains(stderr, line(countWrite)) {
+		t.Errorf("close: %v: %s", err, stderr)
+	}
+}
+
 // refusingLedger is a ledger of the team's own that answers every statement
 // with one status and body, over TLS.
 func refusingLedger(t *testing.T, status int, body string) string {

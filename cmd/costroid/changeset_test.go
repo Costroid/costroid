@@ -31,7 +31,7 @@ func TestAChangeSetIsEstimatedAsAPlanIs(t *testing.T) {
 			t.Errorf("standard error lacks %q:\n%s", want, stderr)
 		}
 	}
-	for _, want := range []string{"site/Server", "site/Jobs/Worker", "site/Data (kept)", " a month for 2026-12 (744 hours) for the resources that change, "} {
+	for _, want := range []string{"site/Server", "site/Jobs/Worker", "site/Data (kept)", " a month for 2026-12 (744 hours) for the resources that change: "} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("standard output lacks %s:\n%s", want, stdout)
 		}

@@ -5,12 +5,15 @@ The change adds or changes 2 parts that have no price, so the increase leaves th
 
 ### Costroid
 
-This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
-
 <details>
 <summary>Infrastructure figures</summary>
 
 Infrastructure, estimated, in USD for 2026-12, from `hcp-terraform`.
+
+| Project | Resource | Service | Period |
+| --- | --- | --- | --- |
+| `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
+| `network` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
 
 Left out until the usage file states their quantities:
 
@@ -21,17 +24,9 @@ Left out until the usage file states their quantities:
 
 The rows carry their amounts, and so does the check run's machine block.
 
-<details>
-<summary>Infrastructure rows</summary>
-
-| Project | Resource | Service | Period |
-| --- | --- | --- | --- |
-| `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
-| `network` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 |
-
 </details>
 
-</details>
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
 

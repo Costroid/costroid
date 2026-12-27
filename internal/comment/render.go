@@ -636,10 +636,12 @@ type view struct {
 	// Subscription says a figure's rows all note a subscription login, and
 	// what that means for the figure. The figure's cell carries the mark.
 	Subscription string
-	// Opportunities say, before the settings that cost less for a resource the
-	// change touches, which savings opportunities name a resource the
-	// change touches, a paragraph each.
-	Opportunities []string
+	// Opportunities say which savings opportunities name a resource the change
+	// touches, a paragraph each. PayLess says, folded under PayLessSummary, which
+	// settings cost less for one and which charges it could do without.
+	Opportunities  []string
+	PayLess        []string
+	PayLessSummary string
 	// CacheLines say how well the prompt cache worked on the models that
 	// took most of the input's cost, and Cache folds every figure in a table.
 	CacheLines []string
@@ -733,7 +735,7 @@ func (i Input) view() view {
 		CheckRunID:     i.CheckRunID,
 	}
 	projects := i.severalProjects()
-	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled(), i.unstatedUse())
+	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled(), sentence, i.unstatedUse())
 	if earlier := i.earlierEstimates(shown); shown {
 		result.InfrastructureLines = append(result.InfrastructureLines, earlier...)
 	} else {
@@ -762,7 +764,9 @@ func (i Input) view() view {
 		result.setBeside(estimate, line)
 	}
 	result.Waiting = i.waiting(shown, projects)
-	result.Opportunities = slices.Concat(i.opportunityParagraphs(shown), i.cheaperParagraphs(shown), i.avoidableParagraphs(shown))
+	result.Opportunities = i.opportunityParagraphs(shown)
+	result.PayLess = slices.Concat(i.cheaperParagraphs(shown), i.avoidableParagraphs(shown))
+	result.PayLessSummary = i.payLessSummary(len(result.PayLess))
 	result.Receipt = i.receiptLine(shown)
 	if shown && i.capCheck().passed() {
 		result.PastCap = i.capLine()

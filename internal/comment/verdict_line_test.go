@@ -80,7 +80,7 @@ func TestSentenceStatesTheFigureAgainstTheBudget(t *testing.T) {
 			"Within budget, by the job's own figures: this pull request's runs cost USD 3.25 at list (every basis together) of the USD 10.00 pull request budget.", ""},
 		{"unattributed rows", policy.Neutral, policy.Result{Rule: policy.RuleRunBudget, Outcome: policy.Unproven, Reason: policy.ReasonUnattributedRows, LimitUSD: "5", CostUSD: "1"},
 			"Not decided: the run budget could not be checked. This run cost USD " + realTotal + " at list (List-equivalent, not billed).",
-			"Run budget: unattributed rows cannot satisfy a budget. The run cost USD 1.00 at list (List-equivalent, not billed) of the USD 5.00 budget."},
+			"Run budget: USD 1.00 at list (List-equivalent, not billed) is within the USD 5.00 budget, but a ledger did not attribute every row, so this rule stays neutral."},
 		{"over the budget", policy.Failure, policy.Result{Rule: policy.RuleRunBudget, Outcome: policy.Fail, Reason: policy.ReasonOverLimit, LimitUSD: "0.001", CostUSD: realTotal},
 			"Over budget: " + figure + ", over the USD 0.001 run budget.", ""},
 		{"within on checked rows", policy.Success, policy.Result{Rule: policy.RuleRunBudget, Outcome: policy.Pass, Reason: policy.ReasonWithinLimit, LimitUSD: "5", CostUSD: "0.1"},

@@ -37,7 +37,7 @@ costroid demo --state capped   # a run stopped at its cap; also failure and skip
 
 ## Try it on a pull request
 
-Already running an agent? [Add Costroid to its workflow](#add-it-to-the-workflow-you-have). If not, this sets one up: Claude Code reviews each push, and Costroid posts the cost.
+Claude Code reviews each push, and Costroid posts the cost. Already running an agent? [Add Costroid to its workflow](#add-it-to-the-workflow-you-have).
 
 You need a GitHub repository, the GitHub CLI signed in, and an Anthropic API key. Each push runs Claude Code on that key, and stops past USD 5. From the repository's root:
 
@@ -47,7 +47,7 @@ costroid init github --agent claude --pr
 
 On a Claude subscription, pass `--agent claude-code-action --auth subscription`, and paste the token `claude setup-token` prints.
 
-It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes files. On GitLab:
+It asks whether to post the review, writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes files. On GitLab:
 
 ```sh
 costroid init gitlab --agent claude   # writes the pipeline's template, and names the two CI/CD variables to set and the push that is left
@@ -112,7 +112,7 @@ costroid init github --agent none       # the same on each pull request, with no
 For [a server and NAT gateway](docs/infrastructure.md#a-first-figure), 2026-12-22:
 
 ```text
-USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+USD 135.102 a month for 2026-12 (744 hours): the change adds USD 135.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
 ```
 
