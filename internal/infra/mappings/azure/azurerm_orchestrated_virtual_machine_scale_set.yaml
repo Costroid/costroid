@@ -207,7 +207,7 @@ let:
   # images on the Marketplace usually have, and some Windows ones are small.
   image_of: 'known("source_image_reference[0].publisher") && known("source_image_reference[0].sku") ? attr("source_image_reference[0].publisher").lowerAscii() + " " + attr("source_image_reference[0].sku").lowerAscii() : ""'
   image_gb: 'image_of.startsWith("canonical ") ? 30 : image_of.startsWith("microsoftwindowsserver ") && !image_of.contains("small") ? 127 : 0'
-  os_disk_gb: 'image_gb == 0 || known_later("os_disk[0].disk_size_gb") ? attr("os_disk[0].disk_size_gb") : attr("os_disk[0].disk_size_gb", image_gb, "Microsoft states that an OS disk whose size is not set is usually 30 GiB on Linux and 127 GiB on Windows")'
+  os_disk_gb: 'image_gb == 0 || known_later("os_disk[0].disk_size_gb") ? attr("os_disk[0].disk_size_gb") : usual("os_disk[0].disk_size_gb", image_gb, "Microsoft states that an OS disk whose size is not set is usually 30 GiB on Linux and 127 GiB on Windows")'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
   # Red Hat states a plain image by its version, such as 9-lvm-gen2, and its
