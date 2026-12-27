@@ -1,6 +1,14 @@
-month 2026-12, 744 hours; before 0, after 3712.8936
+month 2026-12, 744 hours; before 0, after 4980.41104
 google_container_cluster.prod
   after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.tools
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, 6B92-A835-08AB0 in global, complete
+  after default pool vcpus: 1488 Hours x 0.0658 USD = 97.9104 USD, E894-F9B8-3B410 in europe-west3, complete
+  after default pool memory: 5952 GiB-Hours x 0.00872 USD = 51.90144 USD, 30F0-45DF-F7890 in europe-west3, complete
+  after default pool boot disks: 80 GiB-Months x 0.14 USD = 11.2 USD, 3AEC-A178-88B20 in europe-west3, complete
+  note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
+  left out default pool boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_container_node_pool.batch
   after vcpus: 8928 Hours x 0.0102 USD = 91.0656 USD, D4FD-4F7D-737D0 in europe-west3, complete
@@ -8,6 +16,12 @@ google_container_node_pool.batch
   after boot disks: 300 GiB-Months x 0.179 USD = 53.7 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type, node_config[0].disk_size_gb defaulted to 100: GKE makes 100 GiB boot disks when the plan names no size
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out autoscaling: The pool scales with load. It is priced at its minimum node count, and nodes added past it are not priced.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_container_node_pool.builds
+  after vcpus: 8928 Hours x 0.0386 USD = 344.6208 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 35712 GiB-Hours x 0.00515 USD = 183.9168 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disks: 1500 GiB-Months x 0.3 USD = 450 USD, 378C-9DAC-0A5A0 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_container_node_pool.general
   after vcpus: 35712 Hours x 0.0558 USD = 1992.7296 USD, 53BB-FF1B-0C910 in europe-west3, complete
