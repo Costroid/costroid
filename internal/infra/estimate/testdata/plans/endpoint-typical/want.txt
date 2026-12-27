@@ -6,11 +6,11 @@ aws_subnet.app["b"]
 aws_subnet.app["c"]
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_vpc_endpoint.ecr["ecr.api"]
-  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: subnet_ids counts every subnet of aws_subnet.app, and the plan does not tell whether it takes fewer
   after data processed: 2 GB x 0.012 USD = 0.024 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 2, from the usage file's aws_vpc_endpoint.ecr["ecr.api"]
   note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_vpc_endpoint.ecr["ecr.dkr"]
-  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: subnet_ids counts every subnet of aws_subnet.app, and the plan does not tell whether it takes fewer
   after data processed: 340.5 GB x 0.012 USD = 4.086 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 340.5, from the usage file's aws_vpc_endpoint.ecr["ecr.dkr"]
   note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_vpc_endpoint.inspect

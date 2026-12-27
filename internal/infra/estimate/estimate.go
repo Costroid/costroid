@@ -1154,6 +1154,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		NamesMore: func(paths ...string) bool {
 			return p.NamesMore(resource, paths...)
 		},
+		MayTakeFewer: func(paths ...string) (path, subnets string) {
+			return p.MayTakeFewer(resource, object, paths...)
+		},
 		RefConfigured: func(path, resourceType, name string) bool {
 			return p.ReferencedConfigured(resource, path, resourceType, name)
 		},

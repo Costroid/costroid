@@ -1168,14 +1168,18 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 			if gaps > 0 {
 				return nil, false
 			}
-			held = nil
-			for _, id := range ids {
-				named = true
-				zone, ok := p.subnetByID(id)
-				if !ok {
-					return nil, false
-				}
-				held = append(held, zone)
+			stated, ok := p.zonesOfIDs(ids)
+			if !ok {
+				return nil, false
+			}
+			named = named || len(ids) > 0
+			held = stated
+		}
+		// A list that the plan states can also hold fewer than its references
+		// name, as slice() takes a part of them. Each id then says which.
+		if known && gaps == 0 && len(ids) > 0 && len(held) > len(ids) {
+			if stated, ok := p.zonesOfIDs(ids); ok {
+				held = stated
 			}
 		}
 		for _, zone := range held {
@@ -1186,6 +1190,46 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 		return nil, false
 	}
 	return slices.Sorted(maps.Keys(found)), true
+}
+
+// MayTakeFewer answers the one of paths whose attribute refers to subnets in
+// several zones as a whole, and those subnets, as aws_subnet.private, when the
+// plan does not tell which of them the attribute takes. The plan writes
+// aws_subnet.private[*].id and slice(aws_subnet.private[*].id, 0, 1) alike, and
+// SubnetZones answers the zones of them all. Both are empty when each subnet is
+// named by itself, or the plan states the ids.
+func (p *Plan) MayTakeFewer(r Resource, object Object, paths ...string) (path, subnets string) {
+	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+	for _, path := range paths {
+		if ids, known := subnetIDs(object, path); known && len(ids) > 0 {
+			if _, ok := p.zonesOfIDs(ids); ok {
+				continue
+			}
+		}
+		targets, ok := p.follow(prefix, "", p.refs(r, strings.ReplaceAll(path, "[].", ".")), 0)
+		if !ok {
+			continue
+		}
+		for _, target := range p.among(targets, "aws_subnet") {
+			if zones, ok := p.targetZones(r, target); ok && len(slices.Compact(slices.Sorted(slices.Values(zones)))) > 1 {
+				return path, target.address
+			}
+		}
+	}
+	return "", ""
+}
+
+// zonesOfIDs answers the zone of each subnet named by its id. ok is false when
+// the plan does not hold one of them.
+func (p *Plan) zonesOfIDs(ids []string) (zones []string, ok bool) {
+	for _, id := range ids {
+		zone, ok := p.subnetByID(id)
+		if !ok {
+			return nil, false
+		}
+		zones = append(zones, zone)
+	}
+	return zones, true
 }
 
 // Referenced answers the resource of resourceType that the attribute at
