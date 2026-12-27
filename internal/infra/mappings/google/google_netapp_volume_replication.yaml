@@ -39,9 +39,12 @@ usage:
     unit: GiB
     description: The data the replication sends in a month, after compression. In the first month that is all the data of the volume.
 let:
-  from: 'ref_attr("volume_name", "google_netapp_volume", "location", "")'
+  # The replication is made in the location of its source volume.
+  from: 'attr("location")'
+  pool: 'attr("destination_volume_parameters[0].storage_pool", "")'
+  to: 'pool.contains("/locations/") ? pool.split("/locations/")[1].split("/")[0] : ref_attr("destination_volume_parameters[0].storage_pool", "google_netapp_storage_pool", "location", "")'
   # A location is a region or, for a zonal pool, a zone of it.
-  one_region: 'from != "" && from.matches("^" + attr("location").split("-")[0] + "-" + attr("location").split("-")[1] + "(-[a-z])?$")'
+  one_region: 'to != "" && to.matches("^" + from.split("-")[0] + "-" + from.split("-")[1] + "(-[a-z])?$")'
 not_priced:
   - name: schedule
     when: 'known("replication_schedule") && !(attr("replication_schedule") in table("schedules"))'
