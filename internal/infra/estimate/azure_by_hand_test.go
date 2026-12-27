@@ -372,3 +372,23 @@ func TestAPlanWithZoneBalancingRunsTwoInstances(t *testing.T) {
 		t.Errorf("%s: %q", part, left[part])
 	}
 }
+
+// TestWhatASwitchAddsToABillIsNamed names the charges that one attribute
+// turns on beside those of the resource.
+func TestWhatASwitchAddsToABillIsNamed(t *testing.T) {
+	for _, c := range []struct {
+		golden, address, part, says string
+		set                         map[string]any
+		named                       bool
+	}{
+		{"az-firewall-typical", "azurerm_firewall_policy.branch", "policy analytics", "by the hour for each policy", map[string]any{"insights": []any{map[string]any{"enabled": true}}}, true},
+		{"az-firewall-typical", "azurerm_firewall_policy.branch", "policy analytics", "", map[string]any{"insights": []any{map[string]any{"enabled": false}}}, false},
+		{"az-mysql-typical", "azurerm_mysql_flexible_server.shop", "accelerated logs", "General Purpose", map[string]any{"storage": []any{map[string]any{"log_on_disk_enabled": true, "size_gb": 64}}}, true},
+		{"az-mysql-typical", "azurerm_mysql_flexible_server.shop", "accelerated logs", "", map[string]any{"sku_name": "MO_Standard_E2ds_v4", "storage": []any{map[string]any{"log_on_disk_enabled": true, "size_gb": 64}}}, false},
+	} {
+		_, left := azureParts(t, c.golden, sqlEdit(c.address, c.set))
+		if got := left[c.address+" "+c.part]; (got != "") != c.named || !strings.Contains(got, c.says) {
+			t.Errorf("%s with %v: %q", c.address, c.set, got)
+		}
+	}
+}
