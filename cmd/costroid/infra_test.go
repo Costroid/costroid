@@ -480,7 +480,7 @@ func TestTheTableExplainsTheQualitiesItHolds(t *testing.T) {
 // sole-tenant golden: the VM's vCPUs and memory, priced on its node group,
 // and the node template's nodes are said to be priced elsewhere, in the table
 // and on stderr, and the count of parts left out holds only the VM's data
-// transfer.
+// transfer and the nodes a group adds as it scales.
 func TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut(t *testing.T) {
 	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "gce-sole-tenant")
 	t.Chdir(t.TempDir())
@@ -491,7 +491,7 @@ func TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut(t *testing.T) {
 	for _, want := range []string{
 		"google_compute_node_template.dedicated  nodes",
 		"priced elsewhere\n",
-		"2 parts are left out, and no figure here holds their cost: stderr names each.",
+		"3 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("no %q in:\n%s", want, stdout)
