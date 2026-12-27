@@ -36,6 +36,14 @@ sources:
     retrieved: 2026-12-22
     for: storage is billed by the gigabyte-month
     quote: "Data stored on managed storage will be billed by gigabyte-months."
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-27
+    for: a vector search collection has compute of its own
+    quote: "A vector search collection cannot share OCUs with search and time series collections"
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-27
+    for: the storage of a NextGen collection has the price of hot storage
+    quote: "Hot storage holds recent, frequently accessed data for low-latency queries and is billed in gigabyte-months."
 usage:
   indexing_ocu_hours:
     kind: number
@@ -51,10 +59,12 @@ usage:
     description: The data the collection holds on average in a month.
 let:
   grouped: 'configured("collection_group_name")'
+  next_generation: 'grouped && ref_state("collection_group_name", "aws_opensearchserverless_collection_group", "generation") == "known" && ref_attr("collection_group_name", "aws_opensearchserverless_collection_group", "generation") == "NEXTGEN"'
   first: '!configured("collection_group_name") && rank_in_region() == 1'
   shares: '!configured("collection_group_name") && rank_in_region() > 1'
   least_hours: 'attr("standby_replicas", "ENABLED") == "DISABLED" ? month_hours() / 2 : month_hours()'
 location: region()
+rank_by: 'attr("type", "TIMESERIES") == "VECTORSEARCH" ? "vector" : "other"'
 # The bill charges the compute under the account, since collections share it.
 bill_id:
   value: attr("arn")
@@ -64,7 +74,7 @@ not_priced:
   - name: shared compute
     note: true
     when: 'shares'
-    reason: AWS bills the compute of collections with the same encryption key once. The least of it is priced on the plan's first collection in the Region.
+    reason: AWS bills the compute of collections with the same encryption key once, that of vector search collections apart from the others. The least of it is priced on the plan's first collection of either kind in the Region.
   - name: compute of the group
     note: true
     when: 'grouped'
@@ -112,5 +122,5 @@ components:
     category: Storage
     unit: GB-Months
     where:
-      operation: '"StorageUsedInS3ByteHour"'
+      operation: 'next_generation ? "StorageUsedInHotByteHour" : "StorageUsedInS3ByteHour"'
     quantity: 'usage("storage_gb")'

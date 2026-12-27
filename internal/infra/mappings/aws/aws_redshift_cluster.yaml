@@ -36,6 +36,10 @@ sources:
     retrieved: 2026-12-22
     for: automated snapshots are free, and manual ones are billed
     quote: "offered at no charge and can be retained for a maximum of 35 days."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/internal/service/redshift/cluster.go
+    retrieved: 2026-12-27
+    for: the provider makes a cluster of number_of_nodes nodes, whatever cluster_type says
+    quote: "if v := d.Get(\"number_of_nodes\").(int); v > 1 {"
 usage:
   storage_gb:
     kind: number
@@ -55,7 +59,7 @@ usage:
     description: The manual snapshots kept on average in a month. Automated snapshots are free.
 let:
   kind: 'attr("node_type")'
-  inzone: '(attr("cluster_type", attr("number_of_nodes", 1) > 1 ? "multi-node" : "single-node") == "single-node" ? 1 : attr("number_of_nodes", 1))'
+  inzone: 'attr("number_of_nodes", 1)'
   nodes: 'inzone * (attr("multi_az", false) ? 2 : 1)'
   managed: 'kind.startsWith("ra3.") || kind.startsWith("rg.")'
 location: region()

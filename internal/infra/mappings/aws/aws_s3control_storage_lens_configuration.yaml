@@ -24,13 +24,17 @@ sources:
     retrieved: 2026-12-22
     for: the free tier has no charge
     quote: "S3 Storage Lens offers free tier metrics and advanced tier metrics, which you can upgrade to for an additional charge."
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens_basics_metrics_recommendations.html
+    retrieved: 2026-12-27
+    for: a dashboard that exports the expanded prefixes report is of the advanced tier
+    quote: "This report is available as an opt-in feature in all AWS Regions, through the advanced pricing tier in your Storage Lens dashboard configuration."
 usage:
   objects_monitored:
     kind: number
     unit: Objects
     description: The objects the dashboard watches over the month.
 let:
-  advanced: 'attr("storage_lens_configuration[0].enabled") && (attr("storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_cost_optimization_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_data_protection_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_performance_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].detailed_status_code_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].activity_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_cost_optimization_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_data_protection_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_performance_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].detailed_status_code_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].prefix_level[0].storage_metrics[0].enabled", false) || attr("storage_lens_configuration[0].data_export[0].cloud_watch_metrics[0].enabled", false))'
+  advanced: 'attr("storage_lens_configuration[0].enabled") && (attr("storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_cost_optimization_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_data_protection_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_performance_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].detailed_status_code_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].activity_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_cost_optimization_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_data_protection_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_performance_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].detailed_status_code_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].prefix_level[0].storage_metrics[0].enabled", false) || attr("storage_lens_configuration[0].expanded_prefixes_data_export", []).size() > 0 || attr("storage_lens_configuration[0].data_export[0].cloud_watch_metrics[0].enabled", false))'
 location: region()
 by_use: 'true'
 components:

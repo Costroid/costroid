@@ -460,6 +460,7 @@
   "BlockDeviceMappings[].Ebs.VolumeType": "string",
   "CreditSpecification": "object",
   "CreditSpecification.CPUCredits": "string",
+  "HostResourceGroupArn": "string",
   "ImageId": "string",
   "InstanceType": "string",
   "LaunchTemplate": "object",
@@ -558,6 +559,7 @@
  "AWS::EC2::Volume": {
   "AvailabilityZone": "string",
   "Iops": "integer",
+  "OutpostArn": "string",
   "Size": "integer",
   "Throughput": "integer",
   "VolumeType": "string"
@@ -1189,12 +1191,14 @@
  },
  "AWS::OpenSearchServerless::Collection": {
   "CollectionGroupName": "string",
-  "StandbyReplicas": "string"
+  "StandbyReplicas": "string",
+  "Type": "string"
  },
  "AWS::OpenSearchServerless::CollectionGroup": {
   "CapacityLimits": "object",
   "CapacityLimits.MinIndexingCapacityInOcu": "number",
-  "CapacityLimits.MinSearchCapacityInOcu": "number"
+  "CapacityLimits.MinSearchCapacityInOcu": "number",
+  "Generation": "string"
  },
  "AWS::OpenSearchServerless::VpcEndpoint": {
   "SubnetIds": "list"
@@ -1248,10 +1252,12 @@
   "AllocatedStorage": "string",
   "AutomaticBackupReplicationRegion": "string",
   "AvailabilityZone": "string",
+  "BackupTarget": "string",
   "DBClusterIdentifier": "string",
   "DBInstanceClass": "string",
   "DBSubnetGroupName": "string",
   "DatabaseInsightsMode": "string",
+  "DedicatedLogVolume": "boolean",
   "EnablePerformanceInsights": "boolean",
   "Engine": "string",
   "EngineLifecycleSupport": "string",
@@ -1367,6 +1373,7 @@
   "StorageLensConfiguration.DataExport": "object",
   "StorageLensConfiguration.DataExport.CloudWatchMetrics": "object",
   "StorageLensConfiguration.DataExport.CloudWatchMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.ExpandedPrefixesDataExport": "object",
   "StorageLensConfiguration.IsEnabled": "boolean"
  },
  "AWS::S3Express::DirectoryBucket": {
@@ -1397,6 +1404,9 @@
  },
  "AWS::SQS::Queue": {
   "FifoQueue": "boolean"
+ },
+ "AWS::SSM::MaintenanceWindowTask": {
+  "TaskType": "string"
  },
  "AWS::SSM::Parameter": {
   "Tier": "string"
@@ -1514,5 +1524,9 @@
  },
  "AWS::WAFv2::WebACLAssociation": {
   "ResourceArn": "string"
+ },
+ "AWS::XRay::Group": {
+  "InsightsConfiguration": "object",
+  "InsightsConfiguration.InsightsEnabled": "boolean"
  }
 }

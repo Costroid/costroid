@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: the storage of the online store is billed by the gigabyte
     quote: "data storage is charged per GB per month."
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-27
+    for: the least the in-memory store is billed for
+    quote: "There is a minimum data storage charge of 5 GiB (5.37 GB) per hour for the in-memory online store."
 usage:
   write_request_units:
     kind: number
@@ -48,6 +52,10 @@ not_priced:
     note: true
     when: 'configured("offline_store_config")'
     reason: What the offline store holds is billed as S3 storage, on the bucket it writes to.
+  - name: least of the in memory store
+    note: true
+    when: 'online && in_memory'
+    reason: AWS bills an in-memory store for 5 GiB, which are 5.37 GB, at every hour at least, however little it holds. State online_store_gb as 5.37 for a smaller one.
 components:
   - name: write requests
     service: AmazonSageMaker

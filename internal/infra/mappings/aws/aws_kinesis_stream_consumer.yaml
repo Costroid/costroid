@@ -28,7 +28,9 @@ usage:
 let:
   told: 'ref_state("stream_arn", "aws_kinesis_stream", "stream_mode_details[0].stream_mode")'
   on_demand: 'told == "known" && ref_attr("stream_arn", "aws_kinesis_stream", "stream_mode_details[0].stream_mode") == "ON_DEMAND"'
-  provisioned: '!on_demand && (told == "known" || told == "unset" || usage_stated("shards"))'
+  # The provider leaves the mode of a stream that states none to the apply.
+  left_out: 'told == "unknown" && !ref_known_later("stream_arn", "aws_kinesis_stream", "stream_mode_details[0].stream_mode") && !ref_known_later("stream_arn", "aws_kinesis_stream", "stream_mode_details")'
+  provisioned: '!on_demand && (told == "known" || told == "unset" || left_out || usage_stated("shards"))'
 location: region()
 not_priced:
   - name: capacity mode

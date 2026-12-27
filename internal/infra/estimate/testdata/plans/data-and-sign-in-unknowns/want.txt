@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 15.4699
+month 2026-12, 744 hours; before 0, after 16.7539
 aws_acmpca_certificate_authority.asked
   after certificate authority: 1 CertificateAuthorities x 0.0619 USD = 0.0619 USD, PCASKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out certificates: certificates is not set in the usage file, so the quantity is not known; the price is USD 0.1683 per unit Certificates
@@ -40,8 +40,7 @@ aws_glue_job.later
   left out job runs: worker_type is not known until apply, and the mapping gives no default
   left out job runs with more memory: worker_type is not known until apply, and the mapping gives no default
 aws_glue_job.quarter
-  no fixed monthly charge
-  left out job runs: dpus is not set in the usage file, so the quantity is not known; the price is USD 0.2568 per unit DPU-Hours
+  after job runs: 5 DPU-Hours x 0.2568 USD = 1.284 USD, GLUSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 600, from the usage file's aws_glue_job.quarter
 aws_glue_job.sizeless
   no fixed monthly charge
   left out job runs: dpus is not set in the usage file, so the quantity is not known; the price is USD 0.2568 per unit DPU-Hours
