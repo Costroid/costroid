@@ -666,7 +666,9 @@ types:
   Microsoft.Compute/disks:
     as: azurerm_managed_disk
     settings:
+      disk_iops_read_only: {from: properties.diskIOPSReadOnly}
       disk_iops_read_write: {from: properties.diskIOPSReadWrite}
+      disk_mbps_read_only: {from: properties.diskMBpsReadOnly}
       disk_mbps_read_write: {from: properties.diskMBpsReadWrite}
       disk_size_gb: {from: properties.diskSizeGB}
       max_shares: {from: properties.maxShares}

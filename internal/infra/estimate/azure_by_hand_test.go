@@ -162,3 +162,31 @@ func TestAClusterWithAddressesOfThePlanGetsNoneFromAKS(t *testing.T) {
 		"azurerm_public_ip.egress[1] address":                   "744 Hours complete",
 	})
 }
+
+// TestASharedDiskPaysWhatItGivesMachinesThatOnlyRead prices the IOPS and the
+// throughput of a shared Ultra Disk and Premium SSD v2: those of the machines
+// that write and of those that only read, together. A v2 disk has 3,000 IOPS
+// and 125 MB/s of them free.
+func TestASharedDiskPaysWhatItGivesMachinesThatOnlyRead(t *testing.T) {
+	const ultra, v2 = "azurerm_managed_disk.ultra", "azurerm_managed_disk.v2"
+	shared := func(address string, iops, mbps int) func(change map[string]any) {
+		return sqlEdit(address, map[string]any{"max_shares": 3, "disk_iops_read_write": 5000, "disk_mbps_read_write": 200, "disk_iops_read_only": iops, "disk_mbps_read_only": mbps})
+	}
+	partsAre(t, "az-disk-typical", shared(ultra, 20000, 800), map[string]string{
+		ultra + " ultra iops":       "18600000 Hours complete",
+		ultra + " ultra throughput": "744000 Hours complete",
+	})
+	partsAre(t, "az-disk-typical", shared(v2, 10000, 400), map[string]string{
+		v2 + " premium ssd v2 iops":       "8928000 Hours complete",
+		v2 + " premium ssd v2 throughput": "353400 Hours complete",
+	})
+	partsAre(t, "az-disk-typical", sqlEdit(ultra, map[string]any{"max_shares": 1, "disk_iops_read_write": 5000, "disk_iops_read_only": 0}), map[string]string{
+		ultra + " ultra iops": "3720000 Hours complete",
+	})
+	for address, named := range map[string]bool{ultra: false, v2: false, "azurerm_managed_disk.database": true} {
+		_, left := azureParts(t, "az-disk-typical", sqlEdit(address, map[string]any{"max_shares": 2}))
+		if (left[address+" shared disk mounts"] != "") != named {
+			t.Errorf("%s: mounts named %q", address, left[address+" shared disk mounts"])
+		}
+	}
+}
