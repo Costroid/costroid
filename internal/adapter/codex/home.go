@@ -134,7 +134,6 @@ func (r *homeReading) report() adapter.Report {
 		if report.SessionID == "" && !file.subagent {
 			report.SessionID, report.AgentVersion = file.log.thread, file.log.version
 		}
-		report.Requests = append(report.Requests, file.log.requests...)
 		if version := file.log.version; !slices.Contains(recordedVersions, version) && !slices.Contains(versions, version) {
 			versions = append(versions, version)
 		}
@@ -157,7 +156,7 @@ func (r *homeReading) report() adapter.Report {
 		report.Warnings = append(report.Warnings, fmt.Sprintf("the rollout files show %s sent with no usage settled, the last at %s: Codex writes usage only when a request completes, so %s not counted",
 			counted(report.Unrecorded, "model request"), lastSent.UTC().Format(time.RFC3339Nano), plural(report.Unrecorded, "that request is", "those requests are")))
 	}
-	report.Requests = withReviews(report.Requests, r.logs())
+	report.Requests = withReviews(r.logs())
 	if reviewsUnseen(r.logs()) {
 		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
 	}

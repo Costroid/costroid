@@ -318,11 +318,7 @@ func readSDKMeta(path string) (sdkMeta, bool, error) {
 // requests are every request of the run's threads, in the order the threads
 // were found.
 func (s *SDKSession) requests() []adapter.Request {
-	var all []adapter.Request
-	for _, thread := range s.threads {
-		all = append(all, thread.log.requests...)
-	}
-	return withReviews(all, s.logs())
+	return withReviews(s.logs())
 }
 
 func (s *SDKSession) logs() []*rolloutLog {
@@ -388,10 +384,8 @@ func (s *SDKSession) threadReports() []adapter.Report {
 	logsOf := map[string][]*rolloutLog{}
 	for _, thread := range s.threads {
 		root := s.rootOf[thread.meta.ID]
-		at, ok := index[root]
-		if !ok {
-			at = len(reports)
-			index[root] = at
+		if _, ok := index[root]; !ok {
+			index[root] = len(reports)
 			reports = append(reports, adapter.Report{
 				SessionID:    root,
 				AgentVersion: thread.log.version,
@@ -399,12 +393,10 @@ func (s *SDKSession) threadReports() []adapter.Report {
 				CostSource:   costSourceRollout,
 			})
 		}
-		reports[at].Requests = append(reports[at].Requests, thread.log.requests...)
 		logsOf[root] = append(logsOf[root], &thread.log)
 	}
 	for root, logs := range logsOf {
-		at := index[root]
-		reports[at].Requests = withReviews(reports[at].Requests, logs)
+		reports[index[root]].Requests = withReviews(logs)
 	}
 	return reports
 }

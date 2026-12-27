@@ -215,12 +215,7 @@ func (s *Session) threadStart() (string, time.Time) {
 // requests are the thread's own requests, then each subagent's, then the
 // reviews no file of their own holds.
 func (s *Session) requests() []adapter.Request {
-	var all []adapter.Request
-	logs := s.logs()
-	for _, log := range logs {
-		all = append(all, log.requests...)
-	}
-	return s.sent(withReviews(all, logs))
+	return s.sent(withReviews(s.logs()))
 }
 
 // logs are the thread's own file and each subagent's.

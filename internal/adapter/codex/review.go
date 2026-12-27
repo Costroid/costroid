@@ -51,21 +51,39 @@ func (l *rolloutLog) applyReview(message eventMessage, at time.Time, asked asked
 	l.reviews = append(l.reviews, request)
 }
 
-// withReviews adds the reviews the files name to the requests they settled,
+// withReviews are the requests the files settled and the reviews they name,
 // each response once. A review the reviewer's own file holds is among them
-// already, and a subagent that starts with its parent's history can repeat the
-// parent's responses in its own file, under the same response ids.
-func withReviews(requests []adapter.Request, logs []*rolloutLog) []adapter.Request {
-	all := slices.Clone(requests)
-	for _, log := range logs {
-		all = append(all, log.reviews...)
+// already. A subagent that starts with its parent's history can repeat the
+// parent's responses in its own file, under the same ids and with the same
+// tokens. Within one file the running total moved by each request, so none of
+// its own is a repeat, even where a gateway gives every response one id.
+func withReviews(logs []*rolloutLog) []adapter.Request {
+	type response struct {
+		id     string
+		tokens adapter.Tokens
 	}
-	held := make(map[string]bool, len(all))
-	return slices.DeleteFunc(all, func(request adapter.Request) bool {
-		repeated := held[request.ID]
-		held[request.ID] = true
-		return repeated
-	})
+	var all []adapter.Request
+	settled, named := map[response]bool{}, map[string]bool{}
+	for _, log := range logs {
+		before := len(all)
+		for _, request := range log.requests {
+			if !settled[response{request.ID, request.Tokens}] {
+				all = append(all, request)
+			}
+		}
+		for _, request := range all[before:] {
+			settled[response{request.ID, request.Tokens}], named[request.ID] = true, true
+		}
+	}
+	for _, log := range logs {
+		for _, review := range log.reviews {
+			if !named[review.ID] {
+				named[review.ID] = true
+				all = append(all, review)
+			}
+		}
+	}
+	return all
 }
 
 // reviewsUnseen reports whether a reviewer worked and no file names a review.
