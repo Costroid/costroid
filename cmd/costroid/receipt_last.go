@@ -50,7 +50,7 @@ func printLastSession(getenv func(string) string, now time.Time, find locate, st
 		return fmt.Errorf("read Claude Code's session files under %s: %w", config, err)
 	}
 	home := codexDirectory(getenv)
-	other, foundOther, unreadToo, err := codex.ReadLastLocal(home, here.roots)
+	other, foundOther, unreadToo, err := codex.ReadLastLocal(home, here.roots, last.Last)
 	if err != nil {
 		return fmt.Errorf("read Codex's session files under %s: %w", home, err)
 	}
@@ -115,7 +115,7 @@ func printSession(session adapter.LocalSession, here sessionGround, running stri
 	if err != nil {
 		return err
 	}
-	facts := wrap(fmt.Sprintf("Session %s began %s and was last used %s.", session.Report.SessionID, session.Began.UTC().Format(sessionTime), session.Last.UTC().Format(sessionTime)), terminalWidth)
+	facts := wrap(fmt.Sprintf("Session %s began %s and was last used %s.", cli.OneLine(session.Report.SessionID), session.Began.UTC().Format(sessionTime), session.Last.UTC().Format(sessionTime)), terminalWidth)
 	if state := sessionState(session, running, now); state != "" {
 		facts += wrap(state, terminalWidth)
 	}
@@ -177,7 +177,7 @@ func (p receiptPrices) byModel(session adapter.LocalSession, requests []adapter.
 		if err != nil {
 			return "", err
 		}
-		table = append(table, fmt.Sprintf("| %s | %d | %s |", model, len(own), listAmount(priced)))
+		table = append(table, fmt.Sprintf("| %s | %d | %s |", cli.OneLine(model), len(own), listAmount(priced)))
 	}
 	return alignedTable(table) + "\n", nil
 }

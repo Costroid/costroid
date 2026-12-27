@@ -51,23 +51,21 @@ func (l *rolloutLog) applyReview(message eventMessage, at time.Time, asked asked
 	l.reviews = append(l.reviews, request)
 }
 
-// withReviews adds the reviews the files name to the requests they settled. A
-// review the reviewer's own file holds is among them already, under the same
-// response id.
+// withReviews adds the reviews the files name to the requests they settled,
+// each response once. A review the reviewer's own file holds is among them
+// already, and a subagent that starts with its parent's history can repeat the
+// parent's responses in its own file, under the same response ids.
 func withReviews(requests []adapter.Request, logs []*rolloutLog) []adapter.Request {
-	held := make(map[string]bool, len(requests))
-	for _, request := range requests {
-		held[request.ID] = true
-	}
+	all := slices.Clone(requests)
 	for _, log := range logs {
-		for _, review := range log.reviews {
-			if !held[review.ID] {
-				held[review.ID] = true
-				requests = append(requests, review)
-			}
-		}
+		all = append(all, log.reviews...)
 	}
-	return requests
+	held := make(map[string]bool, len(all))
+	return slices.DeleteFunc(all, func(request adapter.Request) bool {
+		repeated := held[request.ID]
+		held[request.ID] = true
+		return repeated
+	})
 }
 
 // reviewsUnseen reports whether a reviewer worked and no file names a review.
