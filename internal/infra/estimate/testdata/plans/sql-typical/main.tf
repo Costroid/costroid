@@ -41,3 +41,30 @@ resource "google_sql_database_instance" "reports" {
     disk_size = 50
   }
 }
+
+# A stopped instance is charged for its storage, not for its machine.
+resource "google_sql_database_instance" "stopped" {
+  name                = "stopped"
+  database_version    = "POSTGRES_15"
+  deletion_protection = false
+  settings {
+    tier              = "db-custom-2-7680"
+    edition           = "ENTERPRISE"
+    activation_policy = "NEVER"
+    disk_size         = 100
+  }
+}
+
+# Hyperdisk Balanced has prices of its own, and is the only disk of an N4.
+resource "google_sql_database_instance" "hyperdisk" {
+  name                = "hyperdisk"
+  database_version    = "POSTGRES_17"
+  deletion_protection = false
+  settings {
+    tier                       = "db-custom-N4-2-8192"
+    edition                    = "ENTERPRISE"
+    disk_type                  = "HYPERDISK_BALANCED"
+    disk_size                  = 100
+    data_disk_provisioned_iops = 6000
+  }
+}
