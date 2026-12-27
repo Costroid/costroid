@@ -448,7 +448,7 @@ A mapping states an expression that several of its parts read once, under `let`,
 
 Each `attr()` and `usage()` has the kind the provider's schema or the usage key declares: text, a whole number, true or false, or a list. A mapping that uses one as another kind is refused when the mappings load, before any plan is read.
 
-A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
+A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. An Azure VM whose size the price list states at zero is left out and named as well, as Azure gives none away. None of these is ever priced at zero.
 
 On AWS the list also holds AWS Organizations, IAM Identity Center, Resource Access Manager, AWS Budgets, scaling targets and schedules, EventBridge rules, Systems Manager documents and maintenance windows, CodeDeploy, AWS Batch queues and job definitions, Lake Formation permissions, and the databases and tables of the Glue Data Catalog.
 
