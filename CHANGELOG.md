@@ -12,6 +12,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The check's title opens with "Over the cap" where it opened with "No budget set" for a run that cost more than its cap. A script that looks for the old words has to know the new ones. The check stays neutral.
 - `costroid serve` with `sslmode=verify-ca` in its database URL and no `sslrootcert` holds the certificate to the host's name. A URL whose host is not in the certificate stops connecting: name the authority with `sslrootcert`. Before, a certificate of any host passed, if a public authority had signed it.
 - Where an agent and an infrastructure estimate are in one report and `costroid.yml` limits neither, the title opens with "Infrastructure, estimated" and what the change adds to the month. What the agent's run cost comes second. It opened with "No budget set" and named the run alone.
+- A query of yours that looks for the `ServiceSubcategory` `Other` in the rows of an infrastructure estimate has to look for `Other (Compute)`, `Other (Networking)` and the like.
 
 ### Added
 
@@ -40,6 +41,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A Codex subagent that starts with its parent's history no longer counts the parent's responses twice.
 - A check that fails for the first time no longer warns that nobody has approved it.
 - A change to another machine image says when the plan does not hold the image that ran before. The estimate takes the old image to be like the new one, so a change from Linux to Windows read as no change in cost. The table notes it under each such resource, and the comment says it once beside the figure. The amounts are the same as before.
+- A row of an infrastructure estimate has a `ServiceSubcategory` that FOCUS defines under its `ServiceCategory`. Where the source states none, or one that FOCUS does not define there, it reads the category's own, such as `Other (Compute)`. It read `Other`, which FOCUS does not define.
 - Five modules moved, two of them for published faults. pgx 5.14.1 closes four, of which the one above can reach `costroid serve`. OPA 1.23.3 closes eight. Costroid's own rules meet none of them, and a policy pack of your own can: an object with lists as keys could lose a key.
 
 ## 1.0.0-alpha.71 (2026-12-28)
