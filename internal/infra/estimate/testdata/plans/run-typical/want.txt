@@ -32,6 +32,13 @@ google_cloud_run_v2_job.nightly
   after memory: 576000 GiB-Seconds x 0.00000455 USD = 2.6208 USD, 218C-F790-FE250 in europe-west3, assumed_usage: task_seconds is 144000, from the usage file's google_cloud_run_v2_job.nightly
   left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
   note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_job.scratch
+  no fixed monthly charge
+  left out cpu: task_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00003133 per unit Seconds
+  left out memory: task_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000455 per unit GiB-Seconds
+  left out ephemeral disk: The disk of each instance is charged by the GiB for as long as the instance runs, whole and not by what is written. It is not priced.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
 google_cloud_run_v2_service.api
   after cpu: 4000000 Seconds x 0.0000317 USD = 126.8 USD, 342D-609D-87FF0 in me-west1, assumed_usage: instance_seconds is 4000000, from the usage file's google_cloud_run_v2_service.api
   after memory: 2000000 GiB-Seconds x 0.0000041 USD = 8.2 USD, FFE0-FD6D-00F50 in me-west1, assumed_usage: instance_seconds is 4000000, from the usage file's google_cloud_run_v2_service.api
@@ -41,6 +48,14 @@ google_cloud_run_v2_service.api
 google_cloud_run_v2_service.manual
   after minimum instances cpu: 8035200 Seconds x 0.0000253 USD = 203.29056 USD, 39F7-8D5D-C5AC0 in me-west1, complete
   after minimum instances memory: 5747222.90039 GiB-Seconds x 0.0000033 USD = 18.965835571287 USD, D4F7-17D2-2A990 in me-west1, complete
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.scratch
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out ephemeral disk: The disk of each instance is charged by the GiB for as long as the instance runs, whole and not by what is written. It is not priced.
   left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
   note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
 google_cloud_run_v2_service.warm
@@ -56,5 +71,12 @@ google_cloud_run_v2_service.worker
   after minimum instances memory: 5356800 GiB-Seconds x 0.00000429 USD = 22.980672 USD, 0210-201D-82080 in europe-west3, complete
   after cpu: 321600 Seconds x 0.00003289 USD = 10.577424 USD, 6031-170B-AFE30 in europe-west3, assumed_usage: instance_seconds is 3000000, from the usage file's google_cloud_run_v2_service.worker
   after memory: 643200 GiB-Seconds x 0.00000429 USD = 2.759328 USD, 0210-201D-82080 in europe-west3, assumed_usage: instance_seconds is 3000000, from the usage file's google_cloud_run_v2_service.worker
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.scratch
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000193 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000207 per unit GiB-Seconds
+  left out ephemeral disk: The disk of each instance is charged by the GiB for as long as the instance runs, whole and not by what is written. It is not priced.
   left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
   note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
