@@ -2022,3 +2022,48 @@ groups:
     part_of: aws_opensearch_vpc_endpoint
     types:
       - aws_opensearch_authorize_vpc_endpoint_access
+  - source:
+      url: https://aws.amazon.com/vpc/lattice/pricing/
+      retrieved: 2026-12-27
+      for: a service network, and what joins it, have no charge
+      quote: "VPC association and Service Network Endpoints are available at no additional cost."
+    types:
+      - aws_vpclattice_service_network
+      - aws_vpclattice_service_network_service_association
+      - aws_vpclattice_service_network_vpc_association
+  - source:
+      url: https://aws.amazon.com/vpc/lattice/pricing/
+      retrieved: 2026-12-27
+      for: a service's hours, data and requests are its whole price, whatever listeners, targets and policies it has
+      quote: "Three dimensions determine the cost of using Amazon VPC Lattice: the number of services provisioned, data processing charges for traffic to and from each service, and the number of HTTP requests"
+    part_of: aws_vpclattice_service
+    types:
+      - aws_vpclattice_access_log_subscription
+      - aws_vpclattice_auth_policy
+      - aws_vpclattice_listener
+      - aws_vpclattice_listener_rule
+      - aws_vpclattice_target_group
+      - aws_vpclattice_target_group_attachment
+  - source:
+      url: https://aws.amazon.com/cloud-wan/pricing/
+      retrieved: 2026-12-27
+      for: a global network and what it lists have none of the four, and an accepted attachment is priced where it is made
+      quote: "Four factors determine what you pay for using AWS Cloud WAN: The number of core network edges (CNEs) deployed, the data processing charges for traffic sent through each core network edge, and the number of attachments and AWS Transit Gateway peering connections to each core network edge."
+    types:
+      - aws_networkmanager_attachment_accepter
+      - aws_networkmanager_connection
+      - aws_networkmanager_customer_gateway_association
+      - aws_networkmanager_device
+      - aws_networkmanager_global_network
+      - aws_networkmanager_link
+      - aws_networkmanager_link_association
+      - aws_networkmanager_site
+      - aws_networkmanager_transit_gateway_connect_peer_association
+      - aws_networkmanager_transit_gateway_registration
+  - source:
+      url: https://aws.amazon.com/cloud-wan/pricing/
+      retrieved: 2026-12-27
+      for: a route table attachment on a peering
+      quote: "No additional charge is incurred for Transit Gateway route table attachments that are created on top of peering connections"
+    types:
+      - aws_networkmanager_transit_gateway_route_table_attachment

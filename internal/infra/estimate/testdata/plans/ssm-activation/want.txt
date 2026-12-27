@@ -1,0 +1,8 @@
+month 2026-12, 744 hours; before 0, after 12.56
+aws_ssm_activation.quiet
+  no fixed monthly charge
+  left out sessions: sessions is not set in the usage file, so the quantity is not known; the price is USD 0.056 per unit Sessions
+  left out command invocations: command_invocations is not set in the usage file, so the quantity is not known; the price is USD 0.0023 per unit Invocations
+aws_ssm_activation.warehouse
+  after sessions: 60 Sessions x 0.056 USD = 3.36 USD, SSMSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: sessions is 60, from the usage file's aws_ssm_activation.warehouse
+  after command invocations: 4000 Invocations x 0.0023 USD = 9.2 USD, SSMSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: command_invocations is 4000, from the usage file's aws_ssm_activation.warehouse

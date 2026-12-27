@@ -1180,6 +1180,7 @@ groups:
     types:
       - azurerm_virtual_desktop_application
       - azurerm_virtual_desktop_application_group
+      - azurerm_virtual_desktop_host_pool
       - azurerm_virtual_desktop_host_pool_registration_info
       - azurerm_virtual_desktop_scaling_plan
       - azurerm_virtual_desktop_scaling_plan_host_pool_association
@@ -1513,3 +1514,11 @@ groups:
       quote: "Multi User Authorization (MUA) is free of cost by itself. So, no additional charges due to creating or using resource guards."
     types:
       - azurerm_data_protection_resource_guard
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/governance/management-groups/overview.md
+      retrieved: 2026-12-27
+      for: a management group holds subscriptions, and what is in them is billed
+      quote: "_Management groups_ provide a governance scope above subscriptions."
+    types:
+      - azurerm_management_group
+      - azurerm_management_group_subscription_association

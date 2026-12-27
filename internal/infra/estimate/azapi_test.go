@@ -434,6 +434,16 @@ func costsOf(r Resource) string {
 // does not give is not in the body, as Azure fills it in.
 func asAzapi(t *testing.T, data []byte, types map[string]azapiType) (text []byte, renamed map[string]string, ignores map[string]bool) {
 	t.Helper()
+	p, err := plan.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The table has the attributes of the newest types, and not those of a type
+	// they took the place of.
+	old := map[string]bool{}
+	for _, r := range p.Resources {
+		old[r.Address] = r.Azure == nil && r.WrittenAs() != ""
+	}
 	names := map[string]string{}
 	for name, of := range types {
 		for _, as := range of.makes() {
@@ -460,7 +470,7 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) (text []byte
 	for _, change := range list(doc["resource_changes"]) {
 		kind := change["type"].(string)
 		name, listed := names[kind]
-		if !listed || change["mode"] != "managed" {
+		if !listed || change["mode"] != "managed" || old[change["address"].(string)] {
 			continue
 		}
 		of := types[name]
@@ -481,7 +491,7 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) (text []byte
 		config["type"] = "azapi_resource"
 		config["expressions"] = of.expressions(given)
 	}
-	text, err := json.Marshal(doc)
+	text, err = json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
 	}

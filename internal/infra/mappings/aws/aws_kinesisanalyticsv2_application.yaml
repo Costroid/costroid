@@ -1,0 +1,136 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_kinesisanalyticsv2_application
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-27
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesisAnalytics/20260911124444/eu-central-1/index.csv
+    retrieved: 2026-12-27
+    for: the usage types of the KPUs, of the storage of a running application and of its snapshots
+    sha256: 21c1ab92e2f2f6a4b0de37eaec790024f486bc7f5d9a28cef978eae6f29e0820
+  - url: https://aws.amazon.com/managed-service-apache-flink/pricing/
+    retrieved: 2026-12-27
+    for: each application pays for one KPU beside those that do its work
+    quote: "For Apache Flink applications, you are charged a single additional KPU per application, used for orchestration."
+  - url: https://aws.amazon.com/managed-service-apache-flink/pricing/
+    retrieved: 2026-12-27
+    for: a Studio notebook pays for two
+    quote: "You are charged two additional KPUs per Studio application in interactive mode."
+  - url: https://aws.amazon.com/managed-service-apache-flink/pricing/
+    retrieved: 2026-12-27
+    for: the storage of each of those KPUs
+    quote: "Running Application Storage, Per GB-month (50GB of running application storage is assigned per KPU)"
+  - url: https://docs.aws.amazon.com/managed-flink/latest/java/how-pricing.html
+    retrieved: 2026-12-27
+    for: the orchestration KPU has no storage of its own on the bill
+    quote: "Monthly KPU charges: 24 hours * 30 days * (20 KPUs + 1 additional KPU for streaming application) [...] Monthly running application storage charges: 30 days * 20 KPUs * 50 GB/KPUs"
+  - url: https://docs.aws.amazon.com/managed-flink/latest/java/how-scaling.html
+    retrieved: 2026-12-27
+    for: how many KPUs a parallelism takes
+    quote: "Allocated KPUs for the application = Parallelism/ParallelismPerKPU"
+  - url: https://docs.aws.amazon.com/managed-flink/latest/java/how-scaling.html
+    retrieved: 2026-12-27
+    for: an application that scales keeps the KPUs of the parallelism it states, and one that states none has a parallelism of 1
+    quote: "The default is 1, and the default maximum is 256. When automatic scaling is turned on, Managed Service for Apache Flink doesn't scale the application below Parallelism."
+usage:
+  kpus:
+    kind: number
+    unit: KPUs
+    description: The KPUs that do the work of the application, on average in a month and without the one for its orchestration. Without it, those of the parallelism the plan states are priced. A SQL application and a Studio notebook have no price without it.
+  snapshot_gb:
+    kind: number
+    unit: GB
+    description: The snapshots of the application that are kept, on average in a month.
+let:
+  sql: 'attr("runtime_environment").startsWith("SQL")'
+  studio: 'attr("runtime_environment").startsWith("ZEPPELIN")'
+  runs: 'attr("start_application", false) || usage_stated("kpus")'
+  own: 'attr("application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].configuration_type", "DEFAULT") == "CUSTOM"'
+  parallelism: 'own ? attr("application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].parallelism", 1) : 1'
+  per_kpu: 'own ? attr("application_configuration[0].flink_application_configuration[0].parallelism_configuration[0].parallelism_per_kpu", 1) : 1'
+  # A parallelism that does not divide takes one KPU more.
+  kpus: '(parallelism + per_kpu - 1) / per_kpu'
+location: region()
+by_use: '!runs'
+not_priced:
+  - name: application that is not started
+    charge: use
+    when: '!known_later("start_application") && !runs'
+    reason: The plan does not start the application, and AWS charges for its KPUs while it runs. It is priced once the plan sets start_application, or the usage file states its kpus.
+components:
+  - name: kpus
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: KPU-Hours
+    when: runs && !sql && !studio
+    where_ends:
+      usageType: '"KPU-Hour-Java"'
+    quantity: 'usage("kpus", kpus, "AWS adds KPUs with the load, and keeps those of the parallelism the plan states") * month_hours()'
+  - name: orchestration kpu
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: KPU-Hours
+    when: runs && !sql && !studio
+    where_ends:
+      usageType: '"KPU-Hour-Java"'
+    quantity: month_hours()
+  - name: running application storage
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: runs && !sql && !studio
+    where_ends:
+      usageType: '"RunningApplicationStorage"'
+    quantity: 'usage("kpus", kpus, "AWS adds KPUs with the load, and keeps those of the parallelism the plan states") * 50'
+  - name: snapshots
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: '!sql && !studio && (runs || usage_stated("snapshot_gb"))'
+    where_ends:
+      usageType: '"DurableApplicationBackups"'
+    quantity: usage("snapshot_gb")
+  - name: studio kpus
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: KPU-Hours
+    when: runs && studio
+    where_ends:
+      usageType: '"KPU-Hour-Interactive"'
+    quantity: usage("kpus") * month_hours()
+  - name: orchestration and notebook kpus
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: KPU-Hours
+    when: runs && studio
+    where_ends:
+      usageType: '"KPU-Hour-Interactive"'
+    quantity: 2 * month_hours()
+  - name: studio running application storage
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: runs && studio
+    where_ends:
+      usageType: '"RunningApplicationStorage-Interactive"'
+    quantity: usage("kpus") * 50
+  - name: sql kpus
+    service: AmazonKinesisAnalytics
+    class: ondemand
+    category: Analytics
+    unit: KPU-Hours
+    when: runs && sql
+    where_ends:
+      usageType: '"KPU-Hour"'
+    quantity: usage("kpus") * month_hours()

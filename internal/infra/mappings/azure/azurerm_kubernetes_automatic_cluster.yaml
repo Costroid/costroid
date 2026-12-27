@@ -1,0 +1,82 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_kubernetes_automatic_cluster
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Kubernetes%20Service%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-27
+    for: the names that pick the price of the cluster by the hour, read from the API
+    quote: 'productName "Azure Kubernetes Service - Automatic"; skuName "Automatic"; meterName "Automatic Hosted Control Plane"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/kubernetes-service/
+    retrieved: 2026-12-27
+    for: a node pays an amount of its own beside the price of its virtual machine
+    quote: "Compute charges are based on the duration and type of virtual machines launched and managed by AKS in addition to"
+  - url: https://learn.microsoft.com/en-us/azure/aks/intro-aks-automatic
+    retrieved: 2026-12-27
+    for: the plan states no node. AKS makes them for the pods
+    quote: "Node management is automatically handled without the need for manual user node pool creation, system node pools and components are managed by AKS. Scaling is seamless, with nodes created based on workload requests."
+  - url: https://learn.microsoft.com/en-us/azure/aks/intro-aks-automatic
+    retrieved: 2026-12-27
+    for: the nodes that run the system itself are not on the bill
+    quote: "AKS Automatic with managed system node pools creates, scales, upgrades the system nodes and system components on your behalf and hosts them in the AKS subscriptions."
+  - url: https://learn.microsoft.com/en-us/azure/aks/intro-aks-automatic
+    retrieved: 2026-12-27
+    for: a cluster that is given no network has a NAT gateway made for it
+    quote: "AKS managed NAT gateway for a scalable outbound connection flows when used with managed virtual network"
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the cluster's managed NAT gateway processes in a month, outbound and return.
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  # A cluster in a network of the plan states the subnet of its nodes.
+  own_network: 'known("hosted_system[0].node_subnet_id") || known_later("hosted_system[0].node_subnet_id")'
+not_priced:
+  - name: nodes
+    charge: use
+    reason: AKS makes the nodes that the cluster's pods need, of sizes it chooses, and adds a charge of its own for each. The plan states neither, and they are not priced.
+  - name: public addresses of the nat gateway
+    when: '!own_network'
+    reason: The gateway that AKS makes sends from public IPv4 addresses that AKS makes too, and each is billed by the hour. The plan does not state how many, and they are not priced.
+  - name: egress over a network of the plan
+    charge: use
+    when: own_network
+    reason: The cluster sends through what its own network has for it, a load balancer or a NAT gateway. The plan does not tell which one the cluster uses, and one that AKS makes is not priced.
+components:
+  - name: control plane
+    service: Azure Kubernetes Service
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      productName: '"Azure Kubernetes Service - Automatic"'
+      meterName: '"Automatic Hosted Control Plane"'
+    quantity: month_hours()
+  - name: nat gateway hours
+    service: NAT Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"Global"'
+    when: '!own_network'
+    where:
+      productName: '"NAT Gateway"'
+      meterName: '"Standard Gateway"'
+    quantity: month_hours()
+  - name: nat gateway data processed
+    service: NAT Gateway
+    class: ondemand
+    category: Networking
+    unit: GB
+    location: '"Global"'
+    when: '!own_network'
+    where:
+      productName: '"NAT Gateway"'
+      meterName: '"Standard Data Processed"'
+    quantity: usage("data_processed_gb")

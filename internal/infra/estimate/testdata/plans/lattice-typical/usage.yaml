@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_vpclattice_service.orders:
+    data_processed_gb: 800
+    billed_requests: 50000000
+  aws_vpclattice_service.database:
+    data_processed_gb: 20
+    billed_connections: 3000000

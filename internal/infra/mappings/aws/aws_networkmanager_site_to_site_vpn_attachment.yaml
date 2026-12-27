@@ -1,0 +1,59 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_networkmanager_site_to_site_vpn_attachment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-27
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCloudWAN/20261221192322/eu-central-1/index.csv
+    retrieved: 2026-12-27
+    for: a VPN attachment of a core network is billed by the hour and by the GB, at the price of its Region
+    sha256: 46f83ecc538582c17e4232e297fb0b8963baed974ae85d707a08871c95f8c353
+  - url: https://github.com/boto/botocore/blob/develop/botocore/data/networkmanager/2019-07-05/service-2.json
+    retrieved: 2026-12-27
+    for: an attachment stands at one edge of the core network, in the Region of what it attaches
+    quote: "The Region where the edge is located. This is returned for all attachment types except a Direct Connect gateway attachment"
+  - url: https://aws.amazon.com/cloud-wan/pricing/
+    retrieved: 2026-12-27
+    for: an attachment is billed by the hour, whole hours, at a price that varies by Region
+    quote: "You pay an hourly fee for each attachment, beginning when you make the attachment to the core network edge (we round any partial hours up to the next hour)."
+  - url: https://aws.amazon.com/cloud-wan/pricing/
+    retrieved: 2026-12-27
+    for: data is billed as it goes into the core network, and not as it comes out
+    quote: "Data processing charges are based on the amount of data (in gigabytes) sent from an Amazon VPC, virtual private network (VPN), or Direct Connect Gateway."
+  - url: https://aws.amazon.com/cloud-wan/pricing/
+    retrieved: 2026-12-27
+    for: the hours of the attachment, and the data the VPN sends, are billed to the account of the core network
+    quote: "The account that created the Cloud WAN pays for core network edges, VPNs, and SD-WAN network attachments, plus data processing fees on data resulting from VPN attachments."
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The data the VPN connection sends to the core network in a month.
+# The edge is in the Region of what is attached: its ARN tells it, or the
+# resource of the plan that has the ARN.
+location: 'known("vpn_connection_arn") && attr("vpn_connection_arn").split(":").size() > 3 ? attr("vpn_connection_arn").split(":")[3] : ref_attr("vpn_connection_arn", "aws_vpn_connection", "region", region())'
+components:
+  - name: attachment hours
+    service: AWSCloudWAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: '"CloudWANS2SVPN"'
+    where_ends:
+      usageType: '"CloudWAN-Attachment-Hours"'
+    quantity: month_hours()
+  - name: data processed
+    service: AWSCloudWAN
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      operation: '"CloudWANS2SVPN"'
+    where_ends:
+      usageType: '"CloudWAN-Bytes"'
+    quantity: usage("data_processed_gb")

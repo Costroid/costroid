@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_networkmanager_vpc_attachment.frankfurt:
+    data_processed_gb: 1500

@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 561.59
+azurerm_ai_services.main
+  priced elsewhere deployments: An account has no charge of its own. Its models are priced on each azurerm_cognitive_deployment, and the calls to the other services of an AIServices account are not priced.
+azurerm_app_service.shop
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md azurerm_service_plan
+azurerm_app_service_plan.containers
+  unsupported: The plan runs Windows containers, which have a price of their own that is not read yet.
+azurerm_app_service_plan.functions
+  no fixed monthly charge
+  left out execution time: execution_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000191 per unit GB-Seconds
+  left out executions: executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000023 per unit 10 Units
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_app_service_plan.late
+  unsupported: sku[0].size is not known until the apply, and the price depends on it
+azurerm_app_service_plan.linux
+  after instance hours: 2232 Hours x 0.177 USD = 395.064 USD, de19d66e-b6d4-421b-b9c7-270b1ff7fea8/DZH318Z0BXWP/002K/P1 v2 App/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_app_service_plan.windows
+  after instance hours: 1488 Hours x 0.107 USD = 159.216 USD, 505db374-df8a-44df-9d8c-13c14b61dee1/DZH318Z0BQJJ/003Q/S1 App/Consumption/0 in westeurope, defaulted_attribute: sku[0].capacity defaulted to 1: Azure runs one instance when the plan states no count, instances defaulted to 2: an autoscale setting keeps the plan at no fewer instances than its first profile minimum
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_app_service_slot.staging
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md azurerm_service_plan
+azurerm_function_app.jobs
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md azurerm_service_plan
+azurerm_monitor_autoscale_setting.windows
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_postgresql_server.main
+  unsupported: Azure Database for PostgreSQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_static_site.docs
+  after app: 1 Months x 7.31 USD = 7.31 USD, 56c80fab-f20c-5e41-951d-667dc9503604/DZH318Z08W5K/0002/Standard App/Consumption/0 in westeurope, complete
+  left out data past the free part: bandwidth_overage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1637 per unit GB
+terraform_data.late
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -1,0 +1,7 @@
+version: 1
+resources:
+  azurerm_security_center_storage_defender.scanned:
+    transactions: 80000000
+    scanned_gb: 250
+  azurerm_security_center_storage_defender.quiet:
+    transactions: 4000000

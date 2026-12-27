@@ -313,6 +313,18 @@ sources:
     retrieved: 2026-12-22
     for: the kinds of an app, the instances a Flex Consumption app keeps ready and where an app runs
     quote: "'Always Ready' configuration for the function app. [...] Azure Resource Manager ID of the customer's selected Managed Environment on which to host this app."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/security/resource-manager/Microsoft.Security/Security/stable/2025-01-01/defenderForStorageSettings.json
+    retrieved: 2026-12-27
+    for: what a storage account's body of Defender for Cloud turns on
+    quote: "Indicates whether Defender for Storage is enabled on this storage account. [...] Indicates whether On Upload malware scanning should be enabled."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/sql/resource-manager/Microsoft.Sql/SQL/stable/2023-08-01/ServerSecurityAlertPolicies.json
+    retrieved: 2026-12-27
+    for: whether the policy of a SQL server is on
+    quote: "Specifies the state of the policy, whether it is enabled or disabled or a policy has not been applied yet on the specific database."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/containerservice/resource-manager/Microsoft.ContainerService/aks/stable/2026-10-01/managedClusters.json
+    retrieved: 2026-12-27
+    for: the name of an AKS Automatic cluster, and the subnet that says it is in a network of its own
+    quote: "Automatic clusters are optimized to run most production workloads with configuration that follows AKS best practices [...] The ID of the subnet that will be joined by system nodes managed and hosted by AKS for running critical system addons."
 types:
   Microsoft.AAD/domainServices:
     as: azurerm_active_directory_domain_service
@@ -857,7 +869,10 @@ types:
   Microsoft.ContainerRegistry/registries/webhooks:
     as: azurerm_container_registry_webhook
   Microsoft.ContainerService/managedClusters:
-    as: azurerm_kubernetes_cluster
+    kinds:
+      - {as: azurerm_kubernetes_automatic_cluster, when: {sku.name: [Automatic]}}
+      - {as: azurerm_kubernetes_cluster, when: {sku.name: stated}}
+      - {as: azurerm_kubernetes_cluster, when: {sku.name: not stated}}
     settings:
       # A body states several pools at once. The first is the default one.
       default_node_pool:
@@ -873,6 +888,7 @@ types:
           # Azure chooses the type a body leaves out, by the size of the nodes.
           os_disk_type: {from: osDiskType, words: [Ephemeral, Managed], default: chosen by Azure}
           vm_size: {from: vmSize}
+      hosted_system: {from: properties.hostedSystemProfile, items: {node_subnet_id: {from: nodeSubnetID}}}
       network_profile:
         from: properties.networkProfile
         items:
@@ -890,8 +906,6 @@ types:
           mode: {from: mode, words: [Auto, Manual]}
       sku_tier: {from: sku.tier, words: [Free, Premium, Standard]}
     unread:
-      - when: {sku.name: [Automatic]}
-        reason: AKS Automatic charges the cluster and each vCPU of its nodes at prices of its own, which are not read yet.
       - name: other node pools
         from: properties.agentPoolProfiles
         after: 1
@@ -1937,6 +1951,13 @@ types:
       replica_count: {from: properties.replicaCount}
       semantic_search_sku: {from: properties.semanticSearch, words: [free, standard], unset: disabled}
       sku: {from: sku.name, words: [basic, free, standard, standard2, standard3, storage_optimized_l1, storage_optimized_l2], needs: true}
+  Microsoft.Security/defenderForStorageSettings:
+    kinds:
+      - {as: azurerm_security_center_storage_defender, when: {properties.isEnabled: ["true"]}}
+      - when: {properties.isEnabled: stated}
+        reason: it turns Defender off, which costs nothing
+    settings:
+      malware_scanning_on_upload_enabled: {from: properties.malwareScanning.onUpload.isEnabled}
   Microsoft.ServiceBus/namespaces:
     as: azurerm_servicebus_namespace
     settings:
@@ -2034,6 +2055,10 @@ types:
     as: azurerm_mssql_managed_database
   Microsoft.Sql/managedInstances/encryptionProtector:
     as: azurerm_mssql_managed_instance_transparent_data_encryption
+  Microsoft.Sql/managedInstances/securityAlertPolicies:
+    as: azurerm_mssql_managed_instance_security_alert_policy
+    settings:
+      enabled: {from: properties.state, on: Enabled}
   Microsoft.Sql/managedInstances/startStopSchedules:
     as: azurerm_mssql_managed_instance_start_stop_schedule
     settings:
@@ -2116,6 +2141,10 @@ types:
     as: azurerm_mssql_job_target_group
   Microsoft.Sql/servers/outboundFirewallRules:
     as: azurerm_mssql_outbound_firewall_rule
+  Microsoft.Sql/servers/securityAlertPolicies:
+    as: azurerm_mssql_server_security_alert_policy
+    settings:
+      state: {from: properties.state, words: [Disabled, Enabled], needs: true}
   Microsoft.Sql/servers/virtualNetworkRules:
     as: azurerm_mssql_virtual_network_rule
   Microsoft.SqlVirtualMachine/sqlVirtualMachines:
@@ -2229,6 +2258,10 @@ types:
     as: azurerm_synapse_integration_runtime_azure
   Microsoft.Synapse/workspaces/keys:
     as: azurerm_synapse_workspace_key
+  Microsoft.Synapse/workspaces/securityAlertPolicies:
+    as: azurerm_synapse_workspace_security_alert_policy
+    settings:
+      policy_state: {from: properties.state, words: [Disabled, Enabled], needs: true}
   Microsoft.Synapse/workspaces/sqlAdministrators:
     as: azurerm_synapse_workspace_sql_aad_admin
   Microsoft.Synapse/workspaces/sqlPools:

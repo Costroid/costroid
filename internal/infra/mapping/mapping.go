@@ -532,6 +532,8 @@ type Set struct {
 	free map[string]Free
 	// logical are the providers of LogicalProviders.
 	logical map[string]Free
+	// named are the reasons of NamedTypes, by the keys of free.
+	named map[string]string
 	// Avoidable are the rules of AvoidableRules, in the file's order.
 	Avoidable []Avoidable
 }
@@ -635,7 +637,7 @@ var (
 // their expressions takes longer than to price a plan that uses ten of them. A
 // mapping's file is named after its type.
 func Load(files fs.FS, types []string) (*Set, error) {
-	set := &Set{files: files, byType: map[string]*Mapping{}, free: map[string]Free{}, logical: map[string]Free{}}
+	set := &Set{files: files, byType: map[string]*Mapping{}, free: map[string]Free{}, logical: map[string]Free{}, named: map[string]string{}}
 	if err := set.readLogical(files); err != nil {
 		return nil, err
 	}
@@ -701,6 +703,12 @@ func Load(files fs.FS, types []string) (*Set, error) {
 		return nil, err
 	}
 	if err := set.readFree(files, freeTypes{file: CloudFormationFree, provider: plan.AWSCloudFormation, payer: "hashicorp/aws", form: cloudFormationName}); err != nil {
+		return nil, err
+	}
+	if err := set.readFree(files, freeTypes{file: KubernetesFree, provider: "hashicorp/kubernetes", form: typeName}); err != nil {
+		return nil, err
+	}
+	if err := set.readNamed(files); err != nil {
 		return nil, err
 	}
 	for _, rule := range set.Avoidable {

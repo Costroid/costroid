@@ -3846,6 +3846,37 @@
         "timeouts.delete": "string"
       }
     },
+    "google_compute_packet_mirroring": {
+      "schema_version": 0,
+      "paths": {
+        "collector_ilb": "list",
+        "collector_ilb[].url": "string",
+        "deletion_policy": "string",
+        "description": "string",
+        "enable": "string",
+        "filter": "list",
+        "filter[].cidr_ranges": "list",
+        "filter[].direction": "string",
+        "filter[].ip_protocols": "list",
+        "id": "string",
+        "mirrored_resources": "list",
+        "mirrored_resources[].instances": "list",
+        "mirrored_resources[].instances[].url": "string",
+        "mirrored_resources[].subnetworks": "list",
+        "mirrored_resources[].subnetworks[].url": "string",
+        "mirrored_resources[].tags": "list",
+        "name": "string",
+        "network": "list",
+        "network[].url": "string",
+        "priority": "number",
+        "project": "string",
+        "region": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
     "google_compute_project_cloud_armor_tier": {
       "schema_version": 0,
       "paths": {
