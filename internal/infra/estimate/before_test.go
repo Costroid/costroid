@@ -514,7 +514,7 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 			planning{"aws_launch_template.web", "update", template("m7i.large"), template("m7i.xlarge"), `{"latest_version": true}`, `{"instance_type": {"constant_value": "m7i.xlarge"}}`},
 			planning{"aws_autoscaling_group.web", "no-op", group, group, "", `{"desired_capacity": {"constant_value": 4}, "availability_zones": {"constant_value": ["eu-central-1a"]}, "launch_template": [{"id": {"references": ["aws_launch_template.web.id", "aws_launch_template.web"]}, "version": {"constant_value": "$Latest"}}]}`},
 		), nil},
-		{"a log group whose block is gone", "350", "0", "resources:\n  aws_cloudwatch_log_group.audit:\n    ingested_gb: 1000\n    stored_gb: 1000\n", planText(
+		{"a log group whose block is gone", "365", "0", "resources:\n  aws_cloudwatch_log_group.audit:\n    ingested_gb: 1000\n    stored_gb: 1000\n", planText(
 			planning{"aws_cloudwatch_log_group.audit", "delete", `{"id": "audit", "name": "audit", "log_group_class": "INFREQUENT_ACCESS"}`, "", "", ""},
 		), nil},
 		{"an instance that is forgotten and made again", "162.09", "324.18", "", planText(
@@ -577,7 +577,7 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		{"nodes whose type leaves the configuration", "148.8", "148.8", "", planText(
 			planning{"aws_eks_node_group.n", "no-op", fmt.Sprintf(nodes, "n", `, "instance_types": ["m7i.large"]`), fmt.Sprintf(nodes, "n", `, "instance_types": ["m7i.large"]`), "", `{"cluster_name": {}, "node_group_name": {}, "scaling_config": [{"desired_size": {}, "max_size": {}, "min_size": {}}]}`},
 		), nil},
-		{"a log group whose class leaves the configuration", "350", "350", "resources:\n  aws_cloudwatch_log_group.audit:\n    ingested_gb: 1000\n    stored_gb: 1000\n", planText(
+		{"a log group whose class leaves the configuration", "365", "365", "resources:\n  aws_cloudwatch_log_group.audit:\n    ingested_gb: 1000\n    stored_gb: 1000\n", planText(
 			planning{"aws_cloudwatch_log_group.audit", "update", `{"id": "audit", "name": "audit", "retention_in_days": 7, "log_group_class": "INFREQUENT_ACCESS"}`, `{"id": "audit", "name": "audit", "retention_in_days": 30, "log_group_class": "INFREQUENT_ACCESS"}`, "", `{"name": {}, "retention_in_days": {}}`},
 		), nil},
 		{"a cache whose count of nodes stays in the state beside its shards", "334.8", "1004.4", "", planText(

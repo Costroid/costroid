@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 213.2
+month 2026-12, 744 hours; before 0, after 214.62875
 aws_cloudwatch_composite_alarm.page
   after composite alarm: 1 Alarms x 0.6 USD = 0.6 USD, CWSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_cloudwatch_log_group.app
@@ -8,7 +8,7 @@ aws_cloudwatch_log_group.app
   note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
 aws_cloudwatch_log_group.audit
   after infrequent access ingestion: 300 GB x 0.33 USD = 99 USD, CWSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 300, from the usage file's aws_cloudwatch_log_group.audit
-  after infrequent access storage: 95.25 GB-Months x 0.02 USD = 1.905 USD, CWSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: stored_gb is 95.25, from the usage file's aws_cloudwatch_log_group.audit
+  after infrequent access storage: 95.25 GB-Months x 0.035 USD = 3.33375 USD, CWSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: stored_gb is 95.25, from the usage file's aws_cloudwatch_log_group.audit
   left out queries and aws service logs: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them.
   note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
 aws_cloudwatch_log_group.build

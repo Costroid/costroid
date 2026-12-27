@@ -10,7 +10,7 @@ sources:
     sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
   - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
     retrieved: 2026-12-21
-    for: the usage types of the data a log group takes in and keeps, in the Standard and the Infrequent Access class
+    for: the usage types of the data a log group takes in, one for each class, and of the data it keeps
     sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
   - url: https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_CreateLogGroup.html
     retrieved: 2026-12-21
@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-21
     for: the free tier is the account's, so it is said beside the price and not taken off
     quote: "5 GB Data (ingestion, archive storage, and data scanned by Logs Insights queries)"
+  - url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html
+    retrieved: 2026-12-27
+    for: the data kept has one price in both classes, and TimedStorage-IA-ByteHrs, whose price is lower, is not that of the Infrequent Access class
+    quote: "Storage charges and CloudWatch Logs Insights charges are the same in each log class."
 location: region()
 by_use: "true"
 usage:
@@ -90,5 +94,5 @@ components:
     where:
       Region Code: region()
     where_ending:
-      usageType: '"TimedStorage-IA-ByteHrs"'
+      usageType: '"TimedStorage-ByteHrs"'
     quantity: usage("stored_gb")

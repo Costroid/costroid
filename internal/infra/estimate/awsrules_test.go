@@ -50,3 +50,17 @@ func TestTheLicencesOfAnSQLServerClassAreNamed(t *testing.T) {
 		}
 	}
 }
+
+// TestALogGroupKeepsDataAtOnePriceInBothClasses holds AWS's words that the two
+// classes differ in the price of ingestion alone.
+func TestALogGroupKeepsDataAtOnePriceInBothClasses(t *testing.T) {
+	f := newFixture(t)
+	kept := func(class string) string {
+		month, _ := pricedMonth(t, f, "  aws_cloudwatch_log_group.main: {ingested_gb: 0, stored_gb: 1000}\n",
+			planning{"aws_cloudwatch_log_group.main", "create", "", `{"name": "main", "log_group_class": "` + class + `"}`, "", ""})
+		return month
+	}
+	if standard, rare := kept("STANDARD"), kept("INFREQUENT_ACCESS"); standard == "0" || standard != rare {
+		t.Errorf("1000 GB kept cost %s in the Standard class and %s in the Infrequent Access class, want one price", standard, rare)
+	}
+}
