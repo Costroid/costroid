@@ -94,3 +94,52 @@ func TestAnAnswerIsHeldToItsQuery(t *testing.T) {
 		}
 	}
 }
+
+// TestEachResourceHasItsOwnReadings asks about two resources and three kinds
+// that share a SKU, and finds each one's own quantity.
+func TestEachResourceHasItsOwnReadings(t *testing.T) {
+	orders := Resource{Provider: "aws", ResourceIDs: []string{"orders", "arn:orders"}, SKUIDs: []string{"GB", "HOURS"}}
+	stock := Resource{Provider: "aws", ResourceIDs: []string{"stock"}, SKUIDs: []string{"GB", "HOURS"}}
+	account := Resource{Provider: "azure", ResourceIDs: []string{"/subscriptions/1/stock"}, SKUIDs: []string{"GB"}}
+	alone, beside, azure := Kind{Provider: "aws", SKUID: "GB"}, Kind{Provider: "aws", SKUID: "GB", WithSKUIDs: []string{"HOURS"}}, Kind{Provider: "azure", SKUID: "GB"}
+	hours := Kind{Provider: "aws", SKUID: "HOURS"}
+	list, err := ParseList([]byte(`{"read_at":"2026-12-15T09:00:00Z","month":"2026-11","month_status":"provisional","readings":[
+		{"resource_id":"stock","provider":"aws","sku_id":"HOURS","quantity":"720","unit":"Hrs","first_day":"2026-11-01"},
+		{"resource_id":"arn:orders","provider":"aws","sku_id":"GB","quantity":"12","unit":"GB","first_day":"2026-11-02"},
+		{"resource_id":"stock","provider":"aws","sku_id":"GB","quantity":"7.5","unit":"GB","first_day":"2026-10-31"},
+		{"resource_id":"/subscriptions/1/stock","provider":"azure","sku_id":"GB","quantity":"3","unit":"1 GB","first_day":"2026-10-01"}
+	],"typical":[
+		{"provider":"azure","sku_id":"GB","with_sku_ids":[],"quantity":"1","unit":"1 GB","resources":3},
+		{"provider":"aws","sku_id":"HOURS","with_sku_ids":[],"quantity":"2","unit":"Hrs","resources":4},
+		{"provider":"aws","sku_id":"GB","with_sku_ids":["HOURS"],"quantity":"4","unit":"GB","resources":5},
+		{"provider":"aws","sku_id":"GB","with_sku_ids":[],"quantity":"8","unit":"GB","resources":6}
+	]}`), Query{Resources: []Resource{orders, stock, account}, Typical: []Kind{alone, beside, azure, hours}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		of         Resource
+		sku, want  string
+		part, none bool
+	}{
+		{of: orders, sku: "GB", want: "12", part: true},
+		{of: orders, sku: "HOURS", none: true},
+		// The first day of the month is a whole month's, as one of the month before is.
+		{of: stock, sku: "HOURS", want: "720"},
+		{of: stock, sku: "GB", want: "7.5"},
+		{of: account, sku: "GB", want: "3"},
+	} {
+		is, _, part, ok := list.Of(c.of, c.sku)
+		if ok == c.none || ok && (is.String() != c.want || part != c.part) {
+			t.Errorf("%s of %v is %s, begun within the month %v, read %v, want %+v", c.sku, c.of.ResourceIDs, is, part, ok, c)
+		}
+	}
+	for want, kind := range map[string]Kind{"8": alone, "4": beside, "1": azure, "2": hours} {
+		if middle, ok := list.OfKind(kind); !ok || middle.Quantity != want {
+			t.Errorf("the middle of %+v is %q, want %s", kind, middle.Quantity, want)
+		}
+	}
+	if _, ok := list.OfKind(Kind{Provider: "google", SKUID: "GB"}); ok {
+		t.Error("a kind that nobody asked about has a middle")
+	}
+}

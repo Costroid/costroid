@@ -1,6 +1,9 @@
 package focus
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestATaskIDSplitsIntoTheTagsItWasMadeOf makes a task id of each pair of
 // tags and reads it back. A pair that misses either tag's rule makes none, and
@@ -10,6 +13,7 @@ func TestATaskIDSplitsIntoTheTagsItWasMadeOf(t *testing.T) {
 		{"github.com/example/widgets", "1423"},
 		{"gitlab.example.com/group/sub/project", "7"},
 		{"github.com/example/widgets.go", "99999999999999999999"},
+		{"github.com/example/" + strings.Repeat("w", 237), "7"},
 	} {
 		id := TaskID(map[string]string{TagRepo: pair[0], TagPR: pair[1]})
 		repo, pull, ok := SplitTaskID(id)
@@ -23,6 +27,7 @@ func TestATaskIDSplitsIntoTheTagsItWasMadeOf(t *testing.T) {
 		{"github.com/Example/widgets", "1423"},
 		{"github.com/example/widgets", "01423"},
 		{"widgets", "1423"},
+		{"github.com/example/" + strings.Repeat("w", 238), "7"},
 	} {
 		if id := TaskID(map[string]string{TagRepo: pair[0], TagPR: pair[1]}); id != "" {
 			t.Errorf("%v makes the task id %q", pair, id)

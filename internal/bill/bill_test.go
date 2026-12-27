@@ -382,6 +382,7 @@ func TestPagesThatNeverEndOrNameNoNextOneAreRefused(t *testing.T) {
 	}
 	for name, bodies := range map[string][]string{
 		"none named":     {page("null")},
+		"an empty name":  {page(`""`)},
 		"the same again": {page(`"p2"`), page(`"p2"`)},
 	} {
 		client := &answers{bodies: map[string][]string{openAICostsPath: bodies}}

@@ -216,7 +216,9 @@ let:
   root_of_image: '!configured("root_block_device") && !known("root_block_device[0].volume_type") && has_root'
   # A root_block_device that states no type has the image's.
   type_of_image: 'configured("root_block_device") && !known("root_block_device[0].volume_type") && !known_later("root_block_device[0].volume_type") && has_root'
-  root_mapped: 'root_of_image || type_of_image ? string(image.root_type) : attr("root_block_device[0].volume_type", "")'
+  # A root device that the template maps is one of the template's volumes, and
+  # pays for its speed there.
+  root_mapped: 'template_root ? "" : root_of_image || type_of_image ? string(image.root_type) : attr("root_block_device[0].volume_type", "")'
   root_type: 'root_of_image || type_of_image ? string(image.root_type) : known("root_block_device[0].volume_type") ? attr("root_block_device[0].volume_type") : usage("root_volume_type")'
   root_size: 'root_of_image ? int(image.root_gb) : known("root_block_device[0].volume_size") ? attr("root_block_device[0].volume_size") : usage("root_volume_gb")'
   root_iops_or_included: 'root_of_image ? int(image.root_iops) : attr("root_block_device[0].iops", 3000)'

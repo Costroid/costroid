@@ -248,11 +248,11 @@ func (h *rowHolder) priced(line []byte, row heldRow, provider, want string, clas
 // otherwise unknown: the highest tier applies.
 func (r heldRow) tier(provider string) (string, int64) {
 	tier := catalog.TierStandard
-	parts := strings.Split(r.SkuPriceID, ":")
+	id, read := catalog.ReadPriceID(r.SkuPriceID)
 	sku := skuPattern.FindStringSubmatch(r.SkuID)
-	named := len(parts) == 6 && sku != nil && parts[0] == provider && parts[1] == sku[2] && catalog.PricesClass(parts[5], focus.TokenClass(sku[3]))
+	named := read && sku != nil && id.Provider == provider && id.Model == sku[2] && catalog.PricesClass(id.Class, focus.TokenClass(sku[3]))
 	if named {
-		tier = parts[3]
+		tier = id.Tier
 	}
 	if r.ServiceTier != nil && *r.ServiceTier != "" {
 		tier = *r.ServiceTier
@@ -260,7 +260,7 @@ func (r heldRow) tier(provider string) (string, int64) {
 	if !named {
 		return tier, math.MaxInt64
 	}
-	match := contextPattern.FindStringSubmatch(parts[4])
+	match := contextPattern.FindStringSubmatch(id.Context)
 	switch {
 	case match == nil:
 		return tier, math.MaxInt64
