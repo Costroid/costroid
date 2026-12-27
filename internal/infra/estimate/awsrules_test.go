@@ -367,3 +367,15 @@ func TestAWorkerOfAQuarterOfADPUIsPriced(t *testing.T) {
 		t.Errorf("four quarters cost %s, one whole %s and a DPU of the usage file %s", quarters, whole, stated)
 	}
 }
+
+// TestAnAddOnThatTurnsOnMonitoringIsNotFree names two add-ons of EKS that
+// CloudWatch bills for, beside one that costs nothing.
+func TestAnAddOnThatTurnsOnMonitoringIsNotFree(t *testing.T) {
+	f := newFixture(t)
+	for name, want := range map[string]bool{"amazon-cloudwatch-observability": false, "aws-network-flow-monitoring-agent": false, "coredns": true} {
+		result := estimateOf(t, f, planText(planning{"aws_eks_addon.main", "create", "", `{"cluster_name": "main", "addon_name": "` + name + `"}`, "", ""}), &usage.File{})
+		if got := result.Resources[0].Free != ""; got != want {
+			t.Errorf("the add-on %s is free: %v, want %v", name, got, want)
+		}
+	}
+}
