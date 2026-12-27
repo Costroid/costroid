@@ -8,7 +8,7 @@ aws_lb.unstated
   left out hours: availability_zones is not set in the usage file, so the quantity is not known; the price is USD 0.015 per unit Hours
   left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_lb.zones
-  after hours: 1488 Hours x 0.015 USD = 22.32 USD, ELBSKU0106.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after hours: 1488 Hours x 0.015 USD = 22.32 USD, ELBSKU0106.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: subnets counts every subnet of aws_subnet.inspect, and the plan does not tell whether it takes fewer
   after capacity units: 1488 LCU-Hours x 0.0045 USD = 6.696 USD, ELBSKU0107.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 1488, from the usage file's aws_lb
   left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_subnet.inspect[0]

@@ -9,7 +9,7 @@ aws_lb.api
   after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after capacity units: 372.5 LCU-Hours x 0.007 USD = 2.6075 USD, ELBSKU0104.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 372.5, from the usage file's aws_lb.api
   after reserved capacity units: 4092000 LCU-Hours x 0.0056 USD = 22915.2 USD, ELBSKU0105.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: subnets counts every subnet of aws_subnet.public, and the plan does not tell whether it takes fewer
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_lb.edge
