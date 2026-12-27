@@ -584,7 +584,7 @@ components:
     class: ondemand
     category: Compute
     unit: vCPU-Hours
-    when: 'capacity_type == "ON_DEMAND" && (template_known || stands("instance_types") || !configured("launch_template")) && node_type.startsWith("t") && cpu_credits == "unlimited"'
+    when: 'capacity_type == "ON_DEMAND" && (template_known || stands("instance_types") || !configured("launch_template")) && node_type.matches("^t[0-9]") && cpu_credits == "unlimited"'
     where:
       Product Family: '"CPU Credits"'
       Operating System: 'node_system == "Windows" ? "Windows" : "Linux"'

@@ -766,7 +766,7 @@ components:
     class: ondemand
     category: Compute
     unit: vCPU-Hours
-    when: 'instance_type.startsWith("t") && cpu_credits == "unlimited"'
+    when: 'instance_type.matches("^t[0-9]") && cpu_credits == "unlimited"'
     where:
       Product Family: '"CPU Credits"'
       Operating System: 'system == "Windows" ? "Windows" : "Linux"'
