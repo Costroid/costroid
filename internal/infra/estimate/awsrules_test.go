@@ -184,3 +184,18 @@ func TestAConsumerOfAStreamThatStatesNoModeIsPriced(t *testing.T) {
 		t.Error("a mode that is not known until apply is not named")
 	}
 }
+
+// TestAMetricsInsightsAlarmIsReadOverItsLines writes the query of an alarm on
+// one line, over several and behind a function whose name holds no query.
+func TestAMetricsInsightsAlarmIsReadOverItsLines(t *testing.T) {
+	f := newFixture(t)
+	alarm := func(expression string) string {
+		month, _ := pricedMonth(t, f, "  aws_cloudwatch_metric_alarm.main: {metrics_analyzed: 25}\n", planning{"aws_cloudwatch_metric_alarm.main", "create", "",
+			`{"alarm_name": "main", "metric_query": [{"id": "q", "expression": "` + expression + `", "period": 300, "return_data": true, "metric": []}]}`, "", ""})
+		return month
+	}
+	line, lines := alarm("SELECT AVG(CPUUtilization) FROM EC2"), alarm(`SELECT\n  AVG(CPUUtilization)\nFROM EC2`)
+	if line == "0" || line != lines {
+		t.Errorf("the alarm costs %s with its query on one line and %s over three", line, lines)
+	}
+}
