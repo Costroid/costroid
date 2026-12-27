@@ -17,9 +17,9 @@ const subagentSource = `"subagent"`
 
 // startedByAnother reports whether another thread started the one whose
 // session_meta holds these two fields. Beside a subagent, that is the
-// reviewer, whose source is an object with a subagent key too.
+// reviewer. The source of both is an object with a subagent key.
 func startedByAnother(threadSource, source json.RawMessage) bool {
-	if string(threadSource) == subagentSource {
+	if started := string(threadSource); started == subagentSource || started == reviewerSource {
 		return true
 	}
 	var object struct {
@@ -154,11 +154,15 @@ func firstMeta(name string, since time.Time) (sessionMeta, bool) {
 	return meta, true
 }
 
-// settled adds every subagent's running total. It reports false when the
-// sum passes the largest count an int64 holds.
-func (a *subagents) settled() (usage, bool) {
+// settled adds the running total of every subagent, and of the reviewer with
+// them where reviewer is true. It reports false when the sum passes the largest
+// count an int64 holds.
+func (a *subagents) settled(reviewer bool) (usage, bool) {
 	var total usage
 	for _, sub := range a.files {
+		if sub.log.reviewer && !reviewer {
+			continue
+		}
 		var ok bool
 		if total, ok = total.plus(sub.log.settled); !ok {
 			return usage{}, false

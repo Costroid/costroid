@@ -2,6 +2,7 @@ package codex
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"github.com/Costroid/costroid/internal/adapter"
@@ -17,6 +18,8 @@ import (
 const reviewerSource = `"guardian_review"`
 
 const reviewsUnseenWarning = "Codex's reviewer answered approval requests of this run, and this version of Codex writes no record of a review that starts while another runs: such a review is not counted"
+
+const reviewsLeftOutWarning = "Codex's reviewer answered approval requests of this run, and the rows hold the totals of Codex's stream, which names no review: what the reviews cost is not counted"
 
 // applyReview takes a review's response from the file of the thread that asked
 // for it. The event is no part of the thread's own running total. It states
@@ -77,4 +80,13 @@ func reviewsUnseen(logs []*rolloutLog) bool {
 		worked = worked || log.reviewer && len(log.requests) > 0
 	}
 	return worked
+}
+
+// reviewedSince reports whether a file holds a review that ended after start.
+// An earlier one in a resumed thread's file is of another run.
+func reviewedSince(logs []*rolloutLog, start time.Time) bool {
+	after := func(request adapter.Request) bool { return !request.End.Before(start) }
+	return slices.ContainsFunc(logs, func(log *rolloutLog) bool {
+		return slices.ContainsFunc(log.reviews, after) || log.reviewer && slices.ContainsFunc(log.requests, after)
+	})
 }

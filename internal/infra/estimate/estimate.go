@@ -399,6 +399,8 @@ type Priced struct {
 	UnitPrice, Quantity, Cost decimal.Decimal
 	Quality                   mapping.Quality
 	Reasons                   []string
+	// AssumedImage is the part's of the mapping.
+	AssumedImage string
 	// Spot says the price is a Spot price, which the provider may change on
 	// any day, and SpotRead when the oldest prices of that provider were read,
 	// zero when the bundle does not say.
@@ -653,6 +655,30 @@ func (r *Resource) readBody(of *plan.Body) {
 func (r *Resource) note(notes []plan.Part) {
 	for _, note := range notes {
 		r.LeftOut = append(r.LeftOut, LeftOut{Component: note.Name, Reason: note.Reason, Note: true})
+	}
+}
+
+// assumedImage is why the image that ran before the change was taken to be like
+// the one after it, empty where it was not, and where the resource has no price
+// after the change to set beside the one before.
+func (r *Resource) assumedImage() string {
+	if len(r.After) == 0 {
+		return ""
+	}
+	for _, part := range r.Before {
+		if part.AssumedImage != "" {
+			return part.AssumedImage
+		}
+	}
+	return ""
+}
+
+// noteImage says that of the resource. The parts after the change read their own
+// image, so without it a move from Linux to Windows would read as no change.
+func (r *Resource) noteImage() {
+	if why := r.assumedImage(); why != "" {
+		r.note([]plan.Part{{Name: "the image before the change", Reason: strings.ToUpper(why[:1]) + why[1:] +
+			". Where the two images differ in their operating system, their software or their root volume, the monthly change does not hold that difference."}})
 	}
 }
 
@@ -1005,6 +1031,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		out.readBody(of)
 	}
 	out.note(resource.Notes)
+	out.noteImage()
 	if of := resource.Kubernetes; of != nil {
 		out.assume(of.Assumed)
 	}
@@ -1474,7 +1501,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		Component: part.Component, BillIDs: part.BillIDs, Service: part.Service, Category: part.Category, Region: location,
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
-		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row), sensitive: part.Sensitive,
+		Quality: part.Quality, Reasons: part.Reasons, AssumedImage: part.AssumedImage, Spot: spot(provider, row), sensitive: part.Sensitive,
 		eachProject: provider == "google" && eachProject(row),
 	}
 	if priced.Spot {
