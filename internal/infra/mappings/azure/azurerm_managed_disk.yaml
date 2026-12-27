@@ -40,6 +40,10 @@ sources:
     retrieved: 2026-12-16
     for: Standard SSD and HDD transactions are billed by the 10,000, up to an hourly limit
     quote: "Cost is incurred for every 10,000 billable transactions but, there's an hourly limit on the number of billable transactions that can incur a billable cost."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-shared
+    retrieved: 2026-12-27
+    for: a shared Ultra Disk or Premium SSD v2 pays the IOPS and throughput of both kinds of machine, and nothing for a further mount
+    quote: "total provisioned IOPS (diskIOPSReadWrite + diskIOPSReadOnly) and total provisioned throughput in MB/s (diskMBpsReadWrite + diskMBpsReadOnly). There's no extra charge for each additional VM mount."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   transactions:
@@ -78,12 +82,20 @@ tables:
       P: Premium SSD Managed Disks
       E: Standard SSD Managed Disks
       S: Standard HDD Managed Disks
+let:
+  # A shared Ultra Disk or Premium SSD v2 pays what it gives machines that
+  # only read, on top of what it gives those that write.
+  shared: 'known("max_shares") && attr("max_shares") > 1'
+  shared_iops: 'shared ? attr("disk_iops_read_only", 100, "Azure gives a shared disk at least 100 IOPS for machines that only read") : 0'
+  shared_mbps: 'shared ? attr("disk_mbps_read_only", 1, "Azure gives a shared disk at least 1 MB/s for machines that only read") : 0'
+  v2_iops: '(stands("disk_iops_read_write", "storage_account_type") ? attr("disk_iops_read_write") : 3000) + shared_iops'
+  v2_mbps: '(stands("disk_mbps_read_write", "storage_account_type") ? attr("disk_mbps_read_write") : 125) + shared_mbps'
 bill_id:
   value: attr("id")
 not_priced:
   - name: shared disk mounts
-    when: attr("max_shares", 1) > 1
-    reason: A shared Premium SSD is also billed for each further mount, which depends on how many machines attach it at once. The plan does not state that.
+    when: attr("max_shares", 1) > 1 && !(attr("storage_account_type") in ["PremiumV2_LRS", "UltraSSD_LRS"])
+    reason: A shared Premium SSD or Standard SSD is also billed for each further mount, which depends on how many machines attach it at once. The plan does not state that.
   - name: burst transactions
     when: attr("on_demand_bursting_enabled", false)
     reason: Bursting is billed for each 10,000 transactions past the disk's own IOPS, which depend on load the plan does not state.
@@ -140,23 +152,23 @@ components:
     class: ondemand
     category: Storage
     unit: Hours
-    when: attr("storage_account_type") == "PremiumV2_LRS" && stands("disk_iops_read_write", "storage_account_type") && attr("disk_iops_read_write") > 3000
+    when: attr("storage_account_type") == "PremiumV2_LRS" && v2_iops > 3000
     where:
       productName: '"Azure Premium SSD v2"'
       meterName: '"Premium LRS Provisioned IOPS"'
     tier_minimum: "3000"
-    quantity: (attr("disk_iops_read_write") - 3000) * month_hours()
+    quantity: (v2_iops - 3000) * month_hours()
   - name: premium ssd v2 throughput
     service: Storage
     class: ondemand
     category: Storage
     unit: Hours
-    when: attr("storage_account_type") == "PremiumV2_LRS" && stands("disk_mbps_read_write", "storage_account_type") && attr("disk_mbps_read_write") > 125
+    when: attr("storage_account_type") == "PremiumV2_LRS" && v2_mbps > 125
     where:
       productName: '"Azure Premium SSD v2"'
       meterName: '"Premium LRS Provisioned Throughput (MBps)"'
     tier_minimum: "125"
-    quantity: (attr("disk_mbps_read_write") - 125) * month_hours()
+    quantity: (v2_mbps - 125) * month_hours()
   - name: ultra capacity
     service: Storage
     class: ondemand
@@ -176,7 +188,7 @@ components:
     where:
       productName: '"Ultra Disks"'
       meterName: '"Ultra LRS Provisioned IOPS"'
-    quantity: attr("disk_iops_read_write") * month_hours()
+    quantity: (attr("disk_iops_read_write") + shared_iops) * month_hours()
   - name: ultra throughput
     service: Storage
     class: ondemand
@@ -186,4 +198,4 @@ components:
     where:
       productName: '"Ultra Disks"'
       meterName: '"Ultra LRS Provisioned Throughput (MBps)"'
-    quantity: attr("disk_mbps_read_write") * month_hours()
+    quantity: (attr("disk_mbps_read_write") + shared_mbps) * month_hours()
