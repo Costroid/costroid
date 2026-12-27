@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 30002.839968
+month 2026-12, 744 hours; before 0, after 29974.317468
 azurerm_mssql_database.archive
   after dtu: 31 Days x 7.74192 USD = 239.99952 USD, 584cd92e-a2d2-490a-8184-bed8e4550cc8/DZH219861B43/48AF/S3 DTUs/Consumption/0 in westeurope, complete
   after extra storage: 250 GB-Months x 0.27136 USD = 67.84 USD, 4726bbb7-50e1-4b46-83a0-8870ec31d371/DZHD9F2F1933/E962/Data Stored/Consumption/0 in westeurope, complete
@@ -12,7 +12,7 @@ azurerm_mssql_database.catalog
   after long term backup: 300 GB-Months x 0.05008 USD = 15.024 USD, 90a8258a-1c48-4c11-8de1-ea27abecdc01/DZH56D51977F/B939/Backup ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: ltr_backup_gb is 300, from the usage file's azurerm_mssql_database.catalog
 azurerm_mssql_database.events
   after hyperscale compute: 2976 Hours x 0.29216 USD = 869.46816 USD, ac75c308-1eb3-401d-8a58-31e8d01ed94a/DZHFCE78445A/7705/vCore/Consumption/0 in westeurope, complete
-  after hyperscale storage: 750 GB-Months x 0.40016 USD = 300.12 USD, 06bb14bd-9a12-4a26-8994-b6e7263fcb93/DZH12D8E85F1/A1E1/Hyperscale Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 750, from the usage file's azurerm_mssql_database.events
+  after hyperscale storage: 750 GB-Months x 0.36213 USD = 271.5975 USD, 3f1d8c52-6a0e-4b7d-9c21-7be05a4d1e63/DZH4B7C21F0E/A1E1/Hyperscale Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 750, from the usage file's azurerm_mssql_database.events
   left out hyperscale backup: Hyperscale backups are billed by a method of their own, which is not read yet.
 azurerm_mssql_database.ledger
   after compute: 744 Hours x 4.35584 USD = 3240.74496 USD, 5c76b007-f0a3-4e64-869d-c26ff022898e/DZHD9DB07FBC/7E20/vCore/Consumption/0 in westeurope, complete

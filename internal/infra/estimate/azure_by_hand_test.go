@@ -40,3 +40,14 @@ func TestAnAutoscaleSettingThatIsOffSetsNoCount(t *testing.T) {
 		partsAre(t, golden, off, want)
 	}
 }
+
+// TestAHyperscaleDatabasePaysTodaysPriceOfItsStorage reads the storage of a
+// Hyperscale database from the product of databases made since November 2023.
+// The price list keeps the older product beside it, at a lower price.
+func TestAHyperscaleDatabasePaysTodaysPriceOfItsStorage(t *testing.T) {
+	priced, _ := azurePriced(t, "az-sql-typical", nil)
+	part, ok := priced["azurerm_mssql_database.events hyperscale storage"]
+	if !ok || part.UnitPrice.String() != "0.36213" {
+		t.Errorf("hyperscale storage: %+v", part)
+	}
+}
