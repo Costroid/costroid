@@ -33,6 +33,8 @@ with `COSTROID_PLATFORM_TOKEN` set from the organization secret. When the defaul
 
 [`recipes/github-connect.yml`](../recipes/github-connect.yml) is that workflow. `costroid init github --platform-url https://app.costroid.com` writes it as `.github/workflows/costroid-connect.yml`, pinned to the same release as the agent's recipe, so it reaches the default branch when the pull request merges. `init --existing --platform-url` prints it as a third block of its patch, which creates the file when you apply it.
 
+In a repository that has the check already, the same command writes the connect workflow alone. It leaves the check's own workflow as it is, with what you changed in it.
+
 ## On GitLab CI
 
 `connect` binds `gitlab-namespace:` and the number in `CI_PROJECT_NAMESPACE_ID`. GitLab fixes an ID token's audience in the pipeline file, so the job names its tenant there, and `connect` reads the token from `COSTROID_PLATFORM_PROOF`. With the [GitLab template](recipes.md) included, add this job:
