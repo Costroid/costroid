@@ -183,7 +183,7 @@ let:
   # images on the Marketplace usually have, and some Windows ones are small.
   image_of: 'known("source_image_reference[0].publisher") && known("source_image_reference[0].sku") ? attr("source_image_reference[0].publisher").lowerAscii() + " " + attr("source_image_reference[0].sku").lowerAscii() : ""'
   image_gb: 'image_of.startsWith("canonical ") ? 30 : image_of.startsWith("microsoftwindowsserver ") && !image_of.contains("small") ? 127 : 0'
-  os_disk_gb: 'image_gb == 0 || known_later("os_disk[0].disk_size_gb") ? attr("os_disk[0].disk_size_gb") : attr("os_disk[0].disk_size_gb", image_gb, "Microsoft states that an OS disk whose size is not set is usually 30 GiB on Linux and 127 GiB on Windows")'
+  os_disk_gb: 'image_gb == 0 || known_later("os_disk[0].disk_size_gb") ? attr("os_disk[0].disk_size_gb") : usual("os_disk[0].disk_size_gb", image_gb, "Microsoft states that an OS disk whose size is not set is usually 30 GiB on Linux and 127 GiB on Windows")'
   # The id of a host the plan makes waits for the apply. A VM runs on
   # it all the same.
   on_new_host: 'known_later("dedicated_host_id") && ref_count("dedicated_host_id", "azurerm_dedicated_host") > 0 || known_later("dedicated_host_group_id") && ref_count("dedicated_host_group_id", "azurerm_dedicated_host_group") > 0'
