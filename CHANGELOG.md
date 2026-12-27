@@ -18,6 +18,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - `costroid lint` advises the job's token in place of `id-token: write`, and says now that the job needs `pull-requests: write` for it. Without that permission the agent's comments stop.
 - `costroid doctor` asks for no Claude Code in a repository that only prices Terraform, and without `gh` it names the variables the plan signs in with.
 - `costroid run`, `costroid ingest-run --codex-home` and a program on the Codex SDK count the requests of Codex's own reviewer, which answers a run's approval requests under `auto_review`. Earlier versions left them out and did not say so. On the pinned Codex 0.164.0-alpha.11.1, a review that starts while another runs leaves no record, and the run says that it is not counted.
+- `codex-auto-review`, the model of that reviewer when Codex 0.164.0 is signed in with ChatGPT, is priced as `gpt-5.6-luna`, which does the same work on an API key. OpenAI states no price for it, and the telemetry that `costroid serve` takes priced it at the sheet's highest, 750 times as much for input.
 
 - A 402 or 429 from Costroid Platform no longer fails `costroid bill`. It warns, tells Costroid Platform that the bill was not taken, and exits 0. The next run tries again.
 

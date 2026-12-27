@@ -408,7 +408,7 @@ The edge keeps an allowlist of attributes. Everything else is dropped before any
 | Copilot CLI    | `gen_ai.usage.*` on `chat` spans                                            | Yes                  | `cache_creation`; lifetime assumed | No |
 | Grok Build, formerly Cursor | `cursor.api.request.*_tokens` on logs                                       | No                   | `cache_creation_tokens`; lifetime assumed | No |
 | OpenCode V2    | `gen_ai.usage.*` on spans                                                   | Yes                  | None reported             | No |
-| Gemini CLI     | `*_token_count` on `gemini_cli.api_response` logs. The `llm_call` span and the `gen_ai.client.inference.operation.details` log repeat it without cache reads or thoughts, so they are left out | Yes | None reported | No. Built from the source at v0.67.0 |
+| Gemini CLI     | `*_token_count` on `gemini_cli.api_response` logs. The `llm_call` span and the `gen_ai.client.inference.operation.details` log repeat it without cache reads or thoughts, so they are left out | Yes | None reported | No. Built from the source at v0.67.0, and held against a run of 0.74.1 on a local server |
 
 Cursor has been sold as Grok Build since [2026-11-30](https://forum.cursor.com/t/cursor-is-now-grok-build/179623). Costroid reads the `cursor.*` names its telemetry had on 2026-11-01, and calls the agent `cursor` on a row.
 
@@ -416,7 +416,7 @@ A version in the last column is a run in [`docs/adapters.md`](adapters.md#record
 
 Claude Code 2.1.349 and later sends one event for each try, and `request_status` on a reply it stopped reading (`cancelled`) or that broke off (`failed`). [Its documentation](https://code.claude.com/docs/en/monitoring-usage) says the output count of such a reply "can be an estimate". The tokens are priced like any others, and each of the request's rows says so. Before 2.1.349, by [its changelog](https://code.claude.com/docs/en/changelog), stopped and retried replies, billed auto mode checks and background requests sent no event, so their cost is missing from the ledger.
 
-The Gemini CLI dialect is built from Gemini CLI's telemetry source at tag `v0.67.0`, read on 2026-11-08, and so is its test data. Each file under `internal/otlp/testdata/gemini/` says `from-source` in its name. Every attribute is a whole number of tokens:
+The Gemini CLI dialect is built from Gemini CLI's telemetry source at tag `v0.67.0`, read on 2026-11-08, and so is its test data. Each such file under `internal/otlp/testdata/gemini/` says `from-source` in its name. On 2026-12-27 Gemini CLI 0.74.1 sent its telemetry to `costroid serve` in five runs, eleven requests in all. A small server on the same machine answered in the form of the Gemini API, so the counts it served are known. Every stored count and price was right: with cache reads, thoughts and tool results, on the default model with its routing request, on `gemini-3-pro-preview`, which asked for `gemini-3.1-pro-preview-customtools`, and on `flash-lite`. The two files that say `0.74.1` hold one of those runs. What Google charges was not seen. Every attribute is a whole number of tokens:
 
 | Attribute                    | Set from                                           | Priced as                                                     |
 | ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |

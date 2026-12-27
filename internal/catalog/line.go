@@ -28,6 +28,14 @@ var snapshot = regexp.MustCompile(`-(?:\d{8}|\d{4}-\d{2}-\d{2})$`)
 // release. It names a stage of the model, not a variant.
 const preview = "-preview"
 
+// onAKey names the priced model that does a model's work for a caller on an
+// API key, where the provider serves the model to subscribers alone and states
+// no price for it. Codex 0.164.0 answers approval requests on
+// codex-auto-review when it is signed in with ChatGPT, and on gpt-5.6-luna
+// when it runs on a key. The sheet's highest price for input
+// is 750 times that model's.
+var onAKey = map[string]string{"codex-auto-review": "gpt-5.6-luna"}
+
 type modelVersion struct {
 	major, minor int
 }
@@ -55,14 +63,18 @@ func lineOf(model string) (line string, version modelVersion, ok bool) {
 }
 
 // standIn is the model whose price stands in for one no unit price of the
-// sheet names: the newest version of the same line that is no later than its
-// own, which can be another snapshot of the same version. It is empty when the
-// sheet names the model, when the model's name shows no line, and when the
-// sheet names no earlier version of it. The rule reads names alone, so it cannot tell what the
-// provider charges for the new version. Over the catalog's releases its price
-// was between half and four times the one that followed, and the sheet's highest
-// up to 300 times it (TestAnEarlierVersionsPriceIsNearerOverTheReleases).
+// sheet names: the one onAKey names for it, or the newest version of the same
+// line that is no later than its own, which can be another snapshot of the
+// same version. It is empty when the sheet names the model, when the model's
+// name shows no line, and when the sheet names no earlier version of it. The
+// second rule reads names alone, so it cannot tell what the provider charges
+// for the new version. Over the catalog's releases its price was between half
+// and four times the one that followed, and the sheet's highest up to 300
+// times it (TestAnEarlierVersionsPriceIsNearerOverTheReleases).
 func (s *sheet) standIn(model string) string {
+	if priced := onAKey[model]; priced != "" && s.names(priced) && !s.names(model) {
+		return priced
+	}
 	line, version, ok := lineOf(model)
 	if !ok || s.names(model) {
 		return ""
