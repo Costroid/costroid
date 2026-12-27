@@ -1290,9 +1290,11 @@ types:
       target_resource_id:
         from: properties.targetResourceUri
         to:
+          - azurerm_api_management
           - azurerm_linux_virtual_machine_scale_set
           - azurerm_orchestrated_virtual_machine_scale_set
           - azurerm_service_plan
+          - azurerm_servicebus_namespace
           - azurerm_signalr_service
           - azurerm_virtual_machine_scale_set
           - azurerm_web_pubsub

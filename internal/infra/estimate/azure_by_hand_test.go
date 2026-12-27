@@ -393,3 +393,18 @@ func TestWhatASwitchAddsToABillIsNamed(t *testing.T) {
 		}
 	}
 }
+
+// TestAnAutoscaleSettingSetsTheUnitsOfAnIntegrationService counts the units
+// a setting keeps at least. It moves an API Management instance in its main
+// location alone.
+func TestAnAutoscaleSettingSetsTheUnitsOfAnIntegrationService(t *testing.T) {
+	const bus, api = "azurerm_servicebus_namespace.", "azurerm_api_management."
+	partsAre(t, "az-integration-scaled", nil, map[string]string{
+		bus + "payments messaging units": "2976 Hours defaulted_attribute",
+		bus + "orders messaging units":   "2232 Hours assumed_usage",
+		api + "main units":               "744 Hours complete",
+		api + "main further units":       "1488 Hours defaulted_attribute",
+		api + "main region":              "1488 Hours complete",
+		api + "standard units":           "1488 Hours defaulted_attribute",
+	})
+}

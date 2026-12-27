@@ -40,6 +40,10 @@ sources:
     retrieved: 2026-12-22
     for: sku_name holds the tier and the units, and an additional region has the units of the main one unless it states its own
     quote: "`sku_name` is a string consisting of two parts separated by an underscore [...] The number of compute units in this region. Defaults to the capacity of the main region."
+  - url: https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-autoscale
+    retrieved: 2026-12-27
+    for: an autoscale setting moves the units of the main location alone
+    quote: "If your service instance is deployed in multiple regions (locations), only units in the Primary location can be autoscaled with Azure Monitor autoscale."
 location: attr("location").lowerAscii().replace(" ", "")
 by_use: 'tier == "Consumption"'
 usage:
@@ -47,6 +51,10 @@ usage:
     kind: number
     unit: requests
     description: The API requests the instance serves in a month, in every region. A request that holds several GraphQL operations counts once for each.
+  units:
+    kind: number
+    unit: units
+    description: The units an instance that scales by itself runs on average in a month in its main location. Without it, the autoscale setting's minimum is priced.
 tables:
   included:
     description: The API requests a month the price of each v2 tier includes, in tens of thousands.
@@ -57,6 +65,8 @@ let:
   # The price list writes "Basic v2" where the provider writes BasicV2.
   tier: 'attr("sku_name").split("_")[0].replace("V2", " v2")'
   units: 'int(attr("sku_name").split("_")[1])'
+  # The units of the main location, which are the ones a setting can scale.
+  main: 'referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 && any_referrer("azurerm_monitor_autoscale_setting", "target_resource_id", "enabled") ? usage("units", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", units), "an autoscale setting keeps the instance at no fewer units than its first profile minimum") : units'
   # Tiers whose units past the first have a price of their own.
   fewer: 'tier == "Premium" || tier.endsWith("v2")'
 not_priced:
@@ -78,18 +88,18 @@ components:
       productName: '"API Management"'
       skuName: 'tier'
       meterName: 'tier + " Unit"'
-    quantity: 'month_hours() * (fewer ? 1 : units)'
+    quantity: 'month_hours() * (fewer ? 1 : main)'
   - name: further units
     service: API Management
     class: ondemand
     category: Integration
     unit: Hours
-    when: 'fewer && units > 1'
+    when: 'fewer && main > 1'
     where:
       productName: '"API Management"'
       skuName: 'tier == "Premium" ? "Secondary" : tier'
       meterName: 'tier == "Premium" ? "Secondary Unit" : tier + " Secondary Unit"'
-    quantity: 'month_hours() * (units - 1)'
+    quantity: 'month_hours() * (main - 1)'
   - name: region
     service: API Management
     class: ondemand
