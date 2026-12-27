@@ -24,6 +24,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A 402 or 429 from Costroid Platform no longer fails `costroid bill`. It warns, tells Costroid Platform that the bill was not taken, and exits 0. The next run tries again.
 - `costroid bill anthropic` keeps a token's cost that names no model. Since 2026-12-22 Anthropic can state one for Claude Enterprise, for days from 2026-11-01, and earlier versions then left out the whole month. The next run brings this month and the one before.
 - `costroid bill anthropic` goes on where the key may not list the workspaces, and names each by its id. It stopped as if the key had been refused.
+- A change to another machine image says when the plan does not hold the image that ran before. The estimate takes the old image to be like the new one, so a change from Linux to Windows read as no change in cost. The table notes it under each such resource, and the comment says it once beside the figure. The amounts are the same as before.
 
 ## 1.0.0-alpha.71 (2026-12-28)
 
