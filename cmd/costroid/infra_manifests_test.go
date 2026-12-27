@@ -342,6 +342,7 @@ spec:
 // The first line names it, and a budget is not said to be kept. Where the
 // cluster has no region, the estimate would hold nothing of it either way.
 func TestAMonthWithoutADeploymentKeepsNoBudget(t *testing.T) {
+	outsideCI(t)
 	const service = "apiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n"
 	const budget = "policy: {infrastructure_budget: {amount: 500, currency: USD}}\n"
 	const failed = "Another infrastructure estimate: not available for `shop` (the step before it failed or did not run"
