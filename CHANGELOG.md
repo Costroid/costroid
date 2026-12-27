@@ -2,7 +2,7 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
-## 1.0.0-alpha.67 (2026-12-26)
+## 1.0.0-alpha.67 (2026-12-27)
 
 ### Before you move the pin
 
@@ -34,7 +34,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The new figures were worked out by hand from AWS's own price list for Frankfurt of 2026-12-24. The plans are Terraform's, made against a server on the same machine that answered with invented images. No cloud account was read.
 - The sign-ins to Azure and Google Cloud were not tried on a real cloud.
 
-## 1.0.0-alpha.66 (2026-12-26)
+## 1.0.0-alpha.66 (2026-12-25)
 
 ### Before you move the pin
 
