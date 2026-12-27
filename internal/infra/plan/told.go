@@ -2,6 +2,7 @@ package plan
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -26,12 +27,14 @@ var providerData = map[string]struct{ attributes, unless []string }{
 }
 
 // tell fills told with the region of each provider configuration, by its key,
-// where all that the plan read or made through it names one region.
+// where all that the plan read or made through it names one region. A block with
+// a for_each stands for several configurations under one key, so one that reads
+// its region from each entry is told none.
 func (p *Plan) tell() {
 	differ := map[string]bool{}
 	say := func(key, region string) {
 		switch {
-		case key == "" || region == "" || differ[key]:
+		case key == "" || region == "" || differ[key] || p.providers[key].forEachRegion():
 		case p.told[key] == "" || p.told[key] == region:
 			p.told[key] = region
 		default:
@@ -46,7 +49,11 @@ func (p *Plan) tell() {
 			continue
 		}
 		for _, name := range source.attributes {
-			if region := text(data.values, name); region != "" {
+			region := text(data.values, name)
+			if strings.HasPrefix(data.kind, "aws_") && !regionAWS.MatchString(region) {
+				continue
+			}
+			if region != "" {
 				say(p.configured[address], region)
 				break
 			}
@@ -65,6 +72,12 @@ func (p *Plan) tell() {
 			}
 		}
 	}
+}
+
+// forEachRegion says the region differs between the entries of the provider
+// block's for_each.
+func (c provider) forEachRegion() bool {
+	return c.region != nil && slices.ContainsFunc(c.region.References, func(ref string) bool { return strings.HasPrefix(ref, "each.") })
 }
 
 // setsAny says the configuration sets one of the attributes of the resource or
