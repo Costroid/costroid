@@ -1482,3 +1482,31 @@ func TestARowWhoseTagsNameOneKeyTwiceIsRefused(t *testing.T) {
 		})
 	}
 }
+
+// TestARowAtAChangedPriceKeepsItsContextTier prices GPT-5.6 Sol after its price
+// changed on 2026-12-01. The id of a changed price ends in that day, and the
+// row still states its context tier: a million output tokens cost USD 30 in
+// the lower one and 45 in the upper one, and half of each at batch.
+func TestARowAtAChangedPriceKeepsItsContextTier(t *testing.T) {
+	for id, want := range map[string]string{
+		"standard:to-272000": "30", "standard:over-272000": "45", "batch:to-272000": "15", "batch:over-272000": "22.5",
+	} {
+		t.Run(id, func(t *testing.T) {
+			w, ledger := memoryWorld(t)
+			w.server.Now = func() time.Time { return time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC) }
+			tier, _, _ := strings.Cut(id, ":")
+			r := openAIRow("req-1", focus.Output, 1000000)
+			r["SkuPriceId"] = "openai:gpt-5.6-sol:global:" + id + ":output:from-2026-12-01"
+			r["x_CostroidServiceTier"] = tier
+			r["ChargePeriodStart"], r["ChargePeriodEnd"] = "2026-12-24T10:00:00Z", "2026-12-24T10:00:01Z"
+			w.rows(w.token(), lines(t, r)).want(t, http.StatusOK)
+			got := ledger.only(t, tenantA).Row
+			if got.ListCost.String() != want || got.SkuPriceID != r["SkuPriceId"] {
+				t.Errorf("USD %s at %s, want %s", got.ListCost, got.SkuPriceID, want)
+			}
+			if strings.Contains(got.ChargeDescription, "states no context tier") {
+				t.Errorf("described as %q", got.ChargeDescription)
+			}
+		})
+	}
+}

@@ -255,27 +255,28 @@ func (f rowFields) readSku(c *charge) error {
 }
 
 // tierOf reads provider:model:region:tier:context:class, where context is all,
-// to-<tokens>, over-<tokens> or over-<tokens>-to-<tokens>. An id of another
+// to-<tokens>, over-<tokens> or over-<tokens>-to-<tokens>, with the day a
+// changed price holds from after it where the id states one. An id of another
 // shape, or one naming another model or class, states no context tier: the
 // row prices at the standard tier and the highest context tier, as an entry
 // whose tier is unknown does, and stated is false.
 func tierOf(priceID string, c *charge) (tier string, context int64, stated bool) {
-	parts := strings.Split(priceID, ":")
-	if len(parts) != 6 || parts[0] != c.provider || parts[1] != c.model || !catalog.PricesClass(parts[5], c.class) {
+	id, read := catalog.ReadPriceID(priceID)
+	if !read || id.Provider != c.provider || id.Model != c.model || !catalog.PricesClass(id.Class, c.class) {
 		return catalog.TierStandard, math.MaxInt64, false
 	}
-	match := contextTier.FindStringSubmatch(parts[4])
+	match := contextTier.FindStringSubmatch(id.Context)
 	if match == nil {
-		return parts[3], math.MaxInt64, false
+		return id.Tier, math.MaxInt64, false
 	}
 	if match[1] == "" {
-		return parts[3], 0, true
+		return id.Tier, 0, true
 	}
 	threshold, err := strconv.ParseInt(match[1], 10, 64)
 	if err != nil {
-		return parts[3], math.MaxInt64, false
+		return id.Tier, math.MaxInt64, false
 	}
-	return parts[3], threshold + 1, true
+	return id.Tier, threshold + 1, true
 }
 
 // readRouting takes what row versions 0.2 and 0.3 state outright: the region,
