@@ -337,3 +337,16 @@ func TestAWorkspaceThatALinkedServiceNamesSaysWhoPays(t *testing.T) {
 		t.Errorf("alone: %s", reason)
 	}
 }
+
+// TestAMetricRuleOnGroupsCountsNoResource asks the usage file for the time
+// series of a rule that watches two resource groups: the plan does not say
+// how many resources stand in them.
+func TestAMetricRuleOnGroupsCountsNoResource(t *testing.T) {
+	const rule, group = "azurerm_monitor_metric_alert.learned", "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/"
+	priced, left := azureParts(t, "az-alerts-typical", sqlEdit(rule, map[string]any{"scopes": []any{group + "a", group + "b"}}))
+	for _, part := range []string{rule + " metric time series", rule + " dynamic thresholds"} {
+		if priced[part] != "" || !strings.Contains(left[part], "time_series is not set") {
+			t.Errorf("%s: %q, left out %q", part, priced[part], left[part])
+		}
+	}
+}
