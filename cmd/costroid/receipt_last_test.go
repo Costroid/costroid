@@ -241,3 +241,97 @@ func TestLastIsRefusedInACIJob(t *testing.T) {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, &stdout, &stderr)
 	}
 }
+
+// TestLastLeavesOutASessionWithALineItCannotRead breaks one line in the middle
+// of the newest session's file, and then of its subagent's: a request can be
+// lost with it, so the session is named left out and never priced short.
+func TestLastLeavesOutASessionWithALineItCannotRead(t *testing.T) {
+	for _, broken := range []string{olderOne + ".jsonl", filepath.Join(olderOne, "subagents", "*.jsonl")} {
+		t.Run(broken, func(t *testing.T) {
+			m := newLastMachine(t)
+			m.codex(m.dir, at(7, 13, 29))
+			m.claude(receipttest.Subagent, olderOne, m.dir, at(9, 9, 0), nil)
+			files, err := filepath.Glob(filepath.Join(m.config, "projects", "*", broken))
+			if err != nil || len(files) != 1 {
+				t.Fatalf("%v, %v", files, err)
+			}
+			data, err := os.ReadFile(files[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			first, rest, _ := strings.Cut(string(data), "\n")
+			writeFile(t, files[0], first+"\n"+`{"type":"assistant","requestId":"req_lo`+"\n"+rest)
+			m.touch(files[0], at(9, 9, 0))
+			code, stdout, stderr := m.last()
+			if code != 0 || !strings.HasPrefix(stderr, "costroid: warning: left out 1 session that may be newer, ") {
+				t.Errorf("exit %d, stderr:\n%s", code, stderr)
+			}
+			mustHold(t, stdout, "\nSession "+lastCodex+" began ")
+		})
+	}
+}
+
+// TestLastFollowsASessionBegunAboveTheDirectory begins a session of each agent
+// in the directory above and moves it here. A session that stayed above is
+// never read as one of this directory's, broken or not.
+func TestLastFollowsASessionBegunAboveTheDirectory(t *testing.T) {
+	m := newLastMachine(t)
+	here := filepath.Join(m.dir, "service")
+	if err := os.Mkdir(here, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(here)
+	stayed := func(line receipttest.Line) { line.Fields["requestId"] = 7 }
+	m.claude(receipttest.OneRequest, olderOne, m.dir, at(9, 9, 0), stayed)
+	if code, _, stderr := m.last(); code != exitFailure || strings.Contains(stderr, "left out") {
+		t.Errorf("a session that stayed above: exit %d, %s", code, stderr)
+	}
+	receipttest.Write(t, receipttest.OneRequest, m.config, m.dir, lastClaude, func(line receipttest.Line) (string, string) { return here, "main" }, nil)
+	code, stdout, stderr := m.last()
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	mustHold(t, stdout, "the last Claude Code session in this directory.", "\nSession "+lastClaude+" began ")
+
+	turn := `"turn_id":"turn-1","cwd":`
+	if !strings.Contains(m.rollout, turn+`"/work"`) {
+		t.Fatal("the recorded session's turn does not name its directory")
+	}
+	m.rollout = strings.Replace(m.rollout, turn+`"/work"`, turn+fmt.Sprintf("%q", here), 1)
+	m.codex(m.dir, at(9, 10, 0))
+	code, stdout, stderr = m.last()
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	mustHold(t, stdout, "the last Codex session in this directory.", "\nSession "+lastCodex+" began ")
+}
+
+// TestLastPassesOverASessionNoModelAnswered: Claude Code writes an API error as
+// a message of its own under a model named <synthetic>. It is no request.
+func TestLastPassesOverASessionNoModelAnswered(t *testing.T) {
+	m := newLastMachine(t)
+	m.claude(receipttest.OneRequest, lastClaude, m.dir, at(7, 11, 37), nil)
+	m.claude(receipttest.OneRequest, olderOne, m.dir, at(9, 9, 0), func(line receipttest.Line) {
+		line.Fields["timestamp"] = "2026-11-09T09:00:00.000Z"
+		if message, ok := line.Fields["message"].(map[string]any); ok && message["model"] != nil {
+			message["model"], message["usage"] = "<synthetic>", map[string]any{"input_tokens": 0, "output_tokens": 0}
+		}
+	})
+	code, stdout, stderr := m.last()
+	if code != 0 || stderr != "" {
+		t.Errorf("exit %d, stderr:\n%s", code, stderr)
+	}
+	mustHold(t, stdout, "\nSession "+lastClaude+" began ")
+}
+
+// TestLastPrintsNoEscapeOfASessionFile: a session's id and a model's name are
+// text of a file, and cannot steer the terminal.
+func TestLastPrintsNoEscapeOfASessionFile(t *testing.T) {
+	m := newLastMachine(t)
+	m.rollout = strings.NewReplacer(lastCodex, `\u001b[2J`+lastCodex, "gpt-6.1-sol", `gpt-6.1-sol\u001b[31m`).Replace(m.rollout)
+	m.codex(m.dir, at(7, 13, 29))
+	code, stdout, stderr := m.last()
+	if code != 0 || strings.Contains(stdout+stderr, "\x1b") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}

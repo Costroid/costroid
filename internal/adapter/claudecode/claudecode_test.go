@@ -727,6 +727,9 @@ func TestAgentErrorClassFromFields(t *testing.T) {
 		if report.AgentError != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, report.AgentError, tc.want)
 		}
+		if report.CapStop != (tc.name == "a budget stop") {
+			t.Errorf("%s: the report says a stop at the cap: %t", tc.name, report.CapStop)
+		}
 	}
 }
 

@@ -98,6 +98,35 @@ func TestAPlanWithNoPricedResourceStatesNoMonthlyFigure(t *testing.T) {
 	}
 }
 
+// TestAPlansTextGivesTheHostOfAJobNoCommand prices plans whose names and values
+// each hold a line that GitHub would obey, one that Azure Pipelines would, and
+// one that steers a terminal. None of them leaves on either stream.
+func TestAPlansTextGivesTheHostOfAJobNoCommand(t *testing.T) {
+	const hostile = `a\n::error::forged\u001b[2J\r##vso[task.complete result=Failed]`
+	bundle := estimatetest.Bundle(t)
+	data, err := os.ReadFile(goldenPlan(t, "typical"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, held := range []string{`"address":`, `"type":`, `"provider_name":`, `"instance_type":`} {
+		value := regexp.MustCompile(held + ` *"[^"]*"`)
+		if !value.Match(data) {
+			t.Fatalf("the plan holds no %s", held)
+		}
+		name := filepath.Join(t.TempDir(), "plan.json")
+		if err := os.WriteFile(name, value.ReplaceAllLiteral(data, []byte(held+`"`+hostile+`"`)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, command := range [][]string{{"infra", "estimate", "--prices", bundle}, {"infra", "usage", "--usage", filepath.Join(t.TempDir(), "usage.yml")}} {
+			_, stdout, stderr := execute(t, append(command, "--plan", name)...)
+			said := stdout + stderr
+			if strings.ContainsAny(said, "\x1b\r") || strings.Contains(said, "\n::") || strings.Contains(said, "##vso[") {
+				t.Errorf("%s in %s: a command leaves:\n%q", held, command[1], said)
+			}
+		}
+	}
+}
+
 func TestAMomentBeforeTheBundlesPricesIsSaidOnce(t *testing.T) {
 	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "minimal")
 	t.Chdir(t.TempDir())
@@ -233,7 +262,8 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 		t.Fatalf("report: exit %d: %s", code, stderr)
 	}
 	for _, want := range []string{
-		"Infrastructure, estimated: the change takes USD 18.88 a month off, to USD 95.68 for 2026-12, from `infrastructure`.",
+		"**Infrastructure, estimated: the change takes USD 18.88 a month off, to USD 95.68 for 2026-12. The agent's run cost ",
+		"\nInfrastructure, estimated: USD 95.68 for 2026-12, from `infrastructure`.",
 		"Before the change the estimate was USD 114.56 a month.",
 		"Rows by quality: complete 2, assumed_usage 1, defaulted_attribute 2.",
 	} {

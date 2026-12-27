@@ -336,7 +336,9 @@ func (c analyticsCost) charge(usage map[groupKey]counted) (charge, error) {
 		of.skuDetails = skuDetails(model, properties, tier, speed)
 	}
 	of.description = described(model, kind, tier, speed)
-	if counts, found := usage[c.Group.key(of.day)]; found && (known || costType == costWebSearch) {
+	// A flat fee pays for no count of tokens, so a cost of no model takes none
+	// from the usage of no model beside it.
+	if counts, found := usage[c.Group.key(of.day)]; found && (known && model != "" || costType == costWebSearch) {
 		of.consumedUnit, of.pricedUnit = "Requests", "1000 Requests"
 		if known {
 			of.consumedUnit, of.pricedUnit = "Tokens", "1000000 Tokens"

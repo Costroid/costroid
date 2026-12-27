@@ -1406,7 +1406,7 @@ An `aws_batch_compute_environment` can name an image itself, and so can its laun
 
 Where the plan does not hold the image, the estimate takes Linux, and leaves the root volume out until the usage file states its `root_volume_type` and `root_volume_gb`. This is so for an image written as an id, read from an SSM parameter, or picked by AWS for a platform. It is also so for the plan that HCP Terraform gives to a token which may only read a run, because that plan leaves out what the data sources read.
 
-A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`, and says so. Where a resource stays on an image that the plan did not read, what that image gives is as unknown before the change as after it, and nothing of it is said to go.
+A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`. So a change from Linux to Windows moves nothing in the figure. A note under the resource says which image was assumed, and the comment on the pull request says beside its figure that a change of operating system is not in it. Where a resource stays on an image that the plan did not read, what that image gives is as unknown before the change as after it, and nothing of it is said to go.
 
 ### The Region fee of Dedicated Instances
 
@@ -3904,6 +3904,8 @@ The command leaves a note beside the rows file, `costroid-rows.infrastructure.js
 ```markdown
 Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret).
 ```
+
+On a pull request from the repository's own branch, the line does not name a fork.
 
 The note holds a reason from a closed list, the source and the project when `--project` names one. On a pull request whose estimate priced nothing it also holds [what Costroid Platform is told](export.md#an-estimate-that-priced-nothing), which names no resource. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
 

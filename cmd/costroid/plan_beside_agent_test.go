@@ -70,7 +70,7 @@ func TestOneOfTheTwoJobsLeavesNothing(t *testing.T) {
 		says, instead []string
 	}{
 		"the plan failed":                   {agent: "success", plan: "failure", without: planFile, says: []string{ran, sentence(focusfile.ReasonPlanFailed)}, instead: []string{priced}},
-		"the plan did not run":              {agent: "success", plan: "skipped", without: planFile, says: []string{ran, sentence(focusfile.ReasonNoFile)}, instead: []string{priced, sentence(focusfile.ReasonPlanFailed)}},
+		"the plan did not run":              {agent: "success", plan: "skipped", without: planFile, says: []string{ran, "(the step before it failed or did not run, as its log says)"}, instead: []string{priced, sentence(focusfile.ReasonPlanFailed)}},
 		"the agent's job was skipped":       {agent: "skipped", plan: "success", without: defaultRowsFile, says: []string{priced, "skipped the agent's job on this pull request"}},
 		"the agent's job ended before rows": {agent: "failure", plan: "success", without: defaultRowsFile, says: []string{priced}, instead: []string{"skipped the agent's job on this pull request"}},
 		"the run says why it has no rows":   {agent: "failure", plan: "success", without: defaultRowsFile, object: `{"run_reason":"no_usage"}`, says: []string{priced, "usage"}},

@@ -155,8 +155,15 @@ func (c *capCheck) spent() string {
 	if c.overshoot.Sign() == 0 {
 		return spent + Money(budgetCurrency, c.remainder.String()) + " under the cap."
 	}
-	return spent + c.over()
+	if !c.passed() {
+		return spent + c.over()
+	}
+	return spent + c.over() + " " + whetherStopped
 }
+
+// whetherStopped follows a cost over the cap. The last request can take a run
+// that ends well past it too, and the rows do not say which of the two this is.
+const whetherStopped = "If the cap stopped the agent before its work was done, its job log says so."
 
 // over states how far the run went over the cap, in its currency and, when
 // the rows tell, in tokens.

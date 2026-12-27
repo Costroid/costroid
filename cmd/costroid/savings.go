@@ -222,7 +222,7 @@ func infraSavings(ctx context.Context, args []string, now func() time.Time, stdi
 	if *asJSON {
 		return printObject(stdout, found)
 	}
-	return found.screen(stdout, result, *all)
+	return found.screen(cli.Log(stdout), result, *all)
 }
 
 func readStates(names []string, stdin io.Reader) ([]plan.StateFile, error) {

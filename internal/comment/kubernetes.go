@@ -81,7 +81,7 @@ func (i Input) clusterTitle() string {
 		return "Kubernetes: " + all[0].Claim()
 	}
 	named := "Kubernetes: "
-	if plainName.MatchString(moved[0].Name) {
+	if plainName.MatchString(moved[0].Name) && !titleMark.MatchString(moved[0].Name) {
 		named = "Kubernetes, " + moved[0].Name + ": "
 	}
 	for _, claim := range []string{moved[0].Claim(), moved[0].Unpriced().Claim()} {

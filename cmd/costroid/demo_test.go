@@ -187,7 +187,7 @@ func TestPreviewEndsOnTheVerdictSentenceOnStandardError(t *testing.T) {
 func TestDemoStateOpensOnWhatItsNameAsksFor(t *testing.T) {
 	for state, want := range map[string]string{
 		demoNeutral: "Within budget, by the job's own figures: this run cost USD " + demoTotal + " at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.",
-		demoCapped:  "No budget set: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No rule decides this check.",
+		demoCapped:  "Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No budget is set, so no rule decides this check.",
 		demoFailure: "Over budget: this run cost USD " + demoTotal + " at list (Measured), over the USD 0.01 run budget.",
 		demoSkipped: "No agent run: the workflow skipped the agent's job on this pull request, so there is no cost to report.",
 	} {
@@ -219,7 +219,7 @@ func TestDemoStateShowsEachState(t *testing.T) {
 	for state, want := range map[string][]string{
 		demoNeutral: {"so the check is neutral.", "no cap held the run", "No cap held this run.", `"conclusion": "neutral"`},
 		demoCapped: {
-			"No budget set: this run cost USD 0.0283136 at list (Measured), USD 0.0273136\nover its USD 0.001 cap. No rule decides this check.",
+			"Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over\nits USD 0.001 cap. No budget is set, so no rule decides this check.",
 			"Enforcement\nUSD 0.0283136  Measured  the wrapper stops the process at the cap\n\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136\nat list (Measured), USD 0.0273136 and 16960 tokens over the cap.",
 			`"overshoot": "0.0273136"`,
 		},
@@ -452,7 +452,7 @@ func TestPreviewShowsTheOvershoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := execute(t, "report", "--preview", "--rows", capped, "--budget-usd", demoCap)
-	if code != 0 || !strings.Contains(stdout, "\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136 at list (Measured), USD 0.0273136 and 16960 tokens over the cap.\n") || strings.Contains(stdout, "nothing enforced") {
+	if code != 0 || !strings.Contains(stdout, "\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136 at list (Measured), USD 0.0273136 and 16960 tokens over the cap. If the cap stopped the agent before its work was done, its job log says so.\n") || strings.Contains(stdout, "nothing enforced") {
 		t.Errorf("a held run's cap line changed: exit %d:\n%s%s", code, stdout, stderr)
 	}
 }

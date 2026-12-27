@@ -12,7 +12,7 @@ Pull request budget: USD 0.1017 at list (Measured) over this pull request's runs
 | --- | --- | --- |
 | USD 0.0817 | Measured | the wrapper stops the process at the cap |
 
-Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.0817 at list (Measured), USD 0.0217 and 1000000 tokens over the cap. This run's web searches took it over.
+Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.0817 at list (Measured), USD 0.0217 and 1000000 tokens over the cap. This run's web searches took it over. If the cap stopped the agent before its work was done, its job log says so.
 
 <details>
 <summary>Budget, policy, web searches, agents, models, catalog and tokens</summary>

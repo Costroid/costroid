@@ -112,6 +112,35 @@ func TestAChangeToManifestsOpensTheReport(t *testing.T) {
 	}
 }
 
+// TestNoNameInTheManifestsBecomesALink names a deployment and a device as the
+// start of a web address, which Markdown turns into a link where it is no code.
+func TestNoNameInTheManifestsBecomesALink(t *testing.T) {
+	const gpu = "www.vendor.example/verify"
+	asked := focusfile.RequestChange{After: focusfile.Requests{Devices: map[string]int64{gpu: 1}}}
+	named := focusfile.Deployment{Name: "www.shop.example", Least: asked, Most: asked, EachNode: asked,
+		Workloads: []focusfile.Workload{{WorkloadName: focusfile.WorkloadName{Kind: "Deployment", Name: "www.queue.example"}, Runs: focusfile.RunsAlways,
+			After: &focusfile.Pods{Least: 1, Most: 1, Each: asked.After}}}}
+	for name, deployments := range map[string][]focusfile.Deployment{"one": {named}, "two": {named, chart(t, "staging", "before.yaml", "after.yaml")}} {
+		input := noAgentStates(t)["no-agent-no-estimate"]
+		note := focusfile.ForDeployments(focusfile.DefaultSource, deployments)
+		input.EstimateNote = &note
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(body, "`www.shop.example`") && !strings.Contains(body, "`www.queue.example`") {
+			t.Fatalf("%s: the comment names neither the deployment nor its workload:\n%s", name, body)
+		}
+		for text := range map[string]bool{VerdictSentence(input): true, visiblePart(body): true, body: true} {
+			for i, piece := range strings.Split(text, "`") {
+				if i%2 == 0 && strings.Contains(piece, "www.") {
+					t.Errorf("%s: the report shows www. outside code: %q", name, piece)
+				}
+			}
+		}
+	}
+}
+
 // A comment that withholds amounts names no worth of the room, in its title, in
 // the section or in the check.
 func TestTheWorthOfTheRoomIsWithheldWithTheAmounts(t *testing.T) {

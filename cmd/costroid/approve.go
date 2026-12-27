@@ -201,6 +201,12 @@ func reconclude(ctx context.Context, host approvalHost, pull pullContext, number
 // counts.
 func findApproval(ctx context.Context, host approvalHost, settingsRef string, pull scm.PullRequest, now time.Time, stderr io.Writer) *comment.Approval {
 	approval, err := approvalOf(ctx, host, settingsRef, pull, now)
+	return approvalOrWhy(approval, err, stderr)
+}
+
+// approvalOrWhy is the approval found, or nil and a warning that says why none
+// counts.
+func approvalOrWhy(approval scm.Approval, err error, stderr io.Writer) *comment.Approval {
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", fmt.Errorf("no approval counts: %w", err))
 		return nil
@@ -255,5 +261,11 @@ func reportApproval(ctx context.Context, host scm.Reporter, pull pullContext, ve
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", fmt.Errorf("no approval counts: %w", err))
 		return nil
 	}
-	return findApproval(ctx, reviewed, pull.settingsRef(), current, time.Now(), stderr)
+	approval, err := approvalOf(ctx, reviewed, pull.settingsRef(), current, time.Now())
+	if errors.Is(err, scm.ErrNobodyApproved) {
+		// Every first failure is one nobody has approved yet, and the comment
+		// names the page that says how.
+		return nil
+	}
+	return approvalOrWhy(approval, err, stderr)
 }

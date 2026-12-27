@@ -592,3 +592,33 @@ func TestNoCommandSendsARowFromADevelopersMachine(t *testing.T) {
 		}
 	})
 }
+
+// TestReceiptCountsASessionBegunAboveTheRepository begins two sessions in the
+// directory above. One asks there first, then moves into the repository, and
+// counts from there: the comment's counts of what it leaves out are of this
+// repository's sessions. The other never comes, and a line of it that cannot
+// be read is no matter.
+func TestReceiptCountsASessionBegunAboveTheRepository(t *testing.T) {
+	outsideCI(t)
+	_, find := receiptRepository(t)
+	config := t.TempDir()
+	root, _ := find()
+	above := filepath.Dir(root.root)
+	moves := func(line receipttest.Line) (string, string) {
+		if line.File == "session.jsonl" && line.Index < 3 {
+			return above, ""
+		}
+		return root.root, receiptBranch
+	}
+	receipttest.Write(t, receipttest.Subagent, config, above, "11111111-0000-4000-8000-000000000001", moves, nil)
+	receipttest.Write(t, receipttest.OneRequest, config, above, "22222222-0000-4000-8000-000000000002",
+		func(receipttest.Line) (string, string) { return above, "" }, func(line receipttest.Line) { line.Fields["requestId"] = 7 })
+	code, stdout, stderr := runReceipt(t, machineEnvironment(map[string]string{claudeConfigVariable: config}), find)
+	if code != 0 || !strings.Contains(stderr, "costroid: counted 3 requests of 1 Claude Code session on branch "+receiptBranch) ||
+		!strings.Contains(stderr, "costroid: 1 session began in "+above+", above this repository\n") || strings.Contains(stderr, "left out") {
+		t.Errorf("exit %d, begun in %s, standard error:\n%s", code, above, stderr)
+	}
+	if strings.Contains(stdout, above) {
+		t.Errorf("the comment names the directory:\n%s", stdout)
+	}
+}

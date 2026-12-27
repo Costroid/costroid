@@ -2,6 +2,7 @@ package codex
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"github.com/Costroid/costroid/internal/adapter"
@@ -17,6 +18,8 @@ import (
 const reviewerSource = `"guardian_review"`
 
 const reviewsUnseenWarning = "Codex's reviewer answered approval requests of this run, and this version of Codex writes no record of a review that starts while another runs: such a review is not counted"
+
+const reviewsLeftOutWarning = "Codex's reviewer answered approval requests of this run, and the rows hold the totals of Codex's stream, which names no review: what the reviews cost is not counted"
 
 // applyReview takes a review's response from the file of the thread that asked
 // for it. The event is no part of the thread's own running total. It states
@@ -48,23 +51,21 @@ func (l *rolloutLog) applyReview(message eventMessage, at time.Time, asked asked
 	l.reviews = append(l.reviews, request)
 }
 
-// withReviews adds the reviews the files name to the requests they settled. A
-// review the reviewer's own file holds is among them already, under the same
-// response id.
+// withReviews adds the reviews the files name to the requests they settled,
+// each response once. A review the reviewer's own file holds is among them
+// already, and a subagent that starts with its parent's history can repeat the
+// parent's responses in its own file, under the same response ids.
 func withReviews(requests []adapter.Request, logs []*rolloutLog) []adapter.Request {
-	held := make(map[string]bool, len(requests))
-	for _, request := range requests {
-		held[request.ID] = true
-	}
+	all := slices.Clone(requests)
 	for _, log := range logs {
-		for _, review := range log.reviews {
-			if !held[review.ID] {
-				held[review.ID] = true
-				requests = append(requests, review)
-			}
-		}
+		all = append(all, log.reviews...)
 	}
-	return requests
+	held := make(map[string]bool, len(all))
+	return slices.DeleteFunc(all, func(request adapter.Request) bool {
+		repeated := held[request.ID]
+		held[request.ID] = true
+		return repeated
+	})
 }
 
 // reviewsUnseen reports whether a reviewer worked and no file names a review.
@@ -77,4 +78,13 @@ func reviewsUnseen(logs []*rolloutLog) bool {
 		worked = worked || log.reviewer && len(log.requests) > 0
 	}
 	return worked
+}
+
+// reviewedSince reports whether a file holds a review that ended after start.
+// An earlier one in a resumed thread's file is of another run.
+func reviewedSince(logs []*rolloutLog, start time.Time) bool {
+	after := func(request adapter.Request) bool { return !request.End.Before(start) }
+	return slices.ContainsFunc(logs, func(log *rolloutLog) bool {
+		return slices.ContainsFunc(log.reviews, after) || log.reviewer && slices.ContainsFunc(log.requests, after)
+	})
 }
