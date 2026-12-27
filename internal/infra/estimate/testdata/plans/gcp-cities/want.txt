@@ -1,4 +1,11 @@
-month 2026-12, 744 hours; before 0, after 3315.22656
+month 2026-12, 744 hours; before 0, after 3386.73984
+google_cloud_run_v2_service.alabama
+  after minimum instances cpu: 2678400 Seconds x 0.0000253 USD = 67.76352 USD, 74CC-17AC-FF480 in us-east7, complete
+  after minimum instances memory: 1339200 GiB-Seconds x 0.0000028 USD = 3.74976 USD, F2B8-B990-8F9D0 in us-east7, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000253 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000028 per unit GiB-Seconds
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
 google_cloud_run_v2_service.tokyo
   after minimum instances cpu: 2678400 Seconds x 0.0000262 USD = 70.17408 USD, 490F-75A9-E3F10 in asia-northeast1, complete
   after minimum instances memory: 1339200 GiB-Seconds x 0.0000029 USD = 3.88368 USD, C94F-363D-4E120 in asia-northeast1, complete

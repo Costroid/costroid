@@ -97,3 +97,25 @@ resource "google_vertex_ai_feature_online_store" "warsaw_bigtable" {
     }
   }
 }
+
+# Alabama has no price tier, which billing by instance does not read.
+resource "google_cloud_run_v2_service" "alabama" {
+  name     = "alabama"
+  location = "us-east7"
+  template {
+    scaling {
+      min_instance_count = 1
+      max_instance_count = 1
+    }
+    containers {
+      image = "us-east7-docker.pkg.dev/costroid-example/apps/api:1"
+      resources {
+        cpu_idle = false
+        limits = {
+          cpu    = "1"
+          memory = "512Mi"
+        }
+      }
+    }
+  }
+}

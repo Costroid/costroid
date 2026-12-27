@@ -4,6 +4,10 @@ type: google_cloud_run_v2_worker_pool
 provider_version: 8.12.0
 schema_version: 0
 sources:
+  - url: https://docs.cloud.google.com/run/docs/configuring/services/ephemeral-disk
+    retrieved: 2026-12-07
+    for: a volume of the DISK medium is charged by its size
+    quote: "The entire size of the provisioned disk and the lifetime of the instance that is using it contribute to your cost."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -56,6 +60,9 @@ not_priced:
     note: true
     when: 'manual && stated && always == 0'
     reason: The pool is set to run no instances, so nothing is charged.
+  - name: ephemeral disk
+    when: 'attr("template[0].volumes", []).exists(v, v.empty_dir.size() > 0 && v.empty_dir[0].medium == "DISK")'
+    reason: The disk of each instance is charged by the GiB for as long as the instance runs, whole and not by what is written. It is not priced.
   - name: data transfer
     charge: use
     when: '!(manual && stated && always == 0)'
