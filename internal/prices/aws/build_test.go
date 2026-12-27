@@ -422,6 +422,19 @@ func TestRDSUnitsMapToFOCUSUnits(t *testing.T) {
 	}
 }
 
+// TestTheUnitOfAWSConfigIsReadWithTheRegionsPrefix holds the prefixes the price
+// list writes: Ireland's and Stockholm's has two letters.
+func TestTheUnitOfAWSConfigIsReadWithTheRegionsPrefix(t *testing.T) {
+	for aws, want := range map[string]string{
+		"ConfigurationItemRecorded": "ConfigurationItems", "EUC1-ConfigurationItemRecorded": "ConfigurationItems", "EU-ConfigurationItemRecorded": "ConfigurationItems",
+		"Custom-ConfigurationItemRecorded": "", "EU-Widget": "",
+	} {
+		if got, ok := Unit(aws); got != want || ok != (want != "") {
+			t.Errorf("%s maps to %q, want %q", aws, got, want)
+		}
+	}
+}
+
 func TestAUnitCostroidDoesNotMapIsCarriedAndSaidSo(t *testing.T) {
 	record := func(region string, n int) []string {
 		r := awstest.Record(region, n)
