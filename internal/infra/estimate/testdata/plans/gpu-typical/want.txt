@@ -52,6 +52,7 @@ google_container_node_pool.a100
   after local ssds: 750 GiB-Months x 0.15 USD = 112.5 USD, 0D18-A9AA-6DB30 in europe-west3, complete
   after gpus: 1488 Hours x 4.73 USD = 7038.24 USD, 244D-2D3C-79D90 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out node addresses: A node that is not private has an external IPv4 address, which is charged for each hour the node runs. The nodes' addresses are not priced here.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_container_node_pool.t4
   after vcpus: 2976 Hours x 0.0586 USD = 174.3936 USD, A9C0-BADB-1C340 in europe-west3, complete
@@ -61,4 +62,5 @@ google_container_node_pool.t4
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   note on gpu sustained use discount: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out node addresses: A node that is not private has an external IPv4 address, which is charged for each hour the node runs. The nodes' addresses are not priced here.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

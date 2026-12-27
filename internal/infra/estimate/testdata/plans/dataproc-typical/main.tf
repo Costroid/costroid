@@ -155,3 +155,27 @@ resource "google_dataproc_cluster" "disks" {
     }
   }
 }
+
+# A group of nodes for the drivers of its jobs.
+resource "google_dataproc_cluster" "drivers" {
+  name   = "drivers"
+  region = "europe-west3"
+  cluster_config {
+    master_config {
+      machine_type = "n2-standard-4"
+    }
+    worker_config {
+      num_instances = 2
+      machine_type  = "n2-standard-4"
+    }
+    auxiliary_node_groups {
+      node_group {
+        roles = ["DRIVER"]
+        node_group_config {
+          num_instances = 5
+          machine_type  = "n2-standard-8"
+        }
+      }
+    }
+  }
+}

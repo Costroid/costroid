@@ -89,3 +89,75 @@ resource "google_container_node_pool" "hyperdisk" {
     machine_type = "n4-standard-4"
   }
 }
+
+# A private pool on sole-tenant nodes: google_compute_node_group prices its
+# vCPUs and memory.
+resource "google_container_node_pool" "sole" {
+  name       = "sole"
+  cluster    = google_container_cluster.prod.id
+  location   = "europe-west3"
+  node_count = 1
+  network_config {
+    enable_private_nodes = true
+  }
+  node_config {
+    machine_type = "n2-standard-8"
+    sole_tenant_config {
+      node_affinity {
+        key      = "compute.googleapis.com/node-group-name"
+        operator = "IN"
+        values   = ["licensed"]
+      }
+    }
+  }
+}
+
+# Confidential nodes, and Google makes pools of its own.
+resource "google_container_cluster" "grows" {
+  name                     = "grows"
+  location                 = "europe-west3"
+  initial_node_count       = 1
+  remove_default_node_pool = true
+  deletion_protection      = false
+  confidential_nodes {
+    enabled = true
+  }
+  private_cluster_config {
+    enable_private_nodes = true
+  }
+  cluster_autoscaling {
+    enabled = true
+    resource_limits {
+      resource_type = "cpu"
+      maximum       = 64
+    }
+    resource_limits {
+      resource_type = "memory"
+      maximum       = 256
+    }
+  }
+}
+
+resource "google_container_node_pool" "grows" {
+  name       = "grows"
+  cluster    = google_container_cluster.grows.id
+  location   = "europe-west3"
+  node_count = 1
+  node_config {
+    machine_type = "n2d-standard-4"
+  }
+}
+
+resource "google_container_node_pool" "queued" {
+  name     = "queued"
+  cluster  = google_container_cluster.prod.id
+  location = "europe-west3"
+  autoscaling {
+    total_min_node_count = 1
+    total_max_node_count = 4
+  }
+  node_config {
+    machine_type = "g2-standard-4"
+    flex_start   = true
+  }
+}

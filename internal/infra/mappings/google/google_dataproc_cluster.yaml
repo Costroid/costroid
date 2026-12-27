@@ -73,6 +73,10 @@ let:
   x_sold: 'compute && !flexible && !mixed && x_count > 0 && w_type in table("shapes") && !w_type.startsWith("m2-")'
   vcpus: 'int(table("shapes")[m_type].split(" ")[0]) * m_count + (w_count + x_count > 0 ? int(table("shapes")[w_type].split(" ")[0]) * (w_count + x_count) : 0)'
 not_priced:
+  - name: driver nodes
+    charge: fixed
+    when: 'known("cluster_config[0].auxiliary_node_groups") && attr("cluster_config[0].auxiliary_node_groups", []).size() > 0'
+    reason: The cluster has a group of nodes that run the drivers of its jobs. Their VMs and disks are not priced here.
   - name: virtual cluster
     when: '!compute'
     reason: A cluster on Google Kubernetes Engine pays a fee for each vCPU of the node pools it runs on, which the plan does not state. The node pools are priced on their own resources.
