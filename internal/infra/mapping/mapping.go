@@ -1352,6 +1352,11 @@ const (
 	// known_later(path) says whether the configuration gives an attribute a
 	// value that only the apply tells.
 	knownLaterFunction = "known_later"
+	// usual(path, default, why) is attr(path, default, why) of a number whose
+	// default its provider calls usual and not certain. The default lowers the
+	// quality also where the configuration sets no value.
+	usualFunction = "usual"
+	usualNumber   = "usual_number"
 	// configured(path) says whether the configuration sets an attribute.
 	configuredFunction = "configured"
 	configuredSet      = "configured_set"
@@ -1472,6 +1477,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(attrFunction, 1, attrMacro(paths)),
 			cel.GlobalMacro(attrFunction, 2, attrMacro(paths)),
 			cel.GlobalMacro(attrFunction, 3, attrMacro(paths)),
+			cel.GlobalMacro(usualFunction, 3, usualMacro(paths)),
 			cel.GlobalMacro(usageFunction, 1, usageMacro(usage)),
 			cel.GlobalMacro(usageFunction, 2, usageMacro(usage)),
 			cel.GlobalMacro(usageFunction, 3, usageMacro(usage)),
@@ -1529,6 +1535,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(refMovesTo,
 			cel.Overload("ref_moves_to_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(usualNumber,
+			cel.Overload("usual_number_path_default_why", []*cel.Type{cel.StringType, cel.IntType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(standsKept,
 			cel.Overload("stands_kept_names", []*cel.Type{cel.ListType(cel.StringType)}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(unlinkedFrom,
@@ -1670,6 +1678,24 @@ func attrMacro(paths map[string]string) cel.MacroFactory {
 			}
 		}
 		return eh.NewCall(f.function, args...), nil
+	}
+}
+
+// usualMacro checks that usual(path, default, why) reads a number and gives its
+// reason.
+func usualMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, usualFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if kind := paths[indexes.ReplaceAllString(path, "[]")]; kind != "number" {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no number "+path)
+		}
+		if _, err := literal(eh, usualFunction, args[2:]); err != nil {
+			return nil, err
+		}
+		return eh.NewCall(usualNumber, args...), nil
 	}
 }
 
@@ -2994,6 +3020,14 @@ var helpers = sync.OnceValue(func() map[string]helper {
 		quantitiesSum: (*evaluation).quantities,
 		thousandthsNumber: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.attrAs(thousandths, args)
+		},
+		usualNumber: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
+			answer := e.attrAs(native, args)
+			path := e.at(args[0])
+			if value, err := e.get(path); err == nil && value.State == plan.Null {
+				e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s: %s", path, written(args[1]), args[2].(types.String)))
+			}
+			return answer
 		},
 		usageStated: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			key := string(args[0].(types.String))
