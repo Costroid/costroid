@@ -63,6 +63,7 @@ func TestEachVolumePaysForItsOwnSpeed(t *testing.T) {
 		{"io1", "500", "0", map[string]string{"io1 iops": "500"}},
 		{"io2", "70000", "0", map[string]string{"io2 iops": "32000", "io2 iops tier 2": "32000", "io2 iops tier 3": "6000"}},
 		{"io2", "64000", "0", map[string]string{"io2 iops": "32000", "io2 iops tier 2": "32000"}},
+		{"io2", "40000", "0", map[string]string{"io2 iops": "32000", "io2 iops tier 2": "8000"}},
 		{"io2", "32000", "0", map[string]string{"io2 iops": "32000"}},
 	} {
 		for _, golden := range []string{"image-volumes", "fleet-images", "compute-variants", "instance-templates", "instance-templates-over-image", "asg-volumes", "nodes-volumes", "disks-typical"} {

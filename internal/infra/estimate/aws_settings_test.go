@@ -95,7 +95,14 @@ func TestAWSCountsWhatASettingAsksFor(t *testing.T) {
 			// Two nodes of 2 x 64 GB, and 5 nodes of 3 x 50 and of 200 GB.
 			"aws_emr_instance_group.tasks": "volumes 256, root volumes 30",
 			"aws_emr_instance_fleet.extra": "volumes 750, volumes 2 1000",
+			// Three nodes of 2 x 50 GB and five of 2 x 100 GB, and 15 GB each beside.
+			"aws_emr_cluster.steady": "primary volumes 300, core volumes 1000, root volumes 120",
 		}},
+		"a Spot instance with an address, watched, sends data both ways": {golden: "spot-typical", set: map[string]string{
+			"aws_spot_instance_request.worker|associate_public_ip_address": "true",
+			"aws_spot_instance_request.worker|monitoring":                  "true",
+		}, usage: "aws_spot_instance_request.worker:\n    cross_zone_gb: 40",
+			want: map[string]string{"aws_spot_instance_request.worker": "public ipv4 address 744, detailed monitoring 7, data to other zones 80"}},
 		"a cache without a limit pays what it uses": {golden: "cache-typical", set: map[string]string{
 			"aws_elasticache_serverless_cache.launch|cache_usage_limits.0.ecpu_per_second": "[]",
 		}, usage: "aws_elasticache_serverless_cache.launch:\n    processing_units: 7", want: map[string]string{"aws_elasticache_serverless_cache.launch": "processing units 7"}},
