@@ -272,7 +272,9 @@ func TestARunThatFailsSaysWhyInItsLogAndOnThePlatform(t *testing.T) {
 		{name: "no key", env: map[string]string{anthropicKeyVariable: ""}, code: exitFailure, run: "failed key_missing <nil>", says: "costroid: ANTHROPIC_ADMIN_KEY is not set, and Anthropic answers its costs to an admin key alone\n"},
 		{name: "the provider is down", provider: billedOrganization{status: 503}, code: exitFailure, run: "failed provider_unavailable <nil>", says: "Anthropic did not answer, asked 2 times"},
 		{name: "an answer that is no bill", provider: billedOrganization{cents: "-1"}, code: exitRejected, run: "failed answer_not_read <nil>", says: "states an amount that is no plain decimal of cents"},
-		{name: "a limit of the plan", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_BILLS_PER_DAY"}}, code: exitRejected, run: "failed bill_refused <nil>", says: "costroid: Costroid Platform took no more files, because a limit of the organization is reached (QUOTA_BILLS_PER_DAY): the next run sends them\n"},
+		{name: "a limit of the plan", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_BILLS_PER_DAY"}}, code: 0, run: "failed bill_refused <nil>", says: "costroid: warning: Costroid Platform took no more files, because a limit of the organization is reached (QUOTA_BILLS_PER_DAY): the next run tries again\n"},
+		{name: "no room for another file", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_FREE_BYTES_KEPT"}}, code: 0, run: "failed bill_refused <nil>", says: "is reached (QUOTA_FREE_BYTES_KEPT): the next run tries again\n"},
+		{name: "a limit before the bill is read", refuse: map[string]turn{"GET /bills/anthropic/2027-01": {http.StatusTooManyRequests, "QUOTA_REQUESTS"}}, code: 0, run: "failed bill_refused <nil>", says: "costroid: warning: Costroid Platform took no more files"},
 		{name: "a file too large", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE"}}, code: exitRejected, run: "failed bill_refused <nil>", says: "costroid: Costroid Platform refused the bill of 2026-12, because the file is larger than it takes (FILE_TOO_LARGE)\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -289,6 +291,20 @@ func TestARunThatFailsSaysWhyInItsLogAndOnThePlatform(t *testing.T) {
 				t.Errorf("the run says %q, want %q", got, test.run)
 			}
 		})
+	}
+}
+
+// A limit only waits, so a run that also met something to cure ends on that.
+func TestALimitGivesWayToAFailureThatSomebodyHasToCure(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	stub.refuse = map[string]turn{
+		"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_BILLS_PER_DAY"},
+		"PUT /bill-runs/anthropic":     {http.StatusUnauthorized, "AUTH_TOKEN_REVOKED"},
+	}
+	code, said := stub.bring(t, &billedOrganization{}, nil)
+	if code != exitRejected || !strings.Contains(said, "costroid: warning: Costroid Platform took no more files") || !strings.Contains(said, "costroid: Costroid Platform refused the token") {
+		t.Errorf("exit %d, want %d and both lines: %s", code, exitRejected, said)
 	}
 }
 

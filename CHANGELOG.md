@@ -24,6 +24,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Fixed
 
 - A 429 from Costroid Platform no longer fails `costroid merged`, `gateway mint` or `gateway close`. Each warns, says when to run the job again, and exits 0. Before, a mint that met one kept the agent from starting.
+- A 402 or 429 from Costroid Platform no longer fails `costroid bill`. It warns, tells Costroid Platform that the bill was not taken, and exits 0. The next run tries again.
 - `costroid merged` no longer states that everything was sent when the list of closures was refused.
 - Copilot CLI 1.0.103 on a key of your own, behind a company's gateway, wrote no rows, and its cap was not held. Its requests now have the price of the model's own provider.
 - In a CI job, `costroid infra estimate` no longer advises a temporary path that is gone with the job.
