@@ -107,13 +107,13 @@ var CostColumns = []string{columnListCost, columnEffectiveCost, columnContracted
 
 // serviceSubcategories are the values FOCUS defines for ServiceCategory, each
 // with the ServiceSubcategory values that have it as their one parent. The
-// catch-all of a category, which otherSubcategory writes, is not listed. FOCUS
-// 1.4 and 1.5 define the same.
+// catch-all of a category, which otherSubcategory writes, is not listed. They
+// are those of FOCUS 1.5, which adds "Bare Metal" to those of 1.4.
 var serviceSubcategories = map[string][]string{
 	"AI and Machine Learning":   {"AI Platforms", "Bots", "Generative AI", "Machine Learning", "Natural Language Processing"},
 	"Analytics":                 {"Analytics Platforms", "Business Intelligence", "Data Processing", "Search", "Streaming Analytics"},
 	"Business Applications":     {"Productivity and Collaboration"},
-	"Compute":                   {"Containers", "End User Computing", "Quantum Compute", "Serverless Compute", "Virtual Machines"},
+	"Compute":                   {"Bare Metal", "Containers", "End User Computing", "Quantum Compute", "Serverless Compute", "Virtual Machines"},
 	"Databases":                 {"Caching", "Data Warehouses", "Ledger Databases", "NoSQL Databases", "Relational Databases", "Time Series Databases"},
 	"Developer Tools":           {"Developer Platforms", "Continuous Integration and Deployment", "Development Environments", "Source Code Management", "Quality Assurance"},
 	"Identity":                  {"Identity and Access Management"},
