@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -119,6 +120,8 @@ type billedOrganization struct {
 	wanted int
 	// people are who cost something, one person where it is nil.
 	people []string
+	// workspace is where everything ran. Its key may not list the workspaces.
+	workspace string
 }
 
 func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
@@ -128,6 +131,9 @@ func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
 	}
 	if o.status != 0 {
 		return &http.Response{StatusCode: o.status, Body: io.NopCloser(strings.NewReader("the key " + sentinelKey + " was refused"))}, nil
+	}
+	if strings.HasSuffix(request.URL.Path, "/workspaces") {
+		return &http.Response{StatusCode: http.StatusForbidden, Body: http.NoBody}, nil
 	}
 	body := `{"data":[],"has_more":false,"next_page":null,"data_refreshed_at":"2027-01-13T05:00:00Z"}`
 	if strings.HasSuffix(request.URL.Path, "/analytics/cost") {
@@ -160,8 +166,12 @@ func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
 				by = `"product":"claude_code","actor":{"type":"user_actor","user_id":"user_01","name":"Ada Byron","email_address":"ada.byron@example.com"}`
 			}
 		}
-		row := fmt.Sprintf(`{"starting_at":%q,"ending_at":%q,"group":{"workspace_id":null,"api_key_id":"key-1","model":null,%s,"cost_type":"code_execution","token_type":null},"cost":{"amount":%q,"list_amount":%q,"currency":"USD"}}`,
-			from, first.AddDate(0, 0, 1).Format(time.RFC3339), by, o.cents, o.cents)
+		workspace := "null"
+		if o.workspace != "" {
+			workspace = strconv.Quote(o.workspace)
+		}
+		row := fmt.Sprintf(`{"starting_at":%q,"ending_at":%q,"group":{"workspace_id":%s,"api_key_id":"key-1","model":null,%s,"cost_type":"code_execution","token_type":null},"cost":{"amount":%q,"list_amount":%q,"currency":"USD"}}`,
+			from, first.AddDate(0, 0, 1).Format(time.RFC3339), workspace, by, o.cents, o.cents)
 		body = strings.Replace(body, `[]`, `[`+row+`]`, 1)
 	}
 	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
@@ -333,6 +343,19 @@ func TestTheTeamsGoWithTheBillAndThePeopleDoNot(t *testing.T) {
 	organization = &billedOrganization{}
 	if code, said = stub.bring(t, organization, nil); code != 0 || organization.wanted != 0 {
 		t.Errorf("exit %d and people were asked for %d times with no file of teams: %s", code, organization.wanted, said)
+	}
+}
+
+func TestAKeyThatMayNotListTheWorkspacesIsSaidOnce(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	code, said := stub.bring(t, &billedOrganization{workspace: "wrkspc_01"}, nil)
+	if want := "costroid: the key in ANTHROPIC_ADMIN_KEY may not list the workspaces, so the bill names each by its id\n"; code != 0 || strings.Count(said, want) != 1 {
+		t.Errorf("exit %d, want 0 and once %q: %s", code, want, said)
+	}
+	at := slices.IndexFunc(stub.seen, func(request seenRequest) bool { return request.method == http.MethodPut })
+	if body := string(stub.seen[at].body); !strings.Contains(body, ",wrkspc_01,wrkspc_01,") {
+		t.Errorf("the row does not name the workspace by its id: %s", body)
 	}
 }
 

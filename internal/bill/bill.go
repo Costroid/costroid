@@ -107,6 +107,9 @@ type Bill struct {
 	// Apart is how many charges carry no tag, because the provider's two
 	// answers do not state the same cost for them.
 	Apart int
+	// NamedByID says that the key may not read the names of the workspaces, so
+	// the rows name each by its id.
+	NamedByID bool
 }
 
 // answer is what a provider answered: the charges, the last day its figures
@@ -158,7 +161,8 @@ type Reader struct {
 	// Teams are who is in which team, or nil. Only Anthropic names people.
 	Teams *Teams
 
-	names map[string]string
+	names        map[string]string
+	namesRefused bool
 }
 
 // Read answers the bill of a month up to its last whole UTC day.
@@ -173,7 +177,7 @@ func (r *Reader) Read(ctx context.Context, month Month, now time.Time) (Bill, er
 		return Bill{}, fmt.Errorf("%s: %w", month, err)
 	}
 	bill.Through, bill.Rows = read.through, len(read.charges)
-	bill.WithoutTeam, bill.Apart = read.withoutTeam, read.apart
+	bill.WithoutTeam, bill.Apart, bill.NamedByID = read.withoutTeam, read.apart, r.namesRefused
 	if len(read.charges) > 0 {
 		bill.File = r.write(month, read.charges)
 	}
@@ -192,7 +196,7 @@ func (r *Reader) ask(ctx context.Context, address string, query url.Values) ([]b
 		var refused *adminapi.StatusError
 		switch isStatus := errors.As(err, &refused); {
 		case isStatus && (refused.Status == http.StatusUnauthorized || refused.Status == http.StatusForbidden):
-			return nil, &Failure{Reason: KeyRefused, Say: fmt.Sprintf("%s refused the key in %s: %v", r.Provider.Title, r.Provider.Variable, err)}
+			return nil, &Failure{Reason: KeyRefused, Say: fmt.Sprintf("%s refused the key in %s: %v", r.Provider.Title, r.Provider.Variable, err), Cause: err}
 		case isStatus && refused.Status != http.StatusTooManyRequests && refused.Status < http.StatusInternalServerError:
 			return nil, notRead("%s did not take the request: %v", r.Provider.Title, err)
 		case attempt == len(r.Waits):

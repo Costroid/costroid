@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -217,7 +218,6 @@ func TestAnAnswerThatIsNoExactBillIsRefused(t *testing.T) {
 		"an amount with an exponent": {costOn(t, "2027-01-11", "1e2")},
 		"an unknown kind of cost":    {strings.Replace(whole, `"tokens"`, `"seats"`, 1)},
 		"an unknown kind of token":   {strings.Replace(whole, `"output_tokens"`, `"thought_tokens"`, 1)},
-		"a token cost of no model":   {strings.Replace(whole, `"model-1"`, `null`, 1)},
 		"a group left out":           {strings.Replace(whole, `"api_key_id":"key-1",`, ``, 1)},
 		"no list price":              {strings.Replace(whole, `"list_amount":"100",`, ``, 1)},
 		"a name twice":               {strings.Replace(whole, `"amount":"100"`, `"amount":"100","amount":"900"`, 1)},
@@ -231,6 +231,56 @@ func TestAnAnswerThatIsNoExactBillIsRefused(t *testing.T) {
 	}
 	if _, _, err := readAnalytics(t, "2027-01-13T06:00:00Z", "null", whole); reasonOf(err) != AnswerNotRead {
 		t.Errorf("figures under no stamp: error %v, want the answer refused", err)
+	}
+}
+
+// On Claude Enterprise a flat fee can be a token's cost of no model, and no row
+// names a workspace, because its key may not list them.
+func TestACostOfNoModelIsKeptAndNamesNone(t *testing.T) {
+	of := func(model, cents string) string {
+		row := strings.Replace(costOn(t, "2027-01-11", cents), `"model-1"`, model, 1)
+		return strings.Replace(strings.Replace(row, `"ws-1"`, `null`, 1), `"key-1"`, `null`, 1)
+	}
+	bill, client, err := readAnalytics(t, "2027-01-13T06:00:00Z", "2027-01-13T04:00:00Z", of(`null`, "4128"), of(`"no-model"`, "50"), of(`"model-1"`, "7"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const details = `""TokenDirection"":""Output"",""x_ServiceTier"":""standard""}"`
+	for _, want := range []struct{ cost, end string }{
+		{"41.28", `,tokens,"{` + details + `,tokens|output_tokens|standard|,,,,tokens`},
+		{"0.50", `,tokens,"{` + details + `,tokens|output_tokens|standard|,,,,tokens`},
+		{"0.07", `,model-1,"{""ModelId"":""model-1"",` + details + `,model-1|output_tokens|standard|,,,,tokens`},
+	} {
+		if !slices.ContainsFunc(strings.Split(string(bill.File), "\n"), func(row string) bool {
+			return strings.HasPrefix(row, want.cost+",") && strings.HasSuffix(row, want.end)
+		}) {
+			t.Errorf("no row of %s ends on %s:\n%s", want.cost, want.end, bill.File)
+		}
+	}
+	for _, request := range client.asked {
+		if request.URL.Path == anthropicWorkspacesPath {
+			t.Error("the workspaces were asked for, and no row names one")
+		}
+	}
+	if bill.Rows != 3 || bill.NamedByID {
+		t.Errorf("%d rows, named by id %v, want 3 rows and no such word", bill.Rows, bill.NamedByID)
+	}
+}
+
+func TestAKeyThatMayNotListTheWorkspacesStillBringsTheBill(t *testing.T) {
+	for status, reason := range map[string]Reason{"status 403": "", "status 401": KeyRefused, "status 400": AnswerNotRead} {
+		client := &answers{bodies: map[string][]string{
+			anthropicUsagePath:      {analyticsBody("2027-01-13T04:00:00Z")},
+			anthropicCostPath:       {analyticsBody("2027-01-13T04:00:00Z", costOn(t, "2027-01-11", "100"), costOn(t, "2027-01-12", "100")), analyticsBody("null")},
+			anthropicWorkspacesPath: {status},
+		}}
+		bill, err := reader(anthropic, client).Read(t.Context(), MonthOf(at(t, "2027-01-01T00:00:00Z")), at(t, "2027-01-14T06:00:00Z"))
+		if reasonOf(err) != reason || (reason == "") != (err == nil) {
+			t.Errorf("%s: error %v, want %q", status, err, reason)
+		}
+		if reason == "" && (!bill.NamedByID || strings.Count(string(bill.File), ",ws-1,ws-1,") != 2) {
+			t.Errorf("%s: named by id %v:\n%s", status, bill.NamedByID, bill.File)
+		}
 	}
 }
 
