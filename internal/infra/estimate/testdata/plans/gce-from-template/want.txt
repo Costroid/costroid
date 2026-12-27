@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 2310.8984
+month 2026-12, 744 hours; before 0, after 2318.0584
 google_compute_instance_from_template.app[0]
   after vcpus: 2976 Hours x 0.0558 USD = 166.0608 USD, 53BB-FF1B-0C910 in europe-west3, defaulted_attribute: scheduling[0].node_affinities of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].node_affinities defaulted to [], scheduling[0].provisioning_model of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].provisioning_model defaulted to STANDARD, scheduling[0].preemptible of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].preemptible defaulted to false
   after memory: 11904 GiB-Hours x 0.00729 USD = 86.78016 USD, A5A6-3EDC-7F3C0 in europe-west3, defaulted_attribute: scheduling[0].node_affinities of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].node_affinities defaulted to [], scheduling[0].provisioning_model of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].provisioning_model defaulted to STANDARD, scheduling[0].preemptible of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].preemptible defaulted to false
@@ -55,6 +55,11 @@ google_compute_instance_from_template.small
   after first disk: 40 GiB-Months x 0.179 USD = 7.16 USD, B1B5-0BAA-CB310 in europe-west3, complete
   after local ssds: 375 GiB-Months x 0.0744 USD = 27.9 USD, 32CD-69B6-F8EE0 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_from_template.stopped
+  after first disk: 40 GiB-Months x 0.179 USD = 7.16 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  note on stopped: The plan keeps the VM stopped, so its machine, its GPUs and its licences are not charged. Its disks are.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_compute_instance_from_template.windows
   after custom vcpus: 2976 Hours x 0.0586 USD = 174.3936 USD, C836-3D4C-F8740 in europe-west3, defaulted_attribute: scheduling[0].node_affinities of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].node_affinities defaulted to [], scheduling[0].provisioning_model of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].provisioning_model defaulted to STANDARD, scheduling[0].preemptible of the google_compute_instance_template that source_instance_template refers to is not known until apply, so scheduling[0].preemptible defaulted to false
