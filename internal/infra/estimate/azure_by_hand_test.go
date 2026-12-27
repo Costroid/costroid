@@ -1,0 +1,42 @@
+package estimate
+
+import "testing"
+
+// partsAre prices a golden's plan with the edit and compares each part named,
+// written as its quantity, unit and quality. A part wanted as "" is not there.
+func partsAre(t *testing.T, golden string, edit func(change map[string]any), want map[string]string) {
+	t.Helper()
+	priced, _ := azureParts(t, golden, edit)
+	for part, wanted := range want {
+		if priced[part] != wanted {
+			t.Errorf("%s: %q, want %q", part, priced[part], wanted)
+		}
+	}
+}
+
+// TestAnAutoscaleSettingThatIsOffSetsNoCount prices each resource that an
+// autoscale setting scales at the count its own plan states, once the
+// setting has enabled = false: Azure then scales nothing.
+func TestAnAutoscaleSettingThatIsOffSetsNoCount(t *testing.T) {
+	off := func(change map[string]any) {
+		if change["type"] == "azurerm_monitor_autoscale_setting" {
+			change["change"].(map[string]any)["after"].(map[string]any)["enabled"] = false
+		}
+	}
+	for golden, want := range map[string]map[string]string{
+		"az-batch": {"azurerm_virtual_machine_scale_set.scales compute": "744 Hours complete"},
+		"az-messaging-typical": {
+			"azurerm_signalr_service.scaled units":   "155 Days complete",
+			"azurerm_web_pubsub.scaled units":        "124 Days complete",
+			"azurerm_web_pubsub_socketio.race units": "186 Days complete",
+		},
+		"az-plan-typical": {"azurerm_service_plan.scaled instance hours": "1488 Hours complete"},
+		"az-spot-typical": {
+			"azurerm_linux_virtual_machine_scale_set.workers spot compute":      "2232 Hours complete",
+			"azurerm_orchestrated_virtual_machine_scale_set.mixed spot compute": "2976 Hours complete",
+			"azurerm_windows_virtual_machine_scale_set.win spot compute":        "1488 Hours complete",
+		},
+	} {
+		partsAre(t, golden, off, want)
+	}
+}
