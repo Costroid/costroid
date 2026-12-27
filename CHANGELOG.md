@@ -2,6 +2,29 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.72 (2026-12-29)
+
+### Before you move the pin
+
+- `costroid bill` ends with 0 where Costroid Platform's plan, or one of its limits, takes no more files. A scheduled job that was red for it is green now. The line in its log is a warning, and Costroid Platform still says under **When each bill comes** that the bill was not taken.
+- A Codex run with `approvals_reviewer` set to `auto_review`, or with `--approve-for-me`, costs more than earlier versions said. What Codex's reviewer spends now counts, also toward the cap and the budgets, so such a run can stop or fail where it passed.
+
+### Added
+
+- `costroid receipt --last` says what one session cost: the one of Claude Code or Codex used last, on any branch, in the repository or in a directory outside one. It counts the session whole, with its subagents, and says when it may be still running.
+- The patch of `costroid init github --existing` makes `costroid.yml` where the repository holds none, with every key commented out.
+- `costroid receipt` at a terminal says what the session that began last cost, beside the sum of all, and prints a cost on a branch with no commit yet. The comment still needs a commit, because it names one. The README names the command now.
+
+### Fixed
+
+- `costroid lint` advises the job's token in place of `id-token: write`, and says now that the job needs `pull-requests: write` for it. Without that permission the agent's comments stop.
+- `costroid doctor` asks for no Claude Code in a repository that only prices Terraform, and without `gh` it names the variables the plan signs in with.
+- `costroid run`, `costroid ingest-run --codex-home` and a program on the Codex SDK count the requests of Codex's own reviewer, which answers a run's approval requests under `auto_review`. Earlier versions left them out and did not say so. On the pinned Codex 0.164.0-alpha.11.1, a review that starts while another runs leaves no record, and the run says that it is not counted.
+- `codex-auto-review`, the model of that reviewer when Codex 0.164.0 is signed in with ChatGPT, is priced as `gpt-5.6-luna`, which does the same work on an API key. OpenAI states no price for it, and the telemetry that `costroid serve` takes priced it at the sheet's highest, 750 times as much for input.
+- A 402 or 429 from Costroid Platform no longer fails `costroid bill`. It warns, tells Costroid Platform that the bill was not taken, and exits 0. The next run tries again.
+- `costroid bill anthropic` keeps a token's cost that names no model. Since 2026-12-22 Anthropic can state one for Claude Enterprise, for days from 2026-11-01, and earlier versions then left out the whole month. The next run brings this month and the one before.
+- `costroid bill anthropic` goes on where the key may not list the workspaces, and names each by its id. It stopped as if the key had been refused.
+
 ## 1.0.0-alpha.71 (2026-12-28)
 
 ### Before you move the pin

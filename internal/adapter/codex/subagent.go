@@ -12,8 +12,21 @@ import (
 )
 
 // subagentSource is the session_meta thread_source of a thread another thread
-// started.
+// started to do a part of its work.
 const subagentSource = `"subagent"`
+
+// startedByAnother reports whether another thread started the one whose
+// session_meta holds these two fields. Beside a subagent, that is the
+// reviewer, whose source is an object with a subagent key too.
+func startedByAnother(threadSource, source json.RawMessage) bool {
+	if string(threadSource) == subagentSource {
+		return true
+	}
+	var object struct {
+		Subagent json.RawMessage `json:"subagent"`
+	}
+	return json.Unmarshal(source, &object) == nil && object.Subagent != nil
+}
 
 // rolloutPattern matches every rollout file under a Codex home.
 var rolloutPattern = path.Join("sessions", "*", "*", "*", "rollout-*.jsonl")
@@ -78,7 +91,7 @@ func (a *subagents) discover(home, thread string, since time.Time) {
 			continue
 		}
 		a.scanned[name] = true
-		if string(meta.ThreadSource) == subagentSource && meta.ID != thread {
+		if startedByAnother(meta.ThreadSource, meta.Source) && meta.ID != thread {
 			a.waiting[full] = meta
 		}
 	}

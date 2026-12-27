@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -114,7 +115,7 @@ func TestRecordLocalOpensOnlyCodexFilesOfItsRun(t *testing.T) {
 	if err != nil {
 		t.Skip("no cat on this machine")
 	}
-	const thread, subagent, older = "019a0b1c-2d3e-7f40-8a1b-2c3d4e5f6a7b", "019a0b1c-2d3e-7f40-8a1b-2c3d4e5f6a7c", "019a0b1c-2d3e-7f40-8a1b-2c3d4e5f6a7d"
+	const thread, subagent, older, reviewer = "019a0b1c-2d3e-7f40-8a1b-2c3d4e5f6a7b", "019a0b1c-2d3e-7f40-8a1b-2c3d4e5f6a7c", "019a0b1c-2d3e-7f40-8a1b-2c3d4e5f6a7d", "019a0b1c-2d3e-7f40-8a1b-2c3d4e5f6a7e"
 	start := time.Date(2026, 11, 7, 10, 0, 0, 0, time.UTC)
 	home := t.TempDir()
 	day := filepath.Join(home, "sessions", "2026", "11", "07")
@@ -125,6 +126,8 @@ func TestRecordLocalOpensOnlyCodexFilesOfItsRun(t *testing.T) {
 		`{"timestamp":"2026-11-07T10:00:03.000Z","type":"token_usage_record","payload":{"response_id":"resp_planted1","thread_id":"`+thread+`","turn_id":"0199-turn",`+usage+`}}`)
 	write(t, filepath.Join(day, "rollout-2026-11-07T10-00-02-"+subagent+".jsonl"),
 		`{"timestamp":"2026-11-07T10:00:02.000Z","type":"session_meta","payload":{"id":"`+subagent+`","cli_version":"0.164.0-alpha.11.1","thread_source":"subagent","session_id":"`+thread+`"}}`)
+	write(t, filepath.Join(day, "rollout-2026-11-07T10-00-03-"+reviewer+".jsonl"),
+		`{"timestamp":"2026-11-07T10:00:03.000Z","type":"session_meta","payload":{"id":"`+reviewer+`","cli_version":"0.164.0-alpha.11.1","thread_source":"guardian_review","session_id":"`+thread+`"}}`)
 	olderFile := filepath.Join(day, "rollout-2026-11-07T09-00-00-"+older+".jsonl")
 	write(t, olderFile, `{"type":"session_meta","payload":{"id":"`+older+`","instructions":"`+otherSecret+`"}}`)
 	if err := os.Chtimes(olderFile, start.Add(-time.Hour), start.Add(-time.Hour)); err != nil {
@@ -148,8 +151,10 @@ func TestRecordLocalOpensOnlyCodexFilesOfItsRun(t *testing.T) {
 			t.Errorf("opened %s, written before the run began", name)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(out, "subagents", "rollout-1.jsonl")); err != nil {
-		t.Errorf("the subagent's rollout file was not kept: %v", err)
+	for number, whose := range []string{"subagent's", "reviewer's"} {
+		if _, err := os.Stat(filepath.Join(out, "subagents", fmt.Sprintf("rollout-%d.jsonl", number+1))); err != nil {
+			t.Errorf("the %s rollout file was not kept: %v", whose, err)
+		}
 	}
 	for _, leaked := range []string{otherSecret, runPrompt, thread, "resp_planted1", "/home/", "planted\""} {
 		if hit := grepDir(t, out, leaked); hit != "" {

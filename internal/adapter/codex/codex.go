@@ -52,7 +52,7 @@ const (
 var versionPattern = regexp.MustCompile(`[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*`)
 
 // valueFlags are the exec flags that take the next argument as their value,
-// from codex exec --help of 0.164.0 to 0.180.0. A flag not listed is read as
+// from codex exec --help of 0.164.0 to 0.181.0-alpha.29. A flag not listed is read as
 // taking none.
 var valueFlags = []string{
 	"-m", "--model", "-c", "--config", "-p", "--profile", "-s", "--sandbox",
@@ -746,6 +746,9 @@ func (s *Session) Finish() (adapter.Report, error) {
 		for i := range report.Requests {
 			report.Requests[i].Note = predatesNote
 		}
+	}
+	if report.CostSource == costSourceRollout && reviewsUnseen(s.logs()) {
+		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
 	}
 	if len(report.Requests) == 0 {
 		report.Warnings = append(report.Warnings, "no turn completed, so neither the stream nor a rollout file reported usage")

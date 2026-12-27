@@ -141,7 +141,7 @@ func fileAnswer(path string, since time.Time) (string, time.Time, error) {
 
 func isSubagent(payload json.RawMessage) bool {
 	var meta sessionMeta
-	return json.Unmarshal(payload, &meta) == nil && string(meta.ThreadSource) == subagentSource
+	return json.Unmarshal(payload, &meta) == nil && startedByAnother(meta.ThreadSource, meta.Source)
 }
 
 // completedTurn reads the answer from a task_complete event. A turn that
