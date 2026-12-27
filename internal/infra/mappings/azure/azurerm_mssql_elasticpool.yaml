@@ -40,6 +40,10 @@ sources:
     retrieved: 2026-12-22
     for: a General Purpose or Business Critical pool pays for its maximum size and for 30% more, which holds the log
     quote: "When you configure maximum data size, an extra 30 percent of billable storage is automatically added for the log file."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/mssql_elasticpool.html.markdown
+    retrieved: 2026-12-27
+    for: the replicas of a Hyperscale pool that states none
+    quote: "Specifies the number of high availability replicas for the elastic pool. Defaults to `1`."
 location: attr("location").lowerAscii().replace(" ", "")
 tables:
   compute:
@@ -154,7 +158,7 @@ components:
       productName: '"SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5"'
       skuName: '"1 vCore"'
       meterName: '"vCore"'
-    quantity: attr("sku[0].capacity") * (1 + attr("high_availability_replica_count", 0)) * month_hours()
+    quantity: attr("sku[0].capacity") * (1 + attr("high_availability_replica_count", 1, "a Hyperscale pool has one high availability replica unless the plan states another number")) * month_hours()
   - name: shared resource management
     service: SQL Database
     class: ondemand
