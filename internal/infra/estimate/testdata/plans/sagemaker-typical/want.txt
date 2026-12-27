@@ -53,6 +53,7 @@ aws_sagemaker_feature_group.fast
   after write requests: 1000000 WriteRequestUnits x 0.00000603 USD = 6.03 USD, SGMSKU0047.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: throughput_config[0].throughput_mode defaulted to OnDemand, write_request_units is 1000000, from the usage file's aws_sagemaker_feature_group.fast
   after read requests: 5000000 ReadRequestUnits x 0.00000601 USD = 30.05 USD, SGMSKU0045.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: throughput_config[0].throughput_mode defaulted to OnDemand, read_request_units is 5000000, from the usage file's aws_sagemaker_feature_group.fast
   after in memory storage: 2976 GB-Hours x 0.2247 USD = 668.7072 USD, SGMSKU0046.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: online_store_gb is 4, from the usage file's aws_sagemaker_feature_group.fast
+  note on least of the in memory store: AWS bills an in-memory store for 5 GiB, which are 5.37 GB, at every hour at least, however little it holds. State online_store_gb as 5.37 for a smaller one.
 aws_sagemaker_feature_group.steady
   after write capacity: 7440 WriteCapacityUnit-Hours x 0.1739 USD = 1293.816 USD, SGMSKU0051.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after read capacity: 14880 ReadCapacityUnit-Hours x 0.1253 USD = 1864.464 USD, SGMSKU0048.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

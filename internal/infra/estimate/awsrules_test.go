@@ -433,3 +433,15 @@ func TestAGroupWithInsightsAndAnAutomationTaskAreNotFree(t *testing.T) {
 		}
 	}
 }
+
+// TestTheLeastOfAnInMemoryStoreIsNamed holds the note to the in-memory store.
+func TestTheLeastOfAnInMemoryStoreIsNamed(t *testing.T) {
+	f := newFixture(t)
+	for kind, want := range map[string]bool{"InMemory": true, "Standard": false} {
+		_, named := pricedMonth(t, f, "", planning{"aws_sagemaker_feature_group.main", "create", "",
+			`{"feature_group_name": "main", "online_store_config": [{"enable_online_store": true, "storage_type": "` + kind + `"}]}`, "", ""})
+		if _, got := named["least of the in memory store"]; got != want {
+			t.Errorf("the least of a store of type %s is named: %v, want %v", kind, got, want)
+		}
+	}
+}
