@@ -759,9 +759,9 @@ tables:
     description: The start of the description of the SKU that prices one provisioned IOPS a month, by disk type.
     values:
       pd-extreme: Extreme PD IOPS
-      hyperdisk-balanced: Hyperdisk Balanced IOPS
-      hyperdisk-extreme: Hyperdisk Extreme IOPS
-      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability IOPS
+      hyperdisk-balanced: Hyperdisk Balanced IOPS in
+      hyperdisk-extreme: Hyperdisk Extreme IOPS in
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability IOPS in
   throughput_sku:
     description: The start of the description of the SKU that prices one provisioned MBps a month, by disk type.
     values:
