@@ -58,6 +58,10 @@ not_priced:
     when: 'told && tier == "LACluster"'
     elsewhere: true
     reason: The data a workspace linked to a cluster takes in is billed on the cluster, by its commitment. The data it keeps is billed on the workspace.
+  - name: linked cluster
+    note: true
+    when: 'told && tier != "LACluster" && referred_by("azurerm_log_analytics_linked_service", "workspace_id", 0) > 0'
+    reason: A linked service of the plan names this workspace. Where it links a cluster, by write_access_id, Azure bills the data the workspace takes in on the cluster alone. Leave ingested_gb out of the usage file then.
   - name: free data
     note: true
     when: 'usage_stated("ingested_gb") && told && tier == "PerGB2018"'

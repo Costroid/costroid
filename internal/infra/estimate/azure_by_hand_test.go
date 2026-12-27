@@ -325,3 +325,15 @@ func TestAWorkspaceOfAClusterPaysForWhatItKeeps(t *testing.T) {
 		t.Errorf("no workspace of the golden keeps data: %v, left out %v", parts, left)
 	}
 }
+
+// TestAWorkspaceThatALinkedServiceNamesSaysWhoPays says on a workspace that a
+// linked service may move what it takes in to the bill of a cluster.
+func TestAWorkspaceThatALinkedServiceNamesSaysWhoPays(t *testing.T) {
+	_, left := azureParts(t, "az-logs-cluster", nil)
+	if reason := left["azurerm_log_analytics_workspace.linked linked cluster"]; !strings.Contains(reason, "on the cluster alone") {
+		t.Errorf("linked: %v", left)
+	}
+	if reason := left["azurerm_log_analytics_workspace.alone linked cluster"]; reason != "" {
+		t.Errorf("alone: %s", reason)
+	}
+}

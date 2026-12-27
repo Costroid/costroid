@@ -5380,6 +5380,22 @@
         "workspace_resource_id": "string"
       }
     },
+    "azurerm_log_analytics_linked_service": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "name": "string",
+        "read_access_id": "string",
+        "resource_group_name": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "workspace_id": "string",
+        "write_access_id": "string"
+      }
+    },
     "azurerm_log_analytics_workspace": {
       "schema_version": 3,
       "paths": {

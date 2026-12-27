@@ -1865,6 +1865,8 @@ types:
     as: azurerm_log_analytics_datasource_windows_event
   Microsoft.OperationalInsights/workspaces/linkedServices:
     as: azurerm_log_analytics_linked_service
+    settings:
+      workspace_id: {parent: true}
   Microsoft.OperationalInsights/workspaces/linkedStorageAccounts:
     as: azurerm_log_analytics_linked_storage_account
   Microsoft.OperationalInsights/workspaces/savedSearches:
