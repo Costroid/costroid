@@ -284,3 +284,17 @@ func TestADashboardWithTheExpandedPrefixesReportIsOfTheAdvancedTier(t *testing.T
 		t.Errorf("the dashboard costs %s without the report and %s with it", free, advanced)
 	}
 }
+
+// TestATrainiumInstanceHasNoCPUCredits holds that trn1, whose name starts with
+// the letter of the burstable types, spends none.
+func TestATrainiumInstanceHasNoCPUCredits(t *testing.T) {
+	f := newFixture(t)
+	for class, want := range map[string]bool{"t3.medium": true, "t4g.medium": true, "trn1.2xlarge": false} {
+		for _, kind := range []string{"aws_instance", "aws_spot_instance_request"} {
+			_, named := pricedMonth(t, f, "", planning{kind + ".main", "create", "", `{"instance_type": "` + class + `"}`, "", ""})
+			if _, got := named["cpu credits"]; got != want {
+				t.Errorf("%s of type %s: the credits are named %v, want %v", kind, class, got, want)
+			}
+		}
+	}
+}

@@ -559,7 +559,7 @@ components:
     class: ondemand
     category: Compute
     unit: vCPU-Hours
-    when: 'attr("instance_type").startsWith("t") && attr("credit_specification[0].cpu_credits", attr("instance_type").startsWith("t2.") ? "standard" : "unlimited") == "unlimited"'
+    when: 'attr("instance_type").matches("^t[0-9]") && attr("credit_specification[0].cpu_credits", attr("instance_type").startsWith("t2.") ? "standard" : "unlimited") == "unlimited"'
     where:
       Product Family: '"CPU Credits"'
       Operating System: 'system == "Windows" ? "Windows" : "Linux"'
