@@ -1,4 +1,10 @@
-month 2026-12, 744 hours; before 0, after 828.7136
+month 2026-12, 744 hours; before 0, after 1028.4408
+google_sql_database_instance.hyperdisk
+  after vcpus: 1488 Hours x 0.0676 USD = 100.5888 USD, 935B-B3CF-C03F0 in europe-west3, complete
+  after memory: 5952 GiB-Hours x 0.0117 USD = 69.6384 USD, EC68-EB32-4DE50 in europe-west3, complete
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out hyperdisk: Hyperdisk Balanced has prices of its own for its size, its IOPS past 3,000 and its throughput past 140 MBps, which are not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
 google_sql_database_instance.orders
   after vcpus: 2976 Hours x 0.135 USD = 401.76 USD, 776D-E186-4B620 in europe-west3, complete
   after memory: 11904 GiB-Hours x 0.0232 USD = 276.1728 USD, 10B9-0B4F-F9F60 in europe-west3, complete
@@ -9,4 +15,9 @@ google_sql_database_instance.reports
   after shared core instance: 744 Hours x 0.0532 USD = 39.5808 USD, 0E9D-4573-7A9A0 in europe-west3, complete
   after storage: 50 GiB-Months x 0.152 USD = 7.6 USD, 51DD-B2E5-A6AD0 in europe-west3, complete
   left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.stopped
+  after storage: 100 GiB-Months x 0.295 USD = 29.5 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out stopped: The instance is stopped. Google charges its storage, and its public IPv4 address by the hour, which is not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.
