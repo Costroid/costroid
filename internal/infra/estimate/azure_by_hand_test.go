@@ -350,3 +350,25 @@ func TestAMetricRuleOnGroupsCountsNoResource(t *testing.T) {
 		}
 	}
 }
+
+// TestAPlanWithZoneBalancingRunsTwoInstances charges for the two instances
+// that Azure keeps at least, whatever count the plan states below that.
+func TestAPlanWithZoneBalancingRunsTwoInstances(t *testing.T) {
+	const site, orders, app = "azurerm_service_plan.site", "azurerm_service_plan.orders", "azurerm_function_app_flex_consumption.orders"
+	for _, workers := range []any{nil, 1, 3} {
+		want := "1488 Hours complete"
+		if workers == 3 {
+			want = "2232 Hours complete"
+		}
+		partsAre(t, "az-functions-typical", sqlEdit(site, map[string]any{"sku_name": "P1v3", "zone_balancing_enabled": true, "worker_count": workers}),
+			map[string]string{site + " instance hours": want})
+	}
+	priced, left := azureParts(t, "az-functions-typical", sqlEdit(orders, map[string]any{"zone_balancing_enabled": true}))
+	// The plan states two instances for one group and one for the other.
+	if got := priced[app+" always ready instances"]; got != "42854400 GB-Seconds complete" {
+		t.Errorf("two groups of two instances: %q", got)
+	}
+	if part := app + " instances of zone redundancy"; !strings.Contains(left[part], "two always ready instances") {
+		t.Errorf("%s: %q", part, left[part])
+	}
+}
