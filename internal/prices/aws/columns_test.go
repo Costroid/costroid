@@ -9,11 +9,11 @@ import (
 )
 
 // TestAConfigUnitIsReadWithoutItsRegion reads the unit AWS Config states with
-// a Region's four characters in front. No other unit loses its first word.
+// a Region's characters in front. No other unit loses its first word.
 func TestAConfigUnitIsReadWithoutItsRegion(t *testing.T) {
 	for provider, want := range map[string]string{
 		"ConfigurationItemRecorded": "ConfigurationItems", "EUC1-ConfigurationItemRecorded": "ConfigurationItems", "GB-Mo": units["GB-Mo"],
-		"EUC1-Hrs": "", "EU-ConfigurationItemRecorded": "", "EUC1-ConfigurationItemDeleted": "",
+		"EUC1-Hrs": "", "E-ConfigurationItemRecorded": "", "EUC1-ConfigurationItemDeleted": "",
 	} {
 		if got, ok := Unit(provider); got != want || ok != (want != "") {
 			t.Errorf("%s reads as %q, %t, want %q", provider, got, ok, want)

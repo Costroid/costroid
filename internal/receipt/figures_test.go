@@ -43,7 +43,10 @@ func TestASessionsRequestsAreSummedByClass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Tally{Counted: 2, WebSearches: 3, Untimed: 2, Unnamed: 2, Outside: 2}); tally != want {
+	want := tally
+	want.Counted, want.WebSearches, want.Untimed, want.Unnamed, want.Outside = 2, 3, 2, 2, 2
+	want.Elsewhere, want.NoBranch, want.Earlier, want.SessionsOmitted = 0, 0, 0, 0
+	if tally != want {
 		t.Errorf("the tally is %+v, want %+v", tally, want)
 	}
 	if want := (LeftOut{SessionsUnread: 2, RequestsWithoutTime: 2, RequestsUnnamed: 2, WebSearches: 3}); *stated.LeftOut != want {
