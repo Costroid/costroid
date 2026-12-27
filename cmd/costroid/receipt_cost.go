@@ -44,7 +44,7 @@ func (p receiptPrices) warn(stderr io.Writer, priced receipts.Priced) {
 // printReceiptCost shows a person at a terminal what a receipt's requests
 // cost at list prices, by model. The comment itself holds no amount, because
 // the report prices it.
-func printReceiptCost(stated receipts.Receipt, stdout, stderr io.Writer) error {
+func printReceiptCost(stated receipts.Receipt, lastUsed string, stdout, stderr io.Writer) error {
 	prices, err := loadReceiptPrices(stderr)
 	if err != nil {
 		return err
@@ -79,13 +79,12 @@ func printReceiptCost(stated receipts.Receipt, stdout, stderr io.Writer) error {
 	}
 	if sessions > 1 {
 		one := stated
-		last := lastBegun(stated)
-		one.Sessions = slices.DeleteFunc(slices.Clone(stated.Sessions), func(s receipts.Session) bool { return s.SessionID != last })
+		one.Sessions = slices.DeleteFunc(slices.Clone(stated.Sessions), func(s receipts.Session) bool { return s.SessionID != lastUsed })
 		priced, err := prices.price(one)
 		if err != nil {
 			return err
 		}
-		texts = append(texts, wrap(fmt.Sprintf("The session that began last cost %s.", receiptAmount(priced)), terminalWidth))
+		texts = append(texts, wrap(fmt.Sprintf("The session used last cost %s.", receiptAmount(priced)), terminalWidth))
 	}
 	texts = append(texts,
 		wrap(fmt.Sprintf("The prices are those of catalog %s. A Claude subscription bills its own price in place of this amount.", prices.pinned.Version()), terminalWidth),
@@ -97,20 +96,6 @@ func printReceiptCost(stated receipts.Receipt, stdout, stderr io.Writer) error {
 	}
 	prices.warn(stderr, all)
 	return nil
-}
-
-// lastBegun is the session that began last. A receipt states its entries in the
-// order they began, and a session has one for each model.
-func lastBegun(stated receipts.Receipt) string {
-	seen := map[string]bool{}
-	var last string
-	for _, session := range stated.Sessions {
-		if !seen[session.SessionID] {
-			seen[session.SessionID] = true
-			last = session.SessionID
-		}
-	}
-	return last
 }
 
 // sayReceiptCost says the amount on standard error where the comment goes to

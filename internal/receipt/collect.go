@@ -59,6 +59,8 @@ type Tally struct {
 	// SessionsOmitted counts the oldest sessions left out so that the
 	// receipt fits in one comment.
 	SessionsOmitted int
+	// LastUsed is the session that made the last of the counted requests.
+	LastUsed string
 }
 
 // entry is one entry being summed, with the times it spans.
@@ -109,8 +111,10 @@ func Collect(found claudecode.LocalSessions, scope Scope) (Receipt, Tally, error
 		since := scope.Since.UTC().Format(dayLayout)
 		receipt.Since = &since
 	}
-	fitted, omitted, err := fit(receipt, slices.Collect(maps.Values(entries)))
-	tally.SessionsOmitted = omitted
+	all := slices.Collect(maps.Values(entries))
+	sessions := lastUsedFirst(all)
+	fitted, err := fit(receipt, all, sessions)
+	tally.LastUsed, tally.SessionsOmitted = sessions[0], fitted.SessionsOmitted
 	return fitted, tally, err
 }
 
@@ -216,10 +220,9 @@ func (e *entry) finished() Session {
 	return session
 }
 
-// fit keeps the newest sessions, whole, that fit in one comment: at most
-// MaxSessions entries and MaxBody bytes. It answers how many sessions it left
-// out.
-func fit(receipt Receipt, entries []*entry) (Receipt, int, error) {
+// lastUsedFirst are the sessions of the entries by when each made its last
+// request, the latest first.
+func lastUsedFirst(entries []*entry) []string {
 	latest := map[string]time.Time{}
 	for _, found := range entries {
 		latest[found.session.SessionID] = maxTime(latest[found.session.SessionID], found.last)
@@ -228,6 +231,12 @@ func fit(receipt Receipt, entries []*entry) (Receipt, int, error) {
 	slices.SortFunc(sessions, func(a, b string) int {
 		return cmp.Or(latest[b].Compare(latest[a]), strings.Compare(a, b))
 	})
+	return sessions
+}
+
+// fit keeps the first of the sessions, whole, that fit in one comment: at most
+// MaxSessions entries and MaxBody bytes.
+func fit(receipt Receipt, entries []*entry, sessions []string) (Receipt, error) {
 	for kept := len(sessions); kept > 0; kept-- {
 		fitted := receipt
 		fitted.SessionsOmitted = len(sessions) - kept
@@ -237,13 +246,13 @@ func fit(receipt Receipt, entries []*entry) (Receipt, int, error) {
 		}
 		body, err := fitted.Body()
 		if err != nil {
-			return Receipt{}, 0, err
+			return Receipt{}, err
 		}
 		if len(body) <= MaxBody {
-			return fitted, fitted.SessionsOmitted, nil
+			return fitted, nil
 		}
 	}
-	return Receipt{}, 0, errors.New("receipt: no one session fits in a comment")
+	return Receipt{}, errors.New("receipt: no one session fits in a comment")
 }
 
 // stated are the entries of the kept sessions, in the order they began.

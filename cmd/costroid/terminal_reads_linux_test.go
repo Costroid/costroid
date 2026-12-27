@@ -85,8 +85,9 @@ func TestAReceiptAtATerminalSaysWhatTheSessionsCost(t *testing.T) {
 }
 
 // TestAReceiptAtATerminalSaysWhatTheLastSessionCost puts a second session
-// beside the recorded one, a fortnight later. A person who asks what the last one
-// cost reads it apart from the sum of both.
+// beside the recorded one, begun a day before it and used until a fortnight after
+// it. A person who asks what the last one cost reads it apart from the sum of
+// both.
 func TestAReceiptAtATerminalSaysWhatTheLastSessionCost(t *testing.T) {
 	onAReceiptMachine(t)
 	root, config := t.TempDir(), os.Getenv(claudeConfigVariable)
@@ -106,15 +107,23 @@ func TestAReceiptAtATerminalSaysWhatTheLastSessionCost(t *testing.T) {
 		amount, _, _ := strings.Cut(after, " at list prices: ")
 		return "USD " + amount
 	}
-	if alone := read(); strings.Contains(alone, "began last") {
+	if alone := read(); strings.Contains(alone, "used last") {
 		t.Errorf("one session has no last one to tell apart:\n%s", alone)
 	}
 	later := func() {
+		first := ""
 		receipttest.Write(t, receipttest.Subagent, config, root, "22222222-0000-4000-8000-000000000002",
 			func(receipttest.Line) (string, string) { return root, receiptBranch },
 			func(line receipttest.Line) {
 				if at, err := time.Parse(time.RFC3339, fmt.Sprint(line.Fields["timestamp"])); err == nil {
-					line.Fields["timestamp"] = at.AddDate(0, 0, 14).Format(time.RFC3339Nano)
+					days := 14
+					if request, asked := line.Fields["requestId"].(string); first == "" || first == request {
+						days = -1
+						if asked {
+							first = request
+						}
+					}
+					line.Fields["timestamp"] = at.AddDate(0, 0, days).Format(time.RFC3339Nano)
 				}
 			})
 	}
@@ -125,7 +134,7 @@ func TestAReceiptAtATerminalSaysWhatTheLastSessionCost(t *testing.T) {
 	}
 	later()
 	last := cost(read())
-	if last == cost(both) || !strings.Contains(both, ": 2 Claude Code sessions on") || !strings.Contains(both, "\nThe session that began last cost "+last+".\n") {
+	if last == cost(both) || !strings.Contains(both, ": 2 Claude Code sessions on") || !strings.Contains(both, "\nThe session used last cost "+last+".\n") {
 		t.Errorf("the terminal does not say that the last session cost %s:\n%s", last, both)
 	}
 }
