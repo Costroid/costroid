@@ -31,8 +31,8 @@ sources:
     quote: "Supported Windows Images [...] MicrosoftWindowsServer [...] Supported Linux Images [...] AlmaLinux [...] Canonical [...] MicrosoftCblMariner [...] Redhat [...] SUSE"
   - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/monitor/resource-manager/Microsoft.Insights/Insights/stable/2022-10-01/autoScale.json
     retrieved: 2026-12-22
-    for: what an autoscale setting scales, and the least number of instances it keeps, a number stated as a text
-    quote: "the minimum number of instances for the resource. [...] the resource identifier of the resource that the autoscale setting should be added to."
+    for: what an autoscale setting scales, the least number of instances it keeps, a number stated as a text, and that a body which does not turn it on scales nothing
+    quote: "the minimum number of instances for the resource. [...] Specifies whether automatic scaling is enabled for the resource. The default value is 'false'. [...] the resource identifier of the resource that the autoscale setting should be added to."
   - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/configuration-settings.md
     retrieved: 2026-12-22
     for: a Bastion host has two instances unless it states another number
@@ -1269,6 +1269,7 @@ types:
   Microsoft.Insights/autoscaleSettings:
     as: azurerm_monitor_autoscale_setting
     settings:
+      enabled: {from: properties.enabled, default: false}
       profile: {from: properties.profiles, items: {'capacity[0].minimum': {from: capacity.minimum, number: true}}}
       target_resource_id:
         from: properties.targetResourceUri
