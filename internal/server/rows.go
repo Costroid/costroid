@@ -592,7 +592,11 @@ var definedTags = columnSet(
 	focus.TagWorkItem, focus.TagArm, focus.TagTeam, focus.TagWorkload, focus.TagRepoVisibility,
 	// The ledger prices every row from SkuId itself, so the uncached price a
 	// sender states is taken and never read.
-	focus.TagUncachedUnitPrice, focus.TagSkuMonthlyChange,
+	focus.TagUncachedUnitPrice,
+	// What an infrastructure estimate's row says of its figure and its change.
+	// The ledger keeps the figure and reads none of these.
+	focus.TagEstimateQuality, focus.TagPriceBundle, focus.TagResource,
+	focus.TagMonthlyChange, focus.TagSkuMonthlyChange, focus.TagProject,
 )
 
 func (f rowFields) readOvershoot(c *charge) error {

@@ -10,6 +10,8 @@ A team that already runs `claude-code-action` on its pull requests, on each push
 2. The `read` step follows your Claude step, in the same job. It reads the run's `execution_file` and keeps the rows as an artifact.
 3. The `report` job's `needs:` names your job, here `review`. It posts the check and the comment.
 
+Where the repository holds no `costroid.yml`, the patch makes one too, with every key commented out. It changes nothing until you uncomment a key, such as a budget. Of two workflows, apply the first one's patch before you print the second's.
+
 The `OTEL_RESOURCE_ATTRIBUTES` line on the Claude step is optional, and `init` does not write it. It gives Claude Code's own telemetry the pull request's join keys, the ones `costroid run` sets for the agents it starts. [`docs/adapters.md`](adapters.md#join-attributes) says what each value is. Without it, `costroid lint` prints a `join-attributes` note.
 
 ```yaml
@@ -43,7 +45,7 @@ jobs:
         id: claude
       - name: Read what the run cost
         if: always() && steps.claude.outputs.execution_file != ''
-        uses: Costroid/costroid/action@2dff00a75c4abcc1f3ae8d29ab36b9605ddb1281 # v1.0.0-alpha.69
+        uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
         with:
           stage: read
           execution-file: ${{ steps.claude.outputs.execution_file }}
@@ -61,7 +63,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@2dff00a75c4abcc1f3ae8d29ab36b9605ddb1281 # v1.0.0-alpha.69
+      - uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
         with:
           stage: report
           budget-usd: "5"
@@ -84,7 +86,7 @@ On the workflow above, the job reads:
       checks: write
       contents: read
       pull-requests: write
-    uses: Costroid/costroid/.github/workflows/report.yml@2dff00a75c4abcc1f3ae8d29ab36b9605ddb1281 # v1.0.0-alpha.69
+    uses: Costroid/costroid/.github/workflows/report.yml@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
     with:
       budget-usd: "5"
       agent-result: ${{ needs.review.result }}
@@ -147,7 +149,7 @@ A step that sets no `codex-home` gets one, as [`recipes/github-codex-action.yml`
 +        id: codex
 +      - name: Read what the run cost
 +        if: always() && steps.codex.outcome != 'skipped'
-+        uses: Costroid/costroid/action@2dff00a75c4abcc1f3ae8d29ab36b9605ddb1281 # v1.0.0-alpha.69
++        uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
 +        with:
 +          stage: read
 +          codex-home: ${{ runner.temp }}/codex-home

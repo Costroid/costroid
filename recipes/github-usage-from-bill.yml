@@ -83,7 +83,7 @@ jobs:
           terraform init -input=false
           terraform plan -input=false -lock=false -out="$RUNNER_TEMP/plan.tfplan"
           terraform show -json "$RUNNER_TEMP/plan.tfplan" > "$RUNNER_TEMP/plan.json"
-      - uses: Costroid/costroid/action@2dff00a75c4abcc1f3ae8d29ab36b9605ddb1281 # v1.0.0-alpha.69
+      - uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
         with:
           stage: install
       - name: Build the prices

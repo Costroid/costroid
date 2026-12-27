@@ -384,7 +384,8 @@ func (b *Bundle) Verify() []error {
 
 // checkOrder reads a class shard's rows a batch at a time and refuses a row
 // whose set the table does not hold or that comes before the row above it.
-func checkOrder(file *parquet.File, sets int64) error {
+func checkOrder(file *parquet.File, sets int64) (err error) {
+	defer refusePanic(&err)
 	reader := parquet.NewGenericReader[Row](file)
 	defer reader.Close()
 	batch := make([]Row, 512)

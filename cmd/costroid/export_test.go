@@ -821,6 +821,46 @@ func TestExportLeavesForkRowsUnverified(t *testing.T) {
 	}
 }
 
+// TestExportVerifiesNoRowReadFromAForksRun sends the rows of a run that
+// workflow_run started after another run ended, as the gh-aw follow-up does.
+// Its rows name its own run, whoever wrote what they were read from. They go as
+// token_verified after a run of the repository itself, but for two whose join
+// is a time window, and none does after a fork's, or where the event does not say whose it was.
+func TestExportVerifiesNoRowReadFromAForksRun(t *testing.T) {
+	for name, test := range map[string]struct {
+		event    string
+		verified int
+	}{
+		"the repository's own run": {`{"workflow_run":{"head_repository":{"full_name":"Example/widgets"}}}`, 9},
+		"a fork's run":             {`{"workflow_run":{"head_repository":{"full_name":"stranger/widgets"}}}`, 0},
+		"a fork that is gone":      {`{"workflow_run":{"head_repository":null}}`, 0},
+		"no event file":            {"", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			stub := newPlatformStub(t, http.StatusAccepted, `{"status":"accepted"}`)
+			env := stub.githubEnv()
+			env["GITHUB_EVENT_NAME"], env["GITHUB_EVENT_PATH"] = "workflow_run", filepath.Join(t.TempDir(), "event.json")
+			if test.event != "" {
+				if err := os.WriteFile(env["GITHUB_EVENT_PATH"], []byte(test.event), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if code, _, stderr := stub.export(t, env); code != 0 || len(stub.exports) != 1 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			verified := 0
+			for _, identity := range sentIdentities(t, stub.bodies[0]) {
+				if identity[0] == "token_verified" {
+					verified++
+				}
+			}
+			if verified != test.verified {
+				t.Errorf("%d rows went as token_verified, want %d", verified, test.verified)
+			}
+		})
+	}
+}
+
 // TestExportReadsTheIngestVerdict waits on GET /exports/{batch_id} after the
 // platform took a batch: an ingested batch prints its link, a failed one its
 // code alone and exits 1, and no verdict within the wait warns and exits 0.

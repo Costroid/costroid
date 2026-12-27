@@ -51,7 +51,8 @@ the last -days days on it are consecutive UTC days that each passed.
 cmd/costroid from this module.
 
 -changelog names the changelog a day's release is judged against. Without it,
-the command reads CHANGELOG.md at the root of the module it runs in.
+the command reads CHANGELOG.md at the root of the module it runs in, then
+CHANGELOG-before-alpha.60.md.
 
 Exit codes: 0 done or passed, 1 the page was refused, 125 the inputs could not
 be read or the reports could not be saved.

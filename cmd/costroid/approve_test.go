@@ -535,6 +535,27 @@ func TestReportCarriesAnApprovalOfItsHeadAlone(t *testing.T) {
 	}
 }
 
+// TestAFirstFailureWarnsOfNoMissingApproval: nobody has approved a check that
+// fails for the first time, so the report's log has no warning. A review that
+// was refused still gets one.
+func TestAFirstFailureWarnsOfNoMissingApproval(t *testing.T) {
+	for name, tc := range map[string]struct {
+		reviews []map[string]any
+		warns   bool
+	}{
+		"nobody approved":              {nil, false},
+		"a review from an App refused": {[]map[string]any{review(31, "dependabot[bot]", "APPROVED", headCommit, time.Now().Add(-time.Hour))}, true},
+	} {
+		repository := approvalEnvironment(t)
+		repository.Reviews = tc.reviews
+		setEvent(t, "pull_request", pullEvent(headCommit))
+		_, _, stderr := execute(t, "report", "--rows", realRows)
+		if posted := repository.Checks; len(posted) != 1 || posted[0].Conclusion != policy.Failure || strings.Contains(stderr, "no approval counts") != tc.warns {
+			t.Errorf("%s: %+v:\n%s", name, posted, stderr)
+		}
+	}
+}
+
 // TestApproveRefusesWhatIsNoReviewOfThisRepository: another event, a review
 // with no signed-in account and a fork's review post nothing.
 func TestApproveRefusesWhatIsNoReviewOfThisRepository(t *testing.T) {

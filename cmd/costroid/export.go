@@ -1295,10 +1295,28 @@ func runClaimOf(getenv func(string) string) runClaim {
 		return runClaim{}
 	}
 	run, repository := getenv("GITHUB_RUN_ID"), getenv("GITHUB_REPOSITORY")
-	if !runNumberPattern.MatchString(run) || repository == "" {
+	if !runNumberPattern.MatchString(run) || repository == "" || followsAnother(repository, getenv) {
 		return runClaim{}
 	}
 	return runClaim{runID: run, repository: "github.com/" + repository}
+}
+
+// followsAnother reports a run that workflow_run started after a run whose
+// head is not known to be in the repository, as a fork's is not. The fork's own
+// workflow file wrote what such a run reads, so its token stands behind none of
+// the counts.
+func followsAnother(repository string, getenv func(string) string) bool {
+	if getenv("GITHUB_EVENT_NAME") != "workflow_run" {
+		return false
+	}
+	var event struct {
+		WorkflowRun struct {
+			HeadRepository struct {
+				FullName string `json:"full_name"`
+			} `json:"head_repository"`
+		} `json:"workflow_run"`
+	}
+	return readJSON(getenv("GITHUB_EVENT_PATH"), &event) != nil || !strings.EqualFold(event.WorkflowRun.HeadRepository.FullName, repository)
 }
 
 // pullRef is the ref of a pull_request run, whose token names the pull

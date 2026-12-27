@@ -12,6 +12,7 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid validate` | One line per problem, or that the file is valid, or that there is none |
 | `costroid policy` | The verdict's lines, then the verdict sentence |
 | `costroid receipt` | The receipt, as the body of the comment to post. At a terminal, what the sessions cost |
+| `costroid receipt --last` | What the last session in the repository or the directory cost, by model |
 | `costroid receipt status` | Whether receipts are on in the clone, each file that holds something of it, and the comment's address |
 | `costroid receipt off` | The address of each receipt left on your pull requests |
 | `costroid receipt post --claude-code` | The line for the person, as the JSON object Claude Code reads from a hook |
@@ -25,7 +26,16 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid merged --dry-run` | One object per merge fact |
 | `costroid reconcile` | The comparison |
 | `costroid egress report` | The report |
-| `costroid infra savings` | What the resources cost, and each setting that costs less. |
+| `costroid infra estimate`, without `--out` | Each charge, and what the change adds |
+| `costroid infra usage` | How many keys it wrote, and which cost the most |
+| `costroid infra savings` | What the resources cost, and each setting that costs less |
+| `costroid infra changed` | The plans to make, as one JSON object |
+| `costroid infra manifests`, without `--out` | What the change asks of the cluster |
+| `costroid infra flux`, `helmfile` | The rendered manifests |
+| `costroid prices build`, `verify` | One line per shard, then the bundle |
+| `costroid prices lookup` | The price, or why there is none |
+| `costroid prices key` | The names of the two files it wrote |
+| `costroid units send --dry-run` | The counts as they would be sent |
 | `costroid keys create` | The key |
 | `costroid gateway keygen`, `public-key` | The public half of the sealing key |
 | `costroid gateway request`, `mint` | The key's id |
@@ -96,7 +106,7 @@ Each check has the `status` it ended in, `ok`, `warn` or `fail`, and the `line` 
 {
   "schema": "costroid.doctor/0.1",
   "checks": [
-    { "status": "ok", "line": "ok: costroid 1.0.0-alpha.69" },
+    { "status": "ok", "line": "ok: costroid 1.0.0-alpha.71" },
     { "status": "ok", "line": "ok: costroid.yml: valid" },
     {
       "status": "warn",
@@ -174,8 +184,8 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
 ```json
 {
   "schema": "costroid.version/0.1",
-  "release": "1.0.0-alpha.69",
-  "commit": "2dff00a75c4abcc1f3ae8d29ab36b9605ddb1281",
+  "release": "1.0.0-alpha.71",
+  "commit": "8b3841af1400f706d1a9a0f501dda4784908a986",
   "os": "linux",
   "arch": "amd64",
   "catalog": { "version": "0.4.9", "prices_read": "2026-12-23" },

@@ -77,6 +77,9 @@ type StatedNotes struct {
 	// PricesAge is the most days by which a row's prices are older than its
 	// plan, when a row states it.
 	PricesAge int
+	// AssumedImage says a row's plan did not hold an image that ran before the
+	// change, and that the estimate took it to be like the one after it.
+	AssumedImage bool
 	// unstated says a row of the figure states no prior cost or no change.
 	unstated bool
 }
@@ -96,6 +99,7 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
 	s.Covers = focusfile.Narrower(s.Covers, notes.Covers)
 	s.PricesAge = max(s.PricesAge, notes.PricesAge)
+	s.AssumedImage = s.AssumedImage || notes.AssumedImage
 	s.OneSided = s.OneSided.Add(notes.OneSided)
 	switch added := notes.Increase(); {
 	case added == nil:
@@ -477,6 +481,9 @@ func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastruc
 	for n, figure := range i.Figures {
 		currencies[figure.Currency] = true
 		stated := figure.statedLine(shown)
+		if !open(n) {
+			stated = strings.TrimSpace(stated + " " + figure.Stated.assumedImageSentence())
+		}
 		switch {
 		case !open(n):
 			section.Lines = append(section.Lines, figure.line(shown))
@@ -557,8 +564,9 @@ func (i Infrastructure) openLines(shown, titled bool, sentence string, use unsta
 	case !shown:
 		return nil
 	case titled:
-		if left := i.Figures[0].Stated.leftOutSentence("the estimate"); left != "" {
-			return []string{left}
+		first := i.Figures[0].Stated
+		if beside := strings.TrimSpace(first.leftOutSentence("the estimate") + " " + first.assumedImageSentence()); beside != "" {
+			return []string{beside}
 		}
 		return nil
 	}
@@ -575,6 +583,9 @@ func (i Infrastructure) openLines(shown, titled bool, sentence string, use unsta
 		}
 		if left := figure.Stated.leftOutSentence("it"); left != "" {
 			line += " " + left
+		}
+		if assumed := figure.Stated.assumedImageSentence(); assumed != "" {
+			line += " " + assumed
 		}
 		lines = append(lines, line)
 	}
@@ -702,6 +713,15 @@ func (s StatedNotes) leftOutSentence(estimate string) string {
 		return ""
 	}
 	return strings.Join(counts, " and ") + " " + plural(s.Unmatched+s.LeftOut, "is", "are") + " left out of " + estimate + "."
+}
+
+// assumedImageSentence says what the figure cannot hold where the image that
+// ran before the change was assumed, empty where none was.
+func (s StatedNotes) assumedImageSentence() string {
+	if !s.AssumedImage {
+		return ""
+	}
+	return "The plan does not hold the image that ran before, so a change of operating system is not in this figure."
 }
 
 // signedMoney draws what a change moves, with its sign before the currency.
@@ -951,9 +971,9 @@ func (i Input) estimateLacks(sentence string) bool {
 
 // missingProjects says why there is no estimate, and of which projects when the
 // note names them. Projects with one reason stand together.
-func missingProjects(note *focusfile.EstimateNote) string {
+func missingProjects(note *focusfile.EstimateNote, ownBranch bool) string {
 	if len(note.Projects) == 0 {
-		return " (" + note.Sentence() + ")"
+		return " (" + whyMissing(note.Reason, ownBranch) + ")"
 	}
 	var reasons []string
 	named := map[string][]string{}
@@ -965,7 +985,7 @@ func missingProjects(note *focusfile.EstimateNote) string {
 	}
 	said := make([]string, len(reasons))
 	for n, reason := range reasons {
-		said[n] = " for " + listed(named[reason], 0) + " (" + focusfile.MissingProject{Reason: reason}.Sentence() + ")"
+		said[n] = " for " + listed(named[reason], 0) + " (" + whyMissing(reason, ownBranch) + ")"
 	}
 	text := strings.Join(said, ", or")
 	if note.ProjectsMore > 0 {
@@ -985,7 +1005,7 @@ func (i Input) estimateUnavailable() string {
 	if len(i.Ledger.Infrastructure.Figures) > 0 {
 		lead = "Another infrastructure estimate: "
 	}
-	line := lead + "not available" + missingProjects(i.EstimateNote) + "."
+	line := lead + "not available" + missingProjects(i.EstimateNote, i.OwnBranch) + "."
 	if i.EstimateNote.Reason == focusfile.ReasonUnchanged {
 		// Nothing failed, so no word says that something is missing.
 		line = lead + "none, because " + i.EstimateNote.Sentence() + "."

@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
@@ -1282,6 +1283,47 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 			hold("as a preview", text, usageAs(renamed))
 		}
 	})
+}
+
+// TestAMoveToAnotherSystemSaysThatTheImageBeforeWasAssumed prices servers that
+// move from an image the plan did not read to one of Windows. The month before is
+// priced as Windows too, so each resource says that the image was assumed, and
+// the rows say it once. A server whose change keeps the image says nothing.
+func TestAMoveToAnotherSystemSaysThatTheImageBeforeWasAssumed(t *testing.T) {
+	f := newFixture(t)
+	doc := readDocument(t, filepath.Join("testdata", "plans", "image-changed"))
+	windows := []byte(strings.NewReplacer(`"platform":""`, `"platform":"windows"`, `"platform_details":"Linux/UNIX"`, `"platform_details":"Windows"`, `"usage_operation":"RunInstances"`, `"usage_operation":"RunInstances:0002"`).
+		Replace(string(doc.with(doc.changes()))))
+	if !bytes.Contains(windows, []byte(`"RunInstances:0002"`)) {
+		t.Fatal("the plan's image is not one of Windows")
+	}
+	noted := func(data []byte) (addresses []string, rows int) {
+		result := estimateOf(t, f, data, nil)
+		for _, resource := range result.Resources {
+			for _, left := range resource.LeftOut {
+				if left.Note && left.Component == "the image before the change" {
+					addresses = append(addresses, resource.Address)
+				}
+			}
+		}
+		for _, row := range result.Rows(RowOptions{}) {
+			if focusfile.ReadNotes(row.ChargeDescription).AssumedImage {
+				rows++
+			}
+		}
+		return addresses, rows
+	}
+	if addresses, rows := noted(windows); !slices.Equal(addresses, []string{"aws_autoscaling_group.web", "aws_instance.web"}) || rows != 1 {
+		t.Errorf("%v say that the image was assumed, and %d rows do", addresses, rows)
+	}
+	stays := remade(doc.changes(), func(inner map[string]any) map[string]any {
+		inner = maps.Clone(inner)
+		inner["before"] = inner["after"]
+		return inner
+	})
+	if addresses, rows := noted(doc.with(stays)); len(addresses) != 0 || rows != 0 {
+		t.Errorf("no image changes, and %v say that one was assumed, and %d rows do", addresses, rows)
+	}
 }
 
 // TestAnImageThatStaysIsNotTakenToBeTheOneThePlanRead prices a group that grows

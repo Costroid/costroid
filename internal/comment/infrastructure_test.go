@@ -655,6 +655,36 @@ func TestTheCommentNamesTheUsageFiles(t *testing.T) {
 	}
 }
 
+// TestTheCommentSaysThatTheImageBeforeWasAssumed reads the rows of a plan that
+// does not hold the image that ran before, and finds the sentence once: with the
+// figure alone or beside an agent's, and with amounts shown or withheld.
+func TestTheCommentSaysThatTheImageBeforeWasAssumed(t *testing.T) {
+	const sentence = "The plan does not hold the image that ran before, so a change of operating system is not in this figure."
+	row := func(notes focusfile.Notes) string {
+		return strings.Replace(statedRow("RESOURCE", "7", "7", "0"), "resource name RESOURCE", notes.DescribeName("aws_instance.web"), 1)
+	}
+	for name, input := range map[string]Input{"alone": noAgentStates(t)["no-agent"], "beside an agent's": realInput(t)} {
+		shown := input.Amounts
+		for _, assumed := range []bool{true, false} {
+			input.Ledger.Infrastructure = readStated(t, row(focusfile.Notes{AssumedImage: assumed}), row(focusfile.Notes{}))
+			for _, amounts := range []Amounts{shown, AmountsOff} {
+				input.Amounts = amounts
+				body, err := Comment(input)
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := 0
+				if assumed {
+					want = 1
+				}
+				if got := strings.Count(body, sentence); got != want {
+					t.Errorf("%s, assumed %v, amounts %v: the comment says it %d times, want %d:\n%s", name, assumed, amounts, got, want, readable(body))
+				}
+			}
+		}
+	}
+}
+
 // TestTheCommentNamesTheFileTheUsageCommandTakes reads the sentence for each
 // kind of plan. A kind that a later release writes reads as Terraform's.
 func TestTheCommentNamesTheFileTheUsageCommandTakes(t *testing.T) {

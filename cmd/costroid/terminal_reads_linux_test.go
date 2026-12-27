@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/receipt/receipttest"
 )
 
 // readAtTerminal runs one command with both outputs at one terminal, and answers
@@ -79,6 +81,85 @@ func TestAReceiptAtATerminalSaysWhatTheSessionsCost(t *testing.T) {
 	}
 	if wide := tooWide(printed); len(wide) > 0 {
 		t.Errorf("lines past 80 columns: %q", wide)
+	}
+}
+
+// TestAReceiptAtATerminalSaysWhatTheLastSessionCost puts a second session
+// beside the recorded one, begun a day before it and used until a fortnight after
+// it. A person who asks what the last one cost reads it apart from the sum of
+// both.
+func TestAReceiptAtATerminalSaysWhatTheLastSessionCost(t *testing.T) {
+	onAReceiptMachine(t)
+	root, config := t.TempDir(), os.Getenv(claudeConfigVariable)
+	if got, err := os.Getwd(); err == nil {
+		root = got
+	}
+	read := func() string {
+		t.Helper()
+		terminal, shown := openTerminal(t)
+		if code := printReceipt(nil, os.Getenv, func() time.Time { return receiptDay }, locateRepository, terminal, terminal); code != 0 {
+			t.Errorf("exit %d", code)
+		}
+		return shown()
+	}
+	cost := func(printed string) string {
+		_, after, _ := strings.Cut(printed, "\nUSD ")
+		amount, _, _ := strings.Cut(after, " at list prices: ")
+		return "USD " + amount
+	}
+	if alone := read(); strings.Contains(alone, "used last") {
+		t.Errorf("one session has no last one to tell apart:\n%s", alone)
+	}
+	later := func() {
+		first := ""
+		receipttest.Write(t, receipttest.Subagent, config, root, "22222222-0000-4000-8000-000000000002",
+			func(receipttest.Line) (string, string) { return root, receiptBranch },
+			func(line receipttest.Line) {
+				if at, err := time.Parse(time.RFC3339, fmt.Sprint(line.Fields["timestamp"])); err == nil {
+					days := 14
+					if request, asked := line.Fields["requestId"].(string); first == "" || first == request {
+						days = -1
+						if asked {
+							first = request
+						}
+					}
+					line.Fields["timestamp"] = at.AddDate(0, 0, days).Format(time.RFC3339Nano)
+				}
+			})
+	}
+	later()
+	both := read()
+	if err := os.RemoveAll(filepath.Join(config, "projects")); err != nil {
+		t.Fatal(err)
+	}
+	later()
+	last := cost(read())
+	if last == cost(both) || !strings.Contains(both, ": 2 Claude Code sessions on") || !strings.Contains(both, "\nThe session used last cost "+last+".\n") {
+		t.Errorf("the terminal does not say that the last session cost %s:\n%s", last, both)
+	}
+}
+
+// TestAReceiptAtATerminalNeedsNoCommit asks in a new repository, where Claude
+// Code wrote a session before the first commit. A person reads its cost. The
+// comment names a commit, so a file gets none.
+func TestAReceiptAtATerminalNeedsNoCommit(t *testing.T) {
+	outsideCI(t)
+	root, config := t.TempDir(), t.TempDir()
+	runGit(t, root, "init", "--quiet", "--initial-branch", receiptBranch)
+	receipttest.Write(t, receipttest.OneRequest, config, root, "11111111-0000-4000-8000-000000000001",
+		func(receipttest.Line) (string, string) { return root, receiptBranch }, nil)
+	getenv := machineEnvironment(map[string]string{claudeConfigVariable: config})
+	find := func() (repository, error) { return repository{root: root, dir: root}, nil }
+	now := func() time.Time { return receiptDay }
+	terminal, shown := openTerminal(t)
+	if code := printReceipt(nil, getenv, now, find, terminal, terminal); code != 0 {
+		t.Errorf("exit %d", code)
+	}
+	if printed := shown(); !strings.Contains(printed, " at list prices: 1 Claude Code session on branch\n"+receiptBranch) {
+		t.Errorf("the terminal states no cost:\n%s", printed)
+	}
+	if code, stdout, stderr := runReceipt(t, getenv, find); code != exitFailure || stdout != "" || !strings.HasPrefix(stderr, "costroid: the branch "+receiptBranch+" has no commit yet\n") {
+		t.Errorf("into a file: exit %d, stdout %q, stderr:\n%s", code, stdout, stderr)
 	}
 }
 

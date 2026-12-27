@@ -334,6 +334,44 @@ func TestInitConfigNamesEverySchemaKey(t *testing.T) {
 	}
 }
 
+// TestTheUpgradePageMovesEveryPin holds docs/upgrade.md to what init does: the
+// command that wrote a file, with --force and from a newer release, moves its
+// pins and changes no other line, and the page names each file to take out.
+func TestTheUpgradePageMovesEveryPin(t *testing.T) {
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "upgrade.md"))
+	newer := buildInfo{version: "1.0.0-alpha.9999", commit: strings.Repeat("9", 40)}
+	for out, args := range map[string][]string{
+		initOut[githubHost]: {"github", "--agent", "claude"},
+		initOut[gitlabHost]: {"gitlab", "--agent", "claude"},
+		initOut[azureHost]:  {"azure", "--agent", "none"},
+		jenkinsOut:          {"--ci", "jenkins"},
+	} {
+		if !strings.Contains(page, "`"+out+"`") {
+			t.Errorf("docs/upgrade.md does not name %s among the files to take out", out)
+		}
+		root := t.TempDir()
+		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, args...); code != 0 {
+			t.Fatalf("%s: exit %d, %s", out, code, stderr)
+		}
+		before, settings := readFile(t, filepath.Join(root, out)), readFile(t, filepath.Join(root, configFile))
+		if code, _, stderr := runInit(t, root, newer, costroid.Recipes, append(args, "--force")...); code != 0 {
+			t.Fatalf("%s --force: exit %d, %s", out, code, stderr)
+		}
+		moved := strings.NewReplacer(testCommit, newer.commit, testRelease, newer.version).Replace(before)
+		if after := readFile(t, filepath.Join(root, out)); after == before || after != moved {
+			t.Errorf("--force from a newer release changes more of %s than its pins, or none of them", out)
+		}
+		if readFile(t, filepath.Join(root, configFile)) != settings {
+			t.Errorf("--force changed %s", configFile)
+		}
+	}
+	for _, name := range append([]string{path.Base(connectWorkflow), configFile}, skillPaths...) {
+		if !strings.Contains(page, "`"+strings.TrimSuffix(name, "/SKILL.md")+"`") {
+			t.Errorf("docs/upgrade.md does not name %s among the files to take out", name)
+		}
+	}
+}
+
 func TestInitRefusesToOverwrite(t *testing.T) {
 	root := t.TempDir()
 	recipe := filepath.Join(root, initOut[githubHost])
@@ -817,7 +855,8 @@ func TestInitExistingMatchesTheCodexDocs(t *testing.T) {
 }
 
 // claudePatchGolden holds what init --existing prints for claude-code-action
-// workflows, as the release before the codex-home step printed it.
+// workflows of a repository with a costroid.yml, as the release before the
+// codex-home step printed it.
 var claudePatchGolden = filepath.Join("testdata", "existing-claude.golden")
 
 // TestInitExistingLeavesTheClaudePatchAsItWas runs init --existing on four
@@ -838,6 +877,7 @@ func TestInitExistingLeavesTheClaudePatchAsItWas(t *testing.T) {
 		root := t.TempDir()
 		name := workflowDir + "/review.yml"
 		writeFile(t, filepath.Join(root, name), test.workflow)
+		writeFile(t, filepath.Join(root, configFile), "")
 		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, append([]string{"github", "--existing", name}, test.args...)...)
 		fmt.Fprintf(&printed, "== %s: exit %d\n-- stdout --\n%s-- stderr --\n%s", test.label, code, stdout, stderr)
 	}
@@ -3132,6 +3172,50 @@ func patchedFile(patch string) string {
 	return file.String()
 }
 
+// TestExistingPatchMakesTheSettingsFile holds the --existing patch to the
+// costroid.yml init writes beside a recipe, byte for byte. The patch leaves a
+// file the repository holds alone, and init names the workflow whose patch
+// comes after this one.
+func TestExistingPatchMakesTheSettingsFile(t *testing.T) {
+	root := t.TempDir()
+	first, second := workflowDir+"/review.yml", workflowDir+"/triage.yml"
+	for _, name := range []string{first, second} {
+		writeFile(t, filepath.Join(root, name), existingReview)
+	}
+	run := func(name string) (string, string) {
+		t.Helper()
+		code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", name)
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		command := exec.Command("git", "apply", "-")
+		command.Dir, command.Stdin = root, strings.NewReader(patch)
+		if output, err := command.CombinedOutput(); err != nil {
+			t.Fatalf("git apply: %v\n%s", err, output)
+		}
+		return patch, strings.Join(strings.Fields(stderr), " ")
+	}
+	_, said := run(first)
+	for _, want := range []string{
+		"costroid: the patch makes costroid.yml too, with every key commented out",
+		second + " runs an agent too. Apply this patch before you print the next one, which then leaves out costroid.yml.",
+	} {
+		if !strings.Contains(said, want) {
+			t.Errorf("init does not say %q:\n%s", want, said)
+		}
+	}
+	written := t.TempDir()
+	if code, _, stderr := runInit(t, written, releaseBuild, costroid.Recipes, "github", "--agent", "claude"); code != 0 {
+		t.Fatalf("init without --existing: exit %d: %s", code, stderr)
+	}
+	if got, want := readFile(t, filepath.Join(root, configFile)), readFile(t, filepath.Join(written, configFile)); got != want {
+		t.Errorf("the patch's costroid.yml differs from the one init writes:\n%s\nwant:\n%s", got, want)
+	}
+	if patch, said := run(second); strings.Contains(patch, newFileHeader) || strings.Contains(said, configFile+" too") {
+		t.Errorf("the second patch makes %s again:\n%s", configFile, said)
+	}
+}
+
 // TestExistingPlatformURLPrintsTheConnectWorkflow holds the third block of
 // the --existing patch: with --platform-url it creates the connect workflow,
 // byte for byte the file init writes without --existing, pinned to the same
@@ -3160,7 +3244,7 @@ func TestExistingPlatformURLPrintsTheConnectWorkflow(t *testing.T) {
 			if !reflect.DeepEqual(before, tree(t, root)) {
 				t.Fatal("--existing changed the repository")
 			}
-			if strings.Count(patch, newFileHeader) != 1 || !strings.Contains(patch, newFileHeader+"+++ b/"+connectWorkflow+"\n@@ -0,0 +1,") {
+			if strings.Count(patch, newFileHeader) != 2 || !strings.Contains(patch, newFileHeader+"+++ b/"+connectWorkflow+"\n@@ -0,0 +1,") {
 				t.Fatalf("the patch creates no %s:\n%s", connectWorkflow, patch)
 			}
 			applied := t.TempDir()
@@ -3204,7 +3288,7 @@ func TestExistingPlatformURLPrintsTheConnectWorkflow(t *testing.T) {
 		writeFile(t, filepath.Join(root, filepath.FromSlash(connectWorkflow)), "a team's own connect job\n")
 		before := tree(t, root)
 		code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude-code-action", "--existing", name, "--platform-url", "https://app.costroid.com")
-		if code != 0 || strings.Contains(patch, newFileHeader) || !reflect.DeepEqual(before, tree(t, root)) {
+		if code != 0 || strings.Contains(patch, connectWorkflow) || !reflect.DeepEqual(before, tree(t, root)) {
 			t.Fatalf("exit %d, stderr %q, patch:\n%s", code, stderr, patch)
 		}
 		flat := strings.Join(strings.Fields(stderr), " ")
@@ -3215,7 +3299,7 @@ func TestExistingPlatformURLPrintsTheConnectWorkflow(t *testing.T) {
 
 	t.Run("no --platform-url", func(t *testing.T) {
 		patch, stderr, _ := existingPatch(t, existingReview)
-		if strings.Contains(patch, newFileHeader) || strings.Contains(stderr, connectWorkflow) {
+		if strings.Contains(patch, connectWorkflow) || strings.Contains(stderr, connectWorkflow) {
 			t.Errorf("the patch names the connect workflow without --platform-url:\n%s\n%s", patch, stderr)
 		}
 	})
@@ -3434,6 +3518,7 @@ func TestExistingTakesTheBudgetFlag(t *testing.T) {
 		root := t.TempDir()
 		name := workflowDir + "/claude.yml"
 		writeFile(t, filepath.Join(root, name), claudeStep)
+		writeFile(t, filepath.Join(root, configFile), "")
 		code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--budget-usd", "4")
 		if code != 0 {
 			t.Fatalf("exit %d, stderr %q", code, stderr)

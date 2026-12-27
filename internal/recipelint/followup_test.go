@@ -139,6 +139,36 @@ const (
 	ghAwSendStep       = "          platform-token: ${{ secrets.COSTROID_PLATFORM_TOKEN }}\n"
 )
 
+// TestGhAwFollowUpKeepsAndSendsNoRowOfAFork evaluates the recipe's conditions
+// after a run on a branch of the repository and after a fork's. The fork's own
+// workflow file wrote the artifacts its follow-up reads, so their rows get a
+// check and nothing more: no artifact that an upload to another tool takes, and
+// no ledger under the repository's own token.
+func TestGhAwFollowUpKeepsAndSendsNoRowOfAFork(t *testing.T) {
+	documents, err := parse([]byte(read(t, filepath.Join(recipesDir, ghAwFollowUpRecipe))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs := field(documents[0], "jobs")
+	conditions := map[string]string{"the ingest job": strings.TrimPrefix(strings.TrimSpace(scalarField(field(jobs, "ingest"), "if")), "always() && ")}
+	for _, step := range sequence(field(field(jobs, "read"), "steps")) {
+		if name := scalarField(step, "name"); name == "Keep the rows" || name == "Post the check" {
+			conditions[name] = scalarField(step, "if")
+		}
+	}
+	for head, own := range map[any]bool{"acme/widgets": true, "stranger/widgets": false, nil: false} {
+		context := gatewayContext(workflowRunEvent{"completed", 1})
+		context["github"].(map[string]any)["event"].(map[string]any)["workflow_run"].(map[string]any)["head_repository"] = map[string]any{"full_name": head}
+		context["needs"] = map[string]any{"read": map[string]any{"result": "success"}}
+		context["vars"] = map[string]any{"COSTROID_INGEST_URL": "https://costroid.example.com", "COSTROID_PLATFORM_URL": ""}
+		for part, want := range map[string]bool{"the ingest job": own, "Keep the rows": own, "Post the check": true} {
+			if got := truthy(evaluate(t, conditions[part], context)); got != want {
+				t.Errorf("after a run whose head is in %v, %s runs: %t, want %t", head, part, got, want)
+			}
+		}
+	}
+}
+
 // TestGhAwFollowUpRunsNothingFromTheDownload holds the gh-aw follow-up to the
 // rules every follow-up keeps. Its download is read by ingest-run --from gh-aw
 // and by nothing else, it uploads only the rows ingest-run wrote, and only a

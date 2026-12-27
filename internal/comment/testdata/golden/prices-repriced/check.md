@@ -1,10 +1,10 @@
 # Title
 
-No budget set: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No rule decides this check.
+Over the cap: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No budget is set, so no rule decides this check.
 
 # Summary
 
-**No budget set: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No rule decides this check.**
+**Over the cap: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No budget is set, so no rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -14,7 +14,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 180.00, fallback price | Measured | the wrapper stops the process at the cap |
 
-Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 180.00 at list (Measured), USD 175.00 and 1000000 tokens over the cap.
+Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 180.00 at list (Measured), USD 175.00 and 1000000 tokens over the cap. If the cap stopped the agent before its work was done, its job log says so.
 
 Fallback price: `my-gpt-deployment` is not in catalog `0.1.0` for the tier and token class used, so the sheet's highest price, `openai:fallback:output`, priced it and can overstate the cost severalfold. If `my-gpt-deployment` is a name your gateway or cloud gives a model, say which model it is under [`prices.models`](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames) in `costroid.yml`.
 

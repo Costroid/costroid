@@ -105,6 +105,28 @@ func TestDoctorHoldsEachDirectoryOfTheMatrixToTheRepository(t *testing.T) {
 	}
 }
 
+// TestDoctorAsksForNoAgentWhereCostroidOnlyPricesPlans runs doctor on what
+// init writes for a team with Terraform and no agent, on a machine that has
+// neither an agent nor gh. What is left to look after are the variables that
+// the plan signs in with: without them no plan is priced.
+func TestDoctorAsksForNoAgentWhereCostroidOnlyPricesPlans(t *testing.T) {
+	root := doctorRepository(t, map[string]string{"main.tf": "provider \"aws\" {}\n"})
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent, "--auth", oidcAuth); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	host := ghHost("", "AWS_REGION\teu-central-1\nAWS_ROLE_ARN\tarn\n")
+	host.programs = []string{"gh"}
+	code, stdout, stderr := runDoctor(t, root, host)
+	if code != 0 || strings.Contains(stdout, "claude") || strings.Contains(stdout, "ANTHROPIC_API_KEY") || strings.Contains(stdout, "warn: ") || stderr != nextAfterDoctor+"\n" {
+		t.Errorf("exit %d, stderr %q:\n%s", code, stderr, stdout)
+	}
+	host.programs = nil
+	const want = "warn: gh is not on PATH, so doctor did not list the repository's variables: install gh, or check that the repository's settings hold AWS_ROLE_ARN and AWS_REGION"
+	if _, stdout, _ := runDoctor(t, root, host); lineWith(stdout, "warn: ") != want {
+		t.Errorf("with no gh, want %q:\n%s", want, stdout)
+	}
+}
+
 // TestDoctorLeavesASettingThePipelineSets has .gitlab-ci.yml set the directory
 // in the template's place, as the guide shows.
 func TestDoctorLeavesASettingThePipelineSets(t *testing.T) {

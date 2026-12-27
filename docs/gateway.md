@@ -2,6 +2,16 @@
 
 A gateway is the one place a budget stops a request before it is paid. With a [LiteLLM](https://github.com/BerriAI/litellm) proxy you run, Costroid gives each run its own virtual key: a budget equal to the run's budget, an expiry equal to the job's timeout, and the repository, pull request, head commit and run id in its metadata. Claude Code or Codex sends every request through the gateway on that key. The key is deleted when the job ends, also when it fails. The rows read `gateway-precheck`.
 
+## Set it up
+
+1. Give the proxy an `https` address that GitHub's runners reach, and [the catalog's price for each model](#the-gateway-holds-the-budget-in-its-own-prices).
+2. On your own machine, run `costroid gateway keygen --out sealing-key`. It writes the private half of a key pair to `sealing-key`, readable by you alone, and prints the public half.
+3. Make a GitHub environment named `costroid-gateway` that [admits the default branch alone](#keep-the-admin-key-and-the-sealing-key-behind-an-environment). Store two secrets in it: `LITELLM_MASTER_KEY`, the proxy's master key or [a limited one](#mint-with-a-key-limited-to-its-routes), and `COSTROID_GATEWAY_SEALING_KEY`, the content of `sealing-key`. Then delete the file.
+4. Store three repository variables: `COSTROID_GATEWAY_URL`, `COSTROID_GATEWAY_HOST`, which is that URL's host, with its port when the URL names one, and `COSTROID_GATEWAY_PUBLIC_KEY`, the public half.
+5. Copy [`recipes/github-gateway.yml`](../recipes/github-gateway.yml) to `.github/workflows/costroid-gateway.yml` on the default branch, and [`recipes/github-claude-code-litellm.yml`](../recipes/github-claude-code-litellm.yml) to `.github/workflows/costroid.yml`.
+
+A ledger and Costroid Platform are optional. `COSTROID_INGEST_URL` and `COSTROID_INGEST_AUDIENCE` name [the ledger](#how-the-rows-earn-exact), and `COSTROID_PLATFORM_URL` and the secret `COSTROID_PLATFORM_TOKEN` name [the platform](#costroid-platform).
+
 ## What LiteLLM gives, and under which licence
 
 The key's `max_budget`, its expiry (`duration`), its metadata, its deletion (`POST /key/delete`), team budgets and user budgets sit in LiteLLM's MIT-licensed code, outside its `enterprise/` directory, and none of them checks for an Enterprise licence. Read at [`v1.108.1`](https://github.com/BerriAI/litellm/tree/v1.108.1), commit `93f52b591ee2c91617a8c6975f047f4ad722d7e3`, on 2026-11-06: [`LICENSE`](https://github.com/BerriAI/litellm/blob/v1.108.1/LICENSE), the budget check `virtual_key_max_budget_check` in [`litellm/proxy/auth/auth_checks.py`](https://github.com/BerriAI/litellm/blob/v1.108.1/litellm/proxy/auth/auth_checks.py), and `/key/generate`, `/key/info` and `/key/delete` in [`key_management_endpoints.py`](https://github.com/BerriAI/litellm/blob/v1.108.1/litellm/proxy/management_endpoints/key_management_endpoints.py). The [virtual keys page](https://docs.litellm.ai/docs/proxy/virtual_keys) (read 2026-11-06) marks key rotation as Enterprise, and none of the fields above.
@@ -24,15 +34,7 @@ A job cannot hand a secret to another job through its outputs: GitHub refuses to
 
 The LiteLLM recipe gives each step what it needs through variables, and each variable has a flag. `gateway mint` and `gateway close` take the gateway's URL from `COSTROID_GATEWAY_URL`, or `--url`. `costroid run` takes it from the same variable, or `--gateway`, and the key's file from `COSTROID_GATEWAY_KEY_FILE`, or `--gateway-key-file`. `gateway mint` reads the sealed request from this run's artifact, or from the file `--request` names. It sets the key's limits from `--budget-usd`, `--lifetime-minutes`, `--max-request-tokens`, the most tokens one request may hold, input and output together, and `--max-parallel-requests`, the requests the key may have in flight at once, 1 unless it is given. The recipe passes `--max-request-tokens 1128000` and `--max-parallel-requests 1`. The parallel-request limit is the key's concurrency cap, in the Tokenomics Foundation's term ([`docs/terms.md`](terms.md#concurrency-caps)).
 
-The sealing key pair is drawn at random, once, on your own machine:
-
-```sh
-costroid gateway keygen --out sealing-key
-```
-
-It writes the private half to `sealing-key`, readable by you alone, and prints the public half. Store the file's content as the secret `COSTROID_GATEWAY_SEALING_KEY` of the `costroid-gateway` environment, store the public half as the repository variable `COSTROID_GATEWAY_PUBLIC_KEY`, then delete the file. Store the gateway's host, with its port when the URL names one, as the repository variable `COSTROID_GATEWAY_HOST`: the agent's job reaches only the hosts it allows, and a workflow expression cannot take the host out of `COSTROID_GATEWAY_URL` ([`docs/recipes.md`](recipes.md#egress-in-the-agents-job)). `costroid gateway public-key` prints the public half of the private half in `COSTROID_GATEWAY_SEALING_KEY`, to check the variable against it.
-
-Versions up to 1.0.0-alpha.8 derived the pair from the admin key, so anyone who read the public key, a repository variable, could test guesses at the admin key offline. `costroid gateway mint` now refuses a request sealed to a key derived that way, and a request from an earlier version, with a sentence that says to run `keygen`. If your public key was derived, run `keygen`, replace the variable, and rotate the admin key.
+The sealing key pair is drawn at random. The gateway's host has a variable of its own, because the agent's job reaches only the hosts it allows, and a workflow expression cannot take the host out of `COSTROID_GATEWAY_URL` ([`docs/recipes.md`](recipes.md#egress-in-the-agents-job)). `costroid gateway public-key` prints the public half of the private half in `COSTROID_GATEWAY_SEALING_KEY`, to check the variable against it.
 
 No value of the key reaches an output or a log. The agent's job keeps `contents: read` and nothing else: it uploads an artifact through the runner's own token, and it learns that the key is ready by asking the gateway, never the GitHub API. The minting job needs `actions: read` to download the other run's artifact and to read whether that run has completed, `contents: read` to read `costroid.yml` at the pull request's base, `pull-requests: read` to read the pull request's author, and `id-token: write` to attest the key, and checks out nothing. The closing job needs `id-token: write` to attest what the gateway counted, and nothing else.
 
@@ -189,8 +191,6 @@ Mint's attestation names the pull requests that the `workflow_run` event lists f
 
 The event lists the one pull request for a run of a branch of this repository, every pull request for a head that several share, and none for a run GitHub ties to no pull request, for which the attestation names none. Mint refuses a fork's run before it reads the list. A recorded GitHub Actions run 45377273123, which the `requested` event of a pull request's run started, read the list as the one pull request of a branch of the repository, its entry holding `number`, `head.sha`, `head.ref`, `base.ref` and `base.sha`; the `in_progress` and `completed` events of the same pull request's run listed the same. A fork's run, a head that two pull requests share and a run GitHub lists none for have not been recorded.
 
-Until attestations named their pull requests, a budget in the ledger's verdict could pass while a run's rows were missing, because the figure held only the keys that the rows name. Upgrade `costroid serve`, then the action the gateway recipe pins, or the binary its mint job installs. The recipe needs no other change: mint reads the list from the event file it reads already.
-
 A ledger of an earlier release refuses the list with `400` `BODY_MALFORMED`, as it refuses any field it does not know, and its answer says no more. Mint then sends the attestation again without the list. When the ledger takes that, the list alone was refused: the attestation stands as an earlier release sent it, and mint warns that the ledger is older, that a budget there can pass while a run's rows are missing, and to upgrade it. A refusal of the second body fails the step, as any refusal does. Costroid Platform's statement carries no list, because `integration/v0.7` fixes its body.
 
 `GET /key/list` sits in the same MIT-licensed `key_management_endpoints.py` as the routes above and checks for no Enterprise licence. Read on 2026-11-07 in the `ghcr.io/berriai/litellm:v1.108.1` image the e2e journey pins. Mint lists by `key_hash`, the key's id, to read a key the gateway already holds, and by `key_alias` to refuse a second key under the run's alias; the same file's `list_keys` takes the first filter at v1.108.1, read on 2026-11-23 in the same image. Its `/key/generate` refuses a second key under one alias as well, in `_enforce_unique_key_alias`, read on 2026-11-24 in the same image.
@@ -303,8 +303,6 @@ Above 100,000 input tokens the catalog's `over-100000` rows apply, and LiteLLM's
 
 When the prices cannot match, lower the key's budget by the ratio. If the gateway prices a model at a fraction `r` below 1 of the catalog, mint with `--budget-usd` set to the run's budget times `r`, so the gateway refuses at the run's budget in catalog prices. For a model priced at 0.8 of the catalog and a USD 5 run, mint with USD 4.
 
-The journey once showed USD 0.013951, and that figure was not a price. The mock model is priced in [`e2e/testdata/litellm.yaml`](../e2e/testdata/litellm.yaml) at the catalog's prices, and LiteLLM charged each request USD 0.006, USD 0.001 input and USD 0.005 output by its `x-litellm-response-cost-input` and `-output` headers. USD 0.013951 was the key's counter read while the third request's cost was still being settled. LiteLLM reserves an estimate of a request's cost before it runs and settles it to the real cost after (`reserve_budget_for_request` and `reconcile_budget_reservation` in [`budget_reservation.py`](https://github.com/BerriAI/litellm/blob/v1.108.1/litellm/proxy/spend_tracking/budget_reservation.py)). How the counter came to that exact figure was not traced.
-
 ## A model the gateway renames
 
 A LiteLLM `model_name` can be a name of the team's own. The e2e journey's [`e2e/testdata/litellm.yaml`](../e2e/testdata/litellm.yaml) routes `corp-claude-haiku` to `anthropic/claude-haiku-5-5`, at the catalog's prices. LiteLLM v1.108.1 asks the upstream for `claude-haiku-5-5` and answers the agent with the name the agent asked for in the response's `model`, `corp-claude-haiku`, on `/v1/messages` as on `/chat/completions`, unless a fallback model answered (`_override_openai_response_model`, called from `base_process_llm_request` in [`litellm/proxy/common_request_processing.py`](https://github.com/BerriAI/litellm/blob/v1.108.1/litellm/proxy/common_request_processing.py), read on 2026-12-07). Claude Code asked for that name and the answer states it, so its usage names `corp-claude-haiku` either way. No sheet of the catalog names it, so the rows are priced at Anthropic's [fallback tier](catalog.md#the-fallback-tier), far above what the gateway counts, and the run warns that the gateway counted another figure, as [above](#the-gateway-holds-the-budget-in-its-own-prices).
@@ -349,7 +347,7 @@ curl -sS -X POST "$LITELLM_URL/key/generate" -H "Authorization: Bearer $LITELLM_
   -H 'Content-Type: application/json' -d '{"user_id": "costroid-minter", "allowed_routes": ["/key/generate", "/key/list", "/key/block", "/key/delete", "/team/info", "/team/new", "/team/update", "/user/info", "/user/new", "/user/update"]}'
 ```
 
-Store the `key` it answers as the environment's admin key in place of the master key.
+Store the `key` it answers as the environment's secret `LITELLM_MASTER_KEY`, in place of the master key.
 
 Verified on 2026-11-07 against LiteLLM v1.108.1 by the e2e journey `TestAGatewayKeyHoldsTheRunToItsBudgetAndIsGoneAfterTheJob`: both of its keys were minted and closed with such a key, the first with a ledger named, and the key was refused with HTTP 403 on `GET /team/list`, `POST /model/new`, `POST /config/update` and `POST /v1/messages`.
 

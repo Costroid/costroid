@@ -438,6 +438,8 @@ type release struct {
 const (
 	modulePath = "github.com/Costroid/costroid"
 	changelog  = "CHANGELOG.md"
+	// olderReleases holds the entries that the changelog no longer does.
+	olderReleases = "CHANGELOG-before-alpha.60.md"
 )
 
 var changelogHeading = regexp.MustCompile(`^## (\S+) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$`)
@@ -447,16 +449,29 @@ var changelogHeading = regexp.MustCompile(`^## (\S+) \(([0-9]{4}-[0-9]{2}-[0-9]{
 const unreleasedHeading = "## Unreleased"
 
 // readReleases lists the releases in a changelog, newest first: the one at
-// path, or this module's when path is empty. A second-level heading of
-// another form is refused, so no release is skipped when a writer is judged.
+// path, or this module's two files when path is empty.
 func readReleases(path string) ([]release, error) {
-	if path == "" {
-		root, err := moduleRoot()
-		if err != nil {
-			return nil, err
-		}
-		path = filepath.Join(root, changelog)
+	if path != "" {
+		return releasesIn(path)
 	}
+	root, err := moduleRoot()
+	if err != nil {
+		return nil, err
+	}
+	newer, err := releasesIn(filepath.Join(root, changelog))
+	if err != nil {
+		return nil, err
+	}
+	older, err := releasesIn(filepath.Join(root, olderReleases))
+	if err != nil {
+		return nil, err
+	}
+	return append(newer, older...), nil
+}
+
+// releasesIn lists the releases one file holds. A second-level heading of
+// another form is refused, so no release is skipped when a writer is judged.
+func releasesIn(path string) ([]release, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read the releases: %w", err)

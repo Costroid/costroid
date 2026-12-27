@@ -712,7 +712,6 @@ cheaper-settings	8
 cheaper-settings	9
 cheaper-settings	Estimate
 cheaper-settings	List-equivalent, not billed
-cheaper-settings	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings	USD 0.0000008
 cheaper-settings	USD 0.000136
 cheaper-settings	USD 0.00015605
@@ -806,7 +805,6 @@ cheaper-settings-class	8
 cheaper-settings-class	9
 cheaper-settings-class	Estimate
 cheaper-settings-class	List-equivalent, not billed
-cheaper-settings-class	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-class	USD 0.0000008
 cheaper-settings-class	USD 0.000136
 cheaper-settings-class	USD 0.00015605
@@ -890,7 +888,6 @@ cheaper-settings-made	9
 cheaper-settings-made	9.50
 cheaper-settings-made	Estimate
 cheaper-settings-made	List-equivalent, not billed
-cheaper-settings-made	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-made	USD 0.0000008
 cheaper-settings-made	USD 0.000136
 cheaper-settings-made	USD 0.00015605
@@ -977,7 +974,6 @@ cheaper-settings-more	8
 cheaper-settings-more	9
 cheaper-settings-more	Estimate
 cheaper-settings-more	List-equivalent, not billed
-cheaper-settings-more	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-more	USD 0.0000008
 cheaper-settings-more	USD 0.000136
 cheaper-settings-more	USD 0.00015605
@@ -1065,7 +1061,6 @@ cheaper-settings-new	8
 cheaper-settings-new	9
 cheaper-settings-new	Estimate
 cheaper-settings-new	List-equivalent, not billed
-cheaper-settings-new	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-new	USD 0.0000008
 cheaper-settings-new	USD 0.000136
 cheaper-settings-new	USD 0.00015605
@@ -1143,7 +1138,6 @@ cheaper-settings-unknown	8
 cheaper-settings-unknown	9
 cheaper-settings-unknown	Estimate
 cheaper-settings-unknown	List-equivalent, not billed
-cheaper-settings-unknown	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-unknown	USD 0.0000008
 cheaper-settings-unknown	USD 0.000136
 cheaper-settings-unknown	USD 0.00015605
@@ -1193,7 +1187,6 @@ cheaper-settings-withheld	2026-12
 cheaper-settings-withheld	2026-12-23
 cheaper-settings-withheld	9
 cheaper-settings-withheld	List-equivalent, not billed
-cheaper-settings-withheld	No budget set: this run was priced at list (List-equivalent, not billed). No rule decides this check. Amounts are withheld here.
 cheaper-settings-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 cheaper-settings-withheld	](https://docs.costroid.com/accuracy)
 cheaper-settings-withheld	](https://docs.costroid.com/export)
@@ -1231,7 +1224,7 @@ codex-stopped-overshoot	4.00
 codex-stopped-overshoot	5632
 codex-stopped-overshoot	64
 codex-stopped-overshoot	Measured
-codex-stopped-overshoot	No budget set: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No rule decides this check.
+codex-stopped-overshoot	Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No budget is set, so no rule decides this check.
 codex-stopped-overshoot	USD 0.001
 codex-stopped-overshoot	USD 0.00128
 codex-stopped-overshoot	USD 0.0045056
@@ -2162,7 +2155,7 @@ fallback-price	2
 fallback-price	2026-11-01
 fallback-price	5.00
 fallback-price	Measured
-fallback-price	No budget set: this run cost USD 180.10 at list (Measured), USD 175.10 over its USD 5.00 cap. No rule decides this check.
+fallback-price	Over the cap: this run cost USD 180.10 at list (Measured), USD 175.10 over its USD 5.00 cap. No budget is set, so no rule decides this check.
 fallback-price	USD 0.10
 fallback-price	USD 175.10
 fallback-price	USD 180.00
@@ -2196,7 +2189,7 @@ fallback-price-ended	595.10
 fallback-price-ended	600.00
 fallback-price-ended	600.10
 fallback-price-ended	Measured
-fallback-price-ended	No budget set: this run cost USD 600.10 at list (Measured), USD 595.10 over its USD 5.00 cap. No rule decides this check.
+fallback-price-ended	Over the cap: this run cost USD 600.10 at list (Measured), USD 595.10 over its USD 5.00 cap. No budget is set, so no rule decides this check.
 fallback-price-ended	USD 0.10
 fallback-price-ended	USD 5.00
 fallback-price-ended	USD 595.10
@@ -2226,7 +2219,7 @@ fallback-price-suggested	2
 fallback-price-suggested	2026-11-01
 fallback-price-suggested	5.00
 fallback-price-suggested	Measured
-fallback-price-suggested	No budget set: this run cost USD 180.10 at list (Measured), USD 175.10 over its USD 5.00 cap. No rule decides this check.
+fallback-price-suggested	Over the cap: this run cost USD 180.10 at list (Measured), USD 175.10 over its USD 5.00 cap. No budget is set, so no rule decides this check.
 fallback-price-suggested	USD 0.10
 fallback-price-suggested	USD 175.10
 fallback-price-suggested	USD 180.00
@@ -8994,7 +8987,7 @@ prices-repriced	180.00
 prices-repriced	2026-11-01
 prices-repriced	5.00
 prices-repriced	Measured
-prices-repriced	No budget set: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No rule decides this check.
+prices-repriced	Over the cap: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No budget is set, so no rule decides this check.
 prices-repriced	USD 175.00
 prices-repriced	USD 180.00
 prices-repriced	USD 5.00
@@ -9070,7 +9063,7 @@ prices-unpriced	2
 prices-unpriced	2026-11-01
 prices-unpriced	5.00
 prices-unpriced	Measured
-prices-unpriced	No budget set: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No rule decides this check.
+prices-unpriced	Over the cap: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No budget is set, so no rule decides this check.
 prices-unpriced	USD 175.00
 prices-unpriced	USD 180.00
 prices-unpriced	USD 5.00
@@ -10363,7 +10356,6 @@ stack-cheaper-construct	8
 stack-cheaper-construct	9
 stack-cheaper-construct	Estimate
 stack-cheaper-construct	List-equivalent, not billed
-stack-cheaper-construct	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 stack-cheaper-construct	USD 0.0000008
 stack-cheaper-construct	USD 0.000136
 stack-cheaper-construct	USD 0.00015605

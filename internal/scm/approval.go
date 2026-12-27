@@ -27,6 +27,10 @@ var (
 	ErrNoApproval     = errors.New("scm: no review approves the pull request's head")
 )
 
+// ErrNobodyApproved is ErrNoApproval where nobody has approved, which is no
+// approval refused.
+var ErrNobodyApproved = fmt.Errorf("%w", ErrNoApproval)
+
 // The review states a host lists. A webhook writes them in lower case.
 const (
 	ReviewApproved         = "APPROVED"
@@ -182,7 +186,7 @@ func ApprovalOf(ctx context.Context, roles Roles, rules ApprovalRules, pull Pull
 		}
 		return 0
 	})
-	refusal := ErrNoApproval
+	refusal := ErrNobodyApproved
 	for index, review := range approvals {
 		approval, err := CountReview(ctx, roles, rules, pull, review, now)
 		if err == nil {

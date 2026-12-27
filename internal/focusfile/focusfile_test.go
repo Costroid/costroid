@@ -271,3 +271,25 @@ func FuzzFocusFile(f *testing.F) {
 		}
 	})
 }
+
+// FOCUS defines no bare "Other": a category's catch-all names the category,
+// and each subcategory has one parent.
+func TestASubcategoryIsOneThatFOCUSDefinesUnderItsCategory(t *testing.T) {
+	for _, test := range []struct{ category, subcategory, wantCategory, want string }{
+		{"Compute", "Virtual Machines", "Compute", "Virtual Machines"},
+		{"Compute", "Bare Metal", "Compute", "Bare Metal"},
+		{"Compute", "Other (Compute)", "Compute", "Other (Compute)"},
+		{"Networking", "", "Networking", "Other (Networking)"},
+		{"Networking", "Other", "Networking", "Other (Networking)"},
+		{"Compute", "Object Storage", "Compute", "Other (Compute)"},
+		{"Mobile", "", "Mobile", "Other (Mobile)"},
+		{"Containers", "Containers", "Other", "Other (Other)"},
+		{"", "", "Other", "Other (Other)"},
+	} {
+		row := Estimate{ServiceCategory: test.category, ServiceSubcategory: test.subcategory}.Row()
+		if row.ServiceCategory != test.wantCategory || row.ServiceSubcategory != test.want {
+			t.Errorf("a file's %q, %q reads %q, %q, want %q, %q", test.category, test.subcategory,
+				row.ServiceCategory, row.ServiceSubcategory, test.wantCategory, test.want)
+		}
+	}
+}

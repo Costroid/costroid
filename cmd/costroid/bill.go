@@ -205,13 +205,28 @@ type billRun struct {
 	took bool
 	// through is the last day the provider's figures reach.
 	through time.Time
+	// saidIDs reports that the log says why workspaces are named by id.
+	saidIDs bool
 }
 
+// failed names what went wrong. The first failure is the run's, but one that
+// only has to wait gives way to one that somebody has to cure.
 func (r *billRun) failed(err error) {
-	fmt.Fprintf(r.stderr, "costroid: %v\n", err)
-	if r.failure == nil {
+	line := "costroid: %v\n"
+	if waits(err) {
+		line = "costroid: warning: %v\n"
+	}
+	fmt.Fprintf(r.stderr, line, err)
+	if r.failure == nil || waits(r.failure) && !waits(err) {
 		r.failure = err
 	}
+}
+
+// waits reports a bill that the organization's plan or one of its limits
+// refused. Nothing in it is wrong, and the next run brings the same days.
+func waits(err error) bool {
+	var refused *refusal
+	return errors.As(err, &refused) && refused.later()
 }
 
 // keyMissing is the failure of a run that was given no key.
@@ -334,6 +349,10 @@ func (r *billRun) each(ctx context.Context, months []bill.Month, use func(bill.B
 			cli.Say(r.stderr, "costroid: %s holds no cost\n", month)
 			continue
 		}
+		if read.NamedByID && !r.saidIDs {
+			r.saidIDs = true
+			cli.Say(r.stderr, "costroid: the key in %s may not list the workspaces, so the bill names each by its id\n", r.flags.provider.Variable)
+		}
 		r.sayTags(read)
 		if err := use(read); err != nil {
 			r.failed(err)
@@ -377,10 +396,10 @@ func (r *billRun) write(ctx context.Context) int {
 	return r.exit()
 }
 
-// exit is 1 where the provider or the platform refused, and 125 where one of
-// them could not be asked.
+// exit is 1 where the provider or the platform refused, 125 where one of them
+// could not be asked, and 0 where the bill only has to wait.
 func (r *billRun) exit() int {
-	if r.failure == nil {
+	if r.failure == nil || waits(r.failure) {
 		return 0
 	}
 	var failure *bill.Failure
@@ -401,19 +420,30 @@ func (r *billRun) send(ctx context.Context) int {
 	// provider, and it cannot say on the platform that it ended.
 	ends, err := r.token(ctx)
 	if err != nil {
-		r.failed(err)
-		return r.exit()
+		return r.stopped(ctx, err)
 	}
 	months, err := r.owed(ctx)
 	if err != nil {
-		r.failed(err)
-		return r.exit()
+		return r.stopped(ctx, err)
 	}
 	r.each(ctx, months, func(read bill.Bill) error { return r.put(ctx, read) })
 	if err := r.report(ctx); err != nil {
 		r.failed(err)
 	}
 	warnOfEnd(r.stderr, ends, r.world.now(), "the bill stops coming")
+	return r.exit()
+}
+
+// stopped ends a run that the platform refused before any bill was read. A
+// refusal that only has to wait leaves the job green, so the platform is told
+// of it: nobody else would be.
+func (r *billRun) stopped(ctx context.Context, err error) int {
+	r.failed(err)
+	if waits(err) {
+		if err := r.report(ctx); err != nil {
+			r.failed(err)
+		}
+	}
 	return r.exit()
 }
 
@@ -447,7 +477,7 @@ func (r *billRun) refused(err error) error {
 	case refused.status == http.StatusNotFound:
 		why = "Costroid Platform takes no bill at " + r.target.origin + ": it does not speak integration/v" + contractV20.Version + ", or its integration is not open"
 	case refused.later():
-		why = fmt.Sprintf("Costroid Platform took no more files, because a limit of the organization is reached (%s): the next run sends them", refused.code)
+		why = fmt.Sprintf("Costroid Platform took no more files, because a limit of the organization is reached (%s): the next run tries again", refused.code)
 	case refused.code == fileTooLarge:
 		why = fmt.Sprintf("Costroid Platform refused %s, because the file is larger than it takes (%s)", refused.what, refused.code)
 	}

@@ -178,6 +178,9 @@ type Session struct {
 	// endedInError is true when the last result says the run ended in an
 	// error rather than at a limit the run set.
 	endedInError bool
+	// capStop is true when the last result says the run ended at its
+	// --max-budget-usd.
+	capStop bool
 	// stated is the error class the last assistant line stated, if any.
 	stated adapter.AgentError
 	// skipped counts the lines whose shape this reader does not know.
@@ -307,7 +310,7 @@ func (s *Session) checkResult() error {
 // the bound refuses the run. Any other count they cannot give discards them:
 // the result's totals stand, and with no result the run is refused.
 func (s *Session) finishRun() (adapter.Report, transcript, error) {
-	report := adapter.Report{SessionID: s.sessionID, AgentVersion: s.version, CostBasis: s.costBasis(), AgentError: s.agentError(), Subscription: s.onSubscription()}
+	report := adapter.Report{SessionID: s.sessionID, AgentVersion: s.version, CostBasis: s.costBasis(), AgentError: s.agentError(), CapStop: s.capStop, Subscription: s.onSubscription()}
 	if err := s.checkResult(); err != nil {
 		return report, transcript{}, err
 	}

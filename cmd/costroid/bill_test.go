@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -119,6 +120,8 @@ type billedOrganization struct {
 	wanted int
 	// people are who cost something, one person where it is nil.
 	people []string
+	// workspace is where everything ran. Its key may not list the workspaces.
+	workspace string
 }
 
 func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
@@ -128,6 +131,9 @@ func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
 	}
 	if o.status != 0 {
 		return &http.Response{StatusCode: o.status, Body: io.NopCloser(strings.NewReader("the key " + sentinelKey + " was refused"))}, nil
+	}
+	if strings.HasSuffix(request.URL.Path, "/workspaces") {
+		return &http.Response{StatusCode: http.StatusForbidden, Body: http.NoBody}, nil
 	}
 	body := `{"data":[],"has_more":false,"next_page":null,"data_refreshed_at":"2027-01-13T05:00:00Z"}`
 	if strings.HasSuffix(request.URL.Path, "/analytics/cost") {
@@ -160,8 +166,12 @@ func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
 				by = `"product":"claude_code","actor":{"type":"user_actor","user_id":"user_01","name":"Ada Byron","email_address":"ada.byron@example.com"}`
 			}
 		}
-		row := fmt.Sprintf(`{"starting_at":%q,"ending_at":%q,"group":{"workspace_id":null,"api_key_id":"key-1","model":null,%s,"cost_type":"code_execution","token_type":null},"cost":{"amount":%q,"list_amount":%q,"currency":"USD"}}`,
-			from, first.AddDate(0, 0, 1).Format(time.RFC3339), by, o.cents, o.cents)
+		workspace := "null"
+		if o.workspace != "" {
+			workspace = strconv.Quote(o.workspace)
+		}
+		row := fmt.Sprintf(`{"starting_at":%q,"ending_at":%q,"group":{"workspace_id":%s,"api_key_id":"key-1","model":null,%s,"cost_type":"code_execution","token_type":null},"cost":{"amount":%q,"list_amount":%q,"currency":"USD"}}`,
+			from, first.AddDate(0, 0, 1).Format(time.RFC3339), workspace, by, o.cents, o.cents)
 		body = strings.Replace(body, `[]`, `[`+row+`]`, 1)
 	}
 	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
@@ -272,7 +282,11 @@ func TestARunThatFailsSaysWhyInItsLogAndOnThePlatform(t *testing.T) {
 		{name: "no key", env: map[string]string{anthropicKeyVariable: ""}, code: exitFailure, run: "failed key_missing <nil>", says: "costroid: ANTHROPIC_ADMIN_KEY is not set, and Anthropic answers its costs to an admin key alone\n"},
 		{name: "the provider is down", provider: billedOrganization{status: 503}, code: exitFailure, run: "failed provider_unavailable <nil>", says: "Anthropic did not answer, asked 2 times"},
 		{name: "an answer that is no bill", provider: billedOrganization{cents: "-1"}, code: exitRejected, run: "failed answer_not_read <nil>", says: "states an amount that is no plain decimal of cents"},
-		{name: "a limit of the plan", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_BILLS_PER_DAY"}}, code: exitRejected, run: "failed bill_refused <nil>", says: "costroid: Costroid Platform took no more files, because a limit of the organization is reached (QUOTA_BILLS_PER_DAY): the next run sends them\n"},
+		{name: "a limit of the plan", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_BILLS_PER_DAY"}}, code: 0, run: "failed bill_refused <nil>", says: "costroid: warning: Costroid Platform took no more files, because a limit of the organization is reached (QUOTA_BILLS_PER_DAY): the next run tries again\n"},
+		{name: "no room for another file", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_FREE_BYTES_KEPT"}}, code: 0, run: "failed bill_refused <nil>", says: "is reached (QUOTA_FREE_BYTES_KEPT): the next run tries again\n"},
+		{name: "a limit before the bill is read", refuse: map[string]turn{"GET /bills/anthropic/2027-01": {http.StatusTooManyRequests, "QUOTA_REQUESTS"}}, code: 0, run: "failed bill_refused <nil>", says: "costroid: warning: Costroid Platform took no more files"},
+		{name: "a limit on the first question", refuse: map[string]turn{"GET /tokens/current": {http.StatusTooManyRequests, "QUOTA_REQUESTS"}}, code: 0, run: "failed bill_refused <nil>", says: "costroid: warning: Costroid Platform took no more files"},
+		{name: "a plan that ended, on the question of what is held", refuse: map[string]turn{"GET /bills/anthropic/2026-12": {http.StatusPaymentRequired, "PLAN_REQUIRED"}}, code: 0, run: "failed bill_refused <nil>", says: "costroid: warning: Costroid Platform took no more files"},
 		{name: "a file too large", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE"}}, code: exitRejected, run: "failed bill_refused <nil>", says: "costroid: Costroid Platform refused the bill of 2026-12, because the file is larger than it takes (FILE_TOO_LARGE)\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -289,6 +303,20 @@ func TestARunThatFailsSaysWhyInItsLogAndOnThePlatform(t *testing.T) {
 				t.Errorf("the run says %q, want %q", got, test.run)
 			}
 		})
+	}
+}
+
+// A limit only waits, so a run that also met something to cure ends on that.
+func TestALimitGivesWayToAFailureThatSomebodyHasToCure(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	stub.refuse = map[string]turn{
+		"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_BILLS_PER_DAY"},
+		"PUT /bill-runs/anthropic":     {http.StatusUnauthorized, "AUTH_TOKEN_REVOKED"},
+	}
+	code, said := stub.bring(t, &billedOrganization{}, nil)
+	if code != exitRejected || !strings.Contains(said, "costroid: warning: Costroid Platform took no more files") || !strings.Contains(said, "costroid: Costroid Platform refused the token") {
+		t.Errorf("exit %d, want %d and both lines: %s", code, exitRejected, said)
 	}
 }
 
@@ -317,6 +345,19 @@ func TestTheTeamsGoWithTheBillAndThePeopleDoNot(t *testing.T) {
 	organization = &billedOrganization{}
 	if code, said = stub.bring(t, organization, nil); code != 0 || organization.wanted != 0 {
 		t.Errorf("exit %d and people were asked for %d times with no file of teams: %s", code, organization.wanted, said)
+	}
+}
+
+func TestAKeyThatMayNotListTheWorkspacesIsSaidOnce(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	code, said := stub.bring(t, &billedOrganization{workspace: "wrkspc_01"}, nil)
+	if want := "costroid: the key in ANTHROPIC_ADMIN_KEY may not list the workspaces, so the bill names each by its id\n"; code != 0 || strings.Count(said, want) != 1 {
+		t.Errorf("exit %d, want 0 and once %q: %s", code, want, said)
+	}
+	at := slices.IndexFunc(stub.seen, func(request seenRequest) bool { return request.method == http.MethodPut })
+	if body := string(stub.seen[at].body); !strings.Contains(body, ",wrkspc_01,wrkspc_01,") {
+		t.Errorf("the row does not name the workspace by its id: %s", body)
 	}
 }
 

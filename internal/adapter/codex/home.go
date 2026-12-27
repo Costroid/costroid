@@ -100,7 +100,7 @@ func (r *homeReading) read(path, name string, asked asked) error {
 	if !r.since.IsZero() && first.Timestamp.Before(r.since.Add(-homeSlack)) {
 		return fmt.Errorf("codex: rollout file %s was started at %s, before the job started, so it holds an earlier run's spend; give codex-home a directory made for the job", name, first.Timestamp.UTC().Format(time.RFC3339))
 	}
-	file := homeFile{name: name, log: rolloutLog{thread: meta.ID, opened: true}, subagent: string(meta.ThreadSource) == subagentSource}
+	file := homeFile{name: name, log: rolloutLog{thread: meta.ID, opened: true}, subagent: startedByAnother(meta.ThreadSource, meta.Source)}
 	for _, line := range lines {
 		file.log.apply(line, asked)
 	}
@@ -134,7 +134,6 @@ func (r *homeReading) report() adapter.Report {
 		if report.SessionID == "" && !file.subagent {
 			report.SessionID, report.AgentVersion = file.log.thread, file.log.version
 		}
-		report.Requests = append(report.Requests, file.log.requests...)
 		if version := file.log.version; !slices.Contains(recordedVersions, version) && !slices.Contains(versions, version) {
 			versions = append(versions, version)
 		}
@@ -157,7 +156,19 @@ func (r *homeReading) report() adapter.Report {
 		report.Warnings = append(report.Warnings, fmt.Sprintf("the rollout files show %s sent with no usage settled, the last at %s: Codex writes usage only when a request completes, so %s not counted",
 			counted(report.Unrecorded, "model request"), lastSent.UTC().Format(time.RFC3339Nano), plural(report.Unrecorded, "that request is", "those requests are")))
 	}
+	report.Requests = withReviews(r.logs())
+	if reviewsUnseen(r.logs()) {
+		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
+	}
 	return report
+}
+
+func (r *homeReading) logs() []*rolloutLog {
+	logs := make([]*rolloutLog, len(r.files))
+	for i := range r.files {
+		logs[i] = &r.files[i].log
+	}
+	return logs
 }
 
 // counted is a count and its noun, plural past one.

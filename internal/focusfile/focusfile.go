@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -49,8 +50,8 @@ const (
 	// notStated stands in for a text column the row contract requires and the
 	// file does not fill.
 	notStated = "unknown"
-	// otherCategory is the FOCUS ServiceCategory and ServiceSubcategory of a
-	// row whose file states none, or a category FOCUS does not define.
+	// otherCategory is the FOCUS ServiceCategory of a row whose file states
+	// none, or one FOCUS does not define.
 	otherCategory = "Other"
 )
 
@@ -104,12 +105,30 @@ const (
 // different thing and nothing says which is the estimate.
 var CostColumns = []string{columnListCost, columnEffectiveCost, columnContractedCost, columnBilledCost}
 
-// serviceCategories are the values FOCUS 1.4 defines for ServiceCategory.
-var serviceCategories = map[string]bool{
-	"AI and Machine Learning": true, "Analytics": true, "Business Applications": true, "Compute": true,
-	"Databases": true, "Developer Tools": true, "Multicloud": true, "Identity": true, "Integration": true,
-	"Internet of Things": true, "Management and Governance": true, "Media": true, "Migration": true,
-	"Mobile": true, "Networking": true, "Security": true, "Storage": true, "Web": true, otherCategory: true,
+// serviceSubcategories are the values FOCUS defines for ServiceCategory, each
+// with the ServiceSubcategory values that have it as their one parent. The
+// catch-all of a category, which otherSubcategory writes, is not listed. They
+// are those of FOCUS 1.5, which adds "Bare Metal" to those of 1.4.
+var serviceSubcategories = map[string][]string{
+	"AI and Machine Learning":   {"AI Platforms", "Bots", "Generative AI", "Machine Learning", "Natural Language Processing"},
+	"Analytics":                 {"Analytics Platforms", "Business Intelligence", "Data Processing", "Search", "Streaming Analytics"},
+	"Business Applications":     {"Productivity and Collaboration"},
+	"Compute":                   {"Bare Metal", "Containers", "End User Computing", "Quantum Compute", "Serverless Compute", "Virtual Machines"},
+	"Databases":                 {"Caching", "Data Warehouses", "Ledger Databases", "NoSQL Databases", "Relational Databases", "Time Series Databases"},
+	"Developer Tools":           {"Developer Platforms", "Continuous Integration and Deployment", "Development Environments", "Source Code Management", "Quality Assurance"},
+	"Identity":                  {"Identity and Access Management"},
+	"Integration":               {"API Management", "Messaging", "Workflow Orchestration"},
+	"Internet of Things":        {"IoT Analytics", "IoT Platforms"},
+	"Management and Governance": {"Architecture", "Compliance", "Cost Management", "Data Governance", "Disaster Recovery", "Endpoint Management", "Observability", "Support"},
+	"Media":                     {"Content Creation", "Gaming", "Media Streaming", "Mixed Reality"},
+	"Migration":                 {"Data Migration", "Resource Migration"},
+	"Mobile":                    {},
+	"Multicloud":                {"Multicloud Integration"},
+	"Networking":                {"Application Networking", "Content Delivery", "Network Connectivity", "Network Infrastructure", "Network Routing", "Network Security"},
+	"Security":                  {"Secret Management", "Security Posture Management", "Threat Detection and Response"},
+	"Storage":                   {"Backup Storage", "Block Storage", "File Storage", "Object Storage", "Storage Platforms"},
+	"Web":                       {"Application Platforms"},
+	otherCategory:               {},
 }
 
 var (
@@ -401,6 +420,7 @@ type Estimate struct {
 // one unit of Estimate, and a Usage charge.
 func (e Estimate) Row() focus.Row {
 	provider := cmp.Or(e.Provider, notStated)
+	category := serviceCategory(e.ServiceCategory)
 	periodStart, periodEnd := focus.BillingPeriod(e.Start)
 	row := focus.Row{
 		BillingAccountID:    cmp.Or(e.BillingAccount, notStated),
@@ -424,10 +444,10 @@ func (e Estimate) Row() focus.Row {
 		PricingCategory:     standardPricingCategory,
 		PricingQuantity:     decimal.FromInt(1),
 		PricingUnit:         estimateUnit,
-		ServiceCategory:     serviceCategory(e.ServiceCategory),
+		ServiceCategory:     category,
 		ServiceName:         cmp.Or(e.ServiceName, notStated),
 		ServiceProviderName: provider,
-		ServiceSubcategory:  cmp.Or(e.ServiceSubcategory, otherCategory),
+		ServiceSubcategory:  serviceSubcategory(category, e.ServiceSubcategory),
 		SkuID:               cmp.Or(e.SkuID, notStated),
 		SkuMeter:            focus.TokenClass(cmp.Or(e.SkuMeter, notStated)),
 		SkuPriceID:          cmp.Or(e.SkuPriceID, notStated),
@@ -524,14 +544,30 @@ func Resource(description string) string {
 
 // IsServiceCategory says FOCUS defines the ServiceCategory named.
 func IsServiceCategory(name string) bool {
-	return serviceCategories[name]
+	_, defined := serviceSubcategories[name]
+	return defined
 }
 
 func serviceCategory(stated string) string {
-	if serviceCategories[stated] {
+	if IsServiceCategory(stated) {
 		return stated
 	}
 	return otherCategory
+}
+
+// serviceSubcategory is the subcategory the file states, where FOCUS defines
+// it under the row's category, else the category's catch-all.
+func serviceSubcategory(category, stated string) string {
+	if slices.Contains(serviceSubcategories[category], stated) {
+		return stated
+	}
+	return otherSubcategory(category)
+}
+
+// otherSubcategory is FOCUS's catch-all of a category, such as "Other
+// (Compute)". FOCUS defines no bare "Other".
+func otherSubcategory(category string) string {
+	return "Other (" + category + ")"
 }
 
 // subAccountName is the name the file states for its sub account, or the name

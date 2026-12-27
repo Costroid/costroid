@@ -86,6 +86,32 @@ func TestGeminiSpanAndOperationLogCountNothing(t *testing.T) {
 	}
 }
 
+// Gemini CLI 0.74.1 sent these two files on 2026-12-27, from a run on a small
+// local server that answered in the form of the Gemini API. No provider was
+// asked. Every id is synthetic, and every text is cut. The server's own
+// counts, for the first request and then the second: a prompt of 5001 and
+// 5002 tokens, 1000 and 2000 of them cached, 101 and 102 candidates, 41 and 42
+// thoughts, and 7 tokens of tool results on the second alone.
+func TestGeminiCLIsOwnTelemetryCountsWhatWasServed(t *testing.T) {
+	logs := parseGemini(t, "api-response-logs.0.74.1.json", Logs)
+	if len(logs.Usage) != 2 || logs.Rejected != 0 {
+		t.Fatalf("%d usages, %d rejected", len(logs.Usage), logs.Rejected)
+	}
+	for i, want := range []map[focus.TokenClass]int64{
+		{focus.InputUncached: 4001, focus.CacheRead: 1000, focus.Output: 142, focus.ReasoningOutput: 41, focus.CachedInputReported: 1000},
+		{focus.InputUncached: 3009, focus.CacheRead: 2000, focus.Output: 144, focus.ReasoningOutput: 42, focus.CachedInputReported: 2000},
+	} {
+		usage := logs.Usage[i]
+		assertClasses(t, usage.Counts, want)
+		if usage.Dialect != Gemini || usage.Model != "gemini-3.8-flash" || usage.AgentVersion != "" || len(usage.Notes) != 0 {
+			t.Errorf("request %d: %+v", i+1, usage)
+		}
+	}
+	if spans := parseGemini(t, "llm-call-span.0.74.1.json", Traces); len(spans.Usage) != 0 || spans.Rejected != 0 {
+		t.Errorf("llm_call spans: %d usages, %d rejected", len(spans.Usage), spans.Rejected)
+	}
+}
+
 func TestGeminiCachedIsNotUncached(t *testing.T) {
 	usage := one(t, parseGemini(t, geminiLogs, Logs))
 	assertClasses(t, usage.Counts, map[focus.TokenClass]int64{

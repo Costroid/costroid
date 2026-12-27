@@ -3,7 +3,7 @@
 `costroid.yml` sits at the repository's root. Every key is optional, and a repository with no file gets the defaults. The report reads it at the head of the pull request's base branch, or a GitLab merge request's target branch, when it runs, so a change cannot alter its own setting.
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/Costroid/costroid/v1.0.0-alpha.69/costroid.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Costroid/costroid/v1.0.0-alpha.71/costroid.schema.json
 comment:
   show_cost: false
 ```
@@ -28,6 +28,8 @@ comment:
 | `policy.auto_demote` | `true` | `false` keeps every rule as written. Otherwise `costroid serve` lowers a cost rule's failure to a warning for 30 days once reviewers approved more than one in five of the latest pull requests it failed, as its own ledger recorded them. No rule is demoted without a ledger. [`docs/policy.md`](policy.md#demotion-by-the-override-rate) says how |
 | `policy_pack` | none | The path of a Rego file of the repository's own rules, from the repository's root, such as `.costroid/policy.rego`. Its rules can add a warning or a failure, never a pass. Unset, no pack runs |
 | `prices.models` | none | Names a gateway or a cloud gives a model, each with the catalog model it is priced as, such as `anthropic/claude-opus-5-5`. Unset, every name is priced as itself |
+| `approval.allow_author` | `false` | Whether the pull request's author can [approve a failed check](approval.md) |
+| `approval.expires_days` | `7` | The days a review approves the head it names, from 1 to 90 |
 | `workload` | none | The workload this repository's runs serve, such as `payments-assist`, written on every row as `costroid/workload` and sent over OTLP as `focus.workload.id`. Unset, a run is counted to its agent. [`docs/tags.md`](tags.md#name-a-workload-for-every-run) says more. |
 | `kubernetes` | none | The clusters your Kubernetes manifests are deployed to, each with a `region`, and with `billed_by: requests` for EKS Fargate and GKE Autopilot. With it, Costroid prices what a change to the manifests moves apart from nodes: volumes, load balancers and those pods. With `node`, a machine type such as `m7g.xlarge` or a machine you describe, it says [what the room the pods ask for is worth](infrastructure.md#say-what-the-room-is-worth). The job that renders the manifests reads it from its own checkout, not from the base branch. [`docs/infrastructure.md`](infrastructure.md#price-what-is-billed-apart-from-the-nodes) shows it |
 

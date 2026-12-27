@@ -37,6 +37,7 @@ const (
 	fakeVersion         = "COSTROID_FAKE_VERSION"
 	fakeStreamInput     = "COSTROID_FAKE_STREAM_INPUT"
 	fakeNoPause         = "COSTROID_FAKE_NO_PAUSE"
+	fakeLongPause       = "COSTROID_FAKE_LONG_PAUSE"
 	fakeNested          = "COSTROID_FAKE_NESTED"
 	fakeNestedCWD       = "COSTROID_FAKE_NESTED_CWD"
 	fakeStreamUsage     = "COSTROID_FAKE_STREAM_USAGE"
@@ -53,6 +54,7 @@ const (
 	recordedCodex       = "0.164.0-alpha.11.1"
 	recordedThread      = "00000000-0000-4000-8000-000000000004"
 	requestPause        = 200 * time.Millisecond
+	stoppedPause        = 30 * time.Second
 	requestInput        = 250000
 	stubbornEnv         = "stubborn"
 	cacheWriteMode      = "cache-write"
@@ -189,7 +191,10 @@ func fakeReplay(log io.Writer) {
 		rollout.WriteString(line)
 		if strings.Contains(line, `"token_count"`) {
 			fmt.Fprintln(log, "token_count")
-			if os.Getenv(fakeNoPause) == "" {
+			switch {
+			case os.Getenv(fakeLongPause) != "":
+				time.Sleep(stoppedPause)
+			case os.Getenv(fakeNoPause) == "":
 				time.Sleep(requestPause)
 			}
 		}
@@ -443,7 +448,11 @@ func codexRun(t *testing.T, mode, budget string, extra ...string) (outcome, stri
 	return runAgent(t, append(argv, "work"), budget, pinned(t)), log
 }
 
+// TestRunStopsBeforeItsFinalTurnEventWhenTheRolloutCrossesTheCap stops an
+// agent in the pause after its first request, which the stop cuts short. The
+// pause is long, so that a slow runner still stops it before its second.
 func TestRunStopsBeforeItsFinalTurnEventWhenTheRolloutCrossesTheCap(t *testing.T) {
+	t.Setenv(fakeLongPause, "1")
 	got, log := codexRun(t, "replay", "0.02")
 	if got.err != nil {
 		t.Fatal(got.err)

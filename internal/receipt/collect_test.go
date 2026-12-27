@@ -95,7 +95,7 @@ func TestReceiptCountsOnlyTheBranchsSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Tally{Counted: 8, Elsewhere: 2, NoBranch: 1, Outside: 1}
+	want := Tally{Counted: 8, Elsewhere: 2, NoBranch: 1, Outside: 1, LastUsed: tally.LastUsed}
 	if tally != want {
 		t.Errorf("tally %+v, want %+v", tally, want)
 	}

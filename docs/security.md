@@ -1,5 +1,7 @@
 # Security of the recipes
 
+What a pull request, a branch and an injected agent can reach in the workflows Costroid ships.
+
 ## A fork's pull request
 
 A fork's pull request runs the agent's workflow from the pull request's own branch, so its author can edit that workflow. GitHub gives that run a read-only token, so its report job cannot post the `costroid` check. The follow-up, [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml), posts it instead. It holds your repository's token, and it never meets the pull request's code:
@@ -7,7 +9,7 @@ A fork's pull request runs the agent's workflow from the pull request's own bran
 - It starts on `workflow_run` from the file on your default branch. Nothing in the pull request changes what it runs.
 - It checks out nothing and fetches no code.
 - It reads the head commit from the event file GitHub writes, never from the fork's run.
-- It downloads the rows the fork's run kept into a directory of its own. `costroid follow-up` reads two files there as data: the rows, at most 8 MiB, and the note of what a change asks of a Kubernetes cluster, at most 256 KiB. Each string goes through the allowlist and length cap the comment applies, and every one rendered as code, never as Markdown or HTML. No step runs a file from that directory.
+- It downloads the rows the fork's run kept into a directory of its own. `costroid follow-up` reads two files there as data: the rows, at most 8 MiB, and the note of what a change asks of a Kubernetes cluster, at most 256 KiB. Each string goes through the allowlist and length cap the comment applies, and a name that could make a link or a mention is rendered as code or loses the part that would. None is rendered as Markdown or HTML. No step runs a file from that directory.
 - It reads `costroid.yml` at your default branch's commit, never at the head.
 - Its job holds `actions: read`, `checks: write`, `contents: read` and `pull-requests: read`. It holds no provider key and no id token, and it runs no agent.
 - It finds the fork's pull request by the branch the finished run names, and posts only when exactly one open pull request from that branch has the head commit as its head. A head commit that is also the head of a branch of your repository gets nothing. So does a run whose pull requests or branches it cannot read.

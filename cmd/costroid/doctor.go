@@ -599,7 +599,8 @@ type localAgent struct {
 }
 
 // agentsRun names the agents the workflows and the templates start, or claude
-// when none does. Templates that all run no agent need none.
+// when none does. Workflows that call Costroid and start no agent need none,
+// and neither do templates that all run none.
 func agentsRun(flows []workflow, templates []installTemplate) []localAgent {
 	var agents []localAgent
 	add := func(name, installedBy string) {
@@ -621,7 +622,12 @@ func agentsRun(flows []workflow, templates []installTemplate) []localAgent {
 			add("codex", "workflow")
 		}
 	}
-	if len(agents) == 0 && (len(templates) == 0 || slices.ContainsFunc(templates, func(template installTemplate) bool { return template.agent != noAgent })) {
+	pricesAlone := slices.ContainsFunc(flows, func(flow workflow) bool { return len(flow.costroid) > 0 }) &&
+		!slices.ContainsFunc(flows, func(flow workflow) bool { return flow.agent })
+	if len(templates) > 0 {
+		pricesAlone = !slices.ContainsFunc(templates, func(template installTemplate) bool { return template.agent != noAgent })
+	}
+	if len(agents) == 0 && !pricesAlone {
 		add("claude", "")
 	}
 	slices.SortFunc(agents, func(a, b localAgent) int { return strings.Compare(a.name, b.name) })
@@ -739,11 +745,18 @@ func repositoryLines(ctx context.Context, root string, host doctorHost, flows []
 		if host.getenv(platformVariable) != "" {
 			needed = append(needed, platformTokenVariable)
 		}
-		if len(needed) == 0 {
+		var kinds, unseen []string
+		if len(needed) > 0 {
+			kinds, unseen = append(kinds, "secrets"), append(unseen, needed...)
+		}
+		if identities := identitiesNeeded(flows); len(identities) > 0 {
+			kinds, unseen = append(kinds, "variables"), append(unseen, identities...)
+		}
+		if len(unseen) == 0 {
 			return lines
 		}
-		return append(lines, warn("gh is not on PATH, so doctor did not list the repository's secrets",
-			"install gh, or check that the repository's settings hold "+joinNames(needed)))
+		return append(lines, warn("gh is not on PATH, so doctor did not list the repository's "+strings.Join(kinds, " and "),
+			"install gh, or check that the repository's settings hold "+joinNames(unseen)))
 	}
 	const unread = ", so doctor did not read the repository's secrets, variables or visibility"
 	variables, err := ghNames(ctx, root, host, "variable", "list")
@@ -992,26 +1005,33 @@ func referencedSecrets(node *yaml.Node) []string {
 	return names
 }
 
-// signInLines say whether the repository holds each variable that names the
-// identity a plan signs in to its cloud with. With one missing the plan fails.
-func signInLines(flows []workflow, have []string) []finding {
-	var lines []finding
-	var named []string
+// identitiesNeeded lists the variables that name the identity a plan signs in
+// to its cloud with, over the workflows that call Costroid.
+func identitiesNeeded(flows []workflow) []string {
+	var names []string
 	for _, flow := range flows {
 		if len(flow.costroid) == 0 {
 			continue
 		}
 		for _, name := range signInVariables(flow.source) {
-			switch {
-			case slices.Contains(named, name):
-				continue
-			case slices.Contains(have, name):
-				lines = append(lines, ok("the repository has the variable %s", name))
-			default:
-				lines = append(lines, warn("gh variable list names no repository variable "+name+", so the plan cannot sign in to your cloud; an organization or environment variable of that name is not listed here", "gh variable set "+name+", unless the organization or the environment already holds it"))
+			if !slices.Contains(names, name) {
+				names = append(names, name)
 			}
-			named = append(named, name)
 		}
+	}
+	return names
+}
+
+// signInLines say whether the repository holds each variable that names the
+// identity a plan signs in to its cloud with. With one missing the plan fails.
+func signInLines(flows []workflow, have []string) []finding {
+	var lines []finding
+	for _, name := range identitiesNeeded(flows) {
+		if slices.Contains(have, name) {
+			lines = append(lines, ok("the repository has the variable %s", name))
+			continue
+		}
+		lines = append(lines, warn("gh variable list names no repository variable "+name+", so the plan cannot sign in to your cloud; an organization or environment variable of that name is not listed here", "gh variable set "+name+", unless the organization or the environment already holds it"))
 	}
 	return lines
 }

@@ -109,8 +109,9 @@ func renderPermissions(m Manifest) string {
 			files = append(files, grant.File)
 		}
 	}
+	first := map[string]string{} // a section's tables to the first file that has them
 	for _, file := range files {
-		fmt.Fprintf(&out, "### `%s`\n\n", filepath.Base(file))
+		var section strings.Builder
 		rows := [][]string{{"Job", "Permission", "Can read", "Can change"}}
 		var notes []string
 		for _, grant := range m.Grants {
@@ -122,8 +123,16 @@ func renderPermissions(m Manifest) string {
 			}
 			notes = append(notes, grantNotes(grant)...)
 		}
-		writeTable(&out, rows)
-		writeNotes(&out, notes)
+		writeTable(&section, rows)
+		writeNotes(&section, notes)
+		name := filepath.Base(file)
+		fmt.Fprintf(&out, "### `%s`\n\n", name)
+		if same, shown := first[section.String()]; shown {
+			fmt.Fprintf(&out, "The same jobs and permissions as [`%s`](#%s).\n\n", same, strings.ReplaceAll(same, ".", ""))
+			continue
+		}
+		first[section.String()] = name
+		out.WriteString(section.String())
 	}
 	out.WriteString("## The GitHub App\n\n")
 	for _, grant := range m.Grants {

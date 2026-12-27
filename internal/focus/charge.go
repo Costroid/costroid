@@ -366,8 +366,16 @@ func optional(text string) *string {
 	return &text
 }
 
+// description joins what the row counts and the notes that say something: an
+// empty note would leave the separator at the end of the cell.
 func description(c Charge) string {
-	return strings.Join(append([]string{DescriptionHead(c.Model, c.Class)}, c.Notes...), "; ")
+	parts := []string{DescriptionHead(c.Model, c.Class)}
+	for _, note := range c.Notes {
+		if note != "" {
+			parts = append(parts, note)
+		}
+	}
+	return strings.Join(parts, "; ")
 }
 
 // DescriptionHead opens a row's description: what the row counts, by model.

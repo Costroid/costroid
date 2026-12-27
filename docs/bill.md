@@ -1,12 +1,13 @@
 # Bring the bill of Anthropic and OpenAI every day
 
-Anthropic and OpenAI answer what an organization spent to an administrator's key alone. Neither writes its bill to a bucket, as a cloud provider does. `costroid bill` asks for it on your side, writes each month as one FOCUS 1.5 file and sends it to Costroid Platform. Run it once a day, and nobody downloads or uploads a file again.
+Anthropic and OpenAI answer what an organization spent to an administrator's key alone. Neither writes its bill to a bucket, as a cloud provider does. `costroid bill` asks for it on your side, writes each month as one FOCUS 1.5 file and sends it to Costroid Platform. Run it once a day, and nobody downloads or uploads a file again. Costroid Platform is [not open yet](account.md): this page is for an organization that has it already.
 
 ## What the admin key can do
 
 An admin key is more than a key that reads costs.
 
-- An Anthropic Admin API key has no scopes to choose. It can read the organization's usage and costs, and it can also change its members, workspaces and API keys.
+- An Anthropic Admin API key of the Claude Console has no scopes to choose. It can read the organization's usage and costs, and it can also change its members, workspaces and API keys.
+- A key of Claude Enterprise has scopes. With `read:analytics` alone it reads the organization's usage and costs, and it can change nothing.
 - An OpenAI admin key can manage the organization's projects, members and keys, and read its costs.
 
 So keep it where few people and no pull request can reach it:
@@ -19,7 +20,7 @@ The token that sends the bill holds the scope `bills:write` and no other. It can
 
 ## As a workflow on GitHub
 
-1. Make the provider's admin key. For Anthropic, the Console has it under **Settings**, **Admin keys**. For OpenAI, the platform's settings have it under **Organization**, **Admin keys**.
+1. Make the provider's admin key. For Anthropic, the Console has it under **Settings**, **Admin keys**. For Claude Enterprise, claude.ai has it under **Organization settings**, **API**: the primary owner turns on the Analytics API and makes a key with the scope `read:analytics` alone. For OpenAI, the platform's settings have it under **Organization**, **Admin keys**.
 2. On Costroid Platform, issue a token that holds `bills:write`.
 3. In the repository, open **Settings**, **Environments** and make the environment `costroid-bills`. Under **Deployment branches and tags** choose **Selected branches and tags** and add your default branch. Without that rule, a workflow on any branch can read the environment's secrets, a pull request's from the same repository among them.
 4. Add two secrets to the environment: `ANTHROPIC_ADMIN_KEY` or `OPENAI_ADMIN_KEY`, and `COSTROID_BILLS_TOKEN` with the token.
@@ -77,7 +78,7 @@ No Azure agent has run this recipe yet. Its commands ran on Ubuntu 24.04 on 2026
 4. Add a line to your scheduler. This one is for cron, at 06:23 each day:
 
    ```sh
-   23 6 * * * docker run --rm --env-file /etc/costroid/bills.env ghcr.io/costroid/costroid:1.0.0-alpha.69 bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc"
+   23 6 * * * docker run --rm --env-file /etc/costroid/bills.env ghcr.io/costroid/costroid:1.0.0-alpha.71 bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc"
    ```
 
 5. Run the command once by hand.
@@ -166,7 +167,8 @@ The log says why in one sentence, and Costroid Platform says it under **When eac
 | `Anthropic refused the key in ANTHROPIC_ADMIN_KEY`, or OpenAI's | The key was revoked, or it is no admin key. Make a new one |
 | `did not answer, asked 4 times` | Nothing. The next run brings the same days |
 | `Costroid Platform refused the token in COSTROID_PLATFORM_TOKEN` | Issue a new token with `bills:write` and put it in the old one's place |
-| `took no more files, because a limit of the organization is reached` | Nothing. The next run sends them |
+| `may not list the workspaces, so the bill names each by its id` | Nothing. The costs are whole. A key that may read the costs alone, such as one with `read:analytics` on Claude Enterprise, gives no names |
+| `took no more files, because a limit of the organization is reached` | Nothing. It is a warning, the job stays green, and the next run tries again. Where every run says so, the plan is full: make room there, or choose a larger plan |
 | `the teams in ... could not be read, so no bill is brought without them` | The line that follows says which line of the file to correct |
 | `has a person's name where the team stands` | Write the name of a team on that line |
 | `Anthropic's cost answer names a kind of cost this release does not read` | Update to the newest release. If it says the same, [open an issue](https://github.com/Costroid/costroid/issues) |
@@ -179,4 +181,4 @@ The log says why in one sentence, and Costroid Platform says it under **When eac
 ANTHROPIC_ADMIN_KEY=... costroid bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc" --out bills
 ```
 
-It writes one file a month, such as `bills/anthropic-2027-01-focus-1.5.csv`. A row is one cost of one UTC day: a workspace or project, an API key, a model and a kind of token. `SkuPriceDetails` names the model as `ModelId`, and the kind of token as `TokenDirection` and `TokenCacheAction`, so a cache rate can be read from the file. `Tags` holds the product and, with `--teams`, the team. `BilledCost` is what the provider bills after discounts, and `ListCost` its list price. OpenAI states no list price for a day before 2026-12-17, and `ListCost` then repeats the billed amount, as FOCUS asks.
+It writes one file a month, such as `bills/anthropic-2027-01-focus-1.5.csv`. A row is one cost of one UTC day: a workspace or project, an API key, a model and a kind of token. `SkuPriceDetails` names the model as `ModelId`, and the kind of token as `TokenDirection` and `TokenCacheAction`, so a cache rate can be read from the file. A cost that Anthropic gives to no model, such as a flat fee on Claude Enterprise, names none. `Tags` holds the product and, with `--teams`, the team. `BilledCost` is what the provider bills after discounts, and `ListCost` its list price. OpenAI states no list price for a day before 2026-12-17, and `ListCost` then repeats the billed amount, as FOCUS asks.

@@ -286,16 +286,20 @@ func unfolded(body string, labels bool) string {
 func TestDocsExampleIsTheRenderedCommentForARealRowsFile(t *testing.T) {
 	path := filepath.Join("..", "..", "docs", "comment-example.md")
 	body := commentOf(t, docsInput(t))
-	if *update {
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 	saved, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(saved) != body {
+	// The page says what it is in front of the comment.
+	opening, shown, _ := strings.Cut(string(saved), Marker)
+	if !strings.HasPrefix(opening, "# ") {
+		t.Errorf("%s has no heading", path)
+	}
+	if *update {
+		if err := os.WriteFile(path, []byte(opening+body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	} else if Marker+shown != body {
 		t.Errorf("%s is stale, rerun with -update", path)
 	}
 }
@@ -975,7 +979,7 @@ func TestFirstLineIsTheVerdictSentenceWithTheFigureAndItsBasis(t *testing.T) {
 	if got := first(commentOf(t, realInput(t))); got != unruled {
 		t.Errorf("first line %q, want %q", got, unruled)
 	}
-	if got, want := first(commentOf(t, capInput(codexStoppedLedger(t), "0.001"))), "**No budget set: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No rule decides this check.**"; got != want {
+	if got, want := first(commentOf(t, capInput(codexStoppedLedger(t), "0.001"))), "**Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No budget is set, so no rule decides this check.**"; got != want {
 		t.Errorf("first line %q, want %q", got, want)
 	}
 	output, err := Check(realInput(t))

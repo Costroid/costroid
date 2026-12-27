@@ -118,7 +118,7 @@ const promptTitle = "--title="
 var valueFlags = []string{
 	"--command", "--session", "-s", "--model", "-m", "--agent", "--format",
 	"--file", "-f", "--title", "--attach", "--password", "-p", "--username",
-	"-u", "--dir", "--port", "--variant", "--replay-limit",
+	"-u", "--dir", "--port", "--variant", "--replay-limit", "--log-level",
 }
 
 // runArgs is what a run's arguments say that the plan and the reading need.

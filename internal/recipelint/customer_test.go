@@ -407,6 +407,38 @@ func TestCustomerFindingPrintsItsSeverity(t *testing.T) {
 	}
 }
 
+// The Claude GitHub App comments with rights of its own. A job that goes over
+// to the job's token has to be told that its comments need a permission, and
+// the job that has it already does not.
+func TestAgentIDTokenNamesThePermissionItsCommentsNeed(t *testing.T) {
+	for _, test := range []struct{ on, permissions, needs string }{
+		{"pull_request", "{id-token: write, contents: read}", "pull-requests: write"},
+		{"pull_request", "{id-token: write, pull-requests: read}", "pull-requests: write"},
+		{"pull_request", "{id-token: write, contents: read, pull-requests: write}", ""},
+		{"workflow_dispatch", "{id-token: write}", "pull-requests: write"},
+		{"issues", "{id-token: write, contents: read}", "issues: write"},
+		{"{issues: {types: [opened]}}", "{id-token: write, issues: write}", ""},
+		{"issue_comment", "{id-token: write}", "pull-requests: write and issues: write"},
+		{"[issues, issue_comment]", "{id-token: write, pull-requests: write}", "issues: write"},
+		{"[issue_comment, pull_request]", "{id-token: write, pull-requests: write, issues: write}", ""},
+	} {
+		source := "on: " + test.on + "\njobs:\n  review:\n    permissions: " + test.permissions + "\n    steps:\n      - uses: anthropics/claude-code-action@v1\n        with:\n          prompt: Review.\n"
+		var message string
+		for _, finding := range LintCustomer("x.yml", []byte(source)).Findings {
+			if finding.Rule == RuleAgentIDToken {
+				message = finding.Message
+			}
+		}
+		want := "github-actions[bot]"
+		if test.needs != "" {
+			want += ", which needs " + test.needs + " on the job"
+		}
+		if !strings.HasSuffix(message, want) {
+			t.Errorf("on %s with %s: want the message to end on %q:\n%s", test.on, test.permissions, want, message)
+		}
+	}
+}
+
 // TestShippedRecipesPassTheCustomerProfile keeps a team that copies a recipe
 // free of findings under costroid lint --strict.
 func TestShippedRecipesPassTheCustomerProfile(t *testing.T) {
@@ -435,7 +467,7 @@ func TestAgentIDTokenSaysHowTheActionDoesWithoutIt(t *testing.T) {
 		"anthropic_federation_rule_id: fdrl_1":                false,
 	} {
 		found := slices.IndexFunc(LintCustomer("x.yml", []byte(workflow(input))).Findings, func(f Finding) bool {
-			return f.Rule == RuleAgentIDToken && strings.HasSuffix(f.Message, "github-actions[bot]") == says
+			return f.Rule == RuleAgentIDToken && strings.Contains(f.Message, "github-actions[bot]") == says
 		})
 		if found < 0 {
 			t.Errorf("%s: no %s finding that names the remedy: %t", input, RuleAgentIDToken, says)

@@ -62,6 +62,25 @@ func TestRowsPriceTheTierAsked(t *testing.T) {
 	}
 }
 
+// TestTheReviewerInATierItsStandInLacksIsPricedAtStandard prices Codex's
+// reviewer in a run that asked for ultrafast. The sheet names neither the
+// reviewer's model nor that tier for gpt-5.6-luna, whose price stands in, and
+// the sheet's highest price is no measure of either.
+func TestTheReviewerInATierItsStandInLacksIsPricedAtStandard(t *testing.T) {
+	total := func(tier string) string {
+		request := haikuRequest("r", adapter.Tokens{InputUncached: 1000, CacheRead: 1000, Output: 100})
+		request.Provider, request.Model, request.ServiceTier, request.TierAsked = "openai", "codex-auto-review", tier, true
+		result, err := Record(Options{Rows: &bytes.Buffer{}, Catalog: pinned(t)}, "codex", adapter.Report{CostBasis: focus.Measured, Requests: []adapter.Request{request}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.ListTotal.String()
+	}
+	if standard, asked := total("standard"), total("ultrafast"); standard != asked {
+		t.Errorf("USD %s in ultrafast, want the standard tier's USD %s", asked, standard)
+	}
+}
+
 // TestPricesModelsStandsAboveOpenCodesModes holds that a name costroid.yml
 // says how to price is priced as it says.
 func TestPricesModelsStandsAboveOpenCodesModes(t *testing.T) {

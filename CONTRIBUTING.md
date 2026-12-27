@@ -2,7 +2,7 @@
 
 ## Developer Certificate of Origin
 
-Every commit carries a sign-off. There is no contributor licence agreement.
+Every commit of a contributor carries a sign-off. There is no contributor licence agreement.
 
 Sign off with `git commit -s`. The trailer states that you agree to the [Developer Certificate of Origin 1.1](https://developercertificate.org/):
 

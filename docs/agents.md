@@ -60,6 +60,39 @@ A provider charges for each web search its own tool runs, and `list_cost` and ev
 
 `cache` says how well the prompt cache worked, one entry per agent, model, currency and basis whose rows hold input tokens. [`prompt-cache.md`](prompt-cache.md) defines both figures. An object holds `cache` and `cache_omitted` only when there is an entry, and is then `costroid.result/0.17`.
 
+```json
+{
+  "agent": "claude-code",
+  "model": "claude-opus-5-5",
+  "currency": "USD",
+  "cost_basis": "measured",
+  "state": "figured",
+  "catalog_versions": ["0.4.9"],
+  "tokens": { "cache_read": "28767", "cache_write_5m": "5959", "input_uncached": "4" },
+  "prompt_cost": "0.0355644",
+  "uncached_equivalent": "0.13892",
+  "hit_rate": "0.8283",
+  "cost_efficiency": "0.7440",
+  "assumed_ttl": [],
+  "fallback_rows": 0,
+  "unpriced_rows": 0
+}
+```
+
+`hit_rate` and `cost_efficiency` are ratios rounded to four places, half to even, never percentages. `prompt_cost` and `uncached_equivalent` are the amounts the efficiency was computed from, so an agent can compute it again. `state` says what the entry can state:
+
+| `state` | `hit_rate` | `cost_efficiency` |
+| --- | --- | --- |
+| `figured` | yes | yes |
+| `unpriced` | yes | no: a cache row states no uncached price, and `unpriced_rows` counts them |
+| `no_cache_prices` | no: the catalog prices no cache for the model | no |
+| `no_input` | no | no |
+| `release_unread` | no: nothing was cached, and this release does not carry the catalog release the rows name, so it cannot tell whether the model has a cache | no |
+
+The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, `prompt_cost`, `uncached_equivalent` and `cost_efficiency`. Entries are sorted by currency, then basis, then `prompt_cost` from the most. The withheld copy sorts them by currency, basis, agent and model instead, so its order tells nothing about cost. `cache` holds at most 20, and `cache_omitted` counts the rest.
+
+## What a newer version states
+
 An object is `costroid.result/0.18`, whatever else it holds, when an entry of `estimates` says the infrastructure estimate is not available with the reason `price_key_not_set`, the plan's Google Cloud resources need an API key to be priced and the step had none, or `prices_not_built`, the prices the plan needs could not be built and the cache kept none. Version 0.17 named the second reason for AWS's price list; version 0.18 states it for any provider.
 
 An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21) when its estimate does not hold every resource. The entry of `estimates` then states `covers`: `changes` for a CloudFormation change set, whose amount is of the resources that change and not of the whole stack, and `part` for a plan that leaves resources out, as one made with `-target` does. An object is 0.21 too when the reason of an entry is `infrastructure_unchanged`: the template changes nothing in the stack, which is no fault. The reason `no_project` is another: the build system planned no project at this commit. The last is the `project` of an entry of `opportunities` or `cheaper_settings`, which tells apart two projects that hold the same address.
@@ -108,37 +141,6 @@ An object is [`costroid.result/0.32`](https://github.com/Costroid/costroid-schem
 - `had_price` counts those that had a price before the change. The month is then lower by a cost that has not ended, so do not read the difference as a saving.
 - `named` holds the first five, those with `had_price` first. An entry with a `usage_key` has a price that depends on that key, such as `instance_type`: state it in the usage file, and the next estimate can price the part. The job's log names every one, and says why it has no price.
 - `parts` of `0` says that each resource the figure leaves out is charged for a use that nobody stated, or goes with the change. Nothing in the month after the change then lacks a price.
-
-```json
-{
-  "agent": "claude-code",
-  "model": "claude-opus-5-5",
-  "currency": "USD",
-  "cost_basis": "measured",
-  "state": "figured",
-  "catalog_versions": ["0.4.9"],
-  "tokens": { "cache_read": "28767", "cache_write_5m": "5959", "input_uncached": "4" },
-  "prompt_cost": "0.0355644",
-  "uncached_equivalent": "0.13892",
-  "hit_rate": "0.8283",
-  "cost_efficiency": "0.7440",
-  "assumed_ttl": [],
-  "fallback_rows": 0,
-  "unpriced_rows": 0
-}
-```
-
-`hit_rate` and `cost_efficiency` are ratios rounded to four places, half to even, never percentages. `prompt_cost` and `uncached_equivalent` are the amounts the efficiency was computed from, so an agent can compute it again. `state` says what the entry can state:
-
-| `state` | `hit_rate` | `cost_efficiency` |
-| --- | --- | --- |
-| `figured` | yes | yes |
-| `unpriced` | yes | no: a cache row states no uncached price, and `unpriced_rows` counts them |
-| `no_cache_prices` | no: the catalog prices no cache for the model | no |
-| `no_input` | no | no |
-| `release_unread` | no: nothing was cached, and this release does not carry the catalog release the rows name, so it cannot tell whether the model has a cache | no |
-
-The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, `prompt_cost`, `uncached_equivalent` and `cost_efficiency`. Entries are sorted by currency, then basis, then `prompt_cost` from the most. The withheld copy sorts them by currency, basis, agent and model instead, so its order tells nothing about cost. `cache` holds at most 20, and `cache_omitted` counts the rest.
 
 ## Savings opportunities
 

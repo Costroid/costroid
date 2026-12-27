@@ -308,7 +308,7 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 // the types a mapping prices, its next one to those azurerm has no type for,
 // its count to the others, and its example to a resource of a golden plan.
 func TestTheGuideListsTheAzureTypesWithAPrice(t *testing.T) {
-	text, err := os.ReadFile("../../../docs/infrastructure.md")
+	text, err := os.ReadFile("../../../docs/priced-resources.md")
 	if err != nil {
 		t.Fatal(err)
 	}
