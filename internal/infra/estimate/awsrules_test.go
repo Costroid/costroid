@@ -397,3 +397,19 @@ func TestAFreeTypeNamesTheResourceThatPays(t *testing.T) {
 		}
 	}
 }
+
+// TestALogSourceOfOneOtherRegionIsPricedThere names a Region that is not the
+// provider's, and whose prices the bundle does not hold.
+func TestALogSourceOfOneOtherRegionIsPricedThere(t *testing.T) {
+	f := newFixture(t)
+	source := func(regions string) (string, map[string]string) {
+		return pricedMonth(t, f, "  aws_securitylake_aws_log_source.main: {ingested_gb: 100}\n", planning{"aws_securitylake_aws_log_source.main", "create", "",
+			`{"source": [{"source_name": "ROUTE53", "regions": ` + regions + `}]}`, "", ""})
+	}
+	if month, named := source(`["eu-central-1"]`); month == "0" {
+		t.Errorf("a source of the provider's Region costs %s and leaves out %v", month, named)
+	}
+	if month, named := source(`["us-west-2"]`); month != "0" || !strings.Contains(named["log data taken in"], "us-west-2") {
+		t.Errorf("a source of another Region costs %s and leaves out %v", month, named)
+	}
+}
