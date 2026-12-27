@@ -51,3 +51,17 @@ func TestAHyperscaleDatabasePaysTodaysPriceOfItsStorage(t *testing.T) {
 		t.Errorf("hyperscale storage: %+v", part)
 	}
 }
+
+// TestAHyperscalePoolHasOneReplicaUnlessItStatesAnother prices a Hyperscale
+// elastic pool that leaves its replicas to Azure with the one Azure gives it.
+func TestAHyperscalePoolHasOneReplicaUnlessItStatesAnother(t *testing.T) {
+	const pool = "azurerm_mssql_elasticpool.hyperscale"
+	for replicas, want := range map[any]string{nil: "5952 Hours defaulted_attribute", 0: "2976 Hours complete", 1: "5952 Hours complete"} {
+		partsAre(t, "az-sql-typical", func(change map[string]any) {
+			sqlEdit(pool, map[string]any{"high_availability_replica_count": replicas})(change)
+			if change["address"] == pool && replicas == nil {
+				change["change"].(map[string]any)["after_unknown"].(map[string]any)["high_availability_replica_count"] = true
+			}
+		}, map[string]string{pool + " hyperscale compute": want})
+	}
+}
