@@ -2038,7 +2038,7 @@ resources:
 | `data_processed_gb`    | `azurerm_lb`, `azurerm_nat_gateway`, `azurerm_firewall`, `azurerm_kubernetes_cluster` | GB a month the load balancer, gateway or firewall processes, or the load balancer of the cluster. No fallback |
 | `data_in_gb`, `data_out_gb` | `azurerm_private_endpoint` | GB a month read from the service through the endpoint, and GB written to it. No fallback |
 | `capacity_units`       | `azurerm_application_gateway` | The capacity units the gateway uses in an average hour, a whole number. The units it reserves unless given; a gateway that reserves none has no fallback |
-| `nodes`                | `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool` | The nodes a pool that scales runs on average in a month. `min_count` unless given |
+| `nodes`                | `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool` | The nodes a pool that scales runs on average in a month. `min_count` unless given; a pool whose `min_count` is 0 has no fallback |
 | `egress_public_ips`    | `azurerm_kubernetes_cluster` | The public IPs AKS creates for the cluster's egress. The plan's `managed_outbound_ip_count`, else 1, unless given |
 | `load_balancer_rules`  | `azurerm_kubernetes_cluster` | The rules of the cluster's load balancer: the outbound rule of its egress and those of its Kubernetes services of type LoadBalancer together. The first five are in the estimate without it. No fallback. |
 | `backup_storage_gb`    | `azurerm_postgresql_flexible_server`, `azurerm_mysql_flexible_server`, `azurerm_mssql_database` | GB a month of backups past the free amount, for a SQL database its maximum data size. No fallback |

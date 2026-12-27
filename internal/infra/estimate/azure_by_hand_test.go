@@ -1,6 +1,9 @@
 package estimate
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // partsAre prices a golden's plan with the edit and compares each part named,
 // written as its quantity, unit and quality. A part wanted as "" is not there.
@@ -108,5 +111,22 @@ func TestAMachineLearningClusterIsPricedInItsOwnRegion(t *testing.T) {
 	priced, _ := azurePriced(t, "az-ml", sqlEdit(cluster, map[string]any{"location": "North Europe"}))
 	if part := priced[cluster+" nodes"]; part.Region != "northeurope" {
 		t.Errorf("nodes: %+v", part)
+	}
+}
+
+// TestAPoolThatMayScaleToNoNodeIsNamed names what the nodes of a pool cost
+// that scales from zero: the plan keeps none, and the pool runs what its pods
+// need. A pool of no node that does not scale costs nothing.
+func TestAPoolThatMayScaleToNoNodeIsNamed(t *testing.T) {
+	const pool = "azurerm_kubernetes_cluster_node_pool.burst"
+	priced, left := azureParts(t, "az-aks-unknowns", sqlEdit(pool, map[string]any{"min_count": 0}))
+	for _, part := range []string{pool + " nodes", pool + " os disks"} {
+		if priced[part] != "" || !strings.Contains(left[part], "nodes is not set in the usage file") {
+			t.Errorf("%s: %q, left out %q", part, priced[part], left[part])
+		}
+	}
+	_, left = azureParts(t, "az-aks-unknowns", sqlEdit(pool, map[string]any{"auto_scaling_enabled": false, "min_count": nil, "node_count": 0}))
+	if reason := left[pool+" nodes"]; reason != "" {
+		t.Errorf("a pool of no node: %q", reason)
 	}
 }
