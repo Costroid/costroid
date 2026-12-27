@@ -277,6 +277,7 @@ func FuzzFocusFile(f *testing.F) {
 func TestASubcategoryIsOneThatFOCUSDefinesUnderItsCategory(t *testing.T) {
 	for _, test := range []struct{ category, subcategory, wantCategory, want string }{
 		{"Compute", "Virtual Machines", "Compute", "Virtual Machines"},
+		{"Compute", "Bare Metal", "Compute", "Bare Metal"},
 		{"Compute", "Other (Compute)", "Compute", "Other (Compute)"},
 		{"Networking", "", "Networking", "Other (Networking)"},
 		{"Networking", "Other", "Networking", "Other (Networking)"},
