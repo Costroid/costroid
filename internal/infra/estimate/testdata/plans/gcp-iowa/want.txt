@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 62.50544
+google_compute_instance.web
+  after vcpus: 1488 Hours x 0.0263 USD = 39.1344 USD, CF4E-A0C7-E3BF0 in us-central1, complete
+  after memory: 5952 GiB-Hours x 0.00352 USD = 20.95104 USD, F449-33EC-A5EF0 in us-central1, complete
+  after boot disk: 20 GiB-Months x 0.121 USD = 2.42 USD, 6AE1-525F-8B800 in us-central1, complete
+  left out internet data transfer: us-central1 sells no data transfer from there to Western Europe
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
