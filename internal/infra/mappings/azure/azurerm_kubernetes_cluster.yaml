@@ -157,6 +157,8 @@ let:
   # on it all the same.
   on_new_host: 'known_later("default_node_pool[0].host_group_id") && ref_count("default_node_pool[0].host_group_id", "azurerm_dedicated_host_group") > 0'
   on_host: 'on_new_host || (known("default_node_pool[0].host_group_id") || known_later("default_node_pool[0].host_group_id")) && attr("default_node_pool[0].host_group_id") != ""'
+  # The ids of addresses the plan makes wait for the apply, and AKS makes none beside them.
+  own_addresses: 'ref_count("network_profile[0].load_balancer_profile[0].outbound_ip_address_ids", "azurerm_public_ip") + ref_count("network_profile[0].load_balancer_profile[0].outbound_ip_prefix_ids", "azurerm_public_ip_prefix") > 0'
   balanced: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer" && attr("network_profile[0].load_balancer_sku", "standard") == "standard"'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
@@ -266,7 +268,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer" && cel.bind(p, attr("network_profile[0].load_balancer_profile", []), p.size() == 0 || attr("network_profile[0].load_balancer_profile[0].outbound_ip_address_ids", []).size() + attr("network_profile[0].load_balancer_profile[0].outbound_ip_prefix_ids", []).size() == 0)'
+    when: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer" && !own_addresses && cel.bind(p, attr("network_profile[0].load_balancer_profile", []), p.size() == 0 || attr("network_profile[0].load_balancer_profile[0].outbound_ip_address_ids", []).size() + attr("network_profile[0].load_balancer_profile[0].outbound_ip_prefix_ids", []).size() == 0)'
     where:
       productName: '"IP Addresses"'
       meterName: '"Standard IPv4 Static Public IP"'

@@ -1378,7 +1378,7 @@ func (p *Plan) linkAzapi() error {
 				continue
 			}
 			if !strings.Contains(setting.From, "[].") {
-				own[name] = refs
+				own[indexes.ReplaceAllString(name, "")] = refs
 				continue
 			}
 			if r.Azure.blocks == nil {

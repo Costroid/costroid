@@ -542,8 +542,16 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 			_, inner, _ = strings.Cut(inner, "].")
 			blocks, laters := list(values[top]), list(unknown[top])
 			if !strings.Contains(setting.From, "[].") {
-				if len(blocks) > 0 && blocks[0][inner] != nil {
-					setting.state(body, blocks[0][inner])
+				block, later, says := firstOf(blocks), firstOf(laters), object(itemAt(given[top], 0))
+				for head, rest, deeper := strings.Cut(inner, "[0]."); deeper; head, rest, deeper = strings.Cut(inner, "[0].") {
+					block, later, says = firstOf(list(block[head])), firstOf(list(later[head])), object(itemAt(says[head], 0))
+					inner = rest
+				}
+				switch {
+				case block[inner] != nil:
+					setting.state(body, block[inner])
+				case later[inner] == true && len(refsIn(says[inner])) > 0:
+					put(bodyLater, setting.From, true)
 				}
 				continue
 			}
@@ -591,6 +599,14 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 			setting.state(body, value)
 		}
 	}
+}
+
+// firstOf answers the first instance of a block, and nil of none.
+func firstOf(blocks []map[string]any) map[string]any {
+	if len(blocks) == 0 {
+		return nil
+	}
+	return blocks[0]
 }
 
 // lists are the properties whose value is a list of what a block states, and
