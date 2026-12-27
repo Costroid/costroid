@@ -96,6 +96,14 @@ sources:
     retrieved: 2026-12-22
     for: an IPv4 address of a node is charged as any other, and an IPv6 one is not
     quote: "Public IPv4 addresses have a nominal charge; Public IPv6 addresses have no charge."
+  - url: https://learn.microsoft.com/en-us/azure/aks/nat-gateway
+    retrieved: 2026-12-27
+    for: a cluster with outbound type managedNATGateway has a NAT gateway that the plan does not hold
+    quote: "AKS creates and manages the NAT gateway"
+  - url: https://azure.microsoft.com/en-us/pricing/details/advanced-container-networking-services/
+    retrieved: 2026-12-27
+    for: the services are charged by the node and the hour
+    quote: "per node per hour"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   load_balancer_rules:
@@ -174,6 +182,15 @@ not_priced:
     note: true
     when: attr("default_node_pool[0].os_disk_type", "Managed") == "Ephemeral"
     reason: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
+  - name: managed nat gateway
+    when: 'attr("network_profile[0].outbound_type", "loadBalancer") == "managedNATGateway"'
+    reason: AKS makes a NAT gateway for the cluster's egress, with public IPs of its own. Azure charges them by the hour, and the gateway for the data it processes. They are not priced.
+  - name: application gateway of ingress
+    when: 'attr("ingress_application_gateway", []).size() > 0 && !(known("ingress_application_gateway[0].gateway_id") || known_later("ingress_application_gateway[0].gateway_id"))'
+    reason: The add-on makes an application gateway for the cluster, which Azure charges by the hour. The plan does not state its tier, and it is not priced.
+  - name: advanced container networking
+    when: 'attr("network_profile[0].advanced_networking", []).size() > 0'
+    reason: Advanced Container Networking Services charge each node by the hour. They are not priced yet.
   - name: load balancer of services
     when: '!balanced'
     reason: The plan does not hold the cluster's Kubernetes services. One of type LoadBalancer makes a load balancer beside the cluster, and a Standard one is billed by its rules and by the data it processes.

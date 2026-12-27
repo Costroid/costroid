@@ -1,0 +1,36 @@
+month 2026-12, 744 hours; before 0, after 514.33104
+azurerm_kubernetes_cluster.addresses
+  after default pool nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  after default pool os disks: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
+  after egress public ip: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: network_profile[0].load_balancer_profile[0].outbound_ip_address_ids defaulted to [], network_profile[0].load_balancer_profile[0].managed_outbound_ip_count defaulted to 1, egress_public_ips defaulted to 1: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
+  after load balancer rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  left out load balancer rules past five: load_balancer_rules is not set in the usage file, so the quantity is not known; the price is USD 0.01712 per unit Hours
+  left out load balancer data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_kubernetes_cluster.gateways
+  after default pool nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  after default pool os disks: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out managed nat gateway: AKS makes a NAT gateway for the cluster's egress, with public IPs of its own. Azure charges them by the hour, and the gateway for the data it processes. They are not priced.
+  left out application gateway of ingress: The add-on makes an application gateway for the cluster, which Azure charges by the hour. The plan does not state its tier, and it is not priced.
+  left out advanced container networking: Advanced Container Networking Services charge each node by the hour. They are not priced yet.
+  left out load balancer of services: The plan does not hold the cluster's Kubernetes services. One of type LoadBalancer makes a load balancer beside the cluster, and a Standard one is billed by its rules and by the data it processes.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_kubernetes_cluster.prefix
+  after default pool nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  after default pool os disks: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
+  after egress public ip: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: network_profile[0].load_balancer_profile[0].outbound_ip_prefix_ids defaulted to [], network_profile[0].load_balancer_profile[0].managed_outbound_ip_count defaulted to 1, egress_public_ips defaulted to 1: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
+  after load balancer rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  left out load balancer rules past five: load_balancer_rules is not set in the usage file, so the quantity is not known; the price is USD 0.01712 per unit Hours
+  left out load balancer data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azurerm_public_ip.egress[0]
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.egress[1]
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip_prefix.egress
+  after addresses: 1488 Hours x 0.00713 USD = 10.60944 USD, b6b67fad-0336-4b8d-a2cd-969736dedf7a/DZH318Z0BZ5X/000N/Standard Static IP Addresses/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
