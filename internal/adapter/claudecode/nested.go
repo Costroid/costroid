@@ -144,7 +144,7 @@ func (s *Session) nestedSession(file, id, cwd string, counted map[string]bool) (
 	if facts.first.IsZero() || facts.first.Before(start) || facts.first.After(end) {
 		return adapter.Report{}, ""
 	}
-	last, err := readSubagents(builder, file, facts.last)
+	last, _, err := readSubagents(builder, file, facts.last)
 	switch {
 	case err != nil:
 		return adapter.Report{}, fmt.Sprintf("session %s was not counted: %v", id, err)
@@ -175,20 +175,22 @@ func (s *Session) nestedSession(file, id, cwd string, counted map[string]bool) (
 }
 
 // readSubagents adds a nested session's subagent files and returns the last
-// event across them and the session's own file.
-func readSubagents(builder *requestBuilder, file string, last time.Time) (time.Time, error) {
+// event across them and the session's own file, and the lines it passed over.
+func readSubagents(builder *requestBuilder, file string, last time.Time) (time.Time, fileCounts, error) {
+	var passed fileCounts
 	files, err := globUnder(strings.TrimSuffix(file, ".jsonl"), "subagents", "*.jsonl")
 	if err != nil {
-		return last, fmt.Errorf("find subagent files: %w", err)
+		return last, passed, fmt.Errorf("find subagent files: %w", err)
 	}
 	for _, path := range files {
 		facts, err := builder.read(path)
 		if err != nil {
-			return last, err
+			return last, passed, err
 		}
+		passed.add(facts.fileCounts)
 		if facts.last.After(last) {
 			last = facts.last
 		}
 	}
-	return last, nil
+	return last, passed, nil
 }

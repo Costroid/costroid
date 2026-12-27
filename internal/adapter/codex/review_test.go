@@ -199,7 +199,7 @@ func TestTheLastSessionHoldsItsReviews(t *testing.T) {
 	last := func(asking string) adapter.Report {
 		t.Helper()
 		home := homeWith(t, rollout{askingThread, asking, reviewedAt}, rollout{reviewerThread, reviewer, reviewedAt.Add(time.Second)})
-		session, found, unread, err := ReadLastLocal(home, []string{"/work"})
+		session, found, unread, err := ReadLastLocal(home, []string{"/work"}, time.Time{})
 		if err != nil || unread != 0 || !found {
 			t.Fatalf("found %t, %d unread, err %v", found, unread, err)
 		}
