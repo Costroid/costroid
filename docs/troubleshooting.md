@@ -795,6 +795,8 @@ The lines every command prints: for a file that is not there, for a command line
 
 ## Other commands
 
+The lines of each command that has no section of its own.
+
 | Line | Meaning | Fix |
 | ---- | ------- | --- |
 | `costroid: <flag> takes a time in RFC 3339, such as 2026-11-21T09:00:00Z, not <value>` | `costroid policy` was given `--at` or `--workflow-added` in another form. It exits 2 | Write the time as the line shows it |

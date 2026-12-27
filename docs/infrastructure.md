@@ -462,7 +462,7 @@ For a stack that runs, write `--change-set-type UPDATE`, and delete the change s
 
 ### What is read from a change set
 
-Costroid prices more than 200 types of CloudFormation with the prices of the `aws` provider's types in [the table below](priced-resources.md), so `AWS::EC2::NatGateway` costs what an `aws_nat_gateway` does. It knows more than 460 others that have no charge of their own, and names every other type as not priced.
+Costroid prices more than 200 types of CloudFormation with the prices of the `aws` provider's types in [What the estimate prices](priced-resources.md), so `AWS::EC2::NatGateway` costs what an `aws_nat_gateway` does. It knows more than 460 others that have no charge of their own, and names every other type as not priced.
 
 A resource is called by its stack and its logical ID, as `shop/Web`, one of a nested stack by both stacks, as `shop/Jobs/Worker`. [The usage file](usage-file.md#cloudformations-own-types) takes the same name, and the resource's type.
 
@@ -557,7 +557,7 @@ Costroid prints no value of a property that it does not price by, and no message
 
 ### What is read from a preview
 
-Costroid reads the five providers of Pulumi's below. Their types get the prices of the Terraform types that make the same thing, in [the table below](priced-resources.md), so an `aws:ec2:NatGateway` costs what an `aws_nat_gateway` does.
+Costroid reads the five providers of Pulumi's below. Their types get the prices of the Terraform types that make the same thing, in [What the estimate prices](priced-resources.md), so an `aws:ec2:NatGateway` costs what an `aws_nat_gateway` does.
 
 | Provider | Version | Types with a price | Types with no charge of their own |
 | -------- | ------- | ------------------ | --------------------------------- |
@@ -750,7 +750,7 @@ The first row of an instance that a change makes smaller, estimated with `--proj
 
 `costroid/monthly_change` is over the parts that have a price before the change and after it, or that the change adds or takes away. It leaves out a part Costroid could not price, and one with a price on one side alone, because nobody knows what the change does to its cost. In an address, a character a comment does not show becomes `?`, and an address past 256 characters is cut and ends in a digest.
 
-[Costroid Platform](export.md#costroid-platform) takes these three from `integration/v0.12` on.
+[Costroid Platform](export.md#costroid-platform) takes the first two and the last from `integration/v0.12` on.
 
 #### The change at each SKU
 
@@ -1989,7 +1989,7 @@ One comment names five deployments at most, so put production first.
 - **A deployment is new.** The base branch renders nothing for it, so all of it counts as new, and the comment says so. The job's log has a warning, because a command that fails on the base branch for another reason looks the same.
 - **A pull request from a fork** renders too on GitHub, since the job holds no secret. Its token cannot post, so [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts the `costroid` check for it, with the same sentence and table, once the workflow ends. Copy that recipe to `.github/workflows/costroid-follow-up.yml` on the default branch. It posts no comment, and it says that the fork's own run read the manifests. It reads the rows and the note of a job with no `infrastructure-project`, as the recipe's is. On GitLab and on Azure DevOps, nothing runs for a fork.
 
-The check passes, whatever the pods ask for. No key of `costroid.yml` limits the CPU and the memory or what their room is worth, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it. On Azure DevOps, and on GitLab with `COSTROID_GATE` set, the report's job shows a warning where nothing limits the change, as it does for any change with no limit.
+The check is `neutral`, whatever the pods ask for, and does not block a merge. No key of `costroid.yml` limits the CPU and the memory or what their room is worth, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it. On Azure DevOps, and on GitLab with `COSTROID_GATE` set, the report's job shows a warning where nothing limits the change, as it does for any change with no limit.
 
 ### A chart of a registry
 
