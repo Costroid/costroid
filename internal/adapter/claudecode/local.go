@@ -1,6 +1,8 @@
 package claudecode
 
 import (
+	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -50,7 +52,7 @@ var projectName = regexp.MustCompile(`[^A-Za-z0-9]`)
 // session states. Writes whose lifetime a line does not state are taken as
 // one hour's, the rule for a session that states no API key.
 func ReadLocalSessions(configDir string, roots []string) (LocalSessions, error) {
-	files, err := localFiles(configDir, roots)
+	files, err := localFiles(configDir, func(name string) bool { return projectOf(name, roots) })
 	if err != nil {
 		return LocalSessions{}, err
 	}
@@ -69,11 +71,11 @@ func ReadLocalSessions(configDir string, roots []string) (LocalSessions, error) 
 
 // ReadLastLocal reads, of the sessions Claude Code wrote under configDir, the
 // one used last of those that made a request in a working directory under
-// roots. It is read whole, on whatever branch it ran and wherever it went.
-// unread counts the sessions a line of which cannot be read, and that may have
+// roots. It is read whole, on whatever branch it ran and wherever it began or
+// went. unread counts the sessions a line of which cannot be read, and that may have
 // been used later.
 func ReadLastLocal(configDir string, roots []string) (last adapter.LocalSession, found bool, unread int, err error) {
-	paths, err := localFiles(configDir, roots)
+	paths, err := localFiles(configDir, func(name string) bool { return projectOf(name, roots) || projectAbove(name, roots) })
 	if err != nil {
 		return adapter.LocalSession{}, false, 0, err
 	}
@@ -96,6 +98,10 @@ func ReadLastLocal(configDir string, roots []string) (last adapter.LocalSession,
 func readWhole(file adapter.LocalFile, roots []string) (adapter.LocalSession, bool, error) {
 	local, err := readLocalSession(file.Path)
 	if err != nil {
+		// A session begun above the roots may never have come here.
+		if !projectOf(filepath.Base(filepath.Dir(file.Path)), roots) && !cameTo(file.Path, roots) {
+			err = nil
+		}
 		return adapter.LocalSession{}, false, err
 	}
 	if !slices.ContainsFunc(local, func(request LocalRequest) bool { return adapter.Inside(request.Dir, roots) }) {
@@ -128,9 +134,24 @@ func lastWritten(file string) (time.Time, error) {
 	return last, nil
 }
 
+// cameTo reports whether a line of a session's main file records a working
+// directory under roots.
+func cameTo(file string, roots []string) bool {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return true
+	}
+	for text := range bytes.Lines(data) {
+		if line, ok := parseSessionLine(text); ok && adapter.Inside(line.cwd, roots) {
+			return true
+		}
+	}
+	return false
+}
+
 // localFiles are the main files of the sessions under configDir whose project
-// directory is named for a root or a directory under it.
-func localFiles(configDir string, roots []string) ([]string, error) {
+// directory's name is one to read.
+func localFiles(configDir string, wanted func(name string) bool) ([]string, error) {
 	projects := filepath.Join(configDir, "projects")
 	entries, err := os.ReadDir(projects)
 	if os.IsNotExist(err) {
@@ -141,7 +162,7 @@ func localFiles(configDir string, roots []string) ([]string, error) {
 	}
 	var files []string
 	for _, entry := range entries {
-		if !entry.IsDir() || !projectOf(entry.Name(), roots) {
+		if !entry.IsDir() || !wanted(entry.Name()) {
 			continue
 		}
 		found, err := globUnder(filepath.Join(projects, entry.Name()), "*.jsonl")
@@ -171,6 +192,27 @@ func projectOf(name string, roots []string) bool {
 	})
 }
 
+// projectAbove reports a project directory Claude Code named for a directory
+// above a root: a session begun there may have moved into the root.
+func projectAbove(name string, roots []string) bool {
+	return slices.ContainsFunc(roots, func(root string) bool {
+		for dir := filepath.Dir(root); ; dir = filepath.Dir(dir) {
+			if name == projectName.ReplaceAllString(dir, "-") {
+				return true
+			}
+			if dir == filepath.Dir(dir) {
+				return false
+			}
+		}
+	})
+}
+
+// syntheticModel is the model Claude Code names on a message it wrote itself,
+// such as an API error's. No model answered, so it is no request.
+const syntheticModel = "<synthetic>"
+
+var errLineUnread = errors.New("claude-code: a line of the session's files could not be read")
+
 // readLocalSession reads one session's main file and its subagents' files.
 func readLocalSession(file string) ([]LocalRequest, error) {
 	builder := newRequestBuilder(focus.CacheWrite1h)
@@ -178,12 +220,19 @@ func readLocalSession(file string) ([]LocalRequest, error) {
 	if err != nil {
 		return nil, err
 	}
-	last, err := readSubagents(builder, file, facts.last)
+	last, passed, err := readSubagents(builder, file, facts.last)
 	if err != nil {
 		return nil, err
 	}
+	// A line that cannot be read can hold a request, and so its cost.
+	if facts.skipped+passed.skipped > 0 {
+		return nil, errLineUnread
+	}
 	var requests []LocalRequest
 	for _, request := range builder.requests(facts.first, last) {
+		if request.Model == syntheticModel {
+			continue
+		}
 		where := builder.places[request.ID]
 		requests = append(requests, LocalRequest{Request: request, Session: sessionOf(file), Version: facts.version, Dir: where.dir, Branch: where.branch})
 	}

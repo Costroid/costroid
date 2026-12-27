@@ -274,7 +274,7 @@ func (s *SDKSession) readSession(file, id string, counted map[string]bool) (*sdk
 	case facts.first.Before(s.from):
 		return nil, fmt.Sprintf("session %s started before the program ran and wrote while it ran, so it holds earlier spend and was not counted", id), nil
 	}
-	last, err := readSubagents(builder, file, facts.last)
+	last, _, err := readSubagents(builder, file, facts.last)
 	switch {
 	case errors.Is(err, errPastBound):
 		return nil, "", fmt.Errorf("claude-code-sdk: session %s: %w", id, err)
