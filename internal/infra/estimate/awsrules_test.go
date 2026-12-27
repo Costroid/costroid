@@ -298,3 +298,21 @@ func TestATrainiumInstanceHasNoCPUCredits(t *testing.T) {
 		}
 	}
 }
+
+// TestAGroupInACapacityBlockIsNotPricedByTheHour makes a group from a template
+// that asks for the market of Capacity Blocks, and one from a plain template.
+func TestAGroupInACapacityBlockIsNotPricedByTheHour(t *testing.T) {
+	f := newFixture(t)
+	group := func(market string) (string, map[string]string) {
+		return pricedMonth(t, f, "",
+			planning{"aws_launch_template.main", "no-op", `{"id": "lt-1", "latest_version": 1, "default_version": 1, "instance_type": "m7i.large"` + market + `}`, `{"id": "lt-1", "latest_version": 1, "default_version": 1, "instance_type": "m7i.large"` + market + `}`, "", ""},
+			planning{"aws_autoscaling_group.main", "create", "", `{"desired_capacity": 2, "min_size": 2, "max_size": 2, "availability_zones": ["eu-central-1a"], "launch_template": [{"id": "lt-1", "version": "$Latest"}]}`, "",
+				`{"desired_capacity": {}, "availability_zones": {}, "launch_template": [{"id": {"references": ["aws_launch_template.main.id", "aws_launch_template.main"]}, "version": {"constant_value": "$Latest"}}]}`})
+	}
+	if month, named := group(""); month == "0" || named["capacity block"] != "" {
+		t.Errorf("a plain group costs %s and leaves out %v", month, named)
+	}
+	if month, named := group(`, "instance_market_options": [{"market_type": "capacity-block", "spot_options": []}]`); month != "0" || named["capacity block"] == "" {
+		t.Errorf("a group in a Capacity Block costs %s and leaves out %v", month, named)
+	}
+}
