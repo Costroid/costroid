@@ -2,6 +2,40 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.71 (2026-12-28)
+
+### Before you move the pin
+
+- The first sentence of the comment, which is also the check's title, has a new order for an infrastructure estimate: what the change adds or takes off comes first. A script that reads the amount out of that sentence has to follow. The JSON object in the comment is as it was.
+- The ways to pay less are in a fold of the comment.
+- The line under the table of `costroid infra estimate` has a new second half. It still opens with the month's amount.
+- A Copilot CLI run on your own key behind a gateway counts against its budget now, so a cap can stop a run that it let through before.
+- `costroid init github` asks a question at a terminal. A script that runs it there, with neither standard input nor standard error redirected, answers in advance with `--post-review` or `--post-review=false`.
+
+### What is new
+
+- **The comment opens with what the pull request costs.** Its first sentence says what the change adds to the month, what the month then costs, and whether a limit is held or none is set.
+- **The comment names each part that the change adds and that has no price,** also where no limit is set.
+- **`costroid init github` asks whether to post the agent's review.** Until now the comment said only what the review cost, and `--post-review` was the one way to see the review. At a terminal, `init` asks before it writes the workflow, and says who can read the review. Enter leaves it off, as before. A run with no terminal is not asked.
+- **`costroid init github --platform-url` connects a repository that has the check already.** It stopped at the check's workflow and offered `--force`, which replaces it. It now writes the connect workflow alone, and prints the commands that are left.
+- A rule that stays neutral on the job's own figures says that the limit holds. It said "unchecked rows cannot satisfy a budget".
+- The table of `costroid infra estimate` ends on what the change adds to the month or takes off it.
+
+### Fixed
+
+- A 429 from Costroid Platform no longer fails `costroid merged`, `gateway mint` or `gateway close`. Each warns, says when to run the job again, and exits 0. Before, a mint that met one kept the agent from starting.
+- `costroid merged` no longer states that everything was sent when the list of closures was refused.
+- Copilot CLI 1.0.103 on a key of your own, behind a company's gateway, wrote no rows, and its cap was not held. Its requests now have the price of the model's own provider.
+- In a CI job, `costroid infra estimate` no longer advises a temporary path that is gone with the job.
+- `costroid help export` and `docs/export.md` said that `focus-csv` has 45 columns. It has 46.
+
+### How we checked it
+
+- Twelve sample pull requests were priced and reported before and after the new order of the comment. Every figure is the same.
+- Copilot CLI 1.0.103 and 1.0.129 ran under `costroid run` against a server on the same machine with known token counts, at a provider's address and behind a gateway's. No provider was reached.
+- The commands that send to Costroid Platform met a server that answers 429 to each of them, before the change and after it.
+- The question of `init` was answered at a real terminal in 28 ways: with a yes, with Enter, with Ctrl-C and with the window closed among them. No agent's review was posted on GitHub from a workflow that the question wrote.
+
 ## 1.0.0-alpha.70 (2026-12-28)
 
 ### Before you move the pin
