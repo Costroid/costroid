@@ -257,7 +257,7 @@ resource "google_netapp_volume_snapshot" "plain" {
 
 resource "google_netapp_volume_replication" "hourly" {
   name                 = "hourly"
-  location             = "europe-west4"
+  location             = "europe-west3"
   volume_name          = google_netapp_volume.backed_up.name
   replication_schedule = "HOURLY"
 
@@ -268,7 +268,7 @@ resource "google_netapp_volume_replication" "hourly" {
 
 resource "google_netapp_volume_replication" "often" {
   name                 = "often"
-  location             = "europe-west4"
+  location             = "europe-west3"
   volume_name          = google_netapp_volume.plain.name
   replication_schedule = "EVERY_10_MINUTES"
 
@@ -279,7 +279,7 @@ resource "google_netapp_volume_replication" "often" {
 
 resource "google_netapp_volume_replication" "daily_unstated" {
   name                 = "daily-unstated"
-  location             = "europe-west4"
+  location             = "europe-west3"
   volume_name          = google_netapp_volume.plain.name
   replication_schedule = "DAILY"
 

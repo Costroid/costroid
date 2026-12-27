@@ -4,6 +4,10 @@ type: google_compute_instance_from_template
 provider_version: 8.12.0
 schema_version: 0
 sources:
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-27
+    for: Tier 1 networking has a price of its own
+    quote: "You can configure your N2, N2D, C2, C2D, C3, C3D, C4, C4A, C4D, Z3 and M3 machine types to use per VM Tier_1 networking performance."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -28,6 +32,10 @@ sources:
     retrieved: 2026-12-20
     for: the SKUs of f1-micro and g1-small
     quote: 'Compute Engine "Micro Instance with burstable CPU running in Frankfurt", "Small Instance with 1 VCPU running in Frankfurt"'
+  - url: https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview
+    retrieved: 2026-12-26
+    for: a stopped VM is not charged for its machine
+    quote: "While an instance is in the STOPPING or TERMINATED state, you don't incur charges for CPU usage."
   - url: https://docs.cloud.google.com/compute/docs/sustained-use-discounts
     retrieved: 2026-12-20
     for: sustained use discounts apply to some series, for self-serve billing accounts only
@@ -70,6 +78,7 @@ sources:
     quote: 'Compute Engine "Network Inter Zone Data Transfer Out", "Network Inter Zone Data Transfer Out in Sao Paulo", "Network Inter Region Data Transfer Out from Frankfurt to Virginia"'
 location: region()
 let:
+  runs: '!(known("desired_status") && attr("desired_status", "RUNNING") in ["TERMINATED", "SUSPENDED"])'
   told: 'ref_state("source_instance_template", "google_compute_instance_template", "machine_type") != "unresolved" && (known("machine_type") || !configured("machine_type") && ref_state("source_instance_template", "google_compute_instance_template", "machine_type") == "known")'
   machine: 'known("machine_type") ? attr("machine_type") : ref_attr("source_instance_template", "google_compute_instance_template", "machine_type", "")'
   sole: 'configured("scheduling") ? attr("scheduling[0].node_affinities", []).size() > 0 : ref_attr("source_instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0'
@@ -123,6 +132,18 @@ usage:
     unit: GiB
     description: The size of the VM's first disk, when the template does not state it. A disk made from an image takes the image's size, which the plan does not know until apply.
 not_priced:
+  - name: stopped
+    note: true
+    when: '!runs'
+    reason: The plan keeps the VM stopped, so its machine, its GPUs and its licences are not charged. Its disks are.
+  - name: static address of a stopped vm
+    charge: fixed
+    when: '!runs && (ref_count("network_interface[0].access_config[0].nat_ip", "google_compute_address") > 0 || known("network_interface[0].access_config[0].nat_ip") && attr("network_interface[0].access_config[0].nat_ip", "") != "")'
+    reason: A static address that a stopped VM holds is charged by the hour as an unused one, and is not priced here. Google takes back one that is not static, at no charge.
+  - name: memory of a suspended vm
+    charge: use
+    when: 'known("desired_status") && attr("desired_status", "RUNNING") == "SUSPENDED"'
+    reason: Google keeps the memory of a suspended VM and charges for it by the GiB. It is not priced here.
   - name: free data transfer
     note: true
     when: usage_stated("internet_egress_gb")
@@ -148,7 +169,7 @@ not_priced:
     elsewhere: true
     reason: A VM on a sole-tenant node is billed through the node, which google_compute_node_group prices. Its vCPUs and memory are not priced again here.
   - name: sustained use discount
-    when: 'told && !sole && !spot && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"] || s in ["n1", "n2", "n2d", "c2", "m1", "m2"])))'
+    when: 'runs && (told && !sole && !spot && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"] || s in ["n1", "n2", "n2d", "c2", "m1", "m2"]))))'
     note: true
     reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: machine type
@@ -163,7 +184,7 @@ not_priced:
     reason: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
   - name: gpu sustained use discount
     note: true
-    when: 'told && accelerators > 0 && !spot && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "n1")))'
+    when: 'runs && told && accelerators > 0 && !spot && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "n1")))'
     reason: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: gpu
     when: 'told && cel.bind(t, machine, !(t in table("machine_gpus")) && accelerators > 0 && (accelerators > 1 || !(accelerator.replace("-vws", "") in table("gpu_sku"))))'
@@ -190,12 +211,23 @@ not_priced:
   - name: image licence
     when: 'told && (own_boot_disk ? attr("boot_disk[0].initialize_params", []).size() > 0 && image == "" : ref_state("source_instance_template", "google_compute_instance_template", "disk[0].source_image") == "unknown")'
     reason: The plan does not state the image the boot disk is made from. An image such as Windows Server or RHEL carries a licence charge by the hour, which is not in the figure.
+  - name: tier 1 networking
+    charge: fixed
+    when: 'told && (attr("network_performance_config[0].total_egress_bandwidth_tier", "") == "TIER_1" || !configured("network_performance_config") && ref_attr("source_instance_template", "google_compute_instance_template", "network_performance_config[0].total_egress_bandwidth_tier", "") == "TIER_1")'
+    reason: Tier 1 networking has a price for each hour the VM runs, which depends on its bandwidth. It is not priced yet.
+  - name: flexible start
+    when: 'told && (configured("scheduling") ? attr("scheduling[0].provisioning_model", "STANDARD") : ref_attr("source_instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD")) == "FLEX_START"'
+    reason: A flex-start VM has prices of its own, and is deleted after max_run_duration. The estimate has it at the on-demand price for the whole month, which is more than it costs.
+  - name: limited run time
+    note: true
+    when: 'told && (configured("scheduling") ? attr("scheduling[0].max_run_duration", []).size() : ref_attr("source_instance_template", "google_compute_instance_template", "scheduling[0].max_run_duration", []).size()) > 0 && (configured("scheduling") ? attr("scheduling[0].provisioning_model", "STANDARD") : ref_attr("source_instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD")) != "FLEX_START"'
+    reason: Google stops or deletes the VM after max_run_duration. The estimate has it for the whole month, which is more than it costs.
   - name: confidential vm
     when: 'told && (attr("confidential_instance_config", []).size() > 0 || ref_attr("source_instance_template", "google_compute_instance_template", "confidential_instance_config", []).size() > 0)'
     reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
   - name: external ip free hour
     note: true
-    when: 'told && public && !spot'
+    when: 'runs && told && public && !spot'
     reason: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
   - name: other data transfer
     reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
@@ -211,7 +243,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
+    when: 'runs && told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[t in table("core_sku") ? t : s]))))'
     where_not_ending:
@@ -224,7 +256,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "m2" && t in table("shapes"))))'
+    when: 'runs && told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "m2" && t in table("shapes"))))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + "Memory Optimized Upgrade Premium for Memory-optimized Instance Core")))'
     unsold: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + "upgrade premium on a vCPU of the " + s + " series")))'
@@ -235,7 +267,7 @@ components:
     class: ondemand
     category: Compute
     unit: GiB-Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
+    when: 'runs && told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[t in table("ram_sku") ? t : s]))))'
     where_not_ending:
@@ -248,7 +280,7 @@ components:
     class: ondemand
     category: Compute
     unit: GiB-Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "m2" && t in table("shapes"))))'
+    when: 'runs && told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "m2" && t in table("shapes"))))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + "Memory Optimized Upgrade Premium for Memory-optimized Instance Ram")))'
     unsold: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + "upgrade premium on memory of the " + s + " series")))'
@@ -259,7 +291,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"])))'
+    when: 'runs && told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"])))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + (t == "f1-micro" ? "Micro Instance with burstable CPU" : "Small Instance with 1 VCPU"))))'
     unsold: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + t)))'
@@ -269,7 +301,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku"))))'
+    when: 'runs && (told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku")))))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + table("custom_core_sku")[s])))'
     where_not_ending:
@@ -281,7 +313,7 @@ components:
     class: ondemand
     category: Compute
     unit: GiB-Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku"))))'
+    when: 'runs && (told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku")))))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + table("custom_ram_sku")[s])))'
     where_not_ending:
@@ -294,7 +326,7 @@ components:
     class: ondemand
     category: Compute
     unit: GiB-Hours
-    when: 'told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && s in table("extended_ram_sku"))))'
+    when: 'runs && (told && !sole && cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && s in table("extended_ram_sku")))))'
     where_starts:
       description: 'cel.bind(t, machine, cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (spot ? "Spot Preemptible " : "") + table("extended_ram_sku")[s])))'
     where_not_ending:
@@ -326,9 +358,11 @@ components:
     class: ondemand
     category: Storage
     unit: GiB-Months
-    when: 'told && cel.bind(t, machine, t in table("machine_ssd") || (own_scratch ? attr("scratch_disk", []).size() : ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH").size()) > 0)'
+    when: 'runs && (told && cel.bind(t, machine, t in table("machine_ssd") || (own_scratch ? attr("scratch_disk", []).size() : ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH").size()) > 0))'
     where_starts:
-      description: 'cel.bind(t, machine, cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"))'
+      description: 'cel.bind(t, machine, cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs" : "SSD backed Local Storage"))'
+    where_without:
+      description: 'spot ? "" : "attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: 'cel.bind(t, machine, t in table("machine_ssd") ? int(table("machine_ssd")[t]) : own_scratch ? attr("scratch_disk", []).size() * attr("scratch_disk[0].size", 375) : cel.bind(l, ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH"), l.size() * (has(l[0].disk_size_gb) && int(l[0].disk_size_gb) > 0 ? int(l[0].disk_size_gb) : 375)))'
@@ -337,7 +371,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'told && cel.bind(t, machine, t in table("machine_gpus") || accelerators == 1 && accelerator.replace("-vws", "") in table("gpu_sku"))'
+    when: 'runs && (told && cel.bind(t, machine, t in table("machine_gpus") || accelerators == 1 && accelerator.replace("-vws", "") in table("gpu_sku")))'
     where_starts:
       description: 'table("gpu_sku")[cel.bind(t, machine, t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : accelerator.replace("-vws", ""))] + (spot ? " attached to Spot Preemptible VMs" : " running in")'
     unsold: '(spot ? "Spot " : "") + cel.bind(t, machine, t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : accelerator.replace("-vws", "")) + " GPU"'
@@ -348,7 +382,7 @@ components:
     category: Networking
     unit: Hours
     location: '"global"'
-    when: 'told && public'
+    when: 'runs && told && public'
     where_starts:
       description: 'spot ? "External IP Charge on a Spot Preemptible VM" : "External IP Charge on a Standard VM"'
     quantity: 'month_hours()'
@@ -358,7 +392,7 @@ components:
     category: Compute
     unit: Hours
     location: '"global"'
-    when: 'told && cel.bind(i, image, cel.bind(k, i.lastIndexOf("win"), k < 0 ? "" : cel.bind(w, i.substring(k).split("-", 4), w.size() < 3 || w[1] != "server" ? w[w.size() > 1 ? 1 : 0] : w[2])) in table("windows_licence") && !i.contains("byol")) && cel.bind(t, machine, (t in table("shapes") || t in table("shared_vcpus") || t.contains("custom-") && numbers(t, "-").size() == 2))'
+    when: 'runs && (told && cel.bind(i, image, cel.bind(k, i.lastIndexOf("win"), k < 0 ? "" : cel.bind(w, i.substring(k).split("-", 4), w.size() < 3 || w[1] != "server" ? w[w.size() > 1 ? 1 : 0] : w[2])) in table("windows_licence") && !i.contains("byol")) && cel.bind(t, machine, (t in table("shapes") || t in table("shared_vcpus") || t.contains("custom-") && numbers(t, "-").size() == 2)))'
     where:
       description: 'cel.bind(t, machine, cel.bind(d, cel.bind(i, image, table("windows_licence")[cel.bind(k, i.lastIndexOf("win"), k < 0 ? "" : cel.bind(w, i.substring(k).split("-", 4), w.size() < 3 || w[1] != "server" ? w[w.size() > 1 ? 1 : 0] : w[2]))]), t == "f1-micro" || t == "g1-small" ? d.replace(" (CPU cost)", "").replace(" on VM", "") + " on " + t : d))'
     quantity: 'month_hours() * cel.bind(t, machine, (t in table("shared_vcpus") ? int(table("shared_vcpus")[t]) : t in table("shapes") ? int(table("shapes")[t].split(" ")[0]) / 100 : cel.bind(n, numbers(t, "-"), n.size() == 2 ? n[0] : 0)))'
@@ -368,7 +402,7 @@ components:
     category: Compute
     unit: Hours
     location: '"global"'
-    when: 'told && cel.bind(i, image, cel.bind(k, i.lastIndexOf("sles-"), k < 0 ? "" : i.substring(k).split("-", 3)[1]) in table("suse_licence") && !i.contains("sap") && !i.contains("byos") && !i.contains("chost")) && cel.bind(t, machine, (t in table("shapes") || t in table("shared_vcpus") || t.contains("custom-") && numbers(t, "-").size() == 2))'
+    when: 'runs && (told && cel.bind(i, image, cel.bind(k, i.lastIndexOf("sles-"), k < 0 ? "" : i.substring(k).split("-", 3)[1]) in table("suse_licence") && !i.contains("sap") && !i.contains("byos") && !i.contains("chost")) && cel.bind(t, machine, (t in table("shapes") || t in table("shared_vcpus") || t.contains("custom-") && numbers(t, "-").size() == 2)))'
     where:
       description: 'cel.bind(i, image, table("suse_licence")[cel.bind(k, i.lastIndexOf("sles-"), k < 0 ? "" : i.substring(k).split("-", 3)[1])]) + cel.bind(t, machine, t == "f1-micro" || t == "g1-small" ? " on " + t : cel.bind(v, (t in table("shared_vcpus") ? int(table("shared_vcpus")[t]) : t in table("shapes") ? int(table("shapes")[t].split(" ")[0]) / 100 : cel.bind(n, numbers(t, "-"), n.size() == 2 ? n[0] : 0)), v < 4 ? " on VM with up to 3 VCPU" : v < 6 ? " on VM with 4 to 5 VCPU" : " on VM with 6 or more VCPU"))'
     quantity: 'month_hours()'

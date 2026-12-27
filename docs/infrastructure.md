@@ -371,7 +371,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.568 to the USD 121.272 before it, from price bundle c75129c215bc7f9c.
+USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.568 to the USD 121.272 before it, from price bundle 3286e10cf78e4fdc.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -443,7 +443,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle c75129c215bc7f9c.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 3286e10cf78e4fdc.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -538,7 +538,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle c75129c215bc7f9c.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 3286e10cf78e4fdc.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.

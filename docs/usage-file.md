@@ -571,7 +571,7 @@ resources:
 | `standard_calls`, `extensible_calls` | `google_apigee_organization` | The API calls a month that Standard proxies and Extensible proxies take. No fallback. |
 | `security_calls`       | `google_apigee_addons_config` | The API calls a month that Advanced API Security reads. No fallback. |
 | `analytics_calls`      | `google_apigee_environment_addons_config` | The API calls a month that API Analytics reads. No fallback. |
-| `nodes`, `data_processed_gb` | `google_integration_connectors_connection` | The nodes that run on average, the fewest it keeps when it is not stated, and the GiB it receives and sends in a month. No fallback for the last. |
+| `nodes`, `data_processed_gb` | `google_integration_connectors_connection` | The nodes that run on average, and when it is not stated the fewest the plan keeps, or the 2 Google starts with; and the GiB it receives and sends in a month. No fallback for the last. |
 | `executions`           | `google_integrations_client` | The integrations run in a month. No fallback. |
 | `storage_gb`, `requests`, `complex_requests`, `multi_operation_requests` | `google_healthcare_fhir_store`, `google_healthcare_hl7_v2_store`, `google_healthcare_dicom_store` | The GiB the store keeps on average, with its indexes, and its requests in a month, by kind. No fallback. |
 | `image_storage_gb`     | `google_healthcare_dicom_store` | The GiB of DICOM files the store keeps on average. No fallback. |

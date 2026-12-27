@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 399.528
+month 2026-12, 744 hours; before 0, after 427.1304
 google_compute_backend_bucket.site
   unsupported: enable_cdn is set, which has a charge Costroid does not price yet
 google_compute_global_forwarding_rule.apis
@@ -12,6 +12,9 @@ google_compute_global_forwarding_rule.internal_frankfurt
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.internal_tel_aviv
   after proxy instances: 2232 Hours x 0.0361 USD = 80.5752 USD, B5F3-DB9F-0B1C0 in me-west1, defaulted_attribute: proxy_instances defaulted to 3: Google runs three proxies for a rule at the least
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.other_project
+  after first five rules: 744 Hours x 0.0371 USD = 27.6024 USD, DEE3-C42E-3E4D0 in global, complete
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.queue[0]
   after first five internal rules: 744 Hours x 0.0411 USD = 30.5784 USD, D0A5-9FB5-3CA00 in europe-west3, complete

@@ -42,7 +42,7 @@ not_priced:
     reason: The node template's node type is not known, or is not one this release prices. It prices the n1 and n2 node types, whose names state their vCPUs and GB of memory.
   - name: autoscaling
     when: 'attr("autoscaling_policy", []).size() > 0'
-    reason: The group scales with load. It is priced at its initial size.
+    reason: The group scales with load. It is priced at its initial size, or at the fewest nodes it keeps when the plan states no size.
   - name: sustained use discount
     note: true
     reason: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
@@ -58,7 +58,7 @@ components:
     when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
     where_starts:
       description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), table("sole_core_sku")[n.split("-")[0]])'
-    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[0] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[0] * (known("autoscaling_policy[0].min_nodes") && attr("autoscaling_policy[0].min_nodes", 0) > 1 ? attr("initial_size", attr("autoscaling_policy[0].min_nodes", 0), "the plan states no size but the fewest nodes the group keeps") : attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed"))'
   - name: node memory
     service: Compute Engine
     class: ondemand
@@ -67,7 +67,7 @@ components:
     when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
     where_starts:
       description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), table("sole_ram_sku")[n.split("-")[0]])'
-    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[1] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[1] * (known("autoscaling_policy[0].min_nodes") && attr("autoscaling_policy[0].min_nodes", 0) > 1 ? attr("initial_size", attr("autoscaling_policy[0].min_nodes", 0), "the plan states no size but the fewest nodes the group keeps") : attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed"))'
   - name: premium on vcpus
     service: Compute Engine
     class: ondemand
@@ -76,7 +76,7 @@ components:
     when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
     where_starts:
       description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), "Sole Tenancy Premium for " + table("sole_core_sku")[n.split("-")[0]])'
-    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[0] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[0] * (known("autoscaling_policy[0].min_nodes") && attr("autoscaling_policy[0].min_nodes", 0) > 1 ? attr("initial_size", attr("autoscaling_policy[0].min_nodes", 0), "the plan states no size but the fewest nodes the group keeps") : attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed"))'
   - name: premium on memory
     service: Compute Engine
     class: ondemand
@@ -85,4 +85,4 @@ components:
     when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
     where_starts:
       description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), "Sole Tenancy Premium for " + table("sole_ram_sku")[n.split("-")[0]])'
-    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[1] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[1] * (known("autoscaling_policy[0].min_nodes") && attr("autoscaling_policy[0].min_nodes", 0) > 1 ? attr("initial_size", attr("autoscaling_policy[0].min_nodes", 0), "the plan states no size but the fewest nodes the group keeps") : attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed"))'

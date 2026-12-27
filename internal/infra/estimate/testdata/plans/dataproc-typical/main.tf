@@ -120,3 +120,62 @@ resource "google_dataproc_cluster" "steady" {
     }
   }
 }
+
+# An N4 machine takes no Persistent Disk.
+resource "google_dataproc_cluster" "hyperdisk" {
+  name   = "hyperdisk"
+  region = "europe-west3"
+  cluster_config {
+    master_config {
+      num_instances = 1
+      machine_type  = "n4-standard-4"
+    }
+    worker_config {
+      num_instances = 2
+      machine_type  = "n4-standard-4"
+    }
+  }
+}
+
+# Its secondary workers have the workers' boot disk, of 1,000 GiB at the most.
+resource "google_dataproc_cluster" "disks" {
+  name   = "disks"
+  region = "europe-west3"
+  cluster_config {
+    worker_config {
+      num_instances = 2
+      machine_type  = "n2-standard-4"
+      disk_config {
+        boot_disk_type    = "pd-ssd"
+        boot_disk_size_gb = 2000
+      }
+    }
+    preemptible_worker_config {
+      num_instances = 10
+    }
+  }
+}
+
+# A group of nodes for the drivers of its jobs.
+resource "google_dataproc_cluster" "drivers" {
+  name   = "drivers"
+  region = "europe-west3"
+  cluster_config {
+    master_config {
+      machine_type = "n2-standard-4"
+    }
+    worker_config {
+      num_instances = 2
+      machine_type  = "n2-standard-4"
+    }
+    auxiliary_node_groups {
+      node_group {
+        roles = ["DRIVER"]
+        node_group_config {
+          num_instances = 5
+          machine_type  = "n2-standard-8"
+        }
+      }
+    }
+  }
+}

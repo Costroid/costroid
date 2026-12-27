@@ -2078,10 +2078,14 @@
   "gcp:compute/firewall:Firewall": {
    "as": "google_compute_firewall",
    "kinds": {
+    "enable_logging": "bool",
     "log_config": "list"
    },
    "one": [
     "log_config"
+   ],
+   "computed": [
+    "enable_logging"
    ]
   },
   "gcp:compute/firewallPolicy:FirewallPolicy": {
@@ -3176,7 +3180,8 @@
   "gcp:compute/regionNetworkEndpointGroup:RegionNetworkEndpointGroup": {
    "as": "google_compute_region_network_endpoint_group",
    "kinds": {
-    "network_endpoint_type": "string"
+    "network_endpoint_type": "string",
+    "psc_target_service": "string"
    }
   },
   "gcp:compute/regionNetworkFirewallPolicy:RegionNetworkFirewallPolicy": {
@@ -3712,7 +3717,18 @@
    ]
   },
   "gcp:compute/uRLMap:URLMap": {
-   "as": "google_compute_url_map"
+   "as": "google_compute_url_map",
+   "kinds": {
+    "header_action": "list",
+    "header_action[].request_headers_to_add": "list",
+    "path_matcher": "list",
+    "path_matcher[].header_action": "list",
+    "path_matcher[].header_action[].request_headers_to_add": "list"
+   },
+   "one": [
+    "header_action",
+    "path_matcher[].header_action"
+   ]
   },
   "gcp:compute/vPNGateway:VPNGateway": {
    "as": "google_compute_vpn_gateway",

@@ -13,7 +13,8 @@ provider "google" {
   access_token = "invented-token"
 }
 
-# terraform.tfstate has each VM as an e2-standard-4 with no tag and Debian 12.
+# terraform.tfstate has each VM as a running e2-standard-4 with no tag and
+# Debian 12.
 # The provider writes the storage pool of a boot disk as an empty text where
 # there is none.
 resource "google_compute_instance" "resized" {
@@ -63,5 +64,42 @@ resource "google_compute_instance" "tagged" {
   network_interface {
     network = "default"
     access_config {}
+  }
+}
+
+# A VM that the change stops is charged for its disk alone.
+resource "google_compute_instance" "night" {
+  name           = "night"
+  machine_type   = "e2-standard-4"
+  desired_status = "TERMINATED"
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-12"
+      size  = 100
+      type  = "pd-balanced"
+    }
+  }
+  network_interface {
+    network = "default"
+    access_config {}
+  }
+}
+
+resource "google_compute_instance" "weekend" {
+  name           = "weekend"
+  machine_type   = "e2-standard-4"
+  desired_status = "SUSPENDED"
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-12"
+      size  = 100
+      type  = "pd-balanced"
+    }
+  }
+  network_interface {
+    network = "default"
+    access_config {
+      nat_ip = "203.0.113.10"
+    }
   }
 }

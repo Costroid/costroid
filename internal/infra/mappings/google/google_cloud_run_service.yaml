@@ -94,8 +94,8 @@ tables:
       us-west8: "Tier 1"
 let:
   region: 'attr("location").lowerAscii()'
-  priced: 'region in table("tiers")'
-  tier: 'table("tiers")[region] == "Tier 2" ? " Tier 2" : ""'
+  priced: 'region in table("tiers") || !by_request'
+  tier: 'region in table("tiers") && table("tiers")[region] == "Tier 2" ? " Tier 2" : ""'
   by_request: '(known("template[0].metadata[0].annotations") ? attr("template[0].metadata[0].annotations[\"run.googleapis.com/cpu-throttling\"]", "") : "") != "false"'
   manual: '(known("metadata[0].annotations") ? attr("metadata[0].annotations[\"run.googleapis.com/scalingMode\"]", "") : "") == "manual"'
   by_hand: 'cel.bind(l, known("metadata[0].annotations") ? attr("metadata[0].annotations[\"run.googleapis.com/manualInstanceCount\"]", "") : "", l == "" ? 0 : int(l))'
@@ -116,7 +116,7 @@ let:
   memory: 'quantities("template[0].spec[0].containers[].resources[0].limits.memory", "512Mi", "Ki")'
 not_priced:
   - name: region
-    when: '!(region in table("tiers"))'
+    when: '!priced'
     reason: The pricing page read names no price tier for this region, so nothing is priced.
   - name: gpu
     when: 'attr("template[0].spec[0].containers", []).exists(c, has(c.resources) && c.resources.size() > 0 && has(c.resources[0].limits) && c.resources[0].limits != null && "nvidia.com/gpu" in c.resources[0].limits)'
@@ -133,8 +133,8 @@ components:
     category: Compute
     unit: Seconds
     when: 'priced && least_instances > 0'
-    where:
-      description: 'by_request ? "Services Min Instance CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    where_starts:
+      description: 'by_request ? "Services Min Instance CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing)"'
     times: "0.001"
     quantity: 'least_billed * cpu'
   - name: minimum instances memory
@@ -153,8 +153,8 @@ components:
     category: Compute
     unit: Seconds
     when: 'priced && (by_request || !manual)'
-    where:
-      description: 'by_request ? "Services CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    where_starts:
+      description: 'by_request ? "Services CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing)"'
     times: "0.001"
     quantity: 'used_billed * cpu'
   - name: memory

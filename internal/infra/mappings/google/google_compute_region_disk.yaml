@@ -43,7 +43,7 @@ components:
     unit: Months
     when: 'cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && known("provisioned_iops") && attr("provisioned_iops", 0) > (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
     where_starts:
-      description: 'table("iops_sku")[attr("type", "pd-standard")] + " in"'
+      description: 'table("iops_sku")[attr("type", "pd-standard")]'
     unsold: '"provisioned iops for a disk of type " + attr("type", "pd-standard")'
     quantity: 'cel.bind(t, attr("type", "pd-standard"), attr("provisioned_iops", 0) - (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
   - name: provisioned throughput

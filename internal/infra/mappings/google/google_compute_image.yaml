@@ -40,6 +40,6 @@ components:
     unit: GiB-Months
     when: 'place.contains("-")'
     where_starts:
-      description: '"Storage Image in "'
+      description: '"Storage Image"'
     unsold: '"image storage"'
     quantity: 'usage("stored_gb")'

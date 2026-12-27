@@ -33,7 +33,7 @@ let:
   shaped: 'told && machine in table("shapes") && series in ["c2", "c2d", "e2", "g2", "n1", "n2", "n2d", "n4"]'
   replicas: 'attr("dedicated_resources[0].min_replica_count")'
   # Google names an E2 machine two ways, by the region.
-  older: 'region() in ["africa-south1", "asia-northeast2", "asia-southeast2", "australia-southeast2", "europe-central2", "europe-north1", "europe-southwest1", "europe-west8", "me-central2", "me-west1", "southamerica-west1", "us-east5", "us-south1", "us-west3"]'
+  older: 'region() in ["africa-south1", "asia-northeast2", "asia-southeast2", "australia-southeast2", "europe-central2", "europe-north1", "europe-southwest1", "europe-west12", "europe-west8", "me-central1", "me-central2", "me-west1", "southamerica-west1", "us-east5", "us-south1", "us-west3"]'
   model: 'series.upperAscii() + (series == "e2" && !older ? " Instance " : " Predefined Instance ")'
   # In hundredths of a vCPU and of a GiB.
   vcpus: 'int(table("shapes")[machine].split(" ")[0])'

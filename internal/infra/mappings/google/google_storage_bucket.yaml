@@ -66,6 +66,9 @@ components:
       description: 'table("classes")[attr("storage_class", "STANDARD")] + " Storage "'
     where_not_ending:
       description: '" (Early Delete)"'
+    # The copy of a dual-region is a price of its own in each of its regions.
+    where_without:
+      description: '" Dual-region"'
     unsold: 'attr("storage_class", "STANDARD") + " storage"'
     quantity: usage("storage_gb")
   - name: class a operations

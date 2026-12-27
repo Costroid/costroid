@@ -17,5 +17,8 @@
   {"id": "0415-6039-24CD", "description": "Rapid Cache Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.000171"]], "family": "Storage", "group": "RapidCache"},
   {"id": "F6B6-87F8-2389", "description": "Rapid Cache Ingest", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0047"]], "family": "Storage", "group": "RapidCache"},
   {"id": "CA55-42C6-B1F1", "description": "Rapid Cache Data Transfer Out", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.00091"]], "family": "Storage", "group": "RapidCache"},
-  {"id": "1302-8342-F592", "description": "Rapid Cache Data Transfer Out Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000029"]], "family": "Storage", "group": "RapidCache"}
+  {"id": "1302-8342-F592", "description": "Rapid Cache Data Transfer Out Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000029"]], "family": "Storage", "group": "RapidCache"},
+  {"id": "BA45-D7D7-2F8E", "description": "Standard Storage Frankfurt Dual-region", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0386"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "4E36-458A-0391", "description": "Standard Storage Frankfurt/London Dual-region", "place": "europe-west2+europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0386"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "E5F0-6A5D-7BAD", "description": "Standard Storage US Regional", "place": "us-central1+us-east1+us-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0291"]], "family": "Storage", "group": "RegionalStorage"}
 ]}

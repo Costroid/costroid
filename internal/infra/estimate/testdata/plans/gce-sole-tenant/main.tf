@@ -73,3 +73,15 @@ resource "google_compute_node_group" "israel_n1" {
   node_template = google_compute_node_template.israel_n1.id
   initial_size  = 1
 }
+
+# It states no size, and never has fewer than three nodes.
+resource "google_compute_node_group" "scaled" {
+  name          = "scaled"
+  zone          = "europe-west3-a"
+  node_template = google_compute_node_template.dedicated.id
+  autoscaling_policy {
+    mode      = "ON"
+    min_nodes = 3
+    max_nodes = 5
+  }
+}

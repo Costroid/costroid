@@ -1,0 +1,15 @@
+version: 1
+resources:
+  google_firestore_database.orders:
+    stored_gb: 40
+    document_reads: 12000000
+    document_writes: 2500000
+    document_deletes: 300000
+  google_storage_bucket.files:
+    storage_gb: 500
+    class_a_operations: 0
+    class_b_operations: 0
+  google_compute_snapshot.ledger:
+    stored_gb: 120
+  google_compute_image.base:
+    stored_gb: 8

@@ -1,5 +1,9 @@
 schema: costroid.mapping/v1
 sources:
+  - url: https://cloud.google.com/products/compute/pricing/compute-optimized
+    retrieved: 2026-12-27
+    for: the memory of c2d-highcpu-56. The page writes 128 GiB, and its price is that of 56 vCPUs and 112 GiB at the rates of the series
+    quote: "c2d-highcpu-56 56 128 GiB $2.098936 / 1 hour"
   - url: https://cloud.google.com/products/compute/pricing/general-purpose
     retrieved: 2026-12-20
     for: the vCPUs and memory of each predefined machine type of the N1, N2, N2D, E2, C3, N4 and T2D series, read from the page's tables of machine types
@@ -131,7 +135,7 @@ tables:
       c2d-highcpu-8: "800 1600"
       c2d-highcpu-16: "1600 3200"
       c2d-highcpu-32: "3200 6400"
-      c2d-highcpu-56: "5600 12800"
+      c2d-highcpu-56: "5600 11200"
       c2d-highcpu-112: "11200 22400"
       c2d-highmem-2: "200 1600"
       c2d-highmem-4: "400 3200"
@@ -731,8 +735,10 @@ tables:
       europe-north2: Stockholm
       europe-southwest1: Madrid
       europe-west10: Berlin
+      europe-west12: Turin
       europe-west8: Milan
       europe-west9: Paris
+      me-central1: Doha
       me-central2: Dammam
       me-west1: Israel
       us-south1: Dallas
@@ -744,7 +750,7 @@ tables:
       pd-balanced: Balanced PD Capacity
       pd-ssd: SSD backed PD Capacity
       pd-extreme: Extreme PD Capacity
-      hyperdisk-balanced: Hyperdisk Balanced Capacity
+      hyperdisk-balanced: Hyperdisk Balanced Capacity in
       hyperdisk-extreme: Hyperdisk Extreme Capacity
       hyperdisk-throughput: Hyperdisk Throughput Capacity
       hyperdisk-ml: Hyperdisk ML Capacity
@@ -759,9 +765,9 @@ tables:
     description: The start of the description of the SKU that prices one provisioned IOPS a month, by disk type.
     values:
       pd-extreme: Extreme PD IOPS
-      hyperdisk-balanced: Hyperdisk Balanced IOPS
-      hyperdisk-extreme: Hyperdisk Extreme IOPS
-      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability IOPS
+      hyperdisk-balanced: Hyperdisk Balanced IOPS in
+      hyperdisk-extreme: Hyperdisk Extreme IOPS in
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability IOPS in
   throughput_sku:
     description: The start of the description of the SKU that prices one provisioned MBps a month, by disk type.
     values:

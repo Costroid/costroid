@@ -4,6 +4,14 @@ type: google_dataproc_cluster
 provider_version: 8.12.0
 schema_version: 1
 sources:
+  - url: https://docs.cloud.google.com/dataproc/docs/concepts/compute/secondary-vms
+    retrieved: 2026-12-05
+    for: the boot disk of a secondary worker whose plan names none
+    quote: "As a default, secondary workers are created with the smaller of 1000GB or the primary worker boot disk size."
+  - url: https://docs.cloud.google.com/dataproc/docs/concepts/compute/supported-machine-types
+    retrieved: 2026-10-26
+    for: the boot disk of a node whose plan names no disk type
+    quote: "selects hyperdisk-balanced as the boot-disk type if machine type is C4, N4 or N4D."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -65,6 +73,10 @@ let:
   x_sold: 'compute && !flexible && !mixed && x_count > 0 && w_type in table("shapes") && !w_type.startsWith("m2-")'
   vcpus: 'int(table("shapes")[m_type].split(" ")[0]) * m_count + (w_count + x_count > 0 ? int(table("shapes")[w_type].split(" ")[0]) * (w_count + x_count) : 0)'
 not_priced:
+  - name: driver nodes
+    charge: fixed
+    when: 'known("cluster_config[0].auxiliary_node_groups") && attr("cluster_config[0].auxiliary_node_groups", []).size() > 0'
+    reason: The cluster has a group of nodes that run the drivers of its jobs. Their VMs and disks are not priced here.
   - name: virtual cluster
     when: '!compute'
     reason: A cluster on Google Kubernetes Engine pays a fee for each vCPU of the node pools it runs on, which the plan does not state. The node pools are priced on their own resources.
@@ -130,7 +142,7 @@ components:
     unit: GiB-Months
     when: 'm_sold'
     where_starts:
-      description: 'table("disk_sku")[known_later("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type", "pd-standard")]'
+      description: 'table("disk_sku")[known_later("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_type", m_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard")]'
     quantity: '(known_later("cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb", 500, "Dataproc makes 500 GiB boot disks when the plan names no size")) * m_count'
   - name: master local ssds
     service: Compute Engine
@@ -139,7 +151,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && m_type in table("machine_ssd") || (known_later("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds", 0)) > 0) && m_sold'
     where_starts:
-      description: 'cel.bind(k, m_type in table("ssd_sku") ? m_type : m_type.split("-")[0], m_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+      description: 'cel.bind(k, m_type in table("ssd_sku") ? m_type : m_type.split("-")[0], m_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage")'
+    where_without:
+      description: '"attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: '(m_type in table("machine_ssd") ? int(table("machine_ssd")[m_type]) : 375 * (known_later("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds", 0))) * m_count'
@@ -176,7 +190,7 @@ components:
     unit: GiB-Months
     when: 'w_sold'
     where_starts:
-      description: 'table("disk_sku")[known_later("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type", "pd-standard")]'
+      description: 'table("disk_sku")[known_later("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type", w_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard")]'
     quantity: '(known_later("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb", 500, "Dataproc makes 500 GiB boot disks when the plan names no size")) * w_count'
   - name: worker local ssds
     service: Compute Engine
@@ -185,7 +199,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && w_type in table("machine_ssd") || (known_later("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds", 0)) > 0) && w_sold'
     where_starts:
-      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage")'
+    where_without:
+      description: '"attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: '(w_type in table("machine_ssd") ? int(table("machine_ssd")[w_type]) : 375 * (known_later("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds", 0))) * w_count'
@@ -222,8 +238,8 @@ components:
     unit: GiB-Months
     when: 'x_sold'
     where_starts:
-      description: 'table("disk_sku")[known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type", "pd-standard")]'
-    quantity: '(known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb", 500, "Dataproc makes 500 GiB boot disks when the plan names no size")) * x_count'
+      description: 'table("disk_sku")[known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type", attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_type", w_type.split("-")[0] in ["c4", "n4", "n4d"] ? "hyperdisk-balanced" : "pd-standard"), "secondary workers have the boot disk of the workers")]'
+    quantity: '(known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb", attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb", 500) > 1000 ? 1000 : attr("cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb", 500), "secondary workers have a boot disk of the workers'' size, and of 1,000 GiB at the most")) * x_count'
   - name: secondary worker local ssds
     service: Compute Engine
     class: ondemand
@@ -231,7 +247,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && w_type in table("machine_ssd") || (known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds", 0)) > 0) && x_sold'
     where_starts:
-      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in")'
+      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs" : "SSD backed Local Storage")'
+    where_without:
+      description: 'spot ? "" : "attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: '(w_type in table("machine_ssd") ? int(table("machine_ssd")[w_type]) : 375 * (known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds", 0))) * x_count'
