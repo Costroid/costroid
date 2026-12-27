@@ -63,7 +63,7 @@ func withReviews(logs []*rolloutLog) []adapter.Request {
 		tokens adapter.Tokens
 	}
 	var all []adapter.Request
-	settled, named := map[response]bool{}, map[string]bool{}
+	settled := map[response]bool{}
 	for _, log := range logs {
 		before := len(all)
 		for _, request := range log.requests {
@@ -72,13 +72,13 @@ func withReviews(logs []*rolloutLog) []adapter.Request {
 			}
 		}
 		for _, request := range all[before:] {
-			settled[response{request.ID, request.Tokens}], named[request.ID] = true, true
+			settled[response{request.ID, request.Tokens}] = true
 		}
 	}
 	for _, log := range logs {
 		for _, review := range log.reviews {
-			if !named[review.ID] {
-				named[review.ID] = true
+			if key := (response{review.ID, review.Tokens}); !settled[key] {
+				settled[key] = true
 				all = append(all, review)
 			}
 		}
