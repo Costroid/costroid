@@ -128,6 +128,10 @@ sources:
     retrieved: 2026-12-25
     for: an ebs_block_device that states no volume_type is a gp2, unless the image holds the device
     quote: "Defaults to `gp2`."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/instance.html.markdown
+    retrieved: 2026-12-27
+    for: an instance of a host resource group runs on its hosts, whether it states that tenancy or none
+    quote: "If you specify an ARN, omit the `tenancy` parameter or set it to `host`."
 usage:
   spot_price_percent:
     kind: number
@@ -185,7 +189,7 @@ let:
   other_version: 'version != "$Latest" && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") == "known" && (ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "latest_version") == "known" ? (version == "$Default" ? string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "default_version", 0)) : version) != string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "latest_version")) : version != "$Default" || !ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "update_default_version", false))'
   template: 'from_template && !other_version && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") != "unresolved"'
   instance_type: 'known("instance_type") || !from_template || other_version || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_type") == "unset" ? attr("instance_type") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_type")'
-  tenancy: 'known("tenancy") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy") == "unset" ? attr("tenancy", "default") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy")'
+  tenancy: 'known("tenancy") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy") == "unset" ? attr("tenancy", configured("host_resource_group_arn") ? "host" : "default") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy")'
   monitored: 'known("monitoring") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled") == "unset" ? attr("monitoring", false) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled")'
   cpu_credits: 'known("credit_specification[0].cpu_credits") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") == "unset" ? attr("credit_specification[0].cpu_credits", instance_type.startsWith("t2.") ? "standard" : "unlimited") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits")'
   # The template's volumes, without the ones the instance states itself.

@@ -529,3 +529,19 @@ func TestAReplicaOfAKeyRotatedOnDemandPaysForItsVersions(t *testing.T) {
 		t.Errorf("a key and its replica cost %s, and %s once the replica holds two versions more", none, twice)
 	}
 }
+
+// TestAnInstanceOfAHostResourceGroupRunsOnItsHosts leaves the tenancy out, as
+// the provider asks for beside such a group.
+func TestAnInstanceOfAHostResourceGroupRunsOnItsHosts(t *testing.T) {
+	f := newFixture(t)
+	instance := func(more, unknown, block string) string {
+		month, _ := pricedMonth(t, f, "", planning{"aws_instance.main", "create", "", `{"instance_type": "m7i.large"` + more + `}`, unknown, block})
+		return month
+	}
+	group := `, "host_resource_group_arn": "arn:aws:resource-groups:eu-central-1:123456789012:group/hosts"`
+	stated := instance(group+`, "tenancy": "host"`, "", `{"host_resource_group_arn": {}, "tenancy": {}}`)
+	left := instance(group, `{"tenancy": true}`, `{"host_resource_group_arn": {}}`)
+	if shared := instance("", `{"tenancy": true}`, `{}`); left != stated || shared == stated {
+		t.Errorf("an instance of a group of hosts costs %s with no tenancy stated and %s with one, and a shared one %s", left, stated, shared)
+	}
+}
