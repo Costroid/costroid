@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 0, after 5797
+azurerm_log_analytics_cluster.main
+  after commitment: 31 Days x 187 USD = 5797 USD, d864ee00-b8b0-4d36-b7ec-f8e88accb204/DZH318Z0BQLB/026H/100 GB Commitment Tier Capacity Reservation/Consumption/0 in westeurope, complete
+  left out data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
+  priced elsewhere retention: The data the workspaces of the cluster keep is charged on each workspace.
+azurerm_log_analytics_linked_service.cluster
+  free: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs azurerm_log_analytics_workspace
+azurerm_log_analytics_workspace.alone
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
+azurerm_log_analytics_workspace.linked
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
+  note on linked cluster: A linked service of the plan names this workspace. Where it links a cluster, by write_access_id, Azure bills the data the workspace takes in on the cluster alone. Leave ingested_gb out of the usage file then.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
