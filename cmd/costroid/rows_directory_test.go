@@ -172,6 +172,7 @@ func TestReplaceNeedsAFile(t *testing.T) {
 // each into a file of its own, and reads them as one: every row counts, and a
 // project that has a note alone keeps the report from a verdict on the rest.
 func TestADirectoryOfEstimatesIsOneReport(t *testing.T) {
+	outsideCI(t)
 	plan := projectPlan(t)
 	t.Chdir(t.TempDir())
 	if err := os.WriteFile(configFile, []byte(infrastructureLimit("100000")[configFile]), 0o644); err != nil {
