@@ -8,6 +8,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - An infrastructure estimate can hold more than it did, for a plan that did not change. The OS disk of an Azure VM that states no size is priced now, and so are AWS resources whose module hands on null for a setting, and the new types below. A budget near its limit can stop a pull request that passed.
 - An amount can also be another one, up or down, where a module has a provider block of its own that reads its Region from a variable.
+- Google Cloud, more than before: most resources in us-central1, us-east1 and us-west1, which had no price; Hyperdisk Balanced disks; a Spanner instance that scales by itself and names no edition; a connection of Integration Connectors that names no nodes; the forwarding rules of a second project; a sole-tenant node group that states only `min_nodes`; and a NetApp replication between regions.
+- Google Cloud, less than before: a stopped VM or Cloud SQL instance, a Cloud SQL instance on Hyperdisk, a GKE pool on sole-tenant nodes, a delayed Cloud Run job, a `c2d-highcpu-56`, and a static address that is IPv6 or in use on a VM made from a template.
+- Google Cloud, more or less: a GKE node with a `boot_disk` block or of the C4, N4 and N4D series, and a secondary worker of Dataproc.
+- Build Google Cloud's prices again with `costroid prices build`. A bundle built by an earlier version still lacks the prices of the three American regions.
 
 ### Added
 
@@ -28,11 +32,31 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - An SSH public key of Azure's, and the action that makes its pair, are free and no longer named as unknown.
 - A GKE node pool that states no location is priced in its cluster's, also where it names the cluster by its whole id.
 - `costroid prices build` reads the prices of AWS Config in Ireland and Stockholm.
+- Google sells the E2 and N1 VMs, and many disks and databases, of us-central1, us-east1 and us-west1 by one SKU for the three. The price build now files it under each region you ask for.
+- The capacity of a Hyperdisk Balanced disk has a price, and so has a GKE or Dataproc node of the C4, N4 and N4D series that names no disk type and boots from one.
+- Firestore has a price in us-central1 and 16 more regions, and so has a Cloud Storage bucket in a region that belongs to a dual-region.
+- Static addresses, images, snapshots, local SSDs and the IOPS of `pd-extreme` have a price in the five regions that Google's price list names no city for.
+- C2 VMs and Vertex AI's E2 machines have a price in europe-west12 and me-central1, Cloud Run's processors in asia-northeast1, Vertex AI's Feature Store in europe-central2, and Cloud Run billed by instance in us-east7.
+- A VM whose `desired_status` is `TERMINATED` or `SUSPENDED` is priced at its disks alone, and a Cloud SQL instance whose `activation_policy` is `NEVER` at its storage alone.
+- Hyperdisk Balanced on Cloud SQL is named as not priced. It was priced as an SSD.
+- A Spanner instance that scales by itself and names no edition is priced as Enterprise, because Standard does not scale by itself.
+- An AlloyDB instance that states `machine_type` and no `cpu_count` has a price.
+- The `boot_disk` block of a GKE node is read. A secondary worker of Dataproc has the boot disk of the other workers, of 1,000 GiB at the most.
+- A NetApp replication between regions has a price. It was named as one within a region.
+- A connection of Integration Connectors that names no nodes is priced at two, with which Google starts it.
+- A Cloud Run job with `delay_execution` has the price of a delayed job. A volume of the `DISK` medium is named as not priced.
+- A static address on a VM made from a template, or in a rule of a NAT gateway, is no longer priced as an unused one. A regional IPv6 address is free.
+- Forwarding rules are counted for each project.
+- A firewall rule with `enable_logging`, an endpoint group to a published service and a URL map that adds request headers are named as charged by use. They were called free.
+- Tier 1 networking, flex-start and `max_run_duration` of a VM are named, and so are the external addresses of GKE nodes, confidential nodes, node auto-provisioning and the driver nodes of Dataproc.
+- The vCPUs and memory of a GKE pool on sole-tenant nodes are no longer priced twice. A sole-tenant node group that scales and states no size is priced at its `min_nodes`.
+- `c2d-highcpu-56` has 112 GiB of memory, as Google prices it.
 
 ### How we checked it
 
 - 127 published examples of Terraform, from 56 public repositories, were planned without a cloud account and priced before and after. None stopped the command. 19 of them have more priced lines, and no line that had a price changed.
 - The ten most expensive of them were worked out by hand from the price lists of AWS and Azure, and agree to the cent. Google's list needs a key, so no amount of Google's was checked this way.
+- The price rules of all 172 Google Cloud types with a price were read against Google's own pages, each with one ordinary resource and one unusual one worked out by hand. The amounts in our tests are invented. We have not yet compared an estimate with Google's live price list.
 
 ## 1.0.0-alpha.72 (2026-12-29)
 
