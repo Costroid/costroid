@@ -30,6 +30,7 @@ func TestTheWebSearchNoteReadsBackAsWritten(t *testing.T) {
 		"claude-opus-5-5 output tokens; " + unpriced:                        {3, "0"},
 		"a; web searches left out: 1, at USD 0.01 each":                     {1, "0.01"},
 		"a; web searches left out: 1, with no price in the catalog":         {1, "0"},
+		"a; web searches left out: 12, at USD 0.01 each":                    {12, "0.12"},
 		"claude-opus-5-5 output tokens; said " + priced:                     {0, "0"},
 		"claude-opus-5-5 output tokens; " + priced + "; " + priced:          {0, "0"},
 		"a; web searches left out: 0, at USD 0.01 each":                     {0, "0"},
