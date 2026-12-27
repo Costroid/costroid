@@ -190,3 +190,15 @@ resource "google_alloydb_instance" "standard" {
     cpu_count = 2
   }
 }
+
+# The type alone states the vCPUs.
+resource "google_alloydb_instance" "typed" {
+  cluster           = google_alloydb_cluster.main.name
+  instance_id       = "typed"
+  instance_type     = "SECONDARY"
+  availability_type = "ZONAL"
+
+  machine_config {
+    machine_type = "n2-highmem-4"
+  }
+}
