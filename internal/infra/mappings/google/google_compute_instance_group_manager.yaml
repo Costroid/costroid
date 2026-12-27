@@ -4,6 +4,10 @@ type: google_compute_instance_group_manager
 provider_version: 8.12.0
 schema_version: 0
 sources:
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-27
+    for: Tier 1 networking has a price of its own
+    quote: "You can configure your N2, N2D, C2, C2D, C3, C3D, C4, C4A, C4D, Z3 and M3 machine types to use per VM Tier_1 networking performance."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -150,6 +154,17 @@ not_priced:
   - name: image licence
     when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_state("version[].instance_template", "google_compute_instance_template", "disk[0].source_image") == "unknown"'
     reason: The plan does not state the image the boot disk is made from. An image such as Windows Server or RHEL carries a licence charge by the hour, which is not in the figure.
+  - name: tier 1 networking
+    charge: fixed
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "network_performance_config[0].total_egress_bandwidth_tier", "") == "TIER_1"'
+    reason: Tier 1 networking has a price for each hour a VM runs, which depends on its bandwidth. It is not priced yet.
+  - name: flexible start
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "FLEX_START"'
+    reason: A flex-start VM has prices of its own, and is deleted after max_run_duration. The estimate has it at the on-demand price for the whole month, which is more than it costs.
+  - name: limited run time
+    note: true
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].max_run_duration", []).size() > 0 && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") != "FLEX_START"'
+    reason: Google stops or deletes a VM after max_run_duration. The estimate has it for the whole month, which is more than it costs.
   - name: confidential vm
     when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "confidential_instance_config", []).size() > 0'
     reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
