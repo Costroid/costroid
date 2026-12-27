@@ -211,3 +211,16 @@ func TestATunnelEndpointIsNamed(t *testing.T) {
 		}
 	}
 }
+
+// TestAMemberOfAMultiRegionClusterRunsValkey prices a member that states no
+// engine beside one that states the only one a multi-Region cluster can have.
+func TestAMemberOfAMultiRegionClusterRunsValkey(t *testing.T) {
+	f := newFixture(t)
+	member := func(engine string) string {
+		month, _ := pricedMonth(t, f, "", planning{"aws_memorydb_cluster.main", "create", "", `{"node_type": "db.r7g.large", "num_shards": 2, "multi_region_cluster_name": "abcde-main"` + engine + `}`, "", `{"multi_region_cluster_name": {"constant_value": "abcde-main"}}`})
+		return month
+	}
+	if stated, left := member(`, "engine": "valkey"`), member(""); stated == "0" || left != stated {
+		t.Errorf("a member costs %s on Valkey and %s with no engine stated", stated, left)
+	}
+}
