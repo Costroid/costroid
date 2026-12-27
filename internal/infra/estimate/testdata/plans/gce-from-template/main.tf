@@ -135,3 +135,11 @@ resource "google_compute_instance_from_template" "sized" {
   source_instance_template = "projects/costroid-example/global/instanceTemplates/other"
   machine_type             = "e2-standard-2"
 }
+
+# Kept stopped: its disks alone are charged.
+resource "google_compute_instance_from_template" "stopped" {
+  name                     = "stopped"
+  zone                     = "europe-west3-a"
+  source_instance_template = google_compute_instance_template.app.self_link_unique
+  desired_status           = "TERMINATED"
+}
