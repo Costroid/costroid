@@ -155,7 +155,7 @@ A NAT gateway that carries the data of S3 or DynamoDB gets [the price of a GB](i
 ### What it does not know
 
 - **Your discounts.** Every figure is at list price. A savings plan or a reservation can already cover a resource. The saving is then smaller, or there is none until it ends.
-- **What you use.** A state does not hold requests, gigabytes sent or hours that a server was off. Those parts are in no figure. State them in [a usage file](infrastructure.md#the-usage-file), which `--usage` names.
+- **What you use.** A state does not hold requests, gigabytes sent or hours that a server was off. Those parts are in no figure. State them in [a usage file](usage-file.md), which `--usage` names.
 - **What was not made with Terraform.** A state holds what Terraform manages.
 - **Whether a machine is too large.** Costroid compares settings that do the same work. It does not see how busy a resource is.
 - **What changed by hand.** The state is as new as the last apply or refresh.

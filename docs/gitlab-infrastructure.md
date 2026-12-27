@@ -85,7 +85,7 @@ If your `.gitlab-ci.yml` lists its own `stages` without `test`, `init` puts the 
 - **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks and parameters hold here too, and so does [its part on large templates and SAM](infrastructure.md#large-templates-and-sam): name a bucket in `TEMPLATE_BUCKET`. For the CDK, build the template in a job of its own with no credential, keep it as that job's artifact, and add that job to `needs` of `costroid:cloudformation`.
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
-A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the note names the file.
+A `costroid-usage.yaml` in the repository's root is read as [the usage file](usage-file.md), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the note names the file.
 
 ### Price a plan your pipeline makes
 

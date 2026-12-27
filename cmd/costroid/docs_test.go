@@ -546,6 +546,54 @@ func TestDocsIndexLinksEveryPage(t *testing.T) {
 	}
 }
 
+// largestPage is what the HTML of a page of docs/ stays under, as htmlSize
+// counts it. GitHub shows no page whose HTML is over about 512 KB: a reader gets
+// an empty page, and every link into it lands nowhere. Of 48 earlier versions
+// of three files read on 2026-12-27, GitHub showed each one up to 501,543 bytes
+// of HTML and none that would have had 514,000. For these files htmlSize counts
+// 1% to 7% less than GitHub writes.
+const largestPage = 460_000
+
+// htmlSize is about how many bytes of HTML GitHub makes of a page. The tags of
+// a table's cells and of code count for much of it.
+func htmlSize(text string) int {
+	size, code := 0, false
+	for line := range strings.SplitSeq(text, "\n") {
+		switch {
+		case strings.HasPrefix(strings.TrimSpace(line), "```"):
+			code = !code
+			size += 200
+			continue
+		case code:
+			size += len(line) * 7 / 2
+			continue
+		case strings.HasPrefix(line, "|"):
+			size += 7 * (strings.Count(line, "|") - 1)
+		case strings.HasPrefix(line, "#"):
+			size += 330 + 2*len(line)
+		}
+		size += len(cellPadding.ReplaceAllString(line, " ")) + 9
+		size += 11*(strings.Count(line, "`")/2) + 13*(strings.Count(line, "**")/2)
+		size += 12*strings.Count(line, "](") + 15*strings.Count(line, "](http")
+	}
+	return size
+}
+
+var cellPadding = regexp.MustCompile(` {2,}`)
+
+// TestGitHubShowsEveryPage holds each page of docs/ to a size GitHub shows.
+func TestGitHubShowsEveryPage(t *testing.T) {
+	pages, err := filepath.Glob(filepath.Join(repositoryRoot, "docs", "*.md"))
+	if err != nil || len(pages) == 0 {
+		t.Fatalf("no pages: %v", err)
+	}
+	for _, page := range pages {
+		if size := htmlSize(readFile(t, page)); size > largestPage {
+			t.Errorf("docs/%s makes about %d bytes of HTML, over %d: move a section to a page of its own", filepath.Base(page), size, largestPage)
+		}
+	}
+}
+
 // anchors are the fragments GitHub gives the headings of a Markdown file.
 func anchors(text string) map[string]bool {
 	found, seen := map[string]bool{}, map[string]int{}

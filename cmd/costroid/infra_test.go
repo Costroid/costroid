@@ -703,16 +703,16 @@ func TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines(t *testing.T) {
 	table, stderr, rows, note := run(append(free, resource("google_storage_bucket", "a", bucket), resource("google_storage_bucket", "b", bucket))...)
 	var lines []string
 	for _, block := range docstest.Blocks(t, repositoryRoot) {
-		if block.Page == "docs/infrastructure.md" && block.Heading == "What it prices" && block.Language == "text" {
+		if block.Page == "docs/priced-resources.md" && block.Heading == "What the estimate prices" && block.Language == "text" {
 			lines = append(lines, strings.Split(strings.TrimSpace(block.Body), "\n")...)
 		}
 	}
 	if len(lines) != 3 {
-		t.Errorf("docs/infrastructure.md shows %d lines of such a plan, want 3", len(lines))
+		t.Errorf("docs/priced-resources.md shows %d lines of such a plan, want 3", len(lines))
 	}
 	for _, line := range lines {
 		if strings.Count(stderr, line+"\n") != 1 {
-			t.Errorf("docs/infrastructure.md shows %q, and stderr reads:\n%s", line, stderr)
+			t.Errorf("docs/priced-resources.md shows %q, and stderr reads:\n%s", line, stderr)
 		}
 	}
 	if strings.Contains(stderr, "is not priced") || strings.Contains(stderr, "storage_gb is not set") {
@@ -837,11 +837,14 @@ func TestInfraEstimateRefusesAUsageKeyNoMappingReads(t *testing.T) {
 	}
 }
 
-// TestTheInfrastructurePageUsageFileAndCommandsHold holds the page's usage files
-// to the reader and the mappings, and its infra estimate line to the flags, so
+// TestTheInfrastructurePageUsageFileAndCommandsHold holds the usage files of
+// the infrastructure pages to the reader and the mappings, and its infra estimate line to the flags, so
 // neither goes stale.
 func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
-	page := readFile(t, filepath.Join(repositoryRoot, "docs", "infrastructure.md"))
+	var page string
+	for _, name := range []string{"infrastructure.md", "priced-resources.md", "usage-file.md"} {
+		page += readFile(t, filepath.Join(repositoryRoot, "docs", name))
+	}
 	var usages, lines int
 	for _, block := range docsCodeBlock.FindAllStringSubmatch(page, -1) {
 		text := block[1]
@@ -871,7 +874,7 @@ func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
 		}
 	}
 	if usages != 10 || lines == 0 {
-		t.Errorf("docs/infrastructure.md shows %d usage files and %d infra estimate lines", usages, lines)
+		t.Errorf("the pages show %d usage files and %d infra estimate lines", usages, lines)
 	}
 }
 

@@ -14,13 +14,13 @@ import (
 	"github.com/Costroid/costroid/internal/prices/aws"
 )
 
-// TestTheInfrastructurePageNamesEveryTypeAMappingPrices finds each resource
-// type a shipped mapping prices in docs/infrastructure.md, a link to each
-// list of the types with no charge of their own, and the page's
-// steps for the Google key and its word that Google's prices are not yet
-// checked against the live API.
-func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
-	page := readFile(t, filepath.Join(repositoryRoot, "docs", "infrastructure.md"))
+// TestThePricedResourcesPageNamesEveryTypeAMappingPrices finds each resource
+// type a shipped mapping prices in docs/priced-resources.md, a link to each
+// list of the types with no charge of their own, the variable of the Google key
+// and the page's word that Google's prices are not yet checked against the live
+// API.
+func TestThePricedResourcesPageNamesEveryTypeAMappingPrices(t *testing.T) {
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "priced-resources.md"))
 	names, err := fs.Glob(mappings.Files, "*/*.yaml")
 	if err != nil || len(names) == 0 {
 		t.Fatalf("no mappings: %v", err)
@@ -35,7 +35,7 @@ func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
 			continue
 		case mapping.FreeTypes:
 			if !strings.Contains(page, "(../internal/infra/mappings/"+name+")") {
-				t.Errorf("docs/infrastructure.md does not link %s", name)
+				t.Errorf("docs/priced-resources.md does not link %s", name)
 			}
 			continue
 		}
@@ -44,17 +44,19 @@ func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
 			kind = strings.TrimSuffix(path.Base(name), ".yaml")
 		}
 		if !strings.Contains(page, "`"+kind+"`") {
-			t.Errorf("docs/infrastructure.md does not name %s", kind)
+			t.Errorf("docs/priced-resources.md does not name %s", kind)
 		}
 	}
 	for _, want := range []string{
-		"#### Make a Google API key",
 		"`COSTROID_GCP_API_KEY`",
 		"Google's prices have not yet been checked against the live API.",
 	} {
 		if !strings.Contains(page, want) {
-			t.Errorf("docs/infrastructure.md does not say %q", want)
+			t.Errorf("docs/priced-resources.md does not say %q", want)
 		}
+	}
+	if !strings.Contains(readFile(t, filepath.Join(repositoryRoot, "docs", "infrastructure.md")), "\n#### Make a Google API key\n") {
+		t.Error("docs/infrastructure.md does not say how to make a Google API key")
 	}
 }
 
