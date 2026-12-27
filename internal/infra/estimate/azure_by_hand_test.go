@@ -429,3 +429,16 @@ func TestADatabricksWorkspaceNamesTheGatewayAzureMakes(t *testing.T) {
 		}
 	}
 }
+
+// TestAStandardDatabricksWorkspaceSaysThatTheTierHasEnded puts the end of the
+// tier beside prices that Azure's list still holds.
+func TestAStandardDatabricksWorkspaceSaysThatTheTierHasEnded(t *testing.T) {
+	const workspace = "azurerm_databricks_workspace."
+	_, left := azureParts(t, "az-databricks", nil)
+	if got := left[workspace+"standard standard tier"]; !strings.Contains(got, "has to be Premium since 2026-04-01") {
+		t.Errorf("standard: %q", got)
+	}
+	if got := left[workspace+"premium standard tier"]; got != "" {
+		t.Errorf("premium: %q", got)
+	}
+}

@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-27
     for: a workspace with no public IPs on its nodes has a NAT gateway in the network Azure makes for it, which is charged
     quote: "If you use secure cluster connectivity with the default VNet that Azure Databricks creates, Azure Databricks automatically creates a NAT gateway for outbound traffic from your workspace's subnets to the Azure backbone and public network. [...] This NAT gateway incurs additional cost."
+  - url: https://learn.microsoft.com/en-us/azure/databricks/admin/account-settings/standard-tier
+    retrieved: 2026-12-27
+    for: the Standard tier has ended
+    quote: "Starting October 1, 2026, any remaining Standard tier workspaces will be automatically upgraded to the Premium tier through a phased rollout. [...] Starting April 1, 2026, all new workspaces must be created on the Premium tier."
 location: attr("location").lowerAscii().replace(" ", "")
 by_use: true
 usage:
@@ -59,6 +63,10 @@ let:
   tier: 'attr("sku") == "standard" ? "Standard" : "Premium"'
   priced: 'attr("sku") in ["standard", "premium"]'
 not_priced:
+  - name: standard tier
+    note: true
+    when: 'known("sku") && attr("sku") == "standard"'
+    reason: Azure has ended the Standard tier. A new workspace has to be Premium since 2026-04-01, and Azure moves the others to Premium from 2026-10-01 on. The estimate states the Standard prices, and a DBU of Premium costs more.
   - name: nat gateway of the workspace
     when: '!(known("custom_parameters[0].virtual_network_id") || known_later("custom_parameters[0].virtual_network_id")) && attr("custom_parameters[0].no_public_ip", true)'
     reason: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
