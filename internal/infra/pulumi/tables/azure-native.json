@@ -427,6 +427,9 @@
   "azure-native:compute:Snapshot": {
    "as": "Microsoft.Compute/snapshots"
   },
+  "azure-native:compute:SshPublicKey": {
+   "as": "Microsoft.Compute/sshPublicKeys"
+  },
   "azure-native:compute:VirtualMachine": {
    "as": "Microsoft.Compute/virtualMachines"
   },

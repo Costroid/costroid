@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-16
     for: an OS disk is priced at the tier its size rounds up to, and the size of each tier
     quote: "Azure maps the provisioned size (rounded up) to the nearest offered disk size."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/expand-disks
+    retrieved: 2026-12-27
+    for: the size of a Windows VM's OS disk that states none
+    quote: "the default operating system (OS) disk is usually 127 GiB."
   - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
     retrieved: 2026-12-16
     for: a VM with Ultra Disk compatibility and no Ultra Disk pays a reservation charge
@@ -163,6 +167,11 @@ tables:
       "13": "8"
       "14": "16"
 let:
+  # A disk that states no size has the image's. Microsoft states what its
+  # images on the Marketplace usually have, and some Windows ones are small.
+  image_of: 'known("source_image_reference[0].publisher") && known("source_image_reference[0].sku") ? attr("source_image_reference[0].publisher").lowerAscii() + " " + attr("source_image_reference[0].sku").lowerAscii() : ""'
+  image_gb: 'image_of.startsWith("canonical ") ? 30 : image_of.startsWith("microsoftwindowsserver ") && !image_of.contains("small") ? 127 : 0'
+  os_disk_gb: 'image_gb == 0 || known_later("os_disk[0].disk_size_gb") ? attr("os_disk[0].disk_size_gb") : attr("os_disk[0].disk_size_gb", image_gb, "Microsoft states that an OS disk whose size is not set is usually 30 GiB on Linux and 127 GiB on Windows")'
   # The id of a host the plan makes waits for the apply. A VM runs on
   # it all the same.
   on_new_host: 'known_later("dedicated_host_id") && ref_count("dedicated_host_id", "azurerm_dedicated_host") > 0 || known_later("dedicated_host_group_id") && ref_count("dedicated_host_group_id", "azurerm_dedicated_host_group") > 0'
@@ -276,7 +285,7 @@ components:
     when: 'attr("os_disk[0].storage_account_type") in table("kinds") && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
-      meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk"'
+      meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, os_disk_gb), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk"'
     quantity: "1"
   - name: os disk transactions
     service: Storage
@@ -286,7 +295,7 @@ components:
     when: 'attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
-      meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk Operations"'
+      meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, os_disk_gb), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk Operations"'
     quantity: usage("os_disk_transactions")
     times: "0.0001"
   - name: ultra disk compatibility

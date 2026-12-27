@@ -1196,6 +1196,9 @@
     "trusted_launch_enabled"
    ]
   },
+  "azure:compute/sshPublicKey:SshPublicKey": {
+   "as": "azurerm_ssh_public_key"
+  },
   "azure:compute/virtualMachine:VirtualMachine": {
    "as": "azurerm_virtual_machine",
    "one": [

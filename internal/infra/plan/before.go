@@ -59,7 +59,7 @@ func (p *Plan) earlier() *Plan {
 func (p *Plan) standing() *Plan {
 	q := p.earlier()
 	q.providers, q.variables, q.configured, q.blocks, q.set, q.listed = p.providers, p.variables, p.configured, p.blocks, p.set, p.listed
-	q.inputs, q.arguments, q.outputs, q.defaults, q.forEach, q.read = p.inputs, p.arguments, p.outputs, p.defaults, p.forEach, p.read
+	q.inputs, q.arguments, q.outputs, q.defaults, q.forEach, q.read, q.told = p.inputs, p.arguments, p.outputs, p.defaults, p.forEach, p.read, p.told
 	q.past = true
 	for address, own := range p.references {
 		if strings.HasPrefix(configName(address), "azapi_") {

@@ -21,6 +21,10 @@ sources:
     for: a service that names no launch type and no strategy runs where its cluster's default says
     quote: "If no `capacityProviderStrategy` or `launchType` is specified, the `defaultCapacityProviderStrategy` for the cluster is used."
   - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CreateService.html
+    retrieved: 2026-12-27
+    for: a service that names capacity providers has no launch type
+    quote: "If a `capacityProviderStrategy` is specified, the `launchType` parameter must be omitted."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CreateService.html
     retrieved: 2026-12-21
     for: Spot tasks run only through a capacity provider strategy, and the launch type FARGATE is On-Demand
     quote: "The `FARGATE` launch type runs your tasks on AWS Fargate On-Demand infrastructure."
@@ -126,8 +130,9 @@ let:
   # provider is the cluster's own instances.
   providers: 'configured("capacity_provider_strategy") ? values("capacity_provider_strategy[].capacity_provider") : []'
   # What a task runs on is known without its configuration where it stands and
-  # names no provider.
-  runs_on: 'external ? "task sets" : configured("launch_type") || providers.size() == 0 && known("launch_type") ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
+  # names no provider. A service states a launch type or providers, never both,
+  # so one that names providers has no launch type, whatever a module hands on.
+  runs_on: 'external ? "task sets" : providers.size() == 0 && (configured("launch_type") || known("launch_type")) ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
   on_fargate: 'runs_on in ["fargate", "several", "spot"] || runs_on == "cluster default" && stated'
   task_known: 'ref_state("task_definition", "aws_ecs_task_definition", "cpu") != "unresolved"'
   # A strategy splits the tasks past its base by weight. AWS does not say how
