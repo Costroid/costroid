@@ -10,6 +10,8 @@ resources:
     instance_seconds: 3000000
   google_cloud_run_v2_job.nightly:
     task_seconds: 144000
+  google_cloud_run_v2_job.delayed:
+    task_seconds: 200000
   google_cloud_run_service.legacy:
     instance_seconds: 3000000
     requests: 500000

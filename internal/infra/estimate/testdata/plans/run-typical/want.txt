@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 1121.603604651096
+month 2026-12, 744 hours; before 0, after 1126.463604651096
 google_cloud_run_service.legacy
   after cpu: 3000000 Seconds x 0.00004121 USD = 123.63 USD, 2B59-8D11-E0F00 in europe-west3, assumed_usage: instance_seconds is 3000000, from the usage file's google_cloud_run_service.legacy
   after memory: 715255.7373 GiB-Seconds x 0.00000533 USD = 3.812313079809 USD, 2584-8A7F-69FB0 in europe-west3, assumed_usage: instance_seconds is 3000000, from the usage file's google_cloud_run_service.legacy
@@ -15,6 +15,11 @@ google_cloud_run_service.legacy_always
 google_cloud_run_service.legacy_manual
   after minimum instances cpu: 5356800 Seconds x 0.0000253 USD = 135.52704 USD, 39F7-8D5D-C5AC0 in me-west1, complete
   after minimum instances memory: 2678400 GiB-Seconds x 0.0000033 USD = 8.83872 USD, D4F7-17D2-2A990 in me-west1, complete
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_job.delayed
+  after cpu: 200000 Seconds x 0.0000219 USD = 4.38 USD, E7C8-F579-B5B60 in europe-west3, assumed_usage: task_seconds is 200000, from the usage file's google_cloud_run_v2_job.delayed
+  after memory: 200000 GiB-Seconds x 0.0000024 USD = 0.48 USD, 7980-7CE0-62C30 in europe-west3, assumed_usage: task_seconds is 200000, from the usage file's google_cloud_run_v2_job.delayed
   left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
   note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
 google_cloud_run_v2_job.hourly
