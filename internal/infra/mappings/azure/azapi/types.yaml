@@ -1026,6 +1026,7 @@ types:
       sku_name: {from: sku.name, prefix: {from: sku.tier, means: {Burstable: B, GeneralPurpose: GP, MemoryOptimized: MO}}, needs: true}
       storage[0].io_scaling_enabled: {from: properties.storage.autoIoScaling, on: Enabled}
       storage[0].iops: {from: properties.storage.iops}
+      storage[0].log_on_disk_enabled: {from: properties.storage.logOnDisk, on: Enabled}
       storage[0].size_gb: {from: properties.storage.storageSizeGB, needs: true}
       version: {from: properties.version}
   Microsoft.DBforMySQL/flexibleServers/administrators:
@@ -1580,6 +1581,8 @@ types:
       peering_location: {from: properties.peeringLocation}
   Microsoft.Network/firewallPolicies:
     as: azurerm_firewall_policy
+    settings:
+      insights[0].enabled: {from: properties.insights.isEnabled}
   Microsoft.Network/firewallPolicies/ruleCollectionGroups:
     as: azurerm_firewall_policy_rule_collection_group
   Microsoft.Network/frontDoorWebApplicationFirewallPolicies:

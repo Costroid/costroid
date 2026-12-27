@@ -44,6 +44,10 @@ sources:
     retrieved: 2026-12-22
     for: the names of the price of extended support, and of a second, free meter
     quote: 'productName "Azure Database for MySQL Extended Support", meterName "Extended Support vCore" and "Extd Spprt Free Tier vCore", unitOfMeasure "1 Hour"'
+  - url: https://learn.microsoft.com/en-us/azure/mysql/flexible-server/concepts-accelerated-logs
+    retrieved: 2026-12-27
+    for: accelerated logs cost more on the General Purpose tier alone
+    quote: "General Purpose | Available | Additional cost applies"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   backup_storage_gb:
@@ -100,6 +104,9 @@ not_priced:
   - name: memory optimized edsv5
     when: attr("sku_name").matches("^MO_Standard_E[0-9]+ds_v5$")
     reason: A Memory Optimized Edsv5 size. Microsoft's pricing calculator states a price for this series that equals neither the price list's price for the size nor its price per vCore times the vCores, so which one a server pays is not settled. It is not priced yet.
+  - name: accelerated logs
+    when: known("storage[0].log_on_disk_enabled") && attr("storage", []).size() > 0 && attr("storage[0].log_on_disk_enabled", false) && attr("sku_name").startsWith("GP_")
+    reason: Azure charges a General Purpose server for accelerated logs by the hour. Microsoft's pages read for this estimate do not say whether the price is for the server or for each vCore, so they are not priced.
   - name: provisioned iops
     when: attr("storage", []).size() > 0 && attr("storage[0].iops", 0) > 0 && !attr("storage[0].io_scaling_enabled", false)
     reason: IOPS set above what a server includes are billed, and Microsoft's pages read for this estimate do not state the amount included. They are not priced yet.
