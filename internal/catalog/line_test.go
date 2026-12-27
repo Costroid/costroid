@@ -47,6 +47,30 @@ func TestALineIsReadFromAModelsName(t *testing.T) {
 	}
 }
 
+// Codex answers approval requests on codex-auto-review, which OpenAI's sheet
+// does not name, when it is signed in with ChatGPT. The price is then that of
+// the model the same work takes on a key, and never the sheet's highest.
+func TestCodexsReviewerIsPricedAsTheModelItTakesOnAKey(t *testing.T) {
+	prices, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for class, want := range map[focus.TokenClass]string{focus.InputUncached: "0.2", focus.CacheRead: "0.02", focus.Output: "1.2"} {
+		query := Query{Provider: "openai", Model: "codex-auto-review", Class: class, ServiceTier: "standard", Region: RegionGlobal, ContextInputTokens: 6000, At: time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)}
+		price, err := prices.Lookup(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !price.Fallback || price.StandIn != "gpt-5.6-luna" || price.ListUnitPrice.Cmp(decimal.MustParse(want)) != 0 {
+			t.Errorf("%s: %s as %q, want %s as gpt-5.6-luna", class, price.ListUnitPrice, price.StandIn, want)
+		}
+		query.Bound = true
+		if bound, err := prices.Lookup(query); err != nil || bound.StandIn != "" {
+			t.Errorf("%s: a bound on spend took the price of %q, %v", class, bound.StandIn, err)
+		}
+	}
+}
+
 // lineCatalog prices three versions of one line, a variant of it, and a dear
 // model that sets the fallback.
 func lineCatalog(t *testing.T) *Catalog {

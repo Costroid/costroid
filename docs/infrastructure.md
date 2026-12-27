@@ -1388,7 +1388,7 @@ An `aws_batch_compute_environment` can name an image itself, and so can its laun
 
 Where the plan does not hold the image, the estimate takes Linux, and leaves the root volume out until the usage file states its `root_volume_type` and `root_volume_gb`. This is so for an image written as an id, read from an SSM parameter, or picked by AWS for a platform. It is also so for the plan that HCP Terraform gives to a token which may only read a run, because that plan leaves out what the data sources read.
 
-A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`, and says so. Where a resource stays on an image that the plan did not read, what that image gives is as unknown before the change as after it, and nothing of it is said to go.
+A plan reads the image of today. Where a change moves to a newer image, the plan does not hold the one that ran before. The estimate takes it to be like the new one, at `defaulted_attribute`. So a change from Linux to Windows moves nothing in the figure. A note under the resource says which image was assumed, and the comment on the pull request says beside its figure that a change of operating system is not in it. Where a resource stays on an image that the plan did not read, what that image gives is as unknown before the change as after it, and nothing of it is said to go.
 
 ### The Region fee of Dedicated Instances
 
@@ -2598,7 +2598,7 @@ costroid:claude:
 On GitHub Actions, give the file to the action's `run` or `read` step, which adds its rows before it keeps the rows as the `costroid-rows` artifact:
 
 ```yaml
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         with:
           stage: read
           # The other inputs of the step, as before.
@@ -2617,7 +2617,7 @@ On GitHub Actions, give the file to the action's `run` or `read` step, which add
 For an HCP Terraform estimate, the step that saves it comes before the action's step:
 
 ```yaml
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         with:
           stage: read
           # The other inputs of the step, as before.
@@ -3100,14 +3100,14 @@ On GitHub Actions, put these steps in place of the `plan` job's, from the checko
           terraform plan -input=false -lock=false -out=plan.tfplan
       - name: Estimate
         if: always() && steps.change.outputs.plan != 'false'
-        uses: Costroid/costroid/action@<commit>
+        uses: Costroid/costroid/action@<commit> # v<release>
         with:
           stage: estimate
           infrastructure-plan: ${{ env.TF_DIRECTORY }}/plan.tfplan
           infrastructure-optional: "true"
           billing-account: ${{ github.repository_owner }}
       # Nothing to plan: the note says so to the report and to Costroid Platform.
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         if: steps.change.outputs.plan == 'false'
         with:
           stage: install
@@ -3179,14 +3179,14 @@ The plan runs what the agent wrote, beside your cloud's credential. A job of its
 
 ### In a workflow that plans already
 
-A workflow of yours may run `terraform plan` on pull requests, with its own sign-in and its own comment. `init` then writes a second workflow, which plans once more, and says so. To price the plan you make already, leave that file out and add two pieces to yours. `<commit>` is the commit after `Costroid/costroid/` in the file that `init` wrote.
+A workflow of yours may run `terraform plan` on pull requests, with its own sign-in and its own comment. `init` then writes a second workflow, which plans once more, and says so. To price the plan you make already, leave that file out and add two pieces to yours. `<commit>` and `<release>` are the ones after `Costroid/costroid/` in the file that `init` wrote.
 
 The first is a step after the one that plans. That step has to save the plan, with `-out`:
 
 ```yaml
       - run: terraform plan -input=false -out=plan.tfplan
         working-directory: infra
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         if: always()
         with:
           stage: estimate
@@ -3205,7 +3205,7 @@ The second is a job that reports. Put the name of your job in place of `terrafor
       checks: write
       contents: read
       pull-requests: write
-    uses: Costroid/costroid/.github/workflows/report.yml@<commit>
+    uses: Costroid/costroid/.github/workflows/report.yml@<commit> # v<release>
     with:
       agent-result: none
 ```
@@ -3684,7 +3684,7 @@ GitLab's and Microsoft's runners have not run it, and neither has a plan of a re
 To add the manifests to a workflow by hand, such as one that runs an agent, put them into the workflow that posts the comment. A pull request has one, and a second workflow's report would write over it. Take the steps of the recipe's `plan` job into a job of that workflow, and name the two directories on the step:
 
 ```yaml
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         with:
           stage: estimate
           infrastructure-project: cluster
@@ -3769,7 +3769,7 @@ On GitHub Actions, name the plan your job saved, and the action prices it:
 ```yaml
       - run: terraform plan -out=plan.tfplan
         working-directory: infra
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         with:
           stage: read
           # The other inputs of the step, as before.
@@ -3802,7 +3802,7 @@ With `build`, the action builds only the prices the plan needs from AWS's public
 A plan with Google Cloud resources needs your own key, as [Make a Google API key](#make-a-google-api-key) describes. Pass it to the action's step from a secret:
 
 ```yaml
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         env:
           COSTROID_GCP_API_KEY: ${{ secrets.COSTROID_GCP_API_KEY }}
         with:
@@ -4093,7 +4093,7 @@ The comment holds at most five such paragraphs, and the machine block 20 entries
 Create an integration token on Costroid Platform with the scope `opportunities:read` and no other, and keep it as a secret of its own, apart from the `ingest` job's. Then give the `report` step both platform inputs:
 
 ```yaml
-      - uses: Costroid/costroid/action@<commit>
+      - uses: Costroid/costroid/action@<commit> # v<release>
         with:
           stage: report
           platform-url: ${{ vars.COSTROID_PLATFORM_URL }}

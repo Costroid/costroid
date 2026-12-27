@@ -12,8 +12,21 @@ import (
 )
 
 // subagentSource is the session_meta thread_source of a thread another thread
-// started.
+// started to do a part of its work.
 const subagentSource = `"subagent"`
+
+// startedByAnother reports whether another thread started the one whose
+// session_meta holds these two fields. Beside a subagent, that is the
+// reviewer. The source of both is an object with a subagent key.
+func startedByAnother(threadSource, source json.RawMessage) bool {
+	if started := string(threadSource); started == subagentSource || started == reviewerSource {
+		return true
+	}
+	var object struct {
+		Subagent json.RawMessage `json:"subagent"`
+	}
+	return json.Unmarshal(source, &object) == nil && object.Subagent != nil
+}
 
 // rolloutPattern matches every rollout file under a Codex home.
 var rolloutPattern = path.Join("sessions", "*", "*", "*", "rollout-*.jsonl")
@@ -78,7 +91,7 @@ func (a *subagents) discover(home, thread string, since time.Time) {
 			continue
 		}
 		a.scanned[name] = true
-		if string(meta.ThreadSource) == subagentSource && meta.ID != thread {
+		if startedByAnother(meta.ThreadSource, meta.Source) && meta.ID != thread {
 			a.waiting[full] = meta
 		}
 	}
@@ -141,11 +154,15 @@ func firstMeta(name string, since time.Time) (sessionMeta, bool) {
 	return meta, true
 }
 
-// settled adds every subagent's running total. It reports false when the
-// sum passes the largest count an int64 holds.
-func (a *subagents) settled() (usage, bool) {
+// settled adds the running total of every subagent, and of the reviewer with
+// them where reviewer is true. It reports false when the sum passes the largest
+// count an int64 holds.
+func (a *subagents) settled(reviewer bool) (usage, bool) {
 	var total usage
 	for _, sub := range a.files {
+		if sub.log.reviewer && !reviewer {
+			continue
+		}
 		var ok bool
 		if total, ok = total.plus(sub.log.settled); !ok {
 			return usage{}, false

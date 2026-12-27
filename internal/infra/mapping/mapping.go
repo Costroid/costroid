@@ -2777,6 +2777,9 @@ type Part struct {
 	Quality Quality
 	// Reasons say why the quality is not complete, each as one clause.
 	Reasons []string
+	// AssumedImage, when set, is the one of Reasons that says that the machine
+	// image was taken to be like another, because the plan did not read it.
+	AssumedImage string
 	// Sensitive says a value the plan marks sensitive picked the price, so
 	// no attribute's value is named.
 	Sensitive bool
@@ -2844,6 +2847,8 @@ type evaluation struct {
 	// may not be there, whose condition asks known() for the sake of the answer
 	// false.
 	optional bool
+	// assumedImage is a part's AssumedImage.
+	assumedImage string
 }
 
 // at writes the block's place into a path.
@@ -3802,6 +3807,7 @@ func (e *evaluation) machineImage(_ string, args ...ref.Val) ref.Val {
 		if image, ok := e.in.MachineImage(string(args[0].(types.String))); ok {
 			if image.Assumed != "" {
 				e.degrade(DefaultedAttribute, image.Assumed)
+				e.assumedImage = image.Assumed
 			}
 			volumes := make([]any, len(image.Volumes))
 			for i, v := range image.Volumes {
@@ -4192,6 +4198,7 @@ func (e *evaluation) finish(part *Part) {
 		e.degrade(DefaultedAttribute, IsTakenOut(path))
 	}
 	part.Quality, part.Reasons, part.Sensitive, part.TakenOut = e.quality, e.reasons, e.sensitive, e.takenOut
+	part.AssumedImage = e.assumedImage
 	switch {
 	case e.failed != "":
 		part.Quality, part.Unsupported = Unsupported, e.failed

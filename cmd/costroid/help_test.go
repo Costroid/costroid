@@ -56,7 +56,7 @@ var helpAfterFlags = map[string][][]string{
 	"doctor":     {{"doctor", "--ci"}},
 	"follow-up":  {{"follow-up", "--rows", "rows.jsonl"}},
 	"approve":    {{"approve"}},
-	"receipt":    {{"receipt"}, {"receipt", "on"}, {"receipt", "status"}, {"receipt", "off"}, {"receipt", "post", "--claude-code"}},
+	"receipt":    {{"receipt", "--last"}, {"receipt"}, {"receipt", "on"}, {"receipt", "status"}, {"receipt", "off"}, {"receipt", "post", "--claude-code"}},
 	"reconcile":  {{"reconcile", "--rows", "rows.jsonl"}},
 	"bill":       {{"bill", "anthropic", "--account-id", "1f0c"}},
 	"units":      {{"units", "send", "--metric", "1f0c"}},

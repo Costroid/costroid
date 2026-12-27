@@ -1071,8 +1071,15 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	if pull.pullRequest > 0 {
 		posted = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, stderr)
 	}
+	if pull.fork && !posted && input.CheckRunID == nil {
+		cli.Say(stderr, "costroid: a fork's pull request gets a read-only token, so nothing was posted: %s says how its check is posted\n", forkCheckPage)
+	}
 	return input, posted
 }
+
+// forkCheckPage is the section on the check of a fork's pull request, which a
+// workflow_run job posts.
+const forkCheckPage = "https://docs.costroid.com/required-check#a-forks-pull-request"
 
 // publish hands the result to the job: the step's outputs and its summary
 // where GitHub Actions names their files, and the result object on stdout

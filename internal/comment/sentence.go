@@ -201,7 +201,10 @@ func (b telling) sentenceAt(said cut) string {
 	case b.Policy != nil && b.Policy.Config == policy.ConfigUnread:
 		return b.undecided("costroid.yml could not be read, so no rule ran", said).text(said, withheld)
 	case !ruled:
-		return claim{state: "No budget set", figure: b.runCost(said), limit: b.overCap(), closing: "No rule decides this check."}.text(said, withheld)
+		if over := b.overCap(); over != "" {
+			return claim{state: "Over the cap", figure: b.runCost(said), limit: over, closing: "No budget is set, so no rule decides this check."}.text(said, withheld)
+		}
+		return claim{state: "No budget set", figure: b.runCost(said), closing: "No rule decides this check."}.text(said, withheld)
 	}
 	return b.keptClaim(decided, said).text(said, withheld)
 }

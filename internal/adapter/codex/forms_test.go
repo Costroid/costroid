@@ -63,7 +63,7 @@ func listCost(t *testing.T, requests []adapter.Request) decimal.Decimal {
 	total := decimal.FromInt(0)
 	for _, request := range requests {
 		for _, count := range request.Tokens.Counts() {
-			if count.Class == focus.CachedInputReported {
+			if count.Class == focus.CachedInputReported || count.Class == focus.ReasoningOutput {
 				continue
 			}
 			price, err := sheet.Lookup(catalog.Query{

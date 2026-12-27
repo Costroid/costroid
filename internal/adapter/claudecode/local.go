@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Costroid/costroid/internal/adapter"
 	"github.com/Costroid/costroid/internal/focus"
@@ -49,38 +50,116 @@ var projectName = regexp.MustCompile(`[^A-Za-z0-9]`)
 // session states. Writes whose lifetime a line does not state are taken as
 // one hour's, the rule for a session that states no API key.
 func ReadLocalSessions(configDir string, roots []string) (LocalSessions, error) {
-	projects := filepath.Join(configDir, "projects")
-	entries, err := os.ReadDir(projects)
-	if os.IsNotExist(err) {
-		return LocalSessions{}, nil
-	}
+	files, err := localFiles(configDir, roots)
 	if err != nil {
 		return LocalSessions{}, err
 	}
 	var found LocalSessions
+	for _, file := range files {
+		requests, err := readLocalSession(file)
+		if err != nil {
+			found.Unread++
+			continue
+		}
+		found.Read++
+		found.Requests = append(found.Requests, requests...)
+	}
+	return found, nil
+}
+
+// ReadLastLocal reads, of the sessions Claude Code wrote under configDir, the
+// one used last of those that made a request in a working directory under
+// roots. It is read whole, on whatever branch it ran and wherever it went.
+// unread counts the sessions a line of which cannot be read, and that may have
+// been used later.
+func ReadLastLocal(configDir string, roots []string) (last adapter.LocalSession, found bool, unread int, err error) {
+	paths, err := localFiles(configDir, roots)
+	if err != nil {
+		return adapter.LocalSession{}, false, 0, err
+	}
+	var files []adapter.LocalFile
+	for _, path := range paths {
+		written, err := lastWritten(path)
+		if err != nil {
+			return adapter.LocalSession{}, false, 0, err
+		}
+		files = append(files, adapter.LocalFile{Path: path, Written: written})
+	}
+	last, found, unread = adapter.ReadLastUsed(files, func(file adapter.LocalFile) (adapter.LocalSession, bool, error) {
+		return readWhole(file, roots)
+	})
+	return last, found, unread, nil
+}
+
+// readWhole is one session with all its requests. It is not found when none of
+// them was made under roots.
+func readWhole(file adapter.LocalFile, roots []string) (adapter.LocalSession, bool, error) {
+	local, err := readLocalSession(file.Path)
+	if err != nil {
+		return adapter.LocalSession{}, false, err
+	}
+	if !slices.ContainsFunc(local, func(request LocalRequest) bool { return adapter.Inside(request.Dir, roots) }) {
+		return adapter.LocalSession{}, false, nil
+	}
+	report := adapter.Report{
+		SessionID: sessionOf(file.Path), AgentVersion: local[0].Version,
+		CostBasis: focus.ListEquivalent, CostSource: SourceSessionFile,
+	}
+	for _, request := range local {
+		report.Requests = append(report.Requests, request.Request)
+	}
+	session, timed := adapter.NewLocalSession(Name, report, file.Written)
+	return session, timed, nil
+}
+
+// lastWritten is when a session's main file or one of its subagents' files was
+// last written, zero when they went away since they were listed.
+func lastWritten(file string) (time.Time, error) {
+	subagents, err := globUnder(strings.TrimSuffix(file, ".jsonl"), "subagents", "*.jsonl")
+	if err != nil {
+		return time.Time{}, err
+	}
+	var last time.Time
+	for _, path := range append(subagents, file) {
+		if info, err := os.Stat(path); err == nil && info.ModTime().After(last) {
+			last = info.ModTime()
+		}
+	}
+	return last, nil
+}
+
+// localFiles are the main files of the sessions under configDir whose project
+// directory is named for a root or a directory under it.
+func localFiles(configDir string, roots []string) ([]string, error) {
+	projects := filepath.Join(configDir, "projects")
+	entries, err := os.ReadDir(projects)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var files []string
 	for _, entry := range entries {
 		if !entry.IsDir() || !projectOf(entry.Name(), roots) {
 			continue
 		}
-		files, err := globUnder(filepath.Join(projects, entry.Name()), "*.jsonl")
+		found, err := globUnder(filepath.Join(projects, entry.Name()), "*.jsonl")
 		if err != nil {
-			return LocalSessions{}, err
+			return nil, err
 		}
-		for _, file := range files {
-			id := strings.TrimSuffix(filepath.Base(file), ".jsonl")
-			if !sessionIDPattern.MatchString(id) {
-				continue
+		for _, file := range found {
+			if sessionIDPattern.MatchString(sessionOf(file)) {
+				files = append(files, file)
 			}
-			requests, ok := readLocalSession(file, id)
-			if !ok {
-				found.Unread++
-				continue
-			}
-			found.Read++
-			found.Requests = append(found.Requests, requests...)
 		}
 	}
-	return found, nil
+	return files, nil
+}
+
+// sessionOf is the id of the session a main file holds.
+func sessionOf(file string) string {
+	return strings.TrimSuffix(filepath.Base(file), ".jsonl")
 }
 
 // projectOf reports a project directory Claude Code named for a root or a
@@ -92,22 +171,21 @@ func projectOf(name string, roots []string) bool {
 	})
 }
 
-// readLocalSession reads one session's main file and its subagents' files,
-// and is false when a line of them cannot be read.
-func readLocalSession(file, id string) ([]LocalRequest, bool) {
+// readLocalSession reads one session's main file and its subagents' files.
+func readLocalSession(file string) ([]LocalRequest, error) {
 	builder := newRequestBuilder(focus.CacheWrite1h)
 	facts, err := builder.read(file)
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
 	last, err := readSubagents(builder, file, facts.last)
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
 	var requests []LocalRequest
 	for _, request := range builder.requests(facts.first, last) {
 		where := builder.places[request.ID]
-		requests = append(requests, LocalRequest{Request: request, Session: id, Version: facts.version, Dir: where.dir, Branch: where.branch})
+		requests = append(requests, LocalRequest{Request: request, Session: sessionOf(file), Version: facts.version, Dir: where.dir, Branch: where.branch})
 	}
-	return requests, true
+	return requests, nil
 }

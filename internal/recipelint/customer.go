@@ -185,7 +185,7 @@ func (l *linter) customerAgentJob(root *yaml.Node, agent customerAgent, texts []
 	}
 	granted := grants(permissions)
 	if granted["id-token"] == "write" {
-		l.flag(job.key, High, RuleAgentIDToken, "job %s holds id-token: write, so an injected agent can mint a token that claims this repository's identity%s", job.key.Value, tokenRemedy(agent.step))
+		l.flag(job.key, High, RuleAgentIDToken, "job %s holds id-token: write, so an injected agent can mint a token that claims this repository's identity%s", job.key.Value, tokenRemedy(agent.step, granted, eventsOf(field(root, "on"))))
 	}
 	open := agentOpenTo(agent.step)
 	if len(texts) > 0 && !authorTest.MatchString(scalarField(job.value, "if")) && !actionGuards(agent.step, open) {
@@ -233,8 +233,11 @@ func (l *linter) customerAgentJob(root *yaml.Node, agent customerAgent, texts []
 // tokenRemedy says how a claude-code-action step does without the permission
 // its own examples grant. The action asks for an OIDC token only to sign in as
 // the Claude GitHub App, which it does when no github_token is given, or to
-// reach a model on a cloud or by workload identity.
-func tokenRemedy(step *yaml.Node) string {
+// reach a model on a cloud or by workload identity. The App writes its comments
+// with rights of its own, and the job's token needs the permission granted: the
+// one on issues where an issue starts the job, and both where a comment does,
+// which can stand on either.
+func tokenRemedy(step *yaml.Node, granted map[string]string, events []string) string {
 	inputs := field(step, "with")
 	if agentAction(step) != claudeCodeAction || field(inputs, "github_token") != nil {
 		return ""
@@ -244,7 +247,41 @@ func tokenRemedy(step *yaml.Node) string {
 			return ""
 		}
 	}
-	return ": remove it and give the step github_token: ${{ github.token }}, and its comments then come from github-actions[bot]"
+	const remedy = ": remove it and give the step github_token: ${{ github.token }}, and its comments then come from github-actions[bot]"
+	if granted["*"] == "write" {
+		return remedy
+	}
+	onIssues, elsewhere := false, len(events) == 0
+	for _, event := range events {
+		onIssues = onIssues || event == "issues" || event == "issue_comment"
+		elsewhere = elsewhere || event != "issues"
+	}
+	var needs []string
+	if elsewhere && granted["pull-requests"] != "write" {
+		needs = append(needs, "pull-requests: write")
+	}
+	if onIssues && granted["issues"] != "write" {
+		needs = append(needs, "issues: write")
+	}
+	if len(needs) == 0 {
+		return remedy
+	}
+	return remedy + ", which needs " + strings.Join(needs, " and ") + " on the job"
+}
+
+// eventsOf names the events that start a workflow.
+func eventsOf(on *yaml.Node) []string {
+	var names []string
+	for _, item := range entries(on) {
+		names = append(names, item.key.Value)
+	}
+	if len(names) > 0 {
+		return names
+	}
+	for _, event := range sequence(on) {
+		names = append(names, event.Value)
+	}
+	return names
 }
 
 // agentBudget notes a claude-code-action step whose claude_args give Claude

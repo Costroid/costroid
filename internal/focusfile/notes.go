@@ -30,6 +30,7 @@ const (
 	currencyStatedNote = "currency stated by the workflow"
 	changesNote        = "estimate of the resources that change alone"
 	partNote           = "estimate of part of the resources"
+	assumedImageNote   = "image before the change assumed"
 )
 
 // pricesAge is the note of an estimate whose prices are older than its
@@ -120,6 +121,9 @@ type Notes struct {
 	// SpotRead, when set, is the day, as 2026-12-15, the Spot price of the
 	// figure was read: a price the provider may change on any day.
 	SpotRead string
+	// AssumedImage says that the plan does not hold an image that ran before
+	// the change, and that the estimate took it to be like the one after it.
+	AssumedImage bool
 	// Priced, when set, names the prices the figure came from and how much
 	// of it rests on what the plan states, in a sentence for people. The
 	// row's tags state both for code, and ReadNotes does not read it back.
@@ -199,6 +203,9 @@ func (n Notes) describe(resource string) string {
 	case CoversPart:
 		notes = append(notes, partNote)
 	}
+	if n.AssumedImage {
+		notes = append(notes, assumedImageNote)
+	}
 	if n.PricesAge > StaleWarning {
 		notes = append(notes, fmt.Sprintf("prices %d days older than the plan", n.PricesAge))
 	}
@@ -217,6 +224,8 @@ func ReadNotes(description string) Notes {
 		switch {
 		case note == currencyStatedNote:
 			notes.CurrencyStated = true
+		case note == assumedImageNote:
+			notes.AssumedImage = true
 		case note == changesNote:
 			notes.Covers = Narrower(notes.Covers, CoversChanges)
 		case note == partNote:

@@ -52,7 +52,7 @@ const (
 var versionPattern = regexp.MustCompile(`[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*`)
 
 // valueFlags are the exec flags that take the next argument as their value,
-// from codex exec --help of 0.164.0 to 0.180.0. A flag not listed is read as
+// from codex exec --help of 0.164.0 to 0.181.0-alpha.29. A flag not listed is read as
 // taking none.
 var valueFlags = []string{
 	"-m", "--model", "-c", "--config", "-p", "--profile", "-s", "--sandbox",
@@ -747,6 +747,12 @@ func (s *Session) Finish() (adapter.Report, error) {
 			report.Requests[i].Note = predatesNote
 		}
 	}
+	switch logs := s.logs(); {
+	case report.CostSource == costSourceStream && reviewedSince(logs, s.runStart):
+		report.Warnings = append(report.Warnings, reviewsLeftOutWarning)
+	case report.CostSource == costSourceRollout && reviewsUnseen(logs):
+		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
+	}
 	if len(report.Requests) == 0 {
 		report.Warnings = append(report.Warnings, "no turn completed, so neither the stream nor a rollout file reported usage")
 	}
@@ -832,7 +838,7 @@ func (s *Session) reportInFlight(report *adapter.Report) {
 // judgeRollout decides whether the files held the run. The totals are compared
 // only when the stream closed its last turn, because a stopped turn has no
 // stream total to compare. Whether the stream's total holds the subagents'
-// spend is not recorded, so either sum agrees.
+// spend, or the reviewer's, is not recorded, so each of the sums agrees.
 func (s *Session) judgeRollout() {
 	own := s.log.settled
 	switch {
@@ -840,15 +846,20 @@ func (s *Session) judgeRollout() {
 	case !s.log.opened:
 		s.log.refuse("no rollout file appeared for this thread")
 	case !s.turnOpen && len(s.turns) > 0 && own != s.total:
-		withSubagents, ok := s.subagents.settled()
-		if ok {
-			withSubagents, ok = own.plus(withSubagents)
+		for _, reviewer := range []bool{false, true} {
+			sum, ok := s.subagents.settled(reviewer)
+			if ok {
+				sum, ok = own.plus(sum)
+			}
+			if !ok {
+				s.log.refuse("the rollout files' totals pass the largest count this reader holds")
+				return
+			}
+			if sum == s.total {
+				return
+			}
 		}
-		if !ok {
-			s.log.refuse("the rollout files' totals pass the largest count this reader holds")
-		} else if withSubagents != s.total {
-			s.log.refuse("the rollout file's total differs from the stream's")
-		}
+		s.log.refuse("the rollout file's total differs from the stream's")
 	}
 }
 
