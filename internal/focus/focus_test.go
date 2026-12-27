@@ -289,3 +289,10 @@ func TestAbsentTierAndCredentialAreNull(t *testing.T) {
 		t.Fatalf("%v %v", row.ServiceTier, row.SubAccountID)
 	}
 }
+
+func TestAnEmptyNoteLeavesNoSeparatorInTheDescription(t *testing.T) {
+	charge := Charge{Model: "example-large-1", Class: Output, Notes: []string{"", "cache lifetime assumed", ""}}
+	if got, want := description(charge), "example-large-1 output tokens; cache lifetime assumed"; got != want {
+		t.Errorf("the description reads %q, want %q", got, want)
+	}
+}
