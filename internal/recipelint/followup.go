@@ -16,6 +16,10 @@ const (
 	// RuleFollowUpPermissions holds a follow-up's token to what it needs.
 	RuleFollowUpPermissions = "follow-up-permissions"
 
+	// ownRunTest holds a job or a step to a finished run whose head is in the
+	// repository itself, and so to no fork's.
+	ownRunTest = "github.event.workflow_run.head_repository.full_name == github.repository"
+
 	followUpEvent    = "workflow_run"
 	downloadArtifact = "actions/download-artifact"
 	uploadArtifact   = "actions/upload-artifact"
@@ -66,6 +70,7 @@ func (l *linter) followUp(root *yaml.Node) {
 	if env := field(root, "env"); env != nil && followUpHead.MatchString(text(env)) {
 		l.add(env, RuleFollowUpCode, "the workflow's env names the pull request's head: a follow-up never fetches it")
 	}
+	forkRows(root, func(job entry) { l.add(job.key, RuleFollowUpForkRows, "%s", forkRowsMessage(job)) })
 	for _, job := range entries(field(root, "jobs")) {
 		if env := field(job.value, "env"); env != nil && followUpHead.MatchString(text(env)) {
 			l.add(env, RuleFollowUpCode, "job %s's env names the pull request's head: a follow-up never fetches it", job.key.Value)
@@ -125,7 +130,8 @@ func (l *linter) followUpStep(step *yaml.Node, artifacts []string) {
 	case strings.HasPrefix(uses, "./") || strings.HasPrefix(uses, "../"):
 		l.add(step, RuleFollowUpArtifact, "%s is an action on disk, where the finished run's files can sit", uses)
 	}
-	if match := followUpHead.FindString(text(step)); match != "" {
+	// A test that the finished run is the repository's own fetches nothing.
+	if match := followUpHead.FindString(strings.ReplaceAll(text(step), ownRunTest, "")); match != "" {
 		l.add(step, RuleFollowUpCode, "%s names the pull request's head: a follow-up never fetches it", match)
 	}
 	if ref == downloadArtifact || ref == uploadArtifact && uploadsKeptRows(step) {

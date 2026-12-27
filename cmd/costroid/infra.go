@@ -430,6 +430,7 @@ type estimateAsk struct {
 
 // estimatePlan prices one plan.
 func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, stdout, stderr io.Writer) (failed error) {
+	stdout = cli.Log(stdout)
 	source, reason := flags.estimate.source, focusfile.ReasonPlanUnreadable
 	if flags.out != "" {
 		// The rows file can hold other estimates, and none of them says that

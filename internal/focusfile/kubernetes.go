@@ -481,6 +481,12 @@ func (a amount) String() string {
 		if size.Sign() == 0 {
 			size, below = decimal.MustParse("0.001"), "under "
 		}
+	default:
+		// Markdown makes a link of a word that opens with www. The name is
+		// the manifests' own, so it is shown without it.
+		for strings.HasPrefix(unit, "www.") {
+			unit = strings.TrimPrefix(unit, "www.")
+		}
 	}
 	return below + size.String() + " " + unit
 }

@@ -135,7 +135,11 @@ func TestATokenNamesAPullRequestOnlyOnAPullRequestRun(t *testing.T) {
 			stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
 			stub.states = speaksBefore10()
 			env := pullRequestRun(stub)
-			env["GITHUB_EVENT_NAME"] = event
+			env["GITHUB_EVENT_NAME"], env["GITHUB_EVENT_PATH"] = event, filepath.Join(t.TempDir(), "event.json")
+			// The run that workflow_run follows is the repository's own.
+			if err := os.WriteFile(env["GITHUB_EVENT_PATH"], []byte(`{"workflow_run":{"head_repository":{"full_name":"`+testRepository+`"}}}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
 			code, stderr := exportBy(t, stub, env, "--rows", otherPullRequest(t))
 			if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, versionLine(contractV07)) {
 				t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)

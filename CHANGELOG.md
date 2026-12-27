@@ -8,7 +8,9 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - `costroid bill` ends with 0 where Costroid Platform's plan, or one of its limits, takes no more files. A scheduled job that was red for it is green now. The line in its log is a warning, and Costroid Platform still says under **When each bill comes** that the bill was not taken.
 - A Codex run with `approvals_reviewer` set to `auto_review`, or with `--approve-for-me`, costs more than earlier versions said. What Codex's reviewer spends now counts, also toward the cap and the budgets, so such a run can stop or fail where it passed.
+- **If you copied `recipes/github-gh-aw-follow-up.yml`, copy it again.** The earlier recipe also sent the rows of a run on a fork's pull request, and your ledger took them as your repository's own. The new one sends the rows of your repository's runs alone. `costroid lint` and `costroid doctor` fail on a follow-up that sends rows and does not test whose run left them.
 - The check's title opens with "Over the cap" where it opened with "No budget set" for a run that cost more than its cap. A script that looks for the old words has to know the new ones. The check stays neutral.
+- `costroid serve` with `sslmode=verify-ca` in its database URL and no `sslrootcert` holds the certificate to the host's name. A URL whose host is not in the certificate stops connecting: name the authority with `sslrootcert`. Before, a certificate of any host passed, if a public authority had signed it.
 - Where an agent and an infrastructure estimate are in one report and `costroid.yml` limits neither, the title opens with "Infrastructure, estimated" and what the change adds to the month. What the agent's run cost comes second. It opened with "No budget set" and named the run alone.
 
 ### Added
@@ -19,6 +21,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Fixed
 
+- `costroid export` calls no row `token_verified` that a follow-up read from the run of another repository, such as a fork.
+- A name in a Kubernetes manifest that begins with `www.` no longer turns into a link in the comment.
+- A damaged price file ends `costroid infra estimate` and `costroid prices verify` with the reason. Some ended them with a stack trace.
+- What a command says on standard error, and the tables of `costroid infra`, repeat a name from a plan or a manifest without its control characters, and never as a command to GitHub Actions or Azure Pipelines.
 - `costroid lint` advises the job's token in place of `id-token: write`, and says now which permission the job needs for it: `pull-requests: write`, or `issues: write` where an issue starts the job. Without it the agent's comments stop.
 - `costroid doctor` asks for no Claude Code in a repository that only prices Terraform, and without `gh` it names the variables the plan signs in with.
 - `costroid run`, `costroid ingest-run --codex-home` and a program on the Codex SDK count the requests of Codex's own reviewer, which answers a run's approval requests under `auto_review`. Earlier versions left them out and did not say so. On the pinned Codex 0.164.0-alpha.11.1, a review that starts while another runs leaves no record, and the run says that it is not counted.
@@ -34,6 +40,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A Codex subagent that starts with its parent's history no longer counts the parent's responses twice.
 - A check that fails for the first time no longer warns that nobody has approved it.
 - A change to another machine image says when the plan does not hold the image that ran before. The estimate takes the old image to be like the new one, so a change from Linux to Windows read as no change in cost. The table notes it under each such resource, and the comment says it once beside the figure. The amounts are the same as before.
+- Five modules moved, two of them for published faults. pgx 5.14.1 closes four, of which the one above can reach `costroid serve`. OPA 1.23.3 closes eight. Costroid's own rules meet none of them, and a policy pack of your own can: an object with lists as keys could lose a key.
 
 ## 1.0.0-alpha.71 (2026-12-28)
 
