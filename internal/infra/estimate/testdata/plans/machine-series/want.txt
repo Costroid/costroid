@@ -174,4 +174,5 @@ google_container_node_pool.arm
   after boot disks: 100 GiB-Months x 0.14 USD = 14 USD, 3AEC-A178-88B20 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out node addresses: A node that is not private has an external IPv4 address, which is charged for each hour the node runs. The nodes' addresses are not priced here.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

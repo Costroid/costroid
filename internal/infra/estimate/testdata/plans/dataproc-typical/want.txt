@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 16849.67968
+month 2026-12, 744 hours; before 0, after 17842.11616
 google_dataproc_autoscaling_policy.busy
   free: https://cloud.google.com/products/managed-service-for-apache-spark/pricing google_dataproc_cluster
 google_dataproc_cluster.disks
@@ -13,6 +13,18 @@ google_dataproc_cluster.disks
   after secondary worker boot disks: 10000 GiB-Months x 0.3 USD = 3000 USD, 378C-9DAC-0A5A0 in europe-west3, defaulted_attribute: cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type defaulted to pd-ssd: secondary workers have the boot disk of the workers, cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb defaulted to 1000: secondary workers have a boot disk of the workers' size, and of 1,000 GiB at the most
   after management fee: 38688 Hours x 0.0137 USD = 530.0256 USD, 7E41-A09B-5D260 in global, defaulted_attribute: cluster_config[0].master_config[0].machine_type defaulted to n1-standard-4: Dataproc makes n1-standard-4 nodes when the plan names no machine type, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
   left out external ip addresses: external_ip_addresses is not set in the usage file, and the price depends on it
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
+google_dataproc_cluster.drivers
+  after master vcpus: 2976 Hours x 0.0558 USD = 166.0608 USD, 53BB-FF1B-0C910 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after master memory: 11904 GiB-Hours x 0.00729 USD = 86.78016 USD, A5A6-3EDC-7F3C0 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after master boot disks: 500 GiB-Months x 0.0744 USD = 37.2 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].disk_config[0].boot_disk_type defaulted to pd-standard, cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb defaulted to 500: Dataproc makes 500 GiB boot disks when the plan names no size, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after worker vcpus: 5952 Hours x 0.0558 USD = 332.1216 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after worker memory: 23808 GiB-Hours x 0.00729 USD = 173.56032 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after worker boot disks: 1000 GiB-Months x 0.0744 USD = 74.4 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: cluster_config[0].worker_config[0].disk_config[0].boot_disk_type defaulted to pd-standard, cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb defaulted to 500: Dataproc makes 500 GiB boot disks when the plan names no size
+  after management fee: 8928 Hours x 0.0137 USD = 122.3136 USD, 7E41-A09B-5D260 in global, defaulted_attribute: cluster_config[0].preemptible_worker_config[0].num_instances defaulted to 0, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  left out external ip addresses: external_ip_addresses is not set in the usage file, and the price depends on it
+  left out driver nodes: The cluster has a group of nodes that run the drivers of its jobs. Their VMs and disks are not priced here.
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
 google_dataproc_cluster.hyperdisk

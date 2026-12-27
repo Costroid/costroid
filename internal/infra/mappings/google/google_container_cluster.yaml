@@ -4,6 +4,10 @@ type: google_container_cluster
 provider_version: 8.12.0
 schema_version: 2
 sources:
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-27
+    for: an external address in use on a node is charged
+    quote: "Static and ephemeral IP addresses in use on standard VM instances"
   - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/container_cluster.html.markdown
     retrieved: 2026-12-27
     for: a node's boot disk is set in two places, and its type depends on the machine
@@ -87,6 +91,8 @@ usage:
     unit: vCPUs
     description: The vCPUs an Autopilot cluster's general-purpose pods request, on average over the month.
 let:
+  private: 'known("private_cluster_config[0].enable_private_nodes") && attr("private_cluster_config[0].enable_private_nodes", false)'
+  confidential: 'known("confidential_nodes[0].enabled") && attr("confidential_nodes[0].enabled", false) || known("node_config[0].confidential_nodes[0].enabled") && attr("node_config[0].confidential_nodes[0].enabled", false)'
   extended_channel: 'known("release_channel[0].channel") && attr("release_channel[0].channel", "") == "EXTENDED"'
   # The version the plan asks for, and the one the cluster runs: the later of
   # the two counts, since a cluster is upgraded past its min_master_version.
@@ -167,6 +173,20 @@ not_priced:
   - name: default pool windows server licences
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && known("node_config[0].image_type") && attr("node_config[0].image_type", "").upperAscii().startsWith("WINDOWS")'
     reason: A Windows Server node carries a licence charge for each vCPU on top of the VM's price, which is not priced yet on GKE.
+  - name: default pool node addresses
+    charge: fixed
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && !private'
+    reason: A node that is not private has an external IPv4 address, which is charged for each hour the node runs. The nodes' addresses are not priced here.
+  - name: default pool confidential nodes
+    charge: fixed
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && confidential'
+    reason: A Confidential GKE node carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  - name: default pool flexible start
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && known("node_config[0].flex_start") && attr("node_config[0].flex_start", false)'
+    reason: A flex-start node has prices of its own and runs for a limited time. The estimate has it at the on-demand price for the whole month, which is more than it costs.
+  - name: nodes added by auto provisioning
+    when: '!attr("enable_autopilot", false) && known("cluster_autoscaling[0].enabled") && attr("cluster_autoscaling[0].enabled", false)'
+    reason: Google makes node pools of its own for the cluster as its pods need them. Their nodes are charged as VMs and are not priced here.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
 components:

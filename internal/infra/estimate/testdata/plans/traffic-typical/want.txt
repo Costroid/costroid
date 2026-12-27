@@ -71,4 +71,5 @@ google_container_node_pool.main
   left out boot disks: the prices of Compute Engine in southamerica-east1 state no description that starts Balanced PD Capacity, so the price list sells no such part there
   left out internet data transfer: southamerica-east1 sells no data transfer from there to Western Europe
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out node addresses: A node that is not private has an external IPv4 address, which is charged for each hour the node runs. The nodes' addresses are not priced here.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
