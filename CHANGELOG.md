@@ -9,8 +9,14 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - `costroid bill` ends with 0 where Costroid Platform's plan, or one of its limits, takes no more files. A scheduled job that was red for it is green now. The line in its log is a warning, and Costroid Platform still says under **When each bill comes** that the bill was not taken.
 - A Codex run with `approvals_reviewer` set to `auto_review` costs more than earlier versions said. What Codex's reviewer spends now counts, also toward the cap and the budgets, so such a run can stop or fail where it passed.
 
+### Added
+
+- `costroid receipt` at a terminal says what the session that began last cost, beside the sum of all, and prints a cost on a branch with no commit yet. The comment still needs a commit, because it names one. The README names the command now.
+
 ### Fixed
 
+- `costroid lint` advises the job's token in place of `id-token: write`, and says now that the job needs `pull-requests: write` for it. Without that permission the agent's comments stop.
+- `costroid doctor` asks for no Claude Code in a repository that only prices Terraform, and without `gh` it names the variables the plan signs in with.
 - `costroid run`, `costroid ingest-run --codex-home` and a program on the Codex SDK count the requests of Codex's own reviewer, which answers a run's approval requests under `auto_review`. Earlier versions left them out and did not say so. On the pinned Codex 0.164.0-alpha.11.1, a review that starts while another runs leaves no record, and the run says that it is not counted.
 
 - A 402 or 429 from Costroid Platform no longer fails `costroid bill`. It warns, tells Costroid Platform that the bill was not taken, and exits 0. The next run tries again.

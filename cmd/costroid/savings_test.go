@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -173,6 +174,10 @@ func TestInfraSavingsSaysWhatItCannotRead(t *testing.T) {
 		if code, stdout, stderr := execute(t, savings(tc.args...)...); code != tc.code || !strings.Contains(stderr, tc.says) || stdout != "" {
 			t.Errorf("%q: exit %d, want %d and %q:\n%s%s", tc.args, code, tc.code, tc.says, stdout, stderr)
 		}
+	}
+	var stderr strings.Builder
+	if code := dispatch(context.Background(), savings("-"), strings.NewReader(`{"format_version":"1.0"}`), io.Discard, &stderr); code != exitFailure || !strings.HasPrefix(stderr.String(), "costroid: stdin holds no resource, ") {
+		t.Errorf("an empty state on standard input: exit %d, %s", code, stderr.String())
 	}
 	// The other commands of the group read a plan, and a state has no change.
 	for _, command := range []string{"estimate", "usage"} {
