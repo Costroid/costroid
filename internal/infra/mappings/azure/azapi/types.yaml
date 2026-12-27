@@ -31,8 +31,8 @@ sources:
     quote: "Supported Windows Images [...] MicrosoftWindowsServer [...] Supported Linux Images [...] AlmaLinux [...] Canonical [...] MicrosoftCblMariner [...] Redhat [...] SUSE"
   - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/monitor/resource-manager/Microsoft.Insights/Insights/stable/2022-10-01/autoScale.json
     retrieved: 2026-12-22
-    for: what an autoscale setting scales, and the least number of instances it keeps, a number stated as a text
-    quote: "the minimum number of instances for the resource. [...] the resource identifier of the resource that the autoscale setting should be added to."
+    for: what an autoscale setting scales, the least number of instances it keeps, a number stated as a text, and that a body which does not turn it on scales nothing
+    quote: "the minimum number of instances for the resource. [...] Specifies whether automatic scaling is enabled for the resource. The default value is 'false'. [...] the resource identifier of the resource that the autoscale setting should be added to."
   - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/configuration-settings.md
     retrieved: 2026-12-22
     for: a Bastion host has two instances unless it states another number
@@ -678,11 +678,14 @@ types:
   Microsoft.Compute/disks:
     as: azurerm_managed_disk
     settings:
+      disk_iops_read_only: {from: properties.diskIOPSReadOnly}
       disk_iops_read_write: {from: properties.diskIOPSReadWrite}
+      disk_mbps_read_only: {from: properties.diskMBpsReadOnly}
       disk_mbps_read_write: {from: properties.diskMBpsReadWrite}
       disk_size_gb: {from: properties.diskSizeGB}
       max_shares: {from: properties.maxShares}
       on_demand_bursting_enabled: {from: properties.burstingEnabled}
+      security_type: {from: properties.securityProfile.securityType}
       storage_account_type: {from: sku.name, words: [Premium_LRS, Premium_ZRS, PremiumV2_LRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, UltraSSD_LRS], needs: true}
       tier: {from: properties.tier}
   Microsoft.Compute/galleries:
@@ -767,6 +770,7 @@ types:
         items:
           diff_disk_settings: {from: diffDiskSettings, items: {}}
           disk_size_gb: {from: diskSizeGB}
+          security_encryption_type: {from: managedDisk.securityProfile.securityEncryptionType, words: [DiskWithVMGuestState, NonPersistedTPM, VMGuestStateOnly]}
           storage_account_type: {from: managedDisk.storageAccountType}
       os_profile: {from: properties.virtualMachineProfile.osProfile, items: {windows_configuration: {from: windowsConfiguration, items: {}}}}
       plan: {from: plan, items: {}}
@@ -804,6 +808,7 @@ types:
           diff_disk_settings: {from: diffDiskSettings, items: {}}
           disk_size_gb: {from: diskSizeGB}
           # A disk with an id is made beside the VM, and priced there.
+          security_encryption_type: {from: managedDisk.securityProfile.securityEncryptionType, words: [DiskWithVMGuestState, NonPersistedTPM, VMGuestStateOnly]}
           storage_account_type: {from: managedDisk.storageAccountType, unless: [managedDisk.id]}
           id: {from: managedDisk.id}
           name: {from: name}
@@ -815,6 +820,8 @@ types:
         from: properties.storageProfile.imageReference
         unless: [properties.storageProfile.imageReference.id, properties.storageProfile.imageReference.sharedGalleryImageId, properties.storageProfile.imageReference.communityGalleryImageId]
         items: {offer: {from: offer}, publisher: {from: publisher}, sku: {from: sku}}
+    ignores:
+      os_managed_disk_id: a disk with an id is made beside the VM, and os_disk leaves out its type
     unread:
       - name: data disks
         from: properties.storageProfile.dataDisks
@@ -896,16 +903,24 @@ types:
             from: loadBalancerProfile
             items:
               managed_outbound_ip_count: {from: managedOutboundIPs.count}
-              outbound_ip_address_ids: {from: outboundIPs.publicIPs}
-              outbound_ip_prefix_ids: {from: outboundIPPrefixes.publicIPPrefixes}
           load_balancer_sku: {from: loadBalancerSku, words: [basic, standard]}
           outbound_type: {from: outboundType, words: [loadBalancer, managedNATGateway, none, userAssignedNATGateway, userDefinedRouting]}
+      network_profile[0].load_balancer_profile[0].outbound_ip_address_ids: {from: properties.networkProfile.loadBalancerProfile.outboundIPs.publicIPs, to: azurerm_public_ip}
+      network_profile[0].load_balancer_profile[0].outbound_ip_prefix_ids: {from: properties.networkProfile.loadBalancerProfile.outboundIPPrefixes.publicIPPrefixes, to: azurerm_public_ip_prefix}
       node_provisioning_profile:
         from: properties.nodeProvisioningProfile
         items:
           mode: {from: mode, words: [Auto, Manual]}
       sku_tier: {from: sku.tier, words: [Free, Premium, Standard]}
+      windows_profile: {from: properties.windowsProfile, items: {license: {from: licenseType, words: [None, Windows_Server]}}}
+    ignores:
+      ingress_application_gateway: the add-on has an entry under unread, as a body can state it turned off
+      network_profile[0].advanced_networking: the services have an entry under unread, as a body can state them turned off
     unread:
+      - when: {properties.addonProfiles.ingressApplicationGateway.enabled: ["true"]}
+        reason: The add-on for ingress makes an application gateway when the body names none. Azure charges it by the hour, and it is not priced here.
+      - when: {properties.networkProfile.advancedNetworking.enabled: ["true"]}
+        reason: Advanced Container Networking Services charge each node by the hour. They are not priced yet.
       - name: other node pools
         from: properties.agentPoolProfiles
         after: 1
@@ -955,6 +970,8 @@ types:
   Microsoft.Databricks/workspaces:
     as: azurerm_databricks_workspace
     settings:
+      custom_parameters[0].no_public_ip: {from: properties.parameters.enableNoPublicIp.value}
+      custom_parameters[0].virtual_network_id: {from: properties.parameters.customVirtualNetworkId.value}
       enhanced_security_compliance:
         from: properties.enhancedSecurityCompliance
         items:
@@ -1025,6 +1042,7 @@ types:
       sku_name: {from: sku.name, prefix: {from: sku.tier, means: {Burstable: B, GeneralPurpose: GP, MemoryOptimized: MO}}, needs: true}
       storage[0].io_scaling_enabled: {from: properties.storage.autoIoScaling, on: Enabled}
       storage[0].iops: {from: properties.storage.iops}
+      storage[0].log_on_disk_enabled: {from: properties.storage.logOnDisk, on: Enabled}
       storage[0].size_gb: {from: properties.storage.storageSizeGB, needs: true}
       version: {from: properties.version}
   Microsoft.DBforMySQL/flexibleServers/administrators:
@@ -1283,13 +1301,16 @@ types:
   Microsoft.Insights/autoscaleSettings:
     as: azurerm_monitor_autoscale_setting
     settings:
+      enabled: {from: properties.enabled, default: false}
       profile: {from: properties.profiles, items: {'capacity[0].minimum': {from: capacity.minimum, number: true}}}
       target_resource_id:
         from: properties.targetResourceUri
         to:
+          - azurerm_api_management
           - azurerm_linux_virtual_machine_scale_set
           - azurerm_orchestrated_virtual_machine_scale_set
           - azurerm_service_plan
+          - azurerm_servicebus_namespace
           - azurerm_signalr_service
           - azurerm_virtual_machine_scale_set
           - azurerm_web_pubsub
@@ -1578,6 +1599,8 @@ types:
       peering_location: {from: properties.peeringLocation}
   Microsoft.Network/firewallPolicies:
     as: azurerm_firewall_policy
+    settings:
+      insights[0].enabled: {from: properties.insights.isEnabled}
   Microsoft.Network/firewallPolicies/ruleCollectionGroups:
     as: azurerm_firewall_policy_rule_collection_group
   Microsoft.Network/frontDoorWebApplicationFirewallPolicies:
@@ -1863,6 +1886,8 @@ types:
     as: azurerm_log_analytics_datasource_windows_event
   Microsoft.OperationalInsights/workspaces/linkedServices:
     as: azurerm_log_analytics_linked_service
+    settings:
+      workspace_id: {parent: true}
   Microsoft.OperationalInsights/workspaces/linkedStorageAccounts:
     as: azurerm_log_analytics_linked_storage_account
   Microsoft.OperationalInsights/workspaces/savedSearches:
@@ -2076,6 +2101,7 @@ types:
       max_size_gb: {from: properties.maxSizeBytes, per: 1073741824}
       min_capacity: {from: properties.minCapacity}
       read_replica_count: {from: properties.highAvailabilityReplicaCount}
+      secondary_type: {from: properties.secondaryType, words: [Geo, Named, Standby]}
       server_id: {parent: true}
       # The name of a SKU may leave out its size, which sku.capacity then
       # states: the vCores, or the DTUs of a Standard or a Premium database.
@@ -2104,8 +2130,8 @@ types:
     ignores:
       long_term_retention_policy: a policy is a resource of its own in Azure's API
     unread:
-      - when: {properties.secondaryType: [Named, Standby]}
-        reason: A standby replica pays no licence, and a named replica shares the storage of its database. Neither is priced yet.
+      - when: {properties.secondaryType: [Named]}
+        reason: A named replica shares the storage of its database. That is not priced yet.
       - when: {properties.useFreeLimit: ["true"]}
         reason: The database is on Azure's free offer, which takes a part of each month off the bill that is not read yet.
   Microsoft.Sql/servers/databases/auditingSettings:
@@ -2121,6 +2147,8 @@ types:
       sku[0].capacity: {from: sku.capacity}
       sku[0].name: {from: sku.name, needs: true}
       zone_redundant: {from: properties.zoneRedundant}
+    ignores:
+      max_size_bytes: a body states the size once, which max_size_gb reads
   Microsoft.Sql/servers/encryptionProtector:
     as: azurerm_mssql_server_transparent_data_encryption
   Microsoft.Sql/servers/failoverGroups:
@@ -2290,6 +2318,7 @@ types:
         words: [B1, B2, B3, D1, EP1, EP2, EP3, F1, FC1, I1mv2, I1v2, I2mv2, I2v2, I3mv2, I3v2, I4mv2, I4v2, I5mv2, I5v2, I6v2, P0v3, P0v4, P1mv3, P1mv4, P1v2, P1v3, P1v4, P2mv3, P2mv4, P2v2, P2v3, P2v4, P3mv3, P3mv4, P3v2, P3v3, P3v4, P4mv3, P4mv4, P5mv3, P5mv4, S1, S2, S3, WS1, WS2, WS3, Y1]
         needs: true
       worker_count: {from: sku.capacity}
+      zone_balancing_enabled: {from: properties.zoneRedundant}
     unread:
       - when: {properties.hyperV: ["true"]}
         reason: The plan runs Windows containers, which have a price of their own that is not read yet.

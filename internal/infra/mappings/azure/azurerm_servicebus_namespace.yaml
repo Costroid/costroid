@@ -32,6 +32,10 @@ sources:
     retrieved: 2026-12-21
     for: the capacity a namespace states is the units of all its partitions
     quote: "in a namespace with 16 MU and 4 partitions, each partition is assigned 4 MU"
+  - url: https://learn.microsoft.com/en-us/azure/service-bus-messaging/automate-update-messaging-units
+    retrieved: 2026-12-27
+    for: an autoscale setting moves the units of a Premium namespace, and each hour is charged for the most it had
+    quote: "By using the Autoscale feature for Service Bus premium namespaces, you can specify a minimum and maximum number of messaging units and add or remove messaging units automatically based on a set of rules. [...] Service Bus premium tier billing meters are hourly, based on the highest number of messaging units allocated during each hour."
 location: attr("location").lowerAscii().replace(" ", "")
 by_use: basic
 usage:
@@ -43,6 +47,10 @@ usage:
     kind: number
     unit: connections
     description: The AMQP connections open to a Standard namespace, on average over the month.
+  units:
+    kind: number
+    unit: units
+    description: The messaging units a Premium namespace that scales by itself runs on average in a month. Without it, the autoscale setting's minimum is priced.
 let:
   basic: 'known("sku") && attr("sku") == "Basic"'
   standard: 'known("sku") && attr("sku") == "Standard"'
@@ -84,7 +92,7 @@ components:
       productName: '"Service Bus"'
       skuName: '"Premium"'
       meterName: '"Premium Messaging Unit"'
-    quantity: 'month_hours() * attr("capacity")'
+    quantity: 'month_hours() * (referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 && any_referrer("azurerm_monitor_autoscale_setting", "target_resource_id", "enabled") ? usage("units", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("capacity")), "an autoscale setting keeps the namespace at no fewer units than its first profile minimum") : attr("capacity"))'
   - name: basic operations
     service: Service Bus
     class: ondemand

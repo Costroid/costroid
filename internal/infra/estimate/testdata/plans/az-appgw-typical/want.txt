@@ -10,6 +10,7 @@ azurerm_application_gateway.api
 azurerm_application_gateway.shop
   after fixed hours: 744 Hours x 0.5523 USD = 410.9112 USD, 5e47ce41-ebfb-4fc4-a5fe-07e14d518ac1/DZH318Z0BSD0/000B/Standard Fixed Cost/Consumption/0 in westeurope, complete
   after capacity units: 26040 Hours x 0.01712 USD = 445.8048 USD, 78fe1aba-44ce-435b-b710-8c9babdb1a7d/DZH318Z0BSD0/000B/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 35, from the usage file's azurerm_application_gateway.shop
+  note on ddos protected network: In a virtual network with DDoS Network Protection Azure charges a WAF gateway at the lower rate of one without a firewall. The estimate takes a network without it.
   left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_public_ip.admin
   after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete

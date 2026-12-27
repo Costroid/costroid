@@ -179,6 +179,7 @@ tables:
       "13": "8"
       "14": "16"
 let:
+  attached: 'attr("storage_os_disk[0].create_option").lowerAscii() == "attach" && attr("storage_os_disk[0].vhd_uri", "") == ""'
   # A disk that states no size has the image's. Microsoft states what its
   # images on the Marketplace usually have, and some Windows ones are small.
   image_of: 'known("storage_image_reference[0].publisher") && known("storage_image_reference[0].sku") ? attr("storage_image_reference[0].publisher").lowerAscii() + " " + attr("storage_image_reference[0].sku").lowerAscii() : ""'
@@ -213,6 +214,10 @@ bill_id:
     - names: [os disk]
       value: attr("storage_os_disk[0].managed_disk_id")
 not_priced:
+  - name: attached os disk
+    elsewhere: true
+    when: 'attached'
+    reason: The VM starts from a managed disk made beside it, which is priced on its azurerm_managed_disk.
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(attr("storage_data_disk", []).size() == 0 && referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
     reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
@@ -287,7 +292,7 @@ components:
     class: ondemand
     category: Storage
     unit: Months
-    when: 'attr("storage_os_disk[0].managed_disk_type", "") in table("kinds") && attr("storage_os_disk[0].vhd_uri", "") == ""'
+    when: '!attached && attr("storage_os_disk[0].managed_disk_type", "") in table("kinds") && attr("storage_os_disk[0].vhd_uri", "") == ""'
     where:
       productName: table("products")[table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")]]
       meterName: 'table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] == "S" ? 32 : 4, os_disk_gb), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("storage_os_disk[0].managed_disk_type", "").split("_")[1] + " Disk"'
@@ -297,7 +302,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'attr("storage_os_disk[0].managed_disk_type", "") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("storage_os_disk[0].vhd_uri", "") == ""'
+    when: '!attached && attr("storage_os_disk[0].managed_disk_type", "") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("storage_os_disk[0].vhd_uri", "") == ""'
     where:
       productName: table("products")[table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")]]
       meterName: 'table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] == "S" ? 32 : 4, os_disk_gb), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("storage_os_disk[0].managed_disk_type", "").split("_")[1] + " Disk Operations"'

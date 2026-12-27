@@ -9747,6 +9747,29 @@
         "workgroup_name": "string"
       }
     },
+    "aws_resourcegroups_group": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "configuration": "list",
+        "configuration[].parameters": "list",
+        "configuration[].parameters[].name": "string",
+        "configuration[].parameters[].values": "list",
+        "configuration[].type": "string",
+        "description": "string",
+        "id": "string",
+        "name": "string",
+        "region": "string",
+        "resource_query": "list",
+        "resource_query[].query": "string",
+        "resource_query[].type": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.update": "string"
+      }
+    },
     "aws_route53_health_check": {
       "schema_version": 0,
       "paths": {

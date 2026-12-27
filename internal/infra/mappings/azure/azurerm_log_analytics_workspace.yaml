@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-22
     for: the tier of a workspace that states none
     quote: "Defaults to `PerGB2018`."
+  - url: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs
+    retrieved: 2026-12-27
+    for: a workspace joined to a cluster pays for what it keeps, and the cluster for what it takes in
+    quote: "ingestion is billed based on the cluster's commitment tier. [...] data retention are billed for each workspace, the same as for workspaces not joined to a cluster."
 location: attr("location").lowerAscii().replace(" ", "")
 by_use: 'tier == "PerGB2018"'
 usage:
@@ -53,7 +57,11 @@ not_priced:
   - name: cluster
     when: 'told && tier == "LACluster"'
     elsewhere: true
-    reason: The data of a workspace linked to a cluster is billed on the cluster, by its commitment.
+    reason: The data a workspace linked to a cluster takes in is billed on the cluster, by its commitment. The data it keeps is billed on the workspace.
+  - name: linked cluster
+    note: true
+    when: 'told && tier != "LACluster" && referred_by("azurerm_log_analytics_linked_service", "workspace_id", 0) > 0'
+    reason: A linked service of the plan names this workspace. Where it links a cluster, by write_access_id, Azure bills the data the workspace takes in on the cluster alone. Leave ingested_gb out of the usage file then.
   - name: free data
     note: true
     when: 'usage_stated("ingested_gb") && told && tier == "PerGB2018"'
@@ -93,7 +101,7 @@ components:
     class: ondemand
     category: Management and Governance
     unit: GB-Months
-    when: 'tier in ["PerGB2018", "CapacityReservation"] && (usage_stated("retained_gb") || known_later("retention_in_days") || known("retention_in_days") && attr("retention_in_days") > 31)'
+    when: 'tier in ["PerGB2018", "CapacityReservation", "LACluster"] && (usage_stated("retained_gb") || known_later("retention_in_days") || known("retention_in_days") && attr("retention_in_days") > 31)'
     where:
       productName: '"Log Analytics"'
       skuName: '"Analytics Logs"'

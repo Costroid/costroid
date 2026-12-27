@@ -32,6 +32,10 @@ sources:
     retrieved: 2026-12-21
     for: a v1 gateway is retired, and one made before may still be in the state
     quote: "Application Gateway V1 retired on April 28, 2026, and Microsoft no longer supports V1 resources."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/ddos-protection/ddos-faq.yml
+    retrieved: 2026-12-27
+    for: a WAF gateway in a network with DDoS Network Protection costs less
+    quote: "When Application Gateway with WAF is deployed in a DDoS protected virtual network, there are no extra charges for WAF - you pay for the Application Gateway at the lower non-WAF rate."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   capacity_units:
@@ -41,6 +45,10 @@ usage:
 bill_id:
   value: attr("id")
 not_priced:
+  - name: ddos protected network
+    note: true
+    when: 'known("sku[0].name") && attr("sku[0].name") == "WAF_v2"'
+    reason: In a virtual network with DDoS Network Protection Azure charges a WAF gateway at the lower rate of one without a firewall. The estimate takes a network without it.
   - name: v1 gateway
     when: '!(attr("sku[0].name") in ["Standard_v2", "WAF_v2", "Basic"])'
     reason: Microsoft retired Application Gateway v1 on 28 April 2026; a v1 gateway made before then may still be in the state, and Costroid does not price it.

@@ -48,6 +48,14 @@ sources:
     retrieved: 2026-12-22
     for: a General Purpose or Business Critical database pays for its maximum size and for 30% more, which holds the log
     quote: "When you configure maximum data size, an extra 30 percent of billable storage is automatically added for the log file."
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
+    retrieved: 2026-12-27
+    for: the storage of a Hyperscale database made today, which is the list's product "SQL Database Hyperscale - Storage", in effect since November 2023. The product "SQL Database SingleDB Hyperscale - Storage" beside it holds the lower price of before
+    quote: "In the Hyperscale tier, you are charged for storage for your database based on actual allocation."
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/standby-replica-how-to-configure
+    retrieved: 2026-12-27
+    for: a standby replica pays its compute and its storage, and no licence
+    quote: "When you designate a database replica as standby, Microsoft doesn't charge you SQL Server licensing costs for the vCores used by the standby replica."
 location: ref_attr("server_id", "azurerm_mssql_server", "location").lowerAscii().replace(" ", "")
 usage:
   vcore_hours:
@@ -142,6 +150,10 @@ not_priced:
     note: true
     when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") == "BasePrice"'
     reason: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
+  - name: standby licence
+    note: true
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && known("secondary_type") && attr("secondary_type") == "Standby"'
+    reason: Azure charges no SQL Server licence for the vCores of a standby replica. It charges their compute and the storage.
   - name: hybrid benefit
     when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_") && attr("license_type", "LicenseIncluded") == "BasePrice"'
     reason: Hyperscale has had no SQL Server licence fee since December 2023, and a new Hyperscale database cannot use Azure Hybrid Benefit, so its compute is priced as it is.
@@ -165,7 +177,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") != "BasePrice"'
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") != "BasePrice" && !(known("secondary_type") && attr("secondary_type") == "Standby")'
     location: '"Global"'
     where:
       productName: table("licence")[attr("sku_name").split("_")[0]]
@@ -247,7 +259,7 @@ components:
     unit: GB-Months
     when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_Gen5_")'
     where:
-      productName: '"SQL Database SingleDB Hyperscale - Storage"'
+      productName: '"SQL Database Hyperscale - Storage"'
       skuName: '"Hyperscale"'
       meterName: '"Hyperscale Data Stored"'
     quantity: usage("storage_gb")

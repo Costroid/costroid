@@ -49,7 +49,7 @@ components:
       productName: '"SignalR"'
       skuName: 'tier'
       meterName: 'tier + " Unit"'
-    quantity: 'month_days() * (referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("units", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("sku[0].capacity")), "an autoscale setting keeps the service at no fewer units than its first profile minimum") : attr("sku[0].capacity"))'
+    quantity: 'month_days() * (referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 && any_referrer("azurerm_monitor_autoscale_setting", "target_resource_id", "enabled") ? usage("units", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("sku[0].capacity")), "an autoscale setting keeps the service at no fewer units than its first profile minimum") : attr("sku[0].capacity"))'
   - name: messages
     service: SignalR
     class: ondemand

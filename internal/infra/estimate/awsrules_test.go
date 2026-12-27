@@ -546,12 +546,17 @@ func TestAnInstanceOfAHostResourceGroupRunsOnItsHosts(t *testing.T) {
 		t.Errorf("an instance of a group of hosts costs %s with no tenancy stated and %s with one, and a shared one %s", left, stated, shared)
 	}
 	// A module that hands on null for the group leaves it to the apply, and the
-	// plan shows no resource that it waits for.
+	// plan shows nothing that it waits for, or something that is no group.
 	const waits = `{"host_resource_group_arn": true, "tenancy": true}`
-	if none := instance("", waits, `{"host_resource_group_arn": {"references": ["local.instance"]}}`); none != shared {
-		t.Errorf("an instance whose module hands on no group costs %s, and a shared one %s", none, shared)
+	for _, references := range []string{`"local.instance"`, `"aws_subnet.main.id", "aws_subnet.main"`} {
+		if none := instance("", waits, `{"host_resource_group_arn": {"references": [`+references+`]}}`); none != shared {
+			t.Errorf("an instance whose module hands on no group, from %s, costs %s, and a shared one %s", references, none, shared)
+		}
 	}
-	if made := instance("", waits, `{"host_resource_group_arn": {"references": ["aws_resourcegroups_group.hosts.arn", "aws_resourcegroups_group.hosts"]}}`); made != stated {
+	made, _ := pricedMonth(t, f, "",
+		planning{"aws_instance.main", "create", "", `{"instance_type": "m7i.large"}`, waits, `{"host_resource_group_arn": {"references": ["aws_resourcegroups_group.hosts.arn", "aws_resourcegroups_group.hosts"]}}`},
+		planning{"aws_resourcegroups_group.hosts", "create", "", `{"name": "hosts"}`, `{"arn": true}`, `{"name": {}}`})
+	if made != stated {
 		t.Errorf("an instance of a group that the change makes costs %s, and %s with the group stated", made, stated)
 	}
 }

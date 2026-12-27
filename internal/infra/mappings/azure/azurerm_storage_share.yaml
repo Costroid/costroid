@@ -25,7 +25,7 @@ sources:
     for: provisioned v2 shares pay for IOPS and throughput as provisioned
     quote: "provisioned IOPS and throughput are billed regardless of what you use"
 location: ref_attr("storage_account_id", "azurerm_storage_account", "location").lowerAscii().replace(" ", "")
-by_use: "true"
+by_use: '!provisioned_v2'
 usage:
   storage_gb:
     kind: number
@@ -130,32 +130,37 @@ tables:
       "Files v2|Standard ZRS|read": "ZRS Read Operations"
       "Files v2|Standard ZRS|stored": "ZRS Data Stored"
       "Files v2|Standard ZRS|write": "ZRS Write Operations"
+let:
+  provisioned_v2: 'ref_state("storage_account_id", "azurerm_storage_account", "provisioned_billing_model_version") in ["known", "unknown"]'
+  # A share of a Standard account pays what it holds, and one of a
+  # provisioned v2 account what the account sets aside for it.
+  by_what_it_holds: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && !provisioned_v2'
 not_priced:
   - name: provisioned v2 share
-    when: 'ref_state("storage_account_id", "azurerm_storage_account", "provisioned_billing_model_version") in ["known", "unknown"]'
+    when: 'provisioned_v2'
     reason: A provisioned v2 share is billed for its storage, IOPS and throughput as provisioned, and the plan does not state the IOPS and throughput. It is not priced yet.
   - name: other operations not stated
     charge: use
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && attr("access_tier", "TransactionOptimized") == "TransactionOptimized"'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && attr("access_tier", "TransactionOptimized") == "TransactionOptimized"'
     reason: The price list states no price named other operations under a transaction optimized share's sku, only protocol operations, which Microsoft's page does not define. They are not priced.
   - name: capacity not stated
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|stored") in table("meters"))'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|stored") in table("meters"))'
     reason: The price list states no price of capacity under the share's tier and redundancy, so this part is not priced.
   - name: write operations not stated
     charge: use
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|write") in table("meters"))'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|write") in table("meters"))'
     reason: The price list states no price of write operations under the share's tier and redundancy, so this part is not priced.
   - name: read operations not stated
     charge: use
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|read") in table("meters"))'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|read") in table("meters"))'
     reason: The price list states no price of read operations under the share's tier and redundancy, so this part is not priced.
   - name: list operations not stated
     charge: use
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|list") in table("meters"))'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|list") in table("meters"))'
     reason: The price list states no price of list operations under the share's tier and redundancy, so this part is not priced.
   - name: data retrieval not stated
     charge: use
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && attr("access_tier", "TransactionOptimized") == "Cool" && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|retrieval") in table("meters"))'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && attr("access_tier", "TransactionOptimized") == "Cool" && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|retrieval") in table("meters"))'
     reason: The price list states no price of data retrieval under the share's tier and redundancy, so this part is not priced.
   - name: geo replication data transfer
     charge: use
@@ -167,7 +172,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Premium" && !(ref_state("storage_account_id", "azurerm_storage_account", "provisioned_billing_model_version") in ["known", "unknown"])'
+    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Premium" && !provisioned_v2'
     where:
       productName: '"Premium Files"'
       skuName: '"Premium " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")'
@@ -178,7 +183,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|stored") in table("meters")'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|stored") in table("meters")'
     where:
       productName: '"Files v2"'
       skuName: '(table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : ""))'
@@ -189,7 +194,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|write") in table("meters")'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|write") in table("meters")'
     where:
       productName: '"Files v2"'
       skuName: '(table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : ""))'
@@ -201,7 +206,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|read") in table("meters")'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|read") in table("meters")'
     where:
       productName: '"Files v2"'
       skuName: '(table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : ""))'
@@ -213,7 +218,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|list") in table("meters")'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|list") in table("meters")'
     where:
       productName: '"Files v2"'
       skuName: '(table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : ""))'
@@ -225,7 +230,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|other") in table("meters")'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|other") in table("meters")'
     where:
       productName: '"Files v2"'
       skuName: '(table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : ""))'
@@ -237,7 +242,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB
-    when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|retrieval") in table("meters")'
+    when: 'by_what_it_holds && attr("access_tier", "TransactionOptimized") in table("share_tiers") && ("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|retrieval") in table("meters")'
     where:
       productName: '"Files v2"'
       skuName: '(table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : ""))'

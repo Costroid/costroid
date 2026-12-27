@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_servicebus_namespace.orders:
+    units: 3
