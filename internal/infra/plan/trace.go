@@ -120,31 +120,38 @@ func (p *Plan) HandsOnNothing(r Resource, name string) bool {
 	if !ok || s.constant || len(s.refs) == 0 || err != nil || value.State != Unknown {
 		return false
 	}
-	return !p.shown(s, strings.TrimSuffix(r.configAddress, configName(r.configAddress)), r.configAddress, 0)
+	return !p.shown(s, strings.TrimSuffix(r.configAddress, configName(r.configAddress)), r.configAddress, 0, map[[3]string]bool{})
 }
 
 // shown says an expression of the module at prefix comes from something only
-// the apply tells, as far as the plan shows. each is that of trace.
-func (p *Plan) shown(s stated, prefix, each string, depth int) bool {
+// the apply tells, as far as the plan shows. each is that of trace. followed
+// holds the references followed so far: each is followed once, however many
+// ways lead to it.
+func (p *Plan) shown(s stated, prefix, each string, depth int, followed map[[3]string]bool) bool {
 	if s.constant {
 		return false
 	}
 	return depth > maxInputDepth || slices.ContainsFunc(s.refs, func(ref string) bool {
+		at := [3]string{prefix, each, ref}
+		if followed[at] {
+			return false
+		}
+		followed[at] = true
 		if strings.HasPrefix(ref, "local.") || slices.ContainsFunc(neverNull, func(n string) bool { return strings.HasPrefix(ref, n) }) {
 			return false
 		}
 		if strings.HasPrefix(ref, "each.value") {
 			of, ok := p.forEach[each]
-			return !ok || p.shown(of, prefix, "", depth+1)
+			return !ok || p.shown(of, prefix, "", depth+1, followed)
 		}
 		if name, _, ok := inputOf(ref); ok {
 			given, ok := p.arguments[prefix][name]
-			return prefix != "" && ok && p.shown(given, callerOf(prefix), prefix, depth+1)
+			return prefix != "" && ok && p.shown(given, callerOf(prefix), prefix, depth+1, followed)
 		}
 		if call, output, _, ok := outputOf(ref); ok {
 			inner := prefix + call.name + "."
 			of, ok := p.outputs[inner][output]
-			return !ok || p.shown(of, inner, "", depth+1)
+			return !ok || p.shown(of, inner, "", depth+1, followed)
 		}
 		return true
 	})
