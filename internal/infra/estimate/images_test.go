@@ -3,6 +3,8 @@ package estimate
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"slices"
 	"testing"
 )
 
@@ -11,8 +13,19 @@ import (
 // beside the whole plan compares it with this. The plan is answered as it is
 // where it read no image.
 func withoutImages(t testing.TB, data []byte) []byte {
+	return withoutRead(t, data, "aws_ami")
+}
+
+// withoutWhatItRead is the plan without the images and the Regions it read.
+// A redacted plan holds none of what its data sources answered.
+func withoutWhatItRead(t testing.TB, data []byte) []byte {
+	return withoutRead(t, data, "aws_ami", "aws_region")
+}
+
+// withoutRead is the plan without what the data sources of these types answered.
+func withoutRead(t testing.TB, data []byte, types ...string) []byte {
 	t.Helper()
-	if !bytes.Contains(data, []byte(`"aws_ami"`)) {
+	if !slices.ContainsFunc(types, func(kind string) bool { return bytes.Contains(data, []byte(`"`+kind+`"`)) }) {
 		return data
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
@@ -22,7 +35,7 @@ func withoutImages(t testing.TB, data []byte) []byte {
 		t.Fatal(err)
 	}
 	state, _ := doc["prior_state"].(map[string]any)
-	doc["prior_state"] = letGoOfImages(state)
+	doc["prior_state"] = dropRead(state, types)
 	text, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
@@ -30,18 +43,18 @@ func withoutImages(t testing.TB, data []byte) []byte {
 	return text
 }
 
-// letGoOfImages is the value without the images in any list of it.
-func letGoOfImages(value any) any {
+// dropRead is the value without the resources of these types in any list of it.
+func dropRead(value any, types []string) any {
 	switch value := value.(type) {
 	case map[string]any:
 		for key, inner := range value {
-			value[key] = letGoOfImages(inner)
+			value[key] = dropRead(inner, types)
 		}
 	case []any:
 		kept := []any{}
 		for _, inner := range value {
-			if one, _ := inner.(map[string]any); one["type"] != "aws_ami" {
-				kept = append(kept, letGoOfImages(inner))
+			if one, _ := inner.(map[string]any); !slices.Contains(types, fmt.Sprint(one["type"])) {
+				kept = append(kept, dropRead(inner, types))
 			}
 		}
 		return kept

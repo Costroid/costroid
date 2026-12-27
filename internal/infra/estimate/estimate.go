@@ -1098,6 +1098,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Stands: func(name string, beside ...string) bool {
 			return p.Stands(resource, object, name, beside...)
 		},
+		HandsOnNothing: func(name string) bool {
+			return p.HandsOnNothing(resource, name)
+		},
 		Unlinked: func(resourceType, path string) bool {
 			return p.Unlinked(resource, resourceType, path)
 		},
