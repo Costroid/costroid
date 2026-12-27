@@ -461,3 +461,41 @@ func TestAPausedServiceKeepsNoMemoryReady(t *testing.T) {
 		t.Errorf("a paused service costs %s and leaves out %v", month, named)
 	}
 }
+
+// TestAVectorCollectionSharesNoComputeWithTheOthers puts a second collection
+// beside one of type SEARCH.
+func TestAVectorCollectionSharesNoComputeWithTheOthers(t *testing.T) {
+	f := newFixture(t)
+	beside := func(kind string) decimal.Decimal {
+		month, _ := pricedMonth(t, f, "", planning{"aws_opensearchserverless_collection.a", "create", "", `{"name": "a", "type": "SEARCH", "standby_replicas": "ENABLED"}`, "", ""},
+			planning{"aws_opensearchserverless_collection.b", "create", "", `{"name": "b", "type": "` + kind + `", "standby_replicas": "ENABLED"}`, "", ""})
+		return decimal.MustParse(month)
+	}
+	shared, apart := beside("TIMESERIES"), beside("VECTORSEARCH")
+	if shared.Sign() == 0 || apart.Cmp(shared.Mul(decimal.MustParse("2"))) != 0 {
+		t.Errorf("two collections cost %s, and %s where one is of vectors, want twice as much", shared, apart)
+	}
+}
+
+// TestTheStorageOfANextGenCollectionIsHot adds the price of hot storage to the
+// list, and keeps a gigabyte in a collection of a group of either generation.
+func TestTheStorageOfANextGenCollectionIsHot(t *testing.T) {
+	f := withRows(t, "AmazonES", func(list string) string {
+		for _, line := range strings.Split(list, "\n") {
+			if strings.Contains(line, "StorageUsedInS3ByteHour") {
+				return strings.TrimRight(list, "\n") + "\n" + strings.NewReplacer("ESSKU", "ESSKU9", "UsedInS3", "UsedInHot", "0.0330000000", "0.3300000000").Replace(line) + "\n"
+			}
+		}
+		return list
+	})
+	kept := func(generation string) decimal.Decimal {
+		group := `{"name": "main", "generation": "` + generation + `", "standby_replicas": "ENABLED"}`
+		month, _ := pricedMonth(t, f, "  aws_opensearchserverless_collection.main: {storage_gb: 100}\n", planning{"aws_opensearchserverless_collection_group.main", "no-op", group, group, "", ""},
+			planning{"aws_opensearchserverless_collection.main", "create", "", `{"name": "main", "type": "SEARCH", "collection_group_name": "main"}`, "",
+				`{"collection_group_name": {"references": ["aws_opensearchserverless_collection_group.main.name", "aws_opensearchserverless_collection_group.main"]}}`})
+		return decimal.MustParse(month)
+	}
+	if classic, next := kept("CLASSIC"), kept("NEXTGEN"); classic.Sign() == 0 || next.Cmp(classic.Mul(decimal.MustParse("10"))) != 0 {
+		t.Errorf("100 GB cost %s in a classic collection and %s in a NextGen one, want ten times as much", classic, next)
+	}
+}
