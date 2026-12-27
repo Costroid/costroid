@@ -4,6 +4,10 @@ type: google_integration_connectors_connection
 provider_version: 8.12.0
 schema_version: 0
 sources:
+  - url: https://docs.cloud.google.com/integration-connectors/docs/connectors/salesforce/configure
+    retrieved: 2026-11-04
+    for: the nodes of a connection whose plan states no number
+    quote: "By default, Integration Connectors allocates 2 nodes (for better availability) for a connection."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -43,7 +47,7 @@ let:
   google: 'version.contains("/providers/gcp/")'
   custom: 'version.contains("/providers/customconnector/")'
   runs: '!attr("suspended", false)'
-  fewest: 'known("node_config[0].min_node_count") ? attr("node_config[0].min_node_count") : 1'
+  fewest: 'known("node_config[0].min_node_count") ? attr("node_config[0].min_node_count") : 2'
   nodes: 'usage("nodes", fewest, "the fewest it keeps")'
 not_priced:
   - name: suspended
