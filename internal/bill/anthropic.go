@@ -3,6 +3,8 @@ package bill
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
+	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
@@ -16,7 +18,10 @@ const (
 	anthropicPageSize = 1000
 	// anthropicReach is how long before now the analytics API answers for,
 	// 365 days, less a week.
-	anthropicReach  = 358 * 24 * time.Hour
+	anthropicReach = 358 * 24 * time.Hour
+	// noModel is what some rows of the days before 2026-11-01 say in place of
+	// null, for a cost of no one model.
+	noModel         = "no-model"
 	serviceStandard = "standard"
 	servicePriority = "priority"
 )
@@ -303,9 +308,9 @@ func (c analyticsCost) charge(usage map[groupKey]counted) (charge, error) {
 	switch {
 	case !slices.Contains(costTypes, costType), tokenType != "" && !known:
 		return charge{}, notRead("Anthropic's cost answer names a kind of cost this release does not read: %q %q", costType, tokenType)
-	// A token's cost names its token type and its model, and nothing else
-	// names a token type.
-	case !c.Group.TokenType.present, (costType == costTokens) != known, known && !c.Group.Model.has(), !c.Cost.Currency.has():
+	// A token's cost names its token type, and nothing else names one. It need
+	// not name a model: on Claude Enterprise a flat fee can be such a cost.
+	case !c.Group.TokenType.present, (costType == costTokens) != known, !c.Cost.Currency.has():
 		return charge{}, notRead("Anthropic's cost answer holds a row this release does not read")
 	}
 	billed, list, stated := c.Cost.units()
@@ -313,6 +318,9 @@ func (c analyticsCost) charge(usage map[groupKey]counted) (charge, error) {
 		return charge{}, notRead("Anthropic's cost answer states an amount that is no plain decimal of cents")
 	}
 	model, tier, speed := c.Group.Model.or(""), c.Group.Tier, c.Group.Speed
+	if model == noModel {
+		model = ""
+	}
 	of := charge{
 		day: c.StartingAt.UTC(), currency: *c.Cost.Currency.value, billed: billed, list: list,
 		credential: c.Group.APIKey.or(""), subAccount: c.Group.Workspace.or(""),
@@ -321,11 +329,13 @@ func (c analyticsCost) charge(usage map[groupKey]counted) (charge, error) {
 	kind := costType
 	if known {
 		kind = tokenType
-		of.sku = model
-		of.skuPrice = strings.Join([]string{model, tokenType, tier.or(""), speed.or("")}, "|")
+		if model != "" {
+			of.sku = model
+		}
+		of.skuPrice = strings.Join([]string{of.sku, tokenType, tier.or(""), speed.or("")}, "|")
 		of.skuDetails = skuDetails(model, properties, tier, speed)
 	}
-	of.description = described(c.Group.Model, kind, tier, speed)
+	of.description = described(model, kind, tier, speed)
 	if counts, found := usage[c.Group.key(of.day)]; found && (known || costType == costWebSearch) {
 		of.consumedUnit, of.pricedUnit = "Requests", "1000 Requests"
 		if known {
@@ -357,10 +367,10 @@ func (c charge) counted() string {
 
 // described is the model and what was charged, with the tier and the speed
 // only where they are not the standard ones.
-func described(model stated[string], kind string, tier, speed stated[string]) string {
+func described(model, kind string, tier, speed stated[string]) string {
 	var parts []string
-	if model.has() {
-		parts = append(parts, *model.value)
+	if model != "" {
+		parts = append(parts, model)
 	}
 	parts = append(parts, kind)
 	for _, part := range []stated[string]{tier, speed} {
@@ -374,7 +384,11 @@ func described(model stated[string], kind string, tier, speed stated[string]) st
 // skuDetails is one JSON object whose names stand in one order, so the same
 // charge gives the same bytes.
 func skuDetails(model string, properties [][2]string, tier, speed stated[string]) string {
-	named := slices.Concat([][2]string{{"ModelId", model}}, properties)
+	var named [][2]string
+	if model != "" {
+		named = append(named, [2]string{"ModelId", model})
+	}
+	named = append(named, properties...)
 	if tier.has() {
 		named = append(named, [2]string{"x_ServiceTier", *tier.value})
 	}
@@ -405,13 +419,23 @@ func quoted(text string) string {
 
 // nameOf is the name of a workspace. The list is asked for once in a run, with
 // the archived ones and the default one, so it names every workspace a cost
-// can carry.
+// can carry. A key that may not read the list can still read the costs, as one
+// with the scope read:analytics alone does, and its workspaces are then named
+// by their ids.
 func (r *Reader) nameOf(ctx context.Context, workspace string) (string, error) {
 	if r.names == nil {
 		query := url.Values{"limit": {strconv.Itoa(anthropicPageSize)}, "include_archived": {"true"}, "include_default": {"true"}}
-		if err := r.listNames(ctx, adminapi.AnthropicWorkspaces, query, "after_id"); err != nil {
+		err := r.listNames(ctx, adminapi.AnthropicWorkspaces, query, "after_id")
+		var refused *adminapi.StatusError
+		switch {
+		case errors.As(err, &refused) && refused.Status == http.StatusForbidden:
+			r.names, r.namesRefused = map[string]string{}, true
+		case err != nil:
 			return "", err
 		}
+	}
+	if r.namesRefused {
+		return workspace, nil
 	}
 	name, listed := r.names[workspace]
 	if !listed {

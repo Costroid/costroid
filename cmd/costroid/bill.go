@@ -205,6 +205,8 @@ type billRun struct {
 	took bool
 	// through is the last day the provider's figures reach.
 	through time.Time
+	// saidIDs reports that the log says why workspaces are named by id.
+	saidIDs bool
 }
 
 // failed names what went wrong. The first failure is the run's, but one that
@@ -346,6 +348,10 @@ func (r *billRun) each(ctx context.Context, months []bill.Month, use func(bill.B
 		if read.File == nil {
 			cli.Say(r.stderr, "costroid: %s holds no cost\n", month)
 			continue
+		}
+		if read.NamedByID && !r.saidIDs {
+			r.saidIDs = true
+			cli.Say(r.stderr, "costroid: the key in %s may not list the workspaces, so the bill names each by its id\n", r.flags.provider.Variable)
 		}
 		r.sayTags(read)
 		if err := use(read); err != nil {
