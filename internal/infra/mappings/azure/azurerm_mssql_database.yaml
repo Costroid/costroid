@@ -48,6 +48,10 @@ sources:
     retrieved: 2026-12-22
     for: a General Purpose or Business Critical database pays for its maximum size and for 30% more, which holds the log
     quote: "When you configure maximum data size, an extra 30 percent of billable storage is automatically added for the log file."
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
+    retrieved: 2026-12-27
+    for: the storage of a Hyperscale database made today, which is the list's product "SQL Database Hyperscale - Storage", in effect since November 2023. The product "SQL Database SingleDB Hyperscale - Storage" beside it holds the lower price of before
+    quote: "In the Hyperscale tier, you are charged for storage for your database based on actual allocation."
 location: ref_attr("server_id", "azurerm_mssql_server", "location").lowerAscii().replace(" ", "")
 usage:
   vcore_hours:
@@ -247,7 +251,7 @@ components:
     unit: GB-Months
     when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_Gen5_")'
     where:
-      productName: '"SQL Database SingleDB Hyperscale - Storage"'
+      productName: '"SQL Database Hyperscale - Storage"'
       skuName: '"Hyperscale"'
       meterName: '"Hyperscale Data Stored"'
     quantity: usage("storage_gb")
