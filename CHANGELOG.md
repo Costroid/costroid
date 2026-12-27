@@ -6,7 +6,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- `costroid init gitlab --agent none` and `costroid init azure --agent none` give another setup where a pipeline of your repository plans pull requests already. They set Costroid up to price that plan, and write no plan job of Costroid's own. For the earlier setup, pass `--out .gitlab/costroid.yml` or `--out .azuredevops/costroid.yml`. A template that is in your repository is not rewritten.
+- `costroid init gitlab --agent none` and `costroid init azure --agent none` give another setup where a pipeline of your repository plans pull requests already. They set Costroid up to price that plan, and write no plan job of Costroid's own. For the earlier setup, pass `--out .gitlab/costroid.yml` or `--out .azuredevops/costroid.yml`. A template that is in your repository is not rewritten: to change over, delete it and run the command again.
 - A template that you copied from 1.0.0-alpha.69 works as it did. To hand over the file that `terraform plan -out` saves in place of its JSON, write the template again with `init` and `--force`, and set your own values again.
 
 ### What is new
