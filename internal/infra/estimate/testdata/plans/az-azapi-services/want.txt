@@ -51,6 +51,7 @@ azapi_resource.lake
   left out serverless sql: serverless_sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.03 per unit Hours
   left out serverless jobs: serverless_jobs_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Hours
   left out serverless notebooks: serverless_notebook_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.13 per unit Hours
+  left out nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
   left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
   left out enhanced security: Enhanced security and compliance adds 10% to the DBUs of the workspace, which the estimate leaves out.
