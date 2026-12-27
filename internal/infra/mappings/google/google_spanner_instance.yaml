@@ -4,6 +4,10 @@ type: google_spanner_instance
 provider_version: 8.12.0
 schema_version: 0
 sources:
+  - url: https://docs.cloud.google.com/spanner/docs/create-manage-instances
+    retrieved: 2026-12-05
+    for: the least edition that scales by itself
+    quote: "Managed autoscaler is available in the Spanner Enterprise edition and Enterprise Plus edition."
   - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
@@ -58,8 +62,8 @@ let:
   regional: 'attr("config").contains("regional-")'
   trial: '(stands("instance_type", "num_nodes", "processing_units") ? attr("instance_type") : "PROVISIONED") == "FREE_INSTANCE"'
   paid: 'regional && !trial'
-  edition: 'stands("edition") ? attr("edition") : attr("edition", "STANDARD", "the plan states no edition, and Standard costs the least")'
   scaled: 'attr("autoscaling_config", []).size() > 0'
+  edition: 'stands("edition") ? attr("edition") : scaled ? attr("edition", "ENTERPRISE", "the plan states no edition, and Enterprise is the least that scales by itself") : attr("edition", "STANDARD", "the plan states no edition, and Standard costs the least")'
   least: 'known("autoscaling_config[0].autoscaling_limits[0].min_processing_units") && attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") > 0 || known_later("autoscaling_config[0].autoscaling_limits[0].min_processing_units") ? attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") : attr("autoscaling_config[0].autoscaling_limits[0].min_nodes") * 1000'
   units: 'scaled ? usage("processing_units", least, "the fewest its autoscaling keeps") : stands("processing_units", "num_nodes") ? attr("processing_units") : attr("num_nodes") * 1000'
 not_priced:
