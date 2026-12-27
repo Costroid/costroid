@@ -73,18 +73,44 @@ func printReceiptCost(stated receipts.Receipt, stdout, stderr io.Writer) error {
 	if first != last {
 		days = "from " + first + " to " + last
 	}
-	for _, text := range []string{
+	texts := []string{
 		wrap(fmt.Sprintf("%s at list prices: %d Claude Code %s on branch %s, %s (UTC).", receiptAmount(all), sessions, plural("session", sessions), stated.Branch, days), terminalWidth),
 		alignedTable(table) + "\n",
+	}
+	if sessions > 1 {
+		one := stated
+		last := lastBegun(stated)
+		one.Sessions = slices.DeleteFunc(slices.Clone(stated.Sessions), func(s receipts.Session) bool { return s.SessionID != last })
+		priced, err := prices.price(one)
+		if err != nil {
+			return err
+		}
+		texts = append(texts, wrap(fmt.Sprintf("The session that began last cost %s.", receiptAmount(priced)), terminalWidth))
+	}
+	texts = append(texts,
 		wrap(fmt.Sprintf("The prices are those of catalog %s. A Claude subscription bills its own price in place of this amount.", prices.pinned.Version()), terminalWidth),
-		wrap("costroid receipt > receipt.md writes the comment for the pull request, with the counts and no amount. costroid receipt on posts it with each push.", terminalWidth),
-	} {
+		wrap("costroid receipt > receipt.md writes the comment for the pull request, with the counts and no amount. costroid receipt on posts it with each push.", terminalWidth))
+	for _, text := range texts {
 		if _, err := fmt.Fprint(stdout, "\n", text); err != nil {
 			return err
 		}
 	}
 	prices.warn(stderr, all)
 	return nil
+}
+
+// lastBegun is the session that began last. A receipt states its entries in the
+// order they began, and a session has one for each model.
+func lastBegun(stated receipts.Receipt) string {
+	seen := map[string]bool{}
+	var last string
+	for _, session := range stated.Sessions {
+		if !seen[session.SessionID] {
+			seen[session.SessionID] = true
+			last = session.SessionID
+		}
+	}
+	return last
 }
 
 // sayReceiptCost says the amount on standard error where the comment goes to

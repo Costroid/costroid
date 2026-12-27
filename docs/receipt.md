@@ -73,7 +73,7 @@ Run the command in the repository, on the pull request's branch:
 costroid receipt
 ```
 
-At a terminal it says what the sessions cost: the amount at list prices, and a table of the sessions and requests by model. The prices are those of the catalog this release holds. A Claude subscription bills its own price in place of that amount. For the comment, send the output to a file:
+At a terminal it says what the sessions cost: the amount at list prices, a table of the sessions and requests by model and, where there are several, what the session that began last cost. The branch needs no commit yet: only the comment names one. The prices are those of the catalog this release holds. A Claude subscription bills its own price in place of that amount. For the comment, send the output to a file:
 
 ```sh
 costroid receipt > receipt.md
