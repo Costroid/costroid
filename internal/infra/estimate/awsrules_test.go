@@ -1,10 +1,17 @@
 package estimate
 
 import (
+	"context"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/infra/usage"
+	"github.com/Costroid/costroid/internal/prices"
+	"github.com/Costroid/costroid/internal/prices/aws"
+	"github.com/Costroid/costroid/internal/prices/aws/awstest"
 )
 
 // pricedMonth prices resources in eu-central-1 with the usage text, and gives the
@@ -62,5 +69,51 @@ func TestALogGroupKeepsDataAtOnePriceInBothClasses(t *testing.T) {
 	}
 	if standard, rare := kept("STANDARD"), kept("INFREQUENT_ACCESS"); standard == "0" || standard != rare {
 		t.Errorf("1000 GB kept cost %s in the Standard class and %s in the Infrequent Access class, want one price", standard, rare)
+	}
+}
+
+// withRows is the fixture with a price list of one service in place of its
+// own: the fixture's file for eu-central-1 as edit changes it.
+func withRows(t *testing.T, service string, edit func(list string) string) fixture {
+	t.Helper()
+	list, err := os.ReadFile("estimatetest/prices/" + service + "/eu-central-1.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := edit(string(list))
+	if changed == string(list) {
+		t.Fatalf("the edit leaves the price list of %s as it was", service)
+	}
+	out := t.TempDir()
+	builder, err := prices.NewBuilder(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer builder.Abort()
+	classes := []string{prices.ClassOnDemand}
+	result, err := aws.Build(context.Background(), aws.Options{PriceList: awstest.Base, Services: []string{service}, Regions: []string{"eu-central-1"}, Classes: classes,
+		Client: awstest.Client(awstest.NewPriceList(map[[2]string][]byte{{service, "eu-central-1"}: []byte(changed)})), Now: func() time.Time { return estimatetest.At }}, builder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := builder.Finish(prices.Manifest{Generator: prices.Generator{Name: "costroid", Version: "test", Commit: "0000000"}, BuiltAt: "2026-12-15T12:00:00Z",
+		Request: prices.Request{Provider: aws.Provider, Services: []string{service}, Regions: []string{"eu-central-1"}, Classes: classes}, Sources: result.Sources, Absent: result.Absent}, nil); err != nil {
+		t.Fatal(err)
+	}
+	bundle, err := prices.Open(out, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fixture{bundle, newFixture(t).mappings}
+}
+
+// TestAPortIsPricedWhereThePriceListStatesNoOperation prices a port of a
+// location whose prices, as those of many, leave the operation empty.
+func TestAPortIsPricedWhereThePriceListStatesNoOperation(t *testing.T) {
+	port := planning{"aws_dx_connection.main", "create", "", `{"name": "main", "location": "EqFA5", "bandwidth": "10Gbps"}`, "", ""}
+	want, _ := pricedMonth(t, newFixture(t), "", port)
+	f := withRows(t, "AWSDirectConnect", func(list string) string { return strings.ReplaceAll(list, "CreateDirectConnectPort", "") })
+	if got, named := pricedMonth(t, f, "", port); got == "0" || got != want {
+		t.Errorf("the port costs %s with no operation and %s with one, and leaves out %v", got, want, named)
 	}
 }

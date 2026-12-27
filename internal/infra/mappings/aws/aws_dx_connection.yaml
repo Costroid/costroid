@@ -34,8 +34,6 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    where:
-      operation: '"CreateDirectConnectPort"'
     where_ends:
       usageType: 'attr("location") + "-PortUsage:" + attr("bandwidth").replace("bps", "")'
     quantity: 'month_hours()'
