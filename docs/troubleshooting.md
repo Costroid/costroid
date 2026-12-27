@@ -988,7 +988,7 @@ With `COSTROID_PLATFORM_URL` set in the shell, `doctor` asks Costroid Platform f
 | Secrets | `warn: gh secret list names no secret <name> in the environment <environment> or the repository; an organization secret of that name is not listed here` | Run `gh secret set <name> --env <environment>`, unless the organization already holds it. The job that reads the secret runs in that environment, so doctor listed its secrets and the repository's |
 | Secrets | `warn: gh secret list --env <environment> failed, so doctor did not check the secrets of the environment <environment>: <error>` | Check that the environment exists and that `gh` may read its secrets, then run doctor again |
 | Secrets | `warn: <workflow> names an environment by the expression <expression>, which doctor does not resolve, so it did not list that environment's secrets` | Check that every environment the expression can name holds the secrets the job reads. Doctor does not guess an expression's value |
-| | `warn: gh is not on PATH, so doctor did not list the repository's secrets` | Install `gh`, or check the secrets the line names in the repository's settings |
+| | `warn: gh is not on PATH, so doctor did not list the repository's <secrets or variables>` | Install `gh`, or check the secrets and variables the line names in the repository's settings |
 | | `warn: gh is not signed in, so doctor did not read the repository's secrets, variables or visibility` | Run `gh auth login`, then `costroid doctor` again. Without a sign-in every read of `gh` fails alike, so doctor prints this one line for all of them |
 | | `warn: gh variable list failed, so doctor did not read the repository's secrets, variables or visibility: gh exited 1: HTTP 401: Bad credentials <url>` | GitHub refused the sign-in `gh` holds, which fails every read alike. Run `gh auth login`, then `costroid doctor` again |
 | | `warn: gh secret list failed, so doctor did not check the repository's secrets: <error>` | The line ends with the fix for gh's error: fix what it says, then run `costroid doctor` again. A missing or refused sign-in has the one line above |
@@ -1017,7 +1017,7 @@ doctor ends with one line of its own.
 | Line | Meaning | Fix |
 | ---- | ------- | --- |
 | `costroid: doctor: <count> fail, <count> warn, <count> ok` | What doctor checked. It exits 1 when one line reads `fail` | Fix each `fail` line above it, then each `warn` line |
-| `Next: gh pr create --fill opens the pull request that Costroid comments on.` | `doctor` found nothing to fix. The line is on standard error, and names the last of the commands `init` leaves | Run the commands `init` listed, this one last |
+| `Next: gh pr create --fill on a branch you pushed opens the first pull request.` | `doctor` found nothing to fix. The line is on standard error, and names the last of the commands `init` leaves | Run the commands `init` listed, this one last |
 | `Next: open a merge request, as https://docs.costroid.com/recipes#gitlab-ci says.` | `doctor` found nothing to fix on GitLab, where the push `init` prints opens the merge request | Run that push, or push the branch and open the merge request with the label the template asks for |
 | `Next: open a pull request, as https://docs.costroid.com/azure-devops says.` | `doctor` found nothing to fix in the pipeline for Azure DevOps. | Push the branch and open the pull request |
 | `Next: open a request, as https://docs.costroid.com/other-build-systems says.` | `doctor` found nothing to fix in the Jenkinsfile. | Push the branch and open the pull request or the merge request |

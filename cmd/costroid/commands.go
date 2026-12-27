@@ -259,7 +259,7 @@ const (
 	nextAfterDemo            = "Next: costroid init github --agent claude writes the workflow that posts this."
 	nextAfterInit            = "Next: costroid doctor checks this repository before its first pull request."
 	nextAfterInitOnGitLab    = "Next: costroid doctor checks this repository before its first merge request."
-	nextAfterDoctor          = "Next: gh pr create --fill opens the pull request that Costroid comments on."
+	nextAfterDoctor          = "Next: gh pr create --fill on a branch you pushed opens the first pull request."
 	nextAfterDoctorOnGitLab  = "Next: open a merge request, as " + cli.Documentation + "/recipes#gitlab-ci says."
 	nextAfterDoctorOnAzure   = "Next: open a pull request, as " + cli.Documentation + "/azure-devops says."
 	nextAfterDoctorOnJenkins = "Next: open a request, as " + cli.Documentation + "/other-build-systems says."

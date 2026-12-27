@@ -173,7 +173,11 @@ func infraSavings(ctx context.Context, args []string, now func() time.Time, stdi
 		return err
 	}
 	if len(p.Resources) == 0 {
-		return fmt.Errorf("%s holds no resource, so there is nothing to price. Run terraform show -json in the directory of the configuration, after terraform init", strings.Join(names, " and "))
+		var read []string
+		for _, file := range files {
+			read = append(read, file.Name)
+		}
+		return fmt.Errorf("%s holds no resource, so there is nothing to price. Run terraform show -json in the directory of the configuration, after terraform init", strings.Join(read, " and "))
 	}
 	mappingSet, err := mapping.Load(mappings.Files, p.Types())
 	if err != nil {

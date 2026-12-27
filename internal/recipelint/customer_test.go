@@ -407,6 +407,29 @@ func TestCustomerFindingPrintsItsSeverity(t *testing.T) {
 	}
 }
 
+// The Claude GitHub App comments with rights of its own. A job that goes over
+// to the job's token has to be told that its comments need a permission, and
+// the job that has it already does not.
+func TestAgentIDTokenNamesThePermissionItsCommentsNeed(t *testing.T) {
+	const needs = ", which needs pull-requests: write on the job"
+	for permissions, says := range map[string]bool{
+		"{id-token: write, contents: read}":                       true,
+		"{id-token: write, pull-requests: read}":                  true,
+		"{id-token: write, contents: read, pull-requests: write}": false,
+	} {
+		source := "on: pull_request\njobs:\n  review:\n    permissions: " + permissions + "\n    steps:\n      - uses: anthropics/claude-code-action@v1\n        with:\n          prompt: Review.\n"
+		var message string
+		for _, finding := range LintCustomer("x.yml", []byte(source)).Findings {
+			if finding.Rule == RuleAgentIDToken {
+				message = finding.Message
+			}
+		}
+		if !strings.Contains(message, "github-actions[bot]") || strings.HasSuffix(message, needs) != says {
+			t.Errorf("%s: want the permission named: %t:\n%s", permissions, says, message)
+		}
+	}
+}
+
 // TestShippedRecipesPassTheCustomerProfile keeps a team that copies a recipe
 // free of findings under costroid lint --strict.
 func TestShippedRecipesPassTheCustomerProfile(t *testing.T) {
@@ -435,7 +458,7 @@ func TestAgentIDTokenSaysHowTheActionDoesWithoutIt(t *testing.T) {
 		"anthropic_federation_rule_id: fdrl_1":                false,
 	} {
 		found := slices.IndexFunc(LintCustomer("x.yml", []byte(workflow(input))).Findings, func(f Finding) bool {
-			return f.Rule == RuleAgentIDToken && strings.HasSuffix(f.Message, "github-actions[bot]") == says
+			return f.Rule == RuleAgentIDToken && strings.Contains(f.Message, "github-actions[bot]") == says
 		})
 		if found < 0 {
 			t.Errorf("%s: no %s finding that names the remedy: %t", input, RuleAgentIDToken, says)

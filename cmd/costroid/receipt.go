@@ -59,8 +59,8 @@ file's contents. A request counts when
 its line recorded this branch and a working directory inside the repository,
 from the oldest entry of the branch's reflog on. This release reads Claude Code
 alone.`)}},
-		{Heading: "What it prints", Body: []cli.Block{cli.Text(`At a terminal it prints the cost at list prices, by model. Into a file or a
-pipe, standard output is the comment's body alone: a marker line and the
+		{Heading: "What it prints", Body: []cli.Block{cli.Text(`At a terminal it prints the cost at list prices, by model, and of several
+sessions what the last one cost. Into a file or a pipe, standard output is the comment's body alone: a marker line and the
 receipt, a JSON object of counts by session, model and UTC day, with no amount
 and no working directory. Standard error says what it counted, what it left
 out and what the requests cost.
@@ -152,7 +152,10 @@ func printReceipt(args []string, getenv func(string) string, now func() time.Tim
 	if inCI(getenv) {
 		return cli.Fail(stderr, errReceiptInCI)
 	}
-	scope, err := receiptScope(find, now())
+	scope, err := branchScope(find, now())
+	if err == nil && !cli.AtTerminal(stdout) {
+		err = commitNeeded(scope)
+	}
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
@@ -212,9 +215,29 @@ func inCI(getenv func(string) string) bool {
 	return cicontext.Detect(getenv) != cicontext.NoSystem || ci == "true" || ci == "1"
 }
 
-// receiptScope reads, with git, the branch checked out, the repository's
-// worktrees and the oldest entry of the branch's reflog.
+// receiptScope is branchScope on a branch that has a commit for the receipt
+// to name.
 func receiptScope(find locate, now time.Time) (receipts.Scope, error) {
+	scope, err := branchScope(find, now)
+	if err == nil {
+		err = commitNeeded(scope)
+	}
+	return scope, err
+}
+
+// noCommit is how git writes the commit of a branch that has none.
+var noCommit = strings.Repeat("0", 40)
+
+func commitNeeded(scope receipts.Scope) error {
+	if scope.Head != noCommit {
+		return nil
+	}
+	return cli.Stopped(fmt.Sprintf("the branch %s has no commit yet", scope.Branch), "A receipt names the commit it was written for.", "Commit on the branch, then run costroid receipt again.")
+}
+
+// branchScope reads, with git, the branch checked out, its last commit, the
+// repository's worktrees and the oldest entry of the branch's reflog.
+func branchScope(find locate, now time.Time) (receipts.Scope, error) {
 	repo, err := find()
 	switch {
 	case errors.Is(err, errNoRepository):
@@ -235,7 +258,7 @@ func receiptScope(find locate, now time.Time) (receipts.Scope, error) {
 	head, err := gitOutput(repo.root, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch)
 	head = strings.TrimSpace(head)
 	if err != nil || !vcs.IsCommit(head) {
-		return receipts.Scope{}, cli.Stopped(fmt.Sprintf("the branch %s has no commit yet", branch), "A receipt names the commit it was written for.", "Commit on the branch, then run costroid receipt again.")
+		head = noCommit
 	}
 	scope := receipts.Scope{Branch: branch, Head: head, Roots: worktrees(repo.root), Now: now}
 	scope.Since = reflogStart(repo.root, branch)

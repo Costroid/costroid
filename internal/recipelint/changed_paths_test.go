@@ -34,8 +34,9 @@ func changedPathsSteps(t *testing.T) string {
 	recipe := read(t, filepath.Join(recipesDir, "github-terraform-plan.yml"))
 	steps, _ := changedPathsBlocks(t)
 	pinned := recipe + read(t, filepath.Join(repositoryRoot, "action", "action.yml"))
-	steps = regexp.MustCompile(`uses: (\S+)@<commit>`).ReplaceAllStringFunc(steps, func(line string) string {
-		at := regexp.MustCompile(regexp.QuoteMeta(strings.TrimSuffix(line, "<commit>")) + `[^\n]+`).FindString(pinned)
+	steps = regexp.MustCompile(`uses: (\S+)@<commit>( # v<release>)?`).ReplaceAllStringFunc(steps, func(line string) string {
+		action, _, _ := strings.Cut(line, "<commit>")
+		at := regexp.MustCompile(regexp.QuoteMeta(action) + `[^\n]+`).FindString(pinned)
 		if at == "" {
 			t.Errorf("neither the recipe nor the action pins what %q names", line)
 		}
