@@ -36,8 +36,6 @@ usage:
     description: The replicas of an optimized store that run on average. 2 when it is not stated.
 let:
   bigtable: 'attr("bigtable", []).size() > 0'
-  # Google's name of this price in Warsaw starts with a space.
-  odd: 'region() == "europe-central2" ? " " : ""'
 components:
   - name: bigtable nodes
     service: Vertex AI
@@ -56,8 +54,8 @@ components:
     unit: Hours
     when: "!bigtable"
     where:
-      description: 'odd + "Feature Store optimized online serving node in " + region()'
-    unsold: '"the optimized Feature Store"'
+      description: '"Feature Store optimized online serving node in " + region()'
+    unsold: '"optimized Feature Store"'
     quantity: 'month_hours() * usage("serving_replicas", 2, "an optimized store runs at least 2 replicas")'
   - name: stored features
     service: Vertex AI
@@ -66,7 +64,7 @@ components:
     unit: GiB-Months
     when: bigtable
     where:
-      description: 'odd + "Feature Store storage for Bigtable online serving in " + region()'
+      description: '"Feature Store storage for Bigtable online serving in " + region()'
     unsold: '"Feature Store storage"'
     quantity: usage("online_storage_gb")
   - name: data processing

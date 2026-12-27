@@ -731,8 +731,10 @@ tables:
       europe-north2: Stockholm
       europe-southwest1: Madrid
       europe-west10: Berlin
+      europe-west12: Turin
       europe-west8: Milan
       europe-west9: Paris
+      me-central1: Doha
       me-central2: Dammam
       me-west1: Israel
       us-south1: Dallas

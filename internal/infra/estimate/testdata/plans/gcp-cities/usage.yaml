@@ -1,0 +1,6 @@
+version: 1
+resources:
+  google_workstations_workstation_config.turin:
+    workstation_hours: 160
+  google_vertex_ai_feature_online_store.warsaw_bigtable:
+    online_storage_gb: 50

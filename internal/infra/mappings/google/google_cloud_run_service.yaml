@@ -133,8 +133,8 @@ components:
     category: Compute
     unit: Seconds
     when: 'priced && least_instances > 0'
-    where:
-      description: 'by_request ? "Services Min Instance CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    where_starts:
+      description: 'by_request ? "Services Min Instance CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing)"'
     times: "0.001"
     quantity: 'least_billed * cpu'
   - name: minimum instances memory
@@ -153,8 +153,8 @@ components:
     category: Compute
     unit: Seconds
     when: 'priced && (by_request || !manual)'
-    where:
-      description: 'by_request ? "Services CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    where_starts:
+      description: 'by_request ? "Services CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing)"'
     times: "0.001"
     quantity: 'used_billed * cpu'
   - name: memory

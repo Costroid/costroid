@@ -65,7 +65,7 @@ components:
     unit: Hours
     when: 'shaped && pool > 0'
     where_starts:
-      description: 'table("core_sku")[series]'
+      description: 'series == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[series]'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     unsold: '"vCPU of the " + series + " series"'
@@ -78,7 +78,7 @@ components:
     unit: GiB-Hours
     when: 'shaped && pool > 0'
     where_starts:
-      description: 'table("ram_sku")[series]'
+      description: 'series == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[series]'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     unsold: '"memory of the " + series + " series"'
@@ -91,7 +91,7 @@ components:
     unit: Hours
     when: 'shaped'
     where_starts:
-      description: 'table("core_sku")[series]'
+      description: 'series == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[series]'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     unsold: '"vCPU of the " + series + " series"'
@@ -104,7 +104,7 @@ components:
     unit: GiB-Hours
     when: 'shaped'
     where_starts:
-      description: 'table("ram_sku")[series]'
+      description: 'series == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[series]'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     unsold: '"memory of the " + series + " series"'
