@@ -10,6 +10,8 @@ A team that already runs `claude-code-action` on its pull requests, on each push
 2. The `read` step follows your Claude step, in the same job. It reads the run's `execution_file` and keeps the rows as an artifact.
 3. The `report` job's `needs:` names your job, here `review`. It posts the check and the comment.
 
+Where the repository holds no `costroid.yml`, the patch makes one too, with every key commented out. It changes nothing until you uncomment a key, such as a budget. Of two workflows, apply the first one's patch before you print the second's.
+
 The `OTEL_RESOURCE_ATTRIBUTES` line on the Claude step is optional, and `init` does not write it. It gives Claude Code's own telemetry the pull request's join keys, the ones `costroid run` sets for the agents it starts. [`docs/adapters.md`](adapters.md#join-attributes) says what each value is. Without it, `costroid lint` prints a `join-attributes` note.
 
 ```yaml
