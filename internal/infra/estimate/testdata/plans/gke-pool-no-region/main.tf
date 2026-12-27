@@ -29,3 +29,14 @@ resource "google_container_node_pool" "main" {
     machine_type = "e2-medium"
   }
 }
+
+# Its cluster is made elsewhere, and named by its whole id.
+resource "google_container_node_pool" "elsewhere" {
+  name       = "elsewhere"
+  cluster    = "projects/costroid-example/locations/europe-west3-b/clusters/shop"
+  node_count = 2
+
+  node_config {
+    machine_type = "e2-medium"
+  }
+}
