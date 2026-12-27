@@ -132,3 +132,33 @@ func TestAFigureIsReadToItsBounds(t *testing.T) {
 		}
 	}
 }
+
+// TestTwoStatementsOfOneCommitAreJoined joins what two jobs state of the plans
+// that priced nothing: the first instant, each project once with its later
+// outcome, and of two plans that no one named the one that says less.
+func TestTwoStatementsOfOneCommitAreJoined(t *testing.T) {
+	web, jobs := "web", "jobs"
+	early := &Statement{Repository: "github.com/example/shop", PullRequest: 7, Commit: "a", PlannedAt: "2026-12-24T09:00:00Z",
+		Outcomes: []PlanOutcome{{Outcome: NoPrice}, {Project: &web, Outcome: NoPrice}}}
+	late := &Statement{Repository: "github.com/example/shop", PullRequest: 7, Commit: "a", PlannedAt: "2026-12-24T09:05:00Z",
+		Outcomes: []PlanOutcome{{Outcome: NoCostChange}, {Project: &web, Outcome: NoCostChange}, {Project: &jobs, Outcome: NoPrice}}}
+	want := &Statement{Repository: early.Repository, PullRequest: 7, Commit: "a", PlannedAt: "2026-12-24T09:00:00Z",
+		Outcomes: []PlanOutcome{{Outcome: NoPrice}, {Project: &jobs, Outcome: NoPrice}, {Project: &web, Outcome: NoCostChange}}}
+	if got := (EstimateNote{Statement: early}).statementWith(EstimateNote{Statement: late}); !reflect.DeepEqual(got, want) {
+		t.Errorf("joined to %+v, want %+v", got, want)
+	}
+	if got := (EstimateNote{Statement: late}).statementWith(EstimateNote{Statement: early}); got.PlannedAt != early.PlannedAt || *got.Outcomes[2].Project != "web" || got.Outcomes[2].Outcome != NoPrice {
+		t.Errorf("the other way round: %+v", got)
+	}
+	for name, change := range map[string]func(*Statement){
+		"another repository":   func(s *Statement) { s.Repository = "github.com/example/other" },
+		"another pull request": func(s *Statement) { s.PullRequest = 8 },
+		"another commit":       func(s *Statement) { s.Commit = "b" },
+	} {
+		other := *late
+		change(&other)
+		if got := (EstimateNote{Statement: early}).statementWith(EstimateNote{Statement: &other}); got != &other {
+			t.Errorf("%s: a statement is joined to %+v", name, got)
+		}
+	}
+}
