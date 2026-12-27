@@ -379,3 +379,21 @@ func TestAnAddOnThatTurnsOnMonitoringIsNotFree(t *testing.T) {
 		}
 	}
 }
+
+// TestAFreeTypeNamesTheResourceThatPays holds the payer that three families of
+// free types are said to be part of.
+func TestAFreeTypeNamesTheResourceThatPays(t *testing.T) {
+	f := newFixture(t)
+	for kind, want := range map[string]string{
+		"aws_opensearchserverless_access_policy": "aws_opensearchserverless_collection",
+		"aws_elasticsearch_domain_policy":        "aws_elasticsearch_domain",
+		"aws_opensearch_domain_policy":           "aws_opensearch_domain",
+		"aws_mskconnect_custom_plugin":           "aws_mskconnect_connector",
+		"aws_msk_configuration":                  "aws_msk_cluster",
+	} {
+		result := estimateOf(t, f, planText(planning{kind + ".main", "create", "", `{"name": "main"}`, "", ""}), &usage.File{})
+		if got := result.Resources[0].PartOf; got != want {
+			t.Errorf("%s is said to be part of %s, want %s", kind, got, want)
+		}
+	}
+}

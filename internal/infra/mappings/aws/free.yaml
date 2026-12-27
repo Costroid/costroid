@@ -473,16 +473,30 @@ groups:
       retrieved: 2026-12-22
       for: the product families of OpenSearch Service's price list, none of which is a policy or a sign-in setting
       quote: "Amazon OpenSearch Service Ingestion [...] Amazon OpenSearch Service Instance [...] Amazon OpenSearch Service Serverless [...] Amazon OpenSearch Service Volume"
-    part_of: aws_opensearch_domain
+    part_of: aws_opensearchserverless_collection
     types:
-      - aws_elasticsearch_domain_policy
-      - aws_elasticsearch_domain_saml_options
-      - aws_opensearch_domain_policy
-      - aws_opensearch_domain_saml_options
       - aws_opensearchserverless_access_policy
       - aws_opensearchserverless_lifecycle_policy
       - aws_opensearchserverless_security_config
       - aws_opensearchserverless_security_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonES/20261210175508/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of OpenSearch Service's price list, none of which is a policy or a sign-in setting
+      quote: "Amazon OpenSearch Service Ingestion [...] Amazon OpenSearch Service Instance [...] Amazon OpenSearch Service Serverless [...] Amazon OpenSearch Service Volume"
+    part_of: aws_elasticsearch_domain
+    types:
+      - aws_elasticsearch_domain_policy
+      - aws_elasticsearch_domain_saml_options
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonES/20261210175508/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of OpenSearch Service's price list, none of which is a policy or a sign-in setting
+      quote: "Amazon OpenSearch Service Ingestion [...] Amazon OpenSearch Service Instance [...] Amazon OpenSearch Service Serverless [...] Amazon OpenSearch Service Volume"
+    part_of: aws_opensearch_domain
+    types:
+      - aws_opensearch_domain_policy
+      - aws_opensearch_domain_saml_options
   - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesis/20261210175517/eu-central-1/index.csv
       retrieved: 2026-12-22
@@ -496,6 +510,15 @@ groups:
       retrieved: 2026-12-22
       for: the groups of prices in MSK's price list, none of which is a configuration, a policy, a secret, a topic or a plugin; the partitions of a topic are billed through a serverless cluster
       quote: "Broker [...] Storage [...] Serverless [...] Connect [...] Connectivity [...] Replicator"
+    part_of: aws_mskconnect_connector
+    types:
+      - aws_mskconnect_custom_plugin
+      - aws_mskconnect_worker_configuration
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261207033816/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of prices in MSK's price list, none of which is a configuration, a policy, a secret, a topic or a plugin; the partitions of a topic are billed through a serverless cluster
+      quote: "Broker [...] Storage [...] Serverless [...] Connect [...] Connectivity [...] Replicator"
     part_of: aws_msk_cluster
     types:
       - aws_msk_cluster_policy
@@ -503,8 +526,6 @@ groups:
       - aws_msk_scram_secret_association
       - aws_msk_single_scram_secret_association
       - aws_msk_topic
-      - aws_mskconnect_custom_plugin
-      - aws_mskconnect_worker_configuration
   - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv
       retrieved: 2026-12-22
