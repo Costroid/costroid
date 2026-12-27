@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 346.68256
+month 2026-12, 744 hours; before 0, after 375.77296
 google_compute_address.made
   priced on google_compute_instance_from_template.made, address in use on a vm: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
 google_compute_address.nat[0]
@@ -11,6 +11,10 @@ google_compute_address.six
   note on ipv6 address: Google does not charge for a static IPv6 address of a region.
 google_compute_address.web
   priced on google_compute_instance.web, address in use on a vm: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
+google_compute_forwarding_rule.other_project
+  after first five rules: 744 Hours x 0.0391 USD = 29.0904 USD, C68C-D380-ED830 in europe-west3, complete
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
 google_compute_forwarding_rule.service[0]
   after first five rules: 744 Hours x 0.0391 USD = 29.0904 USD, C68C-D380-ED830 in europe-west3, complete
   left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB

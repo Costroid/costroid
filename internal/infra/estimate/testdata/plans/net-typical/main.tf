@@ -140,3 +140,11 @@ resource "google_compute_instance_from_template" "made" {
     }
   }
 }
+
+# Google counts the rules of each project apart.
+resource "google_compute_forwarding_rule" "other_project" {
+  name       = "other-project"
+  project    = "costroid-example-2"
+  target     = "projects/costroid-example-2/regions/europe-west3/targetPools/service"
+  port_range = "443"
+}

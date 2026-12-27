@@ -115,3 +115,11 @@ resource "google_compute_global_forwarding_rule" "queue_tel_aviv" {
   port_range            = "5671"
   subnetwork            = "projects/costroid-example/regions/me-west1/subnetworks/tel-aviv"
 }
+
+# Google counts the rules of each project apart.
+resource "google_compute_global_forwarding_rule" "other_project" {
+  name       = "other-project"
+  project    = "costroid-example-2"
+  target     = google_compute_target_http_proxy.site.id
+  port_range = "80"
+}
