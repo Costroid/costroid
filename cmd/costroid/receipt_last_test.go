@@ -112,8 +112,8 @@ func TestLastWithNoSessionSaysWhereItLooked(t *testing.T) {
 }
 
 // TestLastTellsTwoAgentsOfOneDayApart holds a session of each agent, a day's
-// work in one directory, and reads the one that began last whichever agent
-// ran it. docs/receipt.md quotes the first of the two answers.
+// work in one directory, and reads the one used last whichever agent ran
+// it. docs/receipt.md quotes the first of the two answers.
 func TestLastTellsTwoAgentsOfOneDayApart(t *testing.T) {
 	page := docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/receipt.md", Heading: "The cost of your last session", Language: "text"})
 	m := newLastMachine(t)
@@ -124,9 +124,9 @@ func TestLastTellsTwoAgentsOfOneDayApart(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	mustHold(t, stdout, strings.Join(page, ""), "\nUSD 0.029324 at list prices: the last Codex session in this directory.\n",
-		"\nSession "+lastCodex+" began 2026-11-07 13:28 UTC.\n", "gpt-6.1-sol  2 ", "A ChatGPT plan bills its own price")
+		"gpt-6.1-sol  2 ", "A ChatGPT plan bills its own price")
 	if strings.Contains(stdout, lastClaude) {
-		t.Errorf("the earlier session is named, though none of its requests came later:\n%s", stdout)
+		t.Errorf("the other session is named:\n%s", stdout)
 	}
 
 	m.claude(receipttest.OneRequest, lastClaude, m.dir, at(7, 18, 0), func(line receipttest.Line) {
@@ -135,12 +135,12 @@ func TestLastTellsTwoAgentsOfOneDayApart(t *testing.T) {
 		}
 	})
 	_, stdout, _ = m.last()
-	mustHold(t, stdout, " at list prices: the last Claude Code session in this directory.\n", "\nSession "+lastClaude+" began 2026-11-07 17:36 UTC.\n", "A Claude subscription bills")
+	mustHold(t, stdout, " at list prices: the last Claude Code session in this directory.\n", "\nSession "+lastClaude+" began 2026-11-07 17:36 UTC and was\nlast used 2026-11-07 17:36 UTC.\n", "A Claude subscription bills")
 }
 
-// TestLastNamesAnOlderSessionUsedSince takes an older session up again after
-// a newer one ended. The newer is priced, and the older has a line.
-func TestLastNamesAnOlderSessionUsedSince(t *testing.T) {
+// TestLastPricesAnOlderSessionTakenUpAgain takes a session of six days before
+// up again after a newer one ended: it is the one used last.
+func TestLastPricesAnOlderSessionTakenUpAgain(t *testing.T) {
 	m := newLastMachine(t)
 	m.codex(m.dir, at(7, 13, 29))
 	taken := false
@@ -156,7 +156,10 @@ func TestLastNamesAnOlderSessionUsedSince(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	mustHold(t, stdout, "\nSession "+lastCodex+" began 2026-11-07 13:28 UTC.\n", "\nAn older one was used after it: Claude Code session\n"+olderOne+" began 2026-11-01 ")
+	mustHold(t, stdout, "\nSession "+olderOne+" began 2026-11-01 11:15 UTC and was\nlast used 2026-11-08 09:00 UTC.\n")
+	if strings.Contains(stdout, lastCodex) {
+		t.Errorf("the other session is named:\n%s", stdout)
+	}
 }
 
 func TestLastWarnsOfAModelTheCatalogDoesNotKnow(t *testing.T) {

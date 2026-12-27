@@ -7,26 +7,26 @@ import (
 	"time"
 )
 
-// TestReadNewestStopsWhereNoFileCanBeNewer holds four files. The one last
-// written began first, and a file last written before the newest session began
-// is never opened.
-func TestReadNewestStopsWhereNoFileCanBeNewer(t *testing.T) {
+// TestReadLastUsedStopsWhereNoFileCanBeLater holds four files. The one last
+// written was last used before the next, and a file last written before that
+// one was used is never opened.
+func TestReadLastUsedStopsWhereNoFileCanBeLater(t *testing.T) {
 	hour := func(h int) time.Time { return time.Date(2026, 11, 7, h, 0, 0, 0, time.UTC) }
-	files := []LocalFile{{"old", hour(3)}, {"newest", hour(12)}, {"resumed", hour(14)}, {"broken", hour(13)}}
-	began := map[string]time.Time{"old": hour(2), "newest": hour(10), "resumed": hour(1)}
+	files := []LocalFile{{"old", hour(3)}, {"last", hour(12)}, {"touched", hour(14)}, {"broken", hour(13)}}
+	used := map[string]time.Time{"old": hour(2), "last": hour(11), "touched": hour(1)}
 	var opened []string
-	sessions, unread := ReadNewest(files, func(file LocalFile) (LocalSession, bool, error) {
+	last, found, unread := ReadLastUsed(files, func(file LocalFile) (LocalSession, bool, error) {
 		opened = append(opened, file.Path)
-		if began[file.Path].IsZero() {
+		if used[file.Path].IsZero() {
 			return LocalSession{}, false, errors.New("a line cannot be read")
 		}
-		return LocalSession{Agent: file.Path, Began: began[file.Path]}, true, nil
+		return LocalSession{Agent: file.Path, Last: used[file.Path]}, true, nil
 	})
-	if want := []string{"resumed", "broken", "newest"}; !slices.Equal(opened, want) {
+	if want := []string{"touched", "broken", "last"}; !slices.Equal(opened, want) {
 		t.Errorf("opened %q, want %q", opened, want)
 	}
-	if len(sessions) != 2 || sessions[1].Agent != "newest" || unread != 1 {
-		t.Errorf("sessions %+v, %d unread", sessions, unread)
+	if !found || last.Agent != "last" || unread != 1 {
+		t.Errorf("last %+v, found %t, %d unread", last, found, unread)
 	}
 }
 

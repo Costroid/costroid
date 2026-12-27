@@ -51,7 +51,7 @@ prices, and writes their token counts as a comment for its pull request.`,
 	},
 	Examples: []string{"costroid receipt", "costroid receipt --last", "costroid receipt > receipt.md", "costroid receipt on"},
 	Flags: []cli.Row{
-		{"--last", "say what the newest session here cost, on any branch or in no repository"},
+		{"--last", "say what the last session here cost, on any branch or in no repository"},
 		{"--claude-code", "with post, take Claude Code's hook input on standard input, and answer it"},
 	},
 	Sections: []cli.Section{
@@ -74,13 +74,12 @@ request, as a comment of its own; once posted, everyone who can read the pull
 request can read it. receipt on posts it for you from then on. A report whose workflow asks for receipts prices the
 newest one you posted and states it on one line, apart from the run's cost.
 No budget reads it.`)}},
-		{Heading: "--last", Body: []cli.Block{cli.Text(`--last prices one session: the one of Claude Code or Codex that began last in
-the repository, or in this directory and those under it where there is no
+		{Heading: "--last", Body: []cli.Block{cli.Text(`--last prices one session: the one of Claude Code or Codex used last in the
+repository, or in this directory and those under it where there is no
 repository. It counts the session whole, on whatever branch it ran, with its
-subagents and its web searches. It says which session it read, when it began,
-and that it is still running or may be. An older session used after that one
-gets a line of its own. It opens no connection, and its output is for you to
-read, not a comment to post.`)}},
+subagents and its web searches. It says which session it read, when it began
+and was last used, and that it is still running or may be. It opens no
+connection, and its output is for you to read, not a comment to post.`)}},
 		{Heading: "on, status and off", Body: []cli.Block{cli.Text(`receipt on is run once in a clone, by you, at a terminal. It shows the comment
 it would post now, who can read it and each file it writes, and does nothing
 until you type yes. No flag answers for you. From then on, each git push of a
@@ -123,7 +122,7 @@ branch and no repository.`)}},
 
 var (
 	errReceiptInCI   = cli.Stopped("receipt refused: this is a CI job", "A receipt states the sessions of a developer's own machine, and a CI run's rows already hold its sessions.", "Run costroid receipt on your machine, on the pull request's branch.")
-	errReceiptNoRepo = cli.Stopped("this directory is in no git repository", "A receipt counts the sessions of one branch of one repository.", "Run costroid receipt inside the repository, on the pull request's branch, or costroid receipt --last for the newest session in this directory.")
+	errReceiptNoRepo = cli.Stopped("this directory is in no git repository", "A receipt counts the sessions of one branch of one repository.", "Run costroid receipt inside the repository, on the pull request's branch, or costroid receipt --last for the last session in this directory.")
 	errReceiptNoGit  = cli.Stopped("git is not on PATH", "receipt reads the branch, its worktrees and its reflog with git.", "Install git, then run costroid receipt again.")
 	errReceiptNoHome = cli.Stopped("neither CLAUDE_CONFIG_DIR nor HOME is set", "Claude Code writes its session files under one of them.", "Set CLAUDE_CONFIG_DIR to Claude Code's configuration directory.")
 )
@@ -227,7 +226,7 @@ func readSessions(config string, scope receipts.Scope) (claudecode.LocalSessions
 func noSessions(scope receipts.Scope) error {
 	return cli.Stopped(fmt.Sprintf("no Claude Code session on branch %s", scope.Branch),
 		"A request counts when its line recorded this branch and a working directory inside this repository.",
-		"Check out the pull request's branch where you worked with Claude Code, then run costroid receipt again. costroid receipt --last prices the newest session on any branch.")
+		"Check out the pull request's branch where you worked with Claude Code, then run costroid receipt again. costroid receipt --last prices the last session on any branch.")
 }
 
 // inCI reports a CI job: one cicontext finds, or any that sets CI.

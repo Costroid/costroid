@@ -38,38 +38,32 @@ func NewLocalSession(agent string, report Report, written time.Time) (LocalSessi
 	return session, len(report.Requests) > 0
 }
 
-// LocalFile is a session's main file and when it was last written.
+// LocalFile is a session's main file, and when the session was last written.
 type LocalFile struct {
 	Path    string
 	Written time.Time
 }
 
-// ReadNewest reads sessions from the one last written on, until no file left
-// can hold one that began later than those read: a session's file is last
-// written after the session began. Every session last used after the newest one
-// began is read with it. It counts the files read answers an error for.
-func ReadNewest(files []LocalFile, read func(LocalFile) (session LocalSession, found bool, err error)) (sessions []LocalSession, unread int) {
+// ReadLastUsed reads sessions from the one last written on, until no file left
+// can hold one used later than those read, and answers the one used last. It
+// counts the files read answers an error for.
+func ReadLastUsed(files []LocalFile, read func(LocalFile) (session LocalSession, found bool, err error)) (last LocalSession, found bool, unread int) {
 	files = slices.Clone(files)
 	slices.SortStableFunc(files, func(a, b LocalFile) int { return b.Written.Compare(a.Written) })
-	var newest time.Time
 	for _, file := range files {
-		if file.Written.Before(newest) {
+		if file.Written.Before(last.Last) {
 			break
 		}
-		session, found, err := read(file)
+		session, held, err := read(file)
 		if err != nil {
 			unread++
 			continue
 		}
-		if !found {
-			continue
-		}
-		sessions = append(sessions, session)
-		if session.Began.After(newest) {
-			newest = session.Began
+		if held && session.Last.After(last.Last) {
+			last, found = session, true
 		}
 	}
-	return sessions, unread
+	return last, found, unread
 }
 
 // Inside reports a working directory that is one of roots or under one.

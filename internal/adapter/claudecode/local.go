@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Costroid/costroid/internal/adapter"
 	"github.com/Costroid/costroid/internal/focus"
@@ -66,27 +67,28 @@ func ReadLocalSessions(configDir string, roots []string) (LocalSessions, error) 
 	return found, nil
 }
 
-// ReadNewestLocal reads, of the sessions Claude Code wrote under configDir,
-// the one that began last of those that made a request in a working directory
-// under roots, and those used after it began. Each is read whole, on whatever
-// branch it ran and wherever it went. unread counts the sessions a line of
-// which cannot be read, and that may be newer.
-func ReadNewestLocal(configDir string, roots []string) (sessions []adapter.LocalSession, unread int, err error) {
+// ReadLastLocal reads, of the sessions Claude Code wrote under configDir, the
+// one used last of those that made a request in a working directory under
+// roots. It is read whole, on whatever branch it ran and wherever it went.
+// unread counts the sessions a line of which cannot be read, and that may have
+// been used later.
+func ReadLastLocal(configDir string, roots []string) (last adapter.LocalSession, found bool, unread int, err error) {
 	paths, err := localFiles(configDir, roots)
 	if err != nil {
-		return nil, 0, err
+		return adapter.LocalSession{}, false, 0, err
 	}
 	var files []adapter.LocalFile
 	for _, path := range paths {
-		// A file that went away since it was listed holds nothing to read.
-		if info, err := os.Stat(path); err == nil {
-			files = append(files, adapter.LocalFile{Path: path, Written: info.ModTime()})
+		written, err := lastWritten(path)
+		if err != nil {
+			return adapter.LocalSession{}, false, 0, err
 		}
+		files = append(files, adapter.LocalFile{Path: path, Written: written})
 	}
-	sessions, unread = adapter.ReadNewest(files, func(file adapter.LocalFile) (adapter.LocalSession, bool, error) {
+	last, found, unread = adapter.ReadLastUsed(files, func(file adapter.LocalFile) (adapter.LocalSession, bool, error) {
 		return readWhole(file, roots)
 	})
-	return sessions, unread, nil
+	return last, found, unread, nil
 }
 
 // readWhole is one session with all its requests. It is not found when none of
@@ -106,18 +108,24 @@ func readWhole(file adapter.LocalFile, roots []string) (adapter.LocalSession, bo
 	for _, request := range local {
 		report.Requests = append(report.Requests, request.Request)
 	}
-	written := file.Written
-	subagents, err := globUnder(strings.TrimSuffix(file.Path, ".jsonl"), "subagents", "*.jsonl")
+	session, timed := adapter.NewLocalSession(Name, report, file.Written)
+	return session, timed, nil
+}
+
+// lastWritten is when a session's main file or one of its subagents' files was
+// last written, zero when they went away since they were listed.
+func lastWritten(file string) (time.Time, error) {
+	subagents, err := globUnder(strings.TrimSuffix(file, ".jsonl"), "subagents", "*.jsonl")
 	if err != nil {
-		return adapter.LocalSession{}, false, err
+		return time.Time{}, err
 	}
-	for _, path := range subagents {
-		if info, err := os.Stat(path); err == nil && info.ModTime().After(written) {
-			written = info.ModTime()
+	var last time.Time
+	for _, path := range append(subagents, file) {
+		if info, err := os.Stat(path); err == nil && info.ModTime().After(last) {
+			last = info.ModTime()
 		}
 	}
-	session, timed := adapter.NewLocalSession(Name, report, written)
-	return session, timed, nil
+	return last, nil
 }
 
 // localFiles are the main files of the sessions under configDir whose project
