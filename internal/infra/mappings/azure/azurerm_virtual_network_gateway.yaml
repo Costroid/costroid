@@ -52,6 +52,9 @@ let:
   vpn: 'told && attr("type") == "Vpn"'
   express: 'told && attr("type") == "ExpressRoute"'
   retired: 'vpn && sku in ["Standard", "HighPerformance"]'
+  # The price list states no connection under the two largest zone redundant
+  # SKUs. All SKUs of a region share the meter of each kind of connection.
+  connected: 'sku in ["VpnGw4AZ", "VpnGw5AZ"] ? sku.substring(0, 6) : sku'
   # What the price list calls the SKUs that are in no availability zone.
   old_names: '{"Standard": "Standard", "HighPerformance": "High Performance", "UltraPerformance": "Ultra High Performance"}'
   autoscales: 'attr("maximum_scale_unit") != attr("minimum_scale_unit")'
@@ -86,7 +89,7 @@ components:
     when: 'vpn && !retired && connections > 10'
     where:
       productName: '"VPN Gateway"'
-      skuName: 'sku'
+      skuName: 'connected'
       meterName: '"S2S Connection"'
     quantity: 'month_hours() * (connections - 10)'
   - name: client connections
@@ -97,7 +100,7 @@ components:
     when: 'vpn && !retired && sku != "Basic" && attr("vpn_client_configuration", []).size() > 0 && (!usage_stated("p2s_connections") || usage("p2s_connections") > 128)'
     where:
       productName: '"VPN Gateway"'
-      skuName: 'sku'
+      skuName: 'connected'
       meterName: '"P2S Connection"'
     quantity: 'month_hours() * (usage("p2s_connections") - 128)'
   - name: expressroute gateway

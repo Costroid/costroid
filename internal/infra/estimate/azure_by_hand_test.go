@@ -268,3 +268,18 @@ func TestAHubOfNoVirtualWANIsARouteServer(t *testing.T) {
 		t.Errorf("a route server has the data of a hub: %v", left)
 	}
 }
+
+// TestTheLargestZoneRedundantGatewaysPayTheirConnections prices the tunnels
+// past ten and the client connections past 128 of the two SKUs under which
+// the price list states neither, from the SKU without zones.
+func TestTheLargestZoneRedundantGatewaysPayTheirConnections(t *testing.T) {
+	for _, sku := range []string{"VpnGw4AZ", "VpnGw5AZ"} {
+		partsAre(t, "az-gateway-typical", func(change map[string]any) {
+			sqlEdit("azurerm_virtual_network_gateway.branches", map[string]any{"sku": sku})(change)
+			sqlEdit("azurerm_virtual_network_gateway.people", map[string]any{"sku": sku})(change)
+		}, map[string]string{
+			"azurerm_virtual_network_gateway.branches tunnels past ten": "744 Hours complete",
+			"azurerm_virtual_network_gateway.people client connections": "744 Hours assumed_usage",
+		})
+	}
+}
