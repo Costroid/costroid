@@ -1,0 +1,14 @@
+{"timestamp":"2026-12-27T13:30:03.674Z","type":"session_meta","payload":{"id":"00000000-0000-4000-8000-0000000000d2","session_id":"00000000-0000-4000-8000-0000000000d1","cli_version":"0.180.0","source":{"subagent":{"other":"guardian"}},"thread_source":"guardian_review"}}
+{"timestamp":"2026-12-27T13:30:03.676Z","type":"event_msg","payload":{"type":"task_started"}}
+{"timestamp":"2026-12-27T13:30:03.685Z","type":"response_item","payload":{"type":"additional_tools"}}
+{"timestamp":"2026-12-27T13:30:03.685Z","type":"response_item","payload":{"type":"message"}}
+{"timestamp":"2026-12-27T13:30:03.685Z","type":"response_item","payload":{"type":"message"}}
+{"timestamp":"2026-12-27T13:30:03.685Z","type":"response_item","payload":{"type":"message"}}
+{"timestamp":"2026-12-27T13:30:03.688Z","type":"turn_context","payload":{"model":"gpt-6.2-sol","approvals_reviewer":"auto_review"}}
+{"timestamp":"2026-12-27T13:30:03.689Z","type":"event_msg","payload":{"type":"thread_settings_applied","thread_settings":{"model":"gpt-6.2-sol"}}}
+{"timestamp":"2026-12-27T13:30:03.699Z","type":"response_item","payload":{"type":"message"}}
+{"timestamp":"2026-12-27T13:30:05.250Z","type":"event_msg","payload":{"type":"item_completed"}}
+{"timestamp":"2026-12-27T13:30:05.254Z","type":"response_item","payload":{"type":"message"}}
+{"timestamp":"2026-12-27T13:30:05.255Z","type":"token_usage_record","payload":{"model":"gpt-6.2-sol","response_id":"response-4","usage":{"input_tokens":4258,"cached_input_tokens":4000,"cache_write_input_tokens":204,"output_tokens":104,"reasoning_output_tokens":44,"total_tokens":4362},"thread_token_usage":{"input_tokens":4258,"cached_input_tokens":4000,"cache_write_input_tokens":204,"output_tokens":104,"reasoning_output_tokens":44,"total_tokens":4362}}}
+{"timestamp":"2026-12-27T13:30:05.265Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":4258,"cached_input_tokens":4000,"cache_write_input_tokens":204,"output_tokens":104,"reasoning_output_tokens":44,"total_tokens":4362},"last_token_usage":{"input_tokens":4258,"cached_input_tokens":4000,"cache_write_input_tokens":204,"output_tokens":104,"reasoning_output_tokens":44,"total_tokens":4362}}}}
+{"timestamp":"2026-12-27T13:30:05.270Z","type":"event_msg","payload":{"type":"task_complete"}}

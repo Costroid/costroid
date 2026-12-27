@@ -114,10 +114,11 @@ type sdkMeta struct {
 	SessionID    string          `json:"session_id"`
 	CWD          string          `json:"cwd"`
 	ThreadSource json.RawMessage `json:"thread_source"`
+	Source       json.RawMessage `json:"source"`
 }
 
 func (m sdkMeta) subagent() bool {
-	return string(m.ThreadSource) == subagentSource
+	return startedByAnother(m.ThreadSource, m.Source)
 }
 
 // sdkThread is one thread the run counts.
@@ -321,7 +322,15 @@ func (s *SDKSession) requests() []adapter.Request {
 	for _, thread := range s.threads {
 		all = append(all, thread.log.requests...)
 	}
-	return all
+	return withReviews(all, s.logs())
+}
+
+func (s *SDKSession) logs() []*rolloutLog {
+	logs := make([]*rolloutLog, len(s.threads))
+	for i, thread := range s.threads {
+		logs[i] = &thread.log
+	}
+	return logs
 }
 
 func (s *SDKSession) close() {
@@ -372,10 +381,11 @@ func (s *SDKSession) Finish() (adapter.Report, error) {
 }
 
 // threadReports is one report per thread the program started, holding its
-// own requests and its subagents'.
+// own requests, its subagents' and its reviewers'.
 func (s *SDKSession) threadReports() []adapter.Report {
 	var reports []adapter.Report
 	index := map[string]int{}
+	logsOf := map[string][]*rolloutLog{}
 	for _, thread := range s.threads {
 		root := s.rootOf[thread.meta.ID]
 		at, ok := index[root]
@@ -390,6 +400,11 @@ func (s *SDKSession) threadReports() []adapter.Report {
 			})
 		}
 		reports[at].Requests = append(reports[at].Requests, thread.log.requests...)
+		logsOf[root] = append(logsOf[root], &thread.log)
+	}
+	for root, logs := range logsOf {
+		at := index[root]
+		reports[at].Requests = withReviews(reports[at].Requests, logs)
 	}
 	return reports
 }
@@ -415,6 +430,9 @@ func (s *SDKSession) closingWarnings(report *adapter.Report) []string {
 	if report.Unrecorded > 0 {
 		warnings = append(warnings, fmt.Sprintf("the rollout files show %s sent with no usage settled, the last at %s: Codex writes usage only when a request completes, so %s not counted",
 			counted(report.Unrecorded, "model request"), lastSent.UTC().Format(time.RFC3339Nano), plural(report.Unrecorded, "that request is", "those requests are")))
+	}
+	if reviewsUnseen(s.logs()) {
+		warnings = append(warnings, reviewsUnseenWarning)
 	}
 	return warnings
 }

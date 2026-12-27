@@ -747,6 +747,9 @@ func (s *Session) Finish() (adapter.Report, error) {
 			report.Requests[i].Note = predatesNote
 		}
 	}
+	if report.CostSource == costSourceRollout && reviewsUnseen(s.logs()) {
+		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
+	}
 	if len(report.Requests) == 0 {
 		report.Warnings = append(report.Warnings, "no turn completed, so neither the stream nor a rollout file reported usage")
 	}

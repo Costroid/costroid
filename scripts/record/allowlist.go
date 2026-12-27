@@ -11,8 +11,8 @@ import (
 // under modelUsage. The list is the keys of the recordings committed on
 // 2026-11-01, plus the keys an adapter reads that those runs did not write:
 // cwd, Claude Code's gitBranch, Codex's thread_source, session_id,
-// forked_from_id and the model and service tier of its thread_settings, and
-// Claude Code's error.
+// forked_from_id, the model and service tier of its thread_settings and the
+// model and usage of an approval review, and Claude Code's error.
 var keptPaths = []string{
 	"apiBlockIndex",
 	"gitBranch",
@@ -254,6 +254,15 @@ var keptPaths = []string{
 	"payload.thread_settings",
 	"payload.thread_settings.model",
 	"payload.thread_settings.service_tier",
+	"payload.guardian",
+	"payload.guardian.model",
+	"payload.token_usage",
+	"payload.token_usage.input_tokens",
+	"payload.token_usage.cached_input_tokens",
+	"payload.token_usage.cache_write_input_tokens",
+	"payload.token_usage.output_tokens",
+	"payload.token_usage.reasoning_output_tokens",
+	"payload.token_usage.total_tokens",
 }
 
 // placeholders are kept keys whose value is replaced: a working directory by a
