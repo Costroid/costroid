@@ -101,6 +101,28 @@ func TestShapedTagsReadAsTheWriterWritesThem(t *testing.T) {
 	}
 }
 
+// TestAWorkloadThatIsTheAgentAddsNoTag shapes a row of claude-code. Its own
+// name as the workload adds nothing, because the row is counted to its agent
+// already. Another workload is written, and so is another tag that happens to
+// hold the agent's name.
+func TestAWorkloadThatIsTheAgentAddsNoTag(t *testing.T) {
+	charge := sampleCharge()
+	charge.Tags = map[string]string{TagAgent: "claude-code"}
+	for _, check := range []struct {
+		added map[string]string
+		want  string
+	}{
+		{map[string]string{TagWorkload: "claude-code"}, `{"costroid/agent":"claude-code"}`},
+		{map[string]string{TagWorkload: "nightly"}, `{"costroid/agent":"claude-code","costroid/workload":"nightly"}`},
+		{map[string]string{TagTeam: "claude-code"}, `{"costroid/agent":"claude-code","costroid/team":"claude-code"}`},
+	} {
+		line := writeRows(t, Shape{Tags: check.added}, []Charge{charge})
+		if got := string(columnsOf(t, line)["Tags"]); got != check.want {
+			t.Errorf("%v: %s, want %s", check.added, got, check.want)
+		}
+	}
+}
+
 func TestADefaultShapeWritesToTheFileItself(t *testing.T) {
 	var out bytes.Buffer
 	if writer := Shaped(&out, Shape{Profile: ProfileDefault}); writer != &out {

@@ -86,3 +86,28 @@ func asJSON(t *testing.T, value any) string {
 	}
 	return string(data)
 }
+
+// TestAnOlderLineTakesItsModelFromItsSku reads three lines of a release before
+// row version 0.11. The model of SkuPriceDetails is the one the price was read
+// for, which the SkuId names between its provider and its class. A SkuId of
+// another shape names none, and the model the agent reported stands.
+func TestAnOlderLineTakesItsModelFromItsSku(t *testing.T) {
+	for sku, want := range map[string]string{
+		"anthropic/claude-haiku-5-5/output":    "claude-haiku-5-5",
+		"openrouter/meta-llama/llama-4/output": "meta-llama/llama-4",
+		"anthropic/claude-haiku-5-5":           "corp-haiku",
+		"":                                     "corp-haiku",
+	} {
+		fields := map[string]json.RawMessage{
+			"Tags":     json.RawMessage(`{"costroid/model":"corp-haiku"}`),
+			"SkuId":    json.RawMessage(`"` + sku + `"`),
+			"SkuMeter": json.RawMessage(`"output"`),
+		}
+		if err := fillFocus15(fields); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := string(fields["SkuPriceDetails"]), `{"ModelId":"`+want+`","TokenDirection":"Output"}`; got != want {
+			t.Errorf("SkuId %q: %s, want %s", sku, got, want)
+		}
+	}
+}
