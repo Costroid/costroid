@@ -150,7 +150,8 @@ func ReadShard(path string) ([]Row, error) {
 
 // readAll reads every row of the Parquet file at path, refusing columns
 // other than schema's.
-func readAll[T any](path string, schema *parquet.Schema) ([]T, error) {
+func readAll[T any](path string, schema *parquet.Schema) (rows []T, err error) {
+	defer refusePanic(&err)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -161,7 +162,7 @@ func readAll[T any](path string, schema *parquet.Schema) ([]T, error) {
 	}
 	reader := parquet.NewGenericReader[T](file)
 	defer reader.Close()
-	rows := make([]T, file.NumRows())
+	rows = make([]T, file.NumRows())
 	n, err := reader.Read(rows)
 	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("read a price shard: %w", err)
@@ -174,8 +175,9 @@ func readAll[T any](path string, schema *parquet.Schema) ([]T, error) {
 
 // openParquet opens a shard's bytes and refuses columns other than the
 // format's.
-func openParquet(data []byte, schema *parquet.Schema) (*parquet.File, error) {
-	file, err := parquet.OpenFile(bytes.NewReader(data), int64(len(data)))
+func openParquet(data []byte, schema *parquet.Schema) (file *parquet.File, err error) {
+	defer refusePanic(&err)
+	file, err = parquet.OpenFile(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		return nil, fmt.Errorf("not a price shard: %w", err)
 	}
@@ -183,4 +185,13 @@ func openParquet(data []byte, schema *parquet.Schema) (*parquet.File, error) {
 		return nil, errors.New("not a price shard of this format: its columns differ")
 	}
 	return file, nil
+}
+
+// refusePanic turns a panic of the Parquet reader into an error of the function
+// that defers it. The reader panics on a page whose header states a count that
+// no page can have, as in a file that somebody made for it.
+func refusePanic(err *error) {
+	if said := recover(); said != nil {
+		*err = fmt.Errorf("the Parquet reader cannot read it: %v", said)
+	}
 }
