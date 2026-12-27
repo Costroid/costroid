@@ -215,5 +215,8 @@
   {"id": "2E27-4F75-95CD", "description": "N1 Predefined Instance Core running in Americas", "place": "us-central1+us-east1+us-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0411"]], "family": "Compute", "group": "CPU"},
   {"id": "6C71-E844-38BC", "description": "N1 Predefined Instance Ram running in Americas", "place": "us-central1+us-east1+us-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0055"]], "family": "Compute", "group": "RAM"},
   {"id": "D498-1ECA-87C1", "description": "Spot Preemptible N1 Predefined Instance Core running in Americas", "place": "us-central1+us-east1+us-west1", "unit": "h", "usageType": "Preemptible", "tiers": [["0", "0.0112"]], "family": "Compute", "group": "CPU"},
-  {"id": "5451-0A15-0123", "description": "Spot Preemptible N1 Predefined Instance Ram running in Americas", "place": "us-central1+us-east1+us-west1", "unit": "GiBy.h", "usageType": "Preemptible", "tiers": [["0", "0.0015"]], "family": "Compute", "group": "RAM"}
+  {"id": "5451-0A15-0123", "description": "Spot Preemptible N1 Predefined Instance Ram running in Americas", "place": "us-central1+us-east1+us-west1", "unit": "GiBy.h", "usageType": "Preemptible", "tiers": [["0", "0.0015"]], "family": "Compute", "group": "RAM"},
+  {"id": "8864-2AD7-3762", "description": "Compute optimized Instance Core running in Turin", "place": "europe-west12", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0571"]], "family": "Compute", "group": "CPU"},
+  {"id": "5DE5-8962-BD09", "description": "Compute optimized Instance Ram running in Turin", "place": "europe-west12", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0079"]], "family": "Compute", "group": "RAM"},
+  {"id": "50A9-247F-E03E", "description": "Balanced PD Capacity in Turin", "place": "europe-west12", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.148"]], "family": "Storage", "group": "SSD"}
 ]}
