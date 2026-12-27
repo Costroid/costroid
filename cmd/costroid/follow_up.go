@@ -129,7 +129,9 @@ func followUpCommand(ctx context.Context, args []string, std stdio) int {
 // it: the reason, the agent's error and the agent's own figure.
 func followUpInput(flags followUpFlags, fork bool, stderr io.Writer) comment.Input {
 	rows, err := readFollowUpRows(flags.rows)
-	if err != nil {
+	// The recipes run no agent on a fork's pull request, so no rows file is
+	// what its run leaves, and the check's title says so.
+	if err != nil && (!fork || rows.reason != comment.NoRowsFile) {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
 	// Of the note a fork's run left, only what its manifests ask for is read:

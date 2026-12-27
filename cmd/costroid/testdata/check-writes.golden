@@ -4,7 +4,6 @@ POST /repos/example/widgets/check-runs
 PATCH /repos/example/widgets/check-runs/1001
 POST /repos/example/widgets/issues/7/comments
 -- stderr
-costroid: warning: no approval counts: scm: no review approves the pull request's head
 costroid: check run 1001, conclusion failure
 costroid: comment on pull request 7
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
@@ -380,7 +379,6 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 POST /repos/example/widgets/check-runs
 POST /repos/example/widgets/issues/7/comments
 -- stderr
-costroid: warning: no approval counts: scm: no review approves the pull request's head
 costroid: check not posted: scm: POST /repos/example/widgets/check-runs answered 500
 costroid: comment on pull request 7
 == report: the host refuses the check's name
@@ -389,7 +387,6 @@ POST /repos/example/widgets/check-runs
 PATCH /repos/example/widgets/check-runs/1001
 POST /repos/example/widgets/issues/7/comments
 -- stderr
-costroid: warning: no approval counts: scm: no review approves the pull request's head
 costroid: check run 1001, conclusion failure
 costroid: warning: check run 1001 does not name itself: scm: PATCH /repos/example/widgets/check-runs/1001 answered 500
 costroid: comment on pull request 7
@@ -750,7 +747,6 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 POST /repos/example/widgets/check-runs
 PATCH /repos/example/widgets/check-runs/1001
 -- stderr
-costroid: warning: lstat testdata/no-such-run/costroid-rows.jsonl: no such file or directory
 costroid: check run 1001, conclusion neutral
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
 -- title
