@@ -38,10 +38,10 @@ const sessionFlag = "--session-id"
 
 // The flags that start a session apart from the prompt's own: each resumes a
 // session whose earlier spend the session file holds with this run's.
-var resumeFlags = []string{"-r", "--resume", "--continue", "--session-id", "--connect"}
+var resumeFlags = []string{"-r", "--resume", "--resume-all", "--continue", "--session-id", "--connect"}
 
 // valueFlags take the next argument as their value, from copilot --help of
-// 1.0.103 to 1.0.129. A flag with an optional or repeated value takes none
+// 1.0.103 to 1.0.130-12. A flag with an optional or repeated value takes none
 // here: it never takes an argument that starts with "-".
 var valueFlags = []string{
 	"-i", "--interactive", "-p", "--prompt", "--model", "--reasoning-effort",
@@ -52,7 +52,8 @@ var valueFlags = []string{
 	"--additional-mcp-config", "--mcp-github-auth", "--max-autopilot-continues",
 	"--mode", "--host-environment", "--host-compute-id", "--dynamic-retrieval",
 	"--enable-mcp-server", "--max-ai-credits", "--usage-output-file",
-	"--choice", "--decision", "--extension-preload",
+	"--choice", "--decision", "--extension-preload", "--service-tier",
+	"--service-tier-fallback", "--service-tier-timeout",
 }
 
 // Agent is Copilot CLI. names is what costroid.yml states of model names

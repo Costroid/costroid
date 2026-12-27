@@ -185,7 +185,7 @@ func (l *linter) customerAgentJob(root *yaml.Node, agent customerAgent, texts []
 	}
 	granted := grants(permissions)
 	if granted["id-token"] == "write" {
-		l.flag(job.key, High, RuleAgentIDToken, "job %s holds id-token: write, so an injected agent can mint a token that claims this repository's identity%s", job.key.Value, tokenRemedy(agent.step))
+		l.flag(job.key, High, RuleAgentIDToken, "job %s holds id-token: write, so an injected agent can mint a token that claims this repository's identity%s", job.key.Value, tokenRemedy(agent.step, granted))
 	}
 	open := agentOpenTo(agent.step)
 	if len(texts) > 0 && !authorTest.MatchString(scalarField(job.value, "if")) && !actionGuards(agent.step, open) {
@@ -233,8 +233,9 @@ func (l *linter) customerAgentJob(root *yaml.Node, agent customerAgent, texts []
 // tokenRemedy says how a claude-code-action step does without the permission
 // its own examples grant. The action asks for an OIDC token only to sign in as
 // the Claude GitHub App, which it does when no github_token is given, or to
-// reach a model on a cloud or by workload identity.
-func tokenRemedy(step *yaml.Node) string {
+// reach a model on a cloud or by workload identity. The App writes its comments
+// with rights of its own, and the job's token needs the permission granted.
+func tokenRemedy(step *yaml.Node, granted map[string]string) string {
 	inputs := field(step, "with")
 	if agentAction(step) != claudeCodeAction || field(inputs, "github_token") != nil {
 		return ""
@@ -244,7 +245,11 @@ func tokenRemedy(step *yaml.Node) string {
 			return ""
 		}
 	}
-	return ": remove it and give the step github_token: ${{ github.token }}, and its comments then come from github-actions[bot]"
+	const remedy = ": remove it and give the step github_token: ${{ github.token }}, and its comments then come from github-actions[bot]"
+	if granted["pull-requests"] != "write" && granted["*"] != "write" {
+		return remedy + ", which needs pull-requests: write on the job"
+	}
+	return remedy
 }
 
 // agentBudget notes a claude-code-action step whose claude_args give Claude

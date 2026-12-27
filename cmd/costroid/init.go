@@ -142,6 +142,7 @@ openai/codex-action switches init to --existing, and init says so. Of several,
 init takes the one a pull request starts, when there is just one. --existing
 reads such a workflow and prints a patch that adds a read step after the
 agent's step and a report job that runs on pull requests. It writes nothing.
+Where the repository holds no costroid.yml, the patch makes one.
 On a claude-code-action step, the patch adds --max-budget-usd 5 to claude_args
 when they hold no cap, or the amount in USD --budget-usd names, and gives the
 read step and the report job the cap they hold. On a codex-action step that
@@ -2582,12 +2583,20 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
+	settings, err := missingSettings(repo, release)
+	if err != nil {
+		return cli.Fail(stderr, err)
+	}
 	fmt.Fprint(stdout, unifiedDiff(shown, lines, endsWithNewline, patch.edits))
 	if connect != nil {
 		fmt.Fprint(stdout, newFileDiff(connectWorkflow, connect))
 		cli.Say(stderr, "costroid: printed a patch for %s and %s, and wrote nothing\n", shown, connectWorkflow)
 	} else {
 		cli.Say(stderr, "costroid: printed a patch for %s, and wrote nothing\n", shown)
+	}
+	if settings != nil {
+		fmt.Fprint(stdout, newFileDiff(configFile, settings))
+		cli.Say(stderr, "costroid: the patch makes %s too, with every key commented out\n", configFile)
 	}
 	if connectLeft {
 		cli.Say(stderr, "costroid: %s exists, and init left it as it is\n", connectWorkflow)
@@ -2602,6 +2611,25 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 		text += " " + patch.note
 	}
 	fmt.Fprint(said, wrap(text, usageWidth))
+	if settings != nil && len(flags.later) == 0 {
+		others, err := existingWorkflows(repo.root)
+		if err != nil {
+			return cli.Fail(stderr, err)
+		}
+		var names []string
+		for _, workflow := range others {
+			if name := filepath.ToSlash(workflow.path); name != shown {
+				names = append(names, name)
+			}
+		}
+		if len(names) > 0 {
+			runs := "runs"
+			if len(names) > 1 {
+				runs = "each run"
+			}
+			fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(patchInTurn, joinNames(names), runs), usageWidth))
+		}
+	}
 	if bytes.Contains(source, []byte("claude_code_oauth_token")) {
 		fmt.Fprint(said, wrap(subscriptionBasis, usageWidth))
 	}
@@ -2624,6 +2652,22 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 		fmt.Fprint(said, wrap(needs, usageWidth))
 	}
 	return 0
+}
+
+// patchInTurn is said where another workflow can take a patch too: git refuses
+// a patch that makes a file an earlier one made.
+const patchInTurn = "%s %s an agent too. Apply this patch before you print the next one, which then leaves out " + configFile + "."
+
+// missingSettings is the costroid.yml the --existing patch makes, with every
+// key commented out, and nil where the repository holds one.
+func missingSettings(repo repository, release pin) ([]byte, error) {
+	switch _, err := os.Lstat(repo.file(configFile)); {
+	case err == nil:
+		return nil, nil
+	case !errors.Is(err, fs.ErrNotExist):
+		return nil, fmt.Errorf("read %s: %w", configFile, err)
+	}
+	return commentedConfig(release, nil)
 }
 
 // appSkipsChange is what --existing says of a claude-code-action step with no

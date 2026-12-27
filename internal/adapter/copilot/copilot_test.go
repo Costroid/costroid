@@ -609,6 +609,7 @@ func TestCopilotPlanAddsJSONAndRefusesResume(t *testing.T) {
 		{"copilot", "-p", "review", "--resume"},
 		{"copilot", "-p", "review", "-r", "0cb916d"},
 		{"copilot", "-p", "review", "--continue"},
+		{"copilot", "-p", "review", "--resume-all"},
 		{"copilot", "-p", "review", "--session-id", recordedSession},
 		{"copilot", "-p", "review", "--session-id=" + recordedSession},
 		{"copilot", "-p", "review", "--connect"},

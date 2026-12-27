@@ -422,7 +422,8 @@ func readingWords(text string) int {
 // for a reader who goes on, and the whole page outside its code and its
 // licence stays under a second bound. The README installs, then leads with demo, which costs nothing,
 // then init --pr, then a recipe pasted with no install, then lint and the path
-// for a workflow a team already runs, then a run on the reader's own machine.
+// for a workflow a team already runs, then what the reader's own sessions cost
+// and a run on the reader's own machine.
 func TestReadmeReadsInAMinute(t *testing.T) {
 	readme := read(t, readmePath)
 	body, _, found := strings.Cut(readme, "\n## Licence\n")
@@ -440,10 +441,10 @@ func TestReadmeReadsInAMinute(t *testing.T) {
 		t.Errorf("README.md reads %d words outside its code and its licence, past %d", words, wholeReadme)
 	}
 	at := 0
-	for _, step := range []string{"\nsh costroid-install.sh\n", "\ncostroid demo ", "`--pr`", "\n## Without installing anything\n", "\ncostroid lint ", "costroid init github > costroid.patch", "costroid report --preview --rows rows.jsonl\n"} {
+	for _, step := range []string{"\nsh costroid-install.sh\n", "\ncostroid demo ", "`--pr`", "\n## Without installing anything\n", "\ncostroid lint ", "costroid init github > costroid.patch", "\ncostroid receipt ", "costroid report --preview --rows rows.jsonl\n"} {
 		next := strings.Index(readme[at:], step)
 		if next < 0 {
-			t.Fatalf("README.md does not name %q after byte %d: it leads with the install, demo, --pr, a pasted recipe, lint, the patch, then report --preview", step, at)
+			t.Fatalf("README.md does not name %q after byte %d: it leads with the install, demo, --pr, a pasted recipe, lint, the patch, receipt, then report --preview", step, at)
 		}
 		at += next + len(step)
 	}
@@ -456,6 +457,25 @@ func TestReadingWordsSkipsCodeAndLinkTargets(t *testing.T) {
 	text := "One [two](https://example.com/three four) `five`.\n\n```sh\nsix seven\n```\n\n- eight, 9 -- ...\n"
 	if got := readingWords(text); got != 5 {
 		t.Errorf("got %d words, want 5: One, two, five, eight, 9", got)
+	}
+}
+
+// unnamedRelease is a call of Costroid with the commit left for the reader to
+// fill in, and no place for its release.
+var unnamedRelease = regexp.MustCompile(`(?m)uses: Costroid/costroid/\S+@<commit>$`)
+
+// TestDocsLeaveAPlaceForTheRelease holds each step a page gives a reader to
+// what costroid doctor asks of it: the release in a comment after the commit.
+// Without one, a team that followed the page is warned of its own pin.
+func TestDocsLeaveAPlaceForTheRelease(t *testing.T) {
+	pages, err := filepath.Glob(filepath.Join(docsDir, "*.md"))
+	if err != nil || len(pages) == 0 {
+		t.Fatalf("no page under docs: %v", err)
+	}
+	for _, page := range pages {
+		for _, call := range unnamedRelease.FindAllString(read(t, page), -1) {
+			t.Errorf("%s gives %q, want # v<release> after it", page, call)
+		}
 	}
 }
 

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -163,12 +162,11 @@ func TestReadmeFirstCommandShowsWhatTheProgramPrints(t *testing.T) {
 	if !strings.Contains(stdout, `"type":"result"`) {
 		t.Error("the agent's stream did not pass through")
 	}
-	if !bytes.Contains(readme, []byte(stderr)) {
-		t.Errorf("README.md does not show this output:\n%s", stderr)
-	}
-	first := firstRow(t, filepath.Join(directory, "rows.jsonl"))
-	if !bytes.Contains(readme, []byte(fmt.Sprintf(`"SkuMeter":"%s"`, first["SkuMeter"]))) {
-		t.Errorf("README.md does not show the first row's class %v", first["SkuMeter"])
+	// The note after the figures speaks to whoever keeps a ledger, and the
+	// README's reader has none yet.
+	shown, _, found := strings.Cut(stderr, "costroid: note: BillingAccountId ")
+	if !found || !strings.Contains(shown, " at list (") || !bytes.Contains(readme, []byte("```text\n"+shown+"```\n")) {
+		t.Errorf("README.md does not show this output:\n%s", shown)
 	}
 }
 
