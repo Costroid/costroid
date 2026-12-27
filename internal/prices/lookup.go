@@ -477,7 +477,8 @@ func (g *groupIndex) setAside(sets []int32, q Query) (kept, aside []int32) {
 
 // eachSet reads an attribute table a batch at a time and refuses one whose
 // ids are not its places or whose sets are not in order.
-func eachSet(table *parquet.File, do func(*AttributeSet) error) error {
+func eachSet(table *parquet.File, do func(*AttributeSet) error) (err error) {
+	defer refusePanic(&err)
 	reader := parquet.NewGenericReader[AttributeSet](table)
 	defer reader.Close()
 	batch := make([]AttributeSet, 512)
@@ -531,7 +532,8 @@ func (g *groupIndex) match(attributes map[string]string) ([]int32, *Refusal) {
 }
 
 // attributes reads one set's attributes from the table.
-func (g *groupIndex) attributes(id int64) (string, error) {
+func (g *groupIndex) attributes(id int64) (text string, err error) {
+	defer refusePanic(&err)
 	if id < 0 || id >= g.sets {
 		return "", fmt.Errorf("a price names attribute set %d, and the table holds %d", id, g.sets)
 	}
@@ -587,8 +589,8 @@ const candidateCap = 1000
 
 // rows reads the prices of the sets and terms asked for, and stops at one
 // past candidateCap.
-func (s *classShard) rows(sets []int32, q Query) ([]Row, error) {
-	var out []Row
+func (s *classShard) rows(sets []int32, q Query) (out []Row, err error) {
+	defer refusePanic(&err)
 	terms := map[string]map[string]string{}
 	batch := make([]Row, 512)
 	for _, group := range s.file.RowGroups() {
