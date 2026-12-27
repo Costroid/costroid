@@ -513,3 +513,19 @@ func TestALogVolumeAndAnOutpostAreNamed(t *testing.T) {
 		}
 	}
 }
+
+// TestAReplicaOfAKeyRotatedOnDemandPaysForItsVersions states the rotations of
+// a replica whose key is not rotated by itself.
+func TestAReplicaOfAKeyRotatedOnDemandPaysForItsVersions(t *testing.T) {
+	f := newFixture(t)
+	replica := func(uses string) decimal.Decimal {
+		key := `{"customer_master_key_spec": "SYMMETRIC_DEFAULT", "enable_key_rotation": false}`
+		month, _ := pricedMonth(t, f, uses, planning{"aws_kms_key.main", "no-op", key, key, "", ""},
+			planning{"aws_kms_replica_key.main", "create", "", `{}`, `{"primary_key_arn": true}`, `{"primary_key_arn": {"references": ["aws_kms_key.main.arn", "aws_kms_key.main"]}}`})
+		return decimal.MustParse(month)
+	}
+	// The key and its replica cost the same, and two versions twice as much more.
+	if none, twice := replica(""), replica("  aws_kms_replica_key.main: {key_rotations: 2}\n"); none.Sign() == 0 || twice.Cmp(none.Mul(decimal.MustParse("2"))) != 0 {
+		t.Errorf("a key and its replica cost %s, and %s once the replica holds two versions more", none, twice)
+	}
+}
