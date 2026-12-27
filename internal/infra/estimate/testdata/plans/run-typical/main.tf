@@ -192,3 +192,24 @@ resource "google_cloud_run_v2_job" "hourly" {
     }
   }
 }
+
+# Google runs a delayed job when it has room, at a price of its own.
+resource "google_cloud_run_v2_job" "delayed" {
+  name     = "delayed"
+  location = "europe-west3"
+
+  template {
+    delay_execution = true
+    template {
+      containers {
+        image = "europe-west3-docker.pkg.dev/costroid-example/apps/report:1"
+        resources {
+          limits = {
+            cpu    = "1"
+            memory = "1Gi"
+          }
+        }
+      }
+    }
+  }
+}
