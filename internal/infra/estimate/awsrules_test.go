@@ -499,3 +499,17 @@ func TestTheStorageOfANextGenCollectionIsHot(t *testing.T) {
 		t.Errorf("100 GB cost %s in a classic collection and %s in a NextGen one, want ten times as much", classic, next)
 	}
 }
+
+// TestALogVolumeAndAnOutpostAreNamed names two settings of an instance that
+// AWS bills and the estimate does not price.
+func TestALogVolumeAndAnOutpostAreNamed(t *testing.T) {
+	f := newFixture(t)
+	for more, want := range map[string]string{`, "dedicated_log_volume": true`: "dedicated log volume", `, "backup_target": "outposts"`: "instance on an outpost", `, "customer_owned_ip_enabled": true`: "instance on an outpost", "": ""} {
+		_, named := pricedMonth(t, f, "", planning{"aws_db_instance.main", "create", "", `{"engine": "postgres", "instance_class": "db.m7g.large", "allocated_storage": 100, "storage_type": "gp3"` + more + `}`, "", ""})
+		for _, name := range []string{"dedicated log volume", "instance on an outpost"} {
+			if _, got := named[name]; got != (name == want) {
+				t.Errorf("with%s the %s is named: %v", more, name, got)
+			}
+		}
+	}
+}

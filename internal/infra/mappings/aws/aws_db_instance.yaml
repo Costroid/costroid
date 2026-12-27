@@ -112,6 +112,10 @@ sources:
     retrieved: 2026-12-27
     for: the classes whose hours hold no licence, which the price list marks with TRUE in its column Unbundled Licensing; m8id, r8id and x2m are such classes by that column alone
     quote: "For unbundled instance types (M7i, R7i, M8i, R8i, M8a, R8a), database costs are calculated with separate charges"
+  - url: https://aws.amazon.com/rds/postgresql/pricing/
+    retrieved: 2026-12-27
+    for: a dedicated log volume has a price beside the storage of the data
+    quote: "Dedicated Log Volumes are priced the same as a data volume with 1,000 GiB and 3,000 IOPS and by storage type."
 usage:
   client_cross_zone_gb:
     kind: number
@@ -277,6 +281,13 @@ not_priced:
   - name: sql server and windows licences
     when: 'known("engine") && attr("engine").startsWith("sqlserver-") && attr("instance_class").matches("^db\\.(m7i|m8a|m8i|m8id|r7i|r8a|r8i|r8id|x2m)\\.")'
     reason: AWS bills the licences of an instance of this class apart from its hours, for each vCPU, and its price list states no rate for them. The instance costs more than the estimate says.
+  - name: dedicated log volume
+    when: 'attr("dedicated_log_volume", false)'
+    reason: AWS bills the volume that holds the instance's logs apart, as storage and IOPS of its own. Its pages give the volume two sizes, so it is not priced yet.
+  - name: instance on an outpost
+    note: true
+    when: 'attr("backup_target", "region") == "outposts" || attr("customer_owned_ip_enabled", false)'
+    reason: An instance on an Outpost has hours at a price of its own, which is lower. The estimate takes the Region's.
   - name: extended support version
     when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && known("engine_version") && !(cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])) in table("extended_support_names"))'
     instead_of: [extended support, extended support year 3]
