@@ -7,6 +7,22 @@ provider: hashicorp/aws
 provider_version: 6.75.0
 groups:
   - source:
+      url: https://aws.amazon.com/cloudwatch/pricing/
+      retrieved: 2026-12-27
+      for: a group is free, and one that turns insights on is billed for the traces they read
+      quote: "Monthly Insights Traces Processed Charges = 148,800 traces * $0.000001 = $0.15"
+    unless: ["insights_configuration[0].insights_enabled"]
+    types:
+      - aws_xray_group
+  - source:
+      url: https://aws.amazon.com/systems-manager/pricing/
+      retrieved: 2026-12-27
+      for: a task is free, and one that runs an automation is billed for its steps
+      quote: "Each step is charged at $0.002 per step."
+    unless: [task_type=AUTOMATION]
+    types:
+      - aws_ssm_maintenance_window_task
+  - source:
       url: https://raw.githubusercontent.com/awsdocs/iam-user-guide/main/doc_source/introduction.md
       retrieved: 2026-12-21
       for: IAM is free, with the users, groups, roles, policies and credentials it holds
@@ -888,7 +904,6 @@ groups:
       - aws_ssm_document
       - aws_ssm_maintenance_window
       - aws_ssm_maintenance_window_target
-      - aws_ssm_maintenance_window_task
   - source:
       url: https://aws.amazon.com/systems-manager/pricing/
       retrieved: 2026-12-22
@@ -977,7 +992,6 @@ groups:
       quote: "Traces Accessed [...] Traces Retrieved [...] Traces Scanned [...] Traces Stored"
     types:
       - aws_xray_encryption_config
-      - aws_xray_group
       - aws_xray_resource_policy
       - aws_xray_sampling_rule
   - source:
