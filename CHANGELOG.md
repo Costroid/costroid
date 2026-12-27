@@ -2,6 +2,28 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.70 (2026-12-28)
+
+### Before you move the pin
+
+- `costroid init gitlab --agent none` and `costroid init azure --agent none` give another setup where a pipeline of your repository plans pull requests already. They set Costroid up to price that plan, and write no plan job of Costroid's own. For the earlier setup, pass `--out .gitlab/costroid.yml` or `--out .azuredevops/costroid.yml`. A template that is in your repository is not rewritten.
+- A template that you copied from 1.0.0-alpha.69 works as it did. To hand over the file that `terraform plan -out` saves in place of its JSON, write the template again with `init` and `--force`, and set your own values again.
+
+### What is new
+
+- **On GitLab, one command sets up the pricing of a plan that your own job makes.** `costroid init gitlab --agent none` finds the jobs that run `terraform plan` or `tofu plan` in a merge request, and writes the template with their names, their stage and the files they save. It prints the lines that each job still needs, with that job's name. You no longer write `needs`, a list of files or a `terraform show` by hand. [Price a plan your pipeline makes](docs/gitlab-infrastructure.md#price-a-plan-your-pipeline-makes) shows the result.
+- **On Azure DevOps, one command does the same.** `costroid init azure --agent none` writes the two templates and prints the lines that call them, with the name of your job and the path of your plan. `--existing PATH` names a pipeline that `init` does not find. Nobody has tried it on a real organization yet. [Price a plan your pipeline makes](docs/azure-devops.md#price-a-plan-your-pipeline-makes) has the steps.
+- **The templates take the file that `terraform plan -out` saves.** They run `terraform show -json`, or `tofu show -json`, inside your own job, which needs no credential for it. On Azure DevOps the JSON is deleted when the step ends. On GitLab it is kept for an hour, and only the pipeline's later jobs can read it.
+- **`costroid doctor` says when the setup is half done:** when no pipeline calls a template that `init` wrote on Azure DevOps, or when a job on GitLab keeps no plan that Costroid can read.
+
+`init` changes no job of yours. It prints the lines, and you paste them.
+
+### How we checked it
+
+- On GitLab CE 19.5.1 with a runner, a job planned with Terraform 1.17.3 and version 6.75.0 of the AWS provider. `init` wrote the template, and the lines it printed were pasted in. The note gave the same figures as a pipeline that writes the JSON by hand. GitLab.com was not tried.
+- On Azure DevOps, the scripts of both templates ran one after the other on a machine that was no agent, with a local server in Azure DevOps's place. The comment gave the same figures as a JSON plan written by hand.
+- `terraform show -json` read a saved plan with no backend and no credential, with Terraform 1.2.9, 1.5.7 and 1.17.3.
+
 ## 1.0.0-alpha.69 (2026-12-27)
 
 ### Before you move the pin
