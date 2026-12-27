@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 35285.91832
+month 2026-12, 744 hours; before 0, after 59676.8572
 google_compute_instance.tenant
   after boot disk: 50 GiB-Months x 0.179 USD = 8.95 USD, B1B5-0BAA-CB310 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
@@ -21,6 +21,13 @@ google_compute_node_group.israel_n1
   after node memory: 464256 GiB-Hours x 0.00915 USD = 4247.9424 USD, 7439-B61B-23190 in me-west1, complete
   after premium on vcpus: 71424 Hours x 0.00686 USD = 489.96864 USD, C584-0EE8-EF6D0 in me-west1, complete
   after premium on memory: 464256 GiB-Hours x 0.000915 USD = 424.79424 USD, B8B1-3904-F40B0 in me-west1, complete
+  note on sustained use discount: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+google_compute_node_group.scaled
+  after node vcpus: 178560 Hours x 0.0601 USD = 10731.456 USD, 5A7D-6451-7F1D0 in europe-west3, complete
+  after node memory: 1428480 GiB-Hours x 0.00801 USD = 11442.1248 USD, 64AE-46F4-186F0 in europe-west3, complete
+  after premium on vcpus: 178560 Hours x 0.00601 USD = 1073.1456 USD, A283-B9B0-55E80 in europe-west3, complete
+  after premium on memory: 1428480 GiB-Hours x 0.000801 USD = 1144.21248 USD, D635-D829-04E60 in europe-west3, complete
+  left out autoscaling: The group scales with load. It is priced at its initial size, or at the fewest nodes it keeps when the plan states no size.
   note on sustained use discount: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
 google_compute_node_template.dedicated
   priced elsewhere nodes: A node template costs nothing by itself. The nodes made from it are priced on the google_compute_node_group that names it.
