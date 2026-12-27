@@ -60,10 +60,10 @@ aws_opensearchserverless_collection.docs
   after indexing compute: 372 OCU-Hours x 0.35 USD = 130.2 USD, ESSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: indexing_ocu_hours is 372, from the usage file's aws_opensearchserverless_collection.docs
   after search compute: 400.5 OCU-Hours x 0.36 USD = 144.18 USD, ESSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: search_ocu_hours is 400.5, from the usage file's aws_opensearchserverless_collection.docs
   after storage: 60 GB-Months x 0.033 USD = 1.98 USD, ESSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 60, from the usage file's aws_opensearchserverless_collection.docs
-  note on shared compute: AWS bills the compute of collections with the same encryption key once. The least of it is priced on the plan's first collection in the Region.
+  note on shared compute: AWS bills the compute of collections with the same encryption key once, that of vector search collections apart from the others. The least of it is priced on the plan's first collection of either kind in the Region.
 aws_opensearchserverless_collection.guides
   unsupported: storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
   left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
-  note on shared compute: AWS bills the compute of collections with the same encryption key once. The least of it is priced on the plan's first collection in the Region.
+  note on shared compute: AWS bills the compute of collections with the same encryption key once, that of vector search collections apart from the others. The least of it is priced on the plan's first collection of either kind in the Region.
 aws_osis_pipeline.logs
   after compute: 2232 OCU-Hours x 0.37 USD = 825.84 USD, ESSKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ocus is 3, from the usage file's aws_osis_pipeline.logs
