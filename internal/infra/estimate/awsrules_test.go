@@ -117,3 +117,21 @@ func TestAPortIsPricedWhereThePriceListStatesNoOperation(t *testing.T) {
 		t.Errorf("the port costs %s with no operation and %s with one, and leaves out %v", got, want, named)
 	}
 }
+
+// TestABrokerPairIsPricedBesideThePriceOfItsReplication gives the hours of a
+// pair a second price of the same usage type, as us-east-1 has.
+func TestABrokerPairIsPricedBesideThePriceOfItsReplication(t *testing.T) {
+	broker := planning{"aws_mq_broker.main", "create", "", `{"engine_type": "ActiveMQ", "host_instance_type": "mq.m5.large", "deployment_mode": "ACTIVE_STANDBY_MULTI_AZ"}`, "", ""}
+	want, _ := pricedMonth(t, newFixture(t), "", broker)
+	f := withRows(t, "AmazonMQ", func(list string) string {
+		for _, line := range strings.Split(list, "\n") {
+			if strings.Contains(line, "Multi-AZUsage:mq.m5.large") {
+				return strings.TrimRight(list, "\n") + "\n" + strings.NewReplacer("MQSKU", "MQSKU9", "CreateBroker:0001", "ActiveMQ-CRDR").Replace(line) + "\n"
+			}
+		}
+		return list
+	})
+	if got, named := pricedMonth(t, f, "", broker); got == "0" || got != want {
+		t.Errorf("the pair costs %s beside the price of replication and %s without it, and leaves out %v", got, want, named)
+	}
+}
