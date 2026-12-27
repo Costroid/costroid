@@ -61,7 +61,7 @@ groups:
       retrieved: 2026-12-21
       for: a VPC firewall rule is free; its logs are charged by the gigabyte
       quote: "Virtual Private Cloud (VPC) firewall rules are free of charge."
-    unless: [log_config]
+    unless: [log_config, enable_logging]
     types:
       - google_compute_firewall
   - source:
@@ -475,7 +475,6 @@ groups:
       - google_compute_target_pool
       - google_compute_target_ssl_proxy
       - google_compute_target_tcp_proxy
-      - google_compute_url_map
   - source:
       url: https://cloud.google.com/load-balancing/pricing
       retrieved: 2026-12-22
@@ -498,7 +497,7 @@ groups:
       retrieved: 2026-12-22
       for: a group of internet endpoints is charged when it is regional, for the NAT gateway it needs
       quote: "Regional internet NEGs require the use of a Cloud NAT gateway which incurs additional charges."
-    unless: [network_endpoint_type=INTERNET_FQDN_PORT, network_endpoint_type=INTERNET_IP_PORT]
+    unless: [network_endpoint_type=INTERNET_FQDN_PORT, network_endpoint_type=INTERNET_IP_PORT, psc_target_service~/serviceAttachments/]
     types:
       - google_compute_region_network_endpoint_group
   - source:
@@ -1653,3 +1652,11 @@ groups:
     unless: [security_policy]
     types:
       - google_compute_network_edge_security_service
+  - source:
+      url: https://cloud.google.com/load-balancing/pricing
+      retrieved: 2026-12-27
+      for: a map that adds request headers of its own is charged for its requests
+      quote: "The charge for custom headers applies whether they are configured on a backend service or a URL map."
+    unless: ['header_action[0].request_headers_to_add', 'path_matcher[0].header_action[0].request_headers_to_add']
+    types:
+      - google_compute_url_map

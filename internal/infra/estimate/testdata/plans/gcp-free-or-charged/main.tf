@@ -88,3 +88,58 @@ resource "google_dataplex_zone" "curated" {
     location_type = "SINGLE_REGION"
   }
 }
+
+# The older way to turn the logs of a rule on.
+resource "google_compute_firewall" "logged" {
+  name           = "logged"
+  network        = "default"
+  enable_logging = true
+  source_ranges  = ["10.0.0.0/8"]
+  allow {
+    protocol = "tcp"
+  }
+}
+
+resource "google_compute_firewall" "quiet" {
+  name           = "quiet"
+  network        = "default"
+  enable_logging = false
+  source_ranges  = ["10.0.0.0/8"]
+  allow {
+    protocol = "tcp"
+  }
+}
+
+# Data to a service another project publishes is charged, and data to a Google
+# API is not.
+resource "google_compute_region_network_endpoint_group" "published" {
+  name                  = "published"
+  region                = "europe-west3"
+  network_endpoint_type = "PRIVATE_SERVICE_CONNECT"
+  psc_target_service    = "projects/costroid-example-2/regions/europe-west3/serviceAttachments/ledger"
+}
+
+resource "google_compute_region_network_endpoint_group" "api" {
+  name                  = "api"
+  region                = "europe-west3"
+  network_endpoint_type = "PRIVATE_SERVICE_CONNECT"
+  psc_target_service    = "europe-west3-cloudkms.googleapis.com"
+}
+
+# Request headers of its own are charged by the request.
+resource "google_compute_url_map" "headers" {
+  name            = "headers"
+  default_service = "projects/costroid-example/global/backendServices/app"
+  header_action {
+    request_headers_to_add {
+      header_name  = "X-Region"
+      header_value = "{client_region}"
+      replace      = true
+    }
+  }
+}
+
+resource "google_compute_url_map" "plain" {
+  name            = "plain"
+  default_service = "projects/costroid-example/global/backendServices/app"
+}

@@ -1,4 +1,16 @@
 month 2026-12, 744 hours; before 0, after 0
+google_compute_firewall.logged
+  unsupported: enable_logging is set, which has a charge Costroid does not price yet
+google_compute_firewall.quiet
+  free: https://cloud.google.com/firewall/pricing
+google_compute_region_network_endpoint_group.api
+  free: https://cloud.google.com/load-balancing/pricing
+google_compute_region_network_endpoint_group.published
+  unsupported: psc_target_service holds /serviceAttachments/, which has a charge Costroid does not price yet
+google_compute_url_map.headers
+  unsupported: header_action[0].request_headers_to_add is set, which has a charge Costroid does not price yet
+google_compute_url_map.plain
+  free: https://cloud.google.com/load-balancing/pricing
 google_database_migration_service_connection_profile.source
   free: https://cloud.google.com/database-migration/pricing
 google_database_migration_service_connection_profile.target
