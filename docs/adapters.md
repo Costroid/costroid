@@ -344,7 +344,7 @@ In fast mode, Claude Code's own `total_cost_usd` was the figure of the rows, and
 
 On 2026-12-27 these were still the newest versions, and the coming ones ran the same way:
 
-- Codex 0.181.0-alpha.29 and Copilot CLI 1.0.130-12: equal, in 51 figures. Codex's own approval reviewer ran on 0.164.0-alpha.11.1, 0.180.0 and 0.181.0-alpha.29, and its requests are [counted](#codex) from `1.0.0-alpha.72` on.
+- Codex 0.181.0-alpha.29 and Copilot CLI 1.0.130-12: equal, in 51 figures. Codex's own approval reviewer ran on 0.164.0-alpha.11.1, 0.180.0 and 0.181.0-alpha.29, and its requests are [counted](#codex).
 - Copilot CLI 1.0.130-12 adds `--service-tier flex`, which 1.0.129 does not have. On a key of your own the requests went out at the standard tier, and the rows say so. On models GitHub serves it was not run. GitHub's price list in the catalog has no price for that tier, so such a request is priced at the standard tier, which can overstate it.
 - Gemini CLI 0.74.1 has no adapter. Its telemetry was sent to `costroid serve`, as [`serve.md`](serve.md#otlp-dialects) says.
 

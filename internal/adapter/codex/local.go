@@ -14,8 +14,8 @@ import (
 
 // ReadLastLocal reads, of the sessions Codex wrote under home, the one used
 // last of those started in a working directory under roots, with its
-// subagents' threads. unread counts the sessions a line of which cannot be
-// read, and that may have been used later.
+// subagents' threads and its reviewer's. unread counts the sessions a line
+// of which cannot be read, and that may have been used later.
 func ReadLastLocal(home string, roots []string) (last adapter.LocalSession, found bool, unread int, err error) {
 	names, err := fs.Glob(os.DirFS(home), rolloutPattern)
 	if err != nil {
@@ -33,7 +33,7 @@ func ReadLastLocal(home string, roots []string) (last adapter.LocalSession, foun
 	asked := asked{modelFrom(nil, config), tierFrom(nil, config)}
 	last, found, unread = adapter.ReadLastUsed(files, func(file adapter.LocalFile) (adapter.LocalSession, bool, error) {
 		meta, whole := firstMeta(file.Path, time.Time{})
-		if !whole || string(meta.ThreadSource) == subagentSource || !adapter.Inside(meta.CWD, roots) {
+		if !whole || startedByAnother(meta.ThreadSource, meta.Source) || !adapter.Inside(meta.CWD, roots) {
 			return adapter.LocalSession{}, false, nil
 		}
 		return readThread(home, file, meta, asked)
@@ -64,6 +64,7 @@ func readThread(home string, file adapter.LocalFile, meta sessionMeta, asked ask
 
 	report := adapter.Report{SessionID: meta.ID, AgentVersion: meta.CLIVersion, CostBasis: focus.ListEquivalent, CostSource: costSourceRollout}
 	written := file.Written
+	logs := make([]*rolloutLog, 0, len(reads))
 	for _, read := range reads {
 		if read.err != nil {
 			return adapter.LocalSession{}, false, read.err
@@ -75,10 +76,15 @@ func readThread(home string, file adapter.LocalFile, meta sessionMeta, asked ask
 		if log.problem != "" {
 			return adapter.LocalSession{}, false, errors.New(log.problem)
 		}
+		logs = append(logs, log)
 		report.Requests = append(report.Requests, log.requests...)
 		if info, err := read.sub.file.file.Stat(); err == nil && info.ModTime().After(written) {
 			written = info.ModTime()
 		}
+	}
+	report.Requests = withReviews(report.Requests, logs)
+	if reviewsUnseen(logs) {
+		report.Warnings = append(report.Warnings, reviewsUnseenWarning)
 	}
 	session, found := adapter.NewLocalSession(Agent{}.Name(), report, written)
 	return session, found, nil

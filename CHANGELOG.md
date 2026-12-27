@@ -11,6 +11,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Added
 
+- `costroid receipt --last` says what one session cost: the one of Claude Code or Codex used last, on any branch, in the repository or in a directory outside one. It counts the session whole, with its subagents, and says when it may be still running.
+- The patch of `costroid init github --existing` makes `costroid.yml` where the repository holds none, with every key commented out.
 - `costroid receipt` at a terminal says what the session that began last cost, beside the sum of all, and prints a cost on a branch with no commit yet. The comment still needs a commit, because it names one. The README names the command now.
 
 ### Fixed

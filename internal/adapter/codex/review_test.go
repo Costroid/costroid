@@ -127,6 +127,28 @@ func TestAReviewNoFileNamesIsSaid(t *testing.T) {
 	}
 }
 
+// receipt --last takes the thread the developer worked in, with its reviews,
+// and never the reviewer's thread, though that file was written last.
+func TestTheLastSessionHoldsItsReviews(t *testing.T) {
+	inWork := func(content string) string {
+		return strings.Replace(content, `"cli_version"`, `"cwd":"/work","cli_version"`, 1)
+	}
+	asking, reviewer := inWork(fixture(t, askingFixture)), inWork(fixture(t, reviewFixture))
+	last := func(asking string) adapter.Report {
+		t.Helper()
+		home := homeWith(t, rollout{askingThread, asking, reviewedAt}, rollout{reviewerThread, reviewer, reviewedAt.Add(time.Second)})
+		session, found, unread, err := ReadLastLocal(home, []string{"/work"})
+		if err != nil || unread != 0 || !found {
+			t.Fatalf("found %t, %d unread, err %v", found, unread, err)
+		}
+		return session.Report
+	}
+	holdReviewed(t, last(asking))
+	if report := last(withoutReviews(asking)); report.SessionID != askingThread || len(report.Requests) != 3 || !slices.Contains(report.Warnings, reviewsUnseenWarning) {
+		t.Errorf("session %s, %d requests, warnings %q", report.SessionID, len(report.Requests), report.Warnings)
+	}
+}
+
 // The reviewer's last message is its verdict on a command, never the run's
 // answer.
 func TestTheReviewersVerdictIsNotTheAnswer(t *testing.T) {
