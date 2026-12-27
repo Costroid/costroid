@@ -150,3 +150,15 @@ func TestWindowsNodesUnderHybridBenefitPayNoWindows(t *testing.T) {
 		t.Errorf("windows %s, linux %s, None %s, Windows_Server %s", windows, linux, price("None", "Windows"), price("Windows_Server", "Windows"))
 	}
 }
+
+// TestAClusterWithAddressesOfThePlanGetsNoneFromAKS prices no address for the
+// egress of a cluster that the plan hands two addresses, or a prefix, whose
+// ids wait for the apply. They are priced where they stand.
+func TestAClusterWithAddressesOfThePlanGetsNoneFromAKS(t *testing.T) {
+	partsAre(t, "az-aks-egress", nil, map[string]string{
+		"azurerm_kubernetes_cluster.addresses egress public ip": "",
+		"azurerm_kubernetes_cluster.prefix egress public ip":    "",
+		"azurerm_public_ip.egress[0] address":                   "744 Hours complete",
+		"azurerm_public_ip.egress[1] address":                   "744 Hours complete",
+	})
+}

@@ -977,7 +977,7 @@ func (r *previews) linkAzure(one *previewed, of azapiType) {
 		case !strings.Contains(setting.From, "[]."):
 			at, from, _ := body.first(setting)
 			v, _ := at.property(from)
-			own[name] = r.named(one, property(from), v, setting.To, false)
+			own[indexes.ReplaceAllString(name, "")] = r.named(one, property(from), v, setting.To, false)
 		default:
 			if made.Azure.blocks == nil {
 				made.Azure.blocks = map[string][][]string{}
