@@ -3,6 +3,8 @@ package server
 import (
 	"bytes"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -112,5 +114,26 @@ func TestPostgresStoresAnEstimateApartFromTheAgentsSpend(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("the view states no estimate apart: %+v", view.Totals)
+	}
+}
+
+// TestServeTakesEveryRowAnEstimateWrites reads the rows that `costroid infra
+// estimate` writes for the plans it is tested on. A tag the service refuses in
+// one of them would keep a run's whole file out of the ledger, the agent's rows
+// among them.
+func TestServeTakesEveryRowAnEstimateWrites(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "infra", "estimate", "testdata", "plans", "*", "want.jsonl"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no rows of an estimate: %v", err)
+	}
+	for _, file := range files {
+		body, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		charges, err := parseRows(body, map[string]int64{})
+		if err != nil || len(charges) != bytes.Count(body, []byte("\n")) {
+			t.Errorf("%s: %d rows taken: %v", file, len(charges), err)
+		}
 	}
 }

@@ -340,9 +340,9 @@ A row's `costroid/model` names the model in its `SkuId`, or the row is refused w
 
 ## Estimate rows
 
-A row whose `costroid/cost_basis` tag reads `estimate` is an infrastructure estimate: a figure from the customer's own estimator, which `costroid ingest-run --from focus` adds to the rows file after the agent's rows. [`docs/infrastructure.md`](infrastructure.md) describes the file.
+A row whose `costroid/cost_basis` tag reads `estimate` is an infrastructure estimate, which `costroid infra estimate`, or `costroid ingest-run --from focus` from another estimator, adds to the rows file after the agent's rows. [`docs/infrastructure.md`](infrastructure.md) describes the file.
 
-The service stores such a row as its sender states it and never prices it. Its `ListCost` is the estimate, a decimal of 0 or more with at most 12 fractional digits, in the row's `BillingCurrency`. `BilledCost`, `EffectiveCost`, `ContractedCost`, `ContractedUnitPrice` and `ListUnitPrice` are not read, and each one is counted under `client_cost`. The stored row has `BilledCost` and `EffectiveCost` 0, `costroid/enforcement_grade` `none`, and no agent and no model. Its join is the CI token's, as for an agent's row: the token decides its repository, run, pull request, `run_identity` and `attribution_grade`.
+The service stores such a row as its sender states it, without the tags that say what the figure rests on, and never prices it. Its `ListCost` is the estimate, a decimal of 0 or more with at most 12 fractional digits, in the row's `BillingCurrency`. `BilledCost`, `EffectiveCost`, `ContractedCost`, `ContractedUnitPrice` and `ListUnitPrice` are not read, and each one is counted under `client_cost`. The stored row has `BilledCost` and `EffectiveCost` 0, `costroid/enforcement_grade` `none`, and no agent and no model. Its join is the CI token's, as for an agent's row: the token decides its repository, run, pull request, `run_identity` and `attribution_grade`.
 
 An estimate states a period that has not happened, so its charge period may start after the service's clock, up to one year after it: an estimator states the month ahead, and a plan at most the year ahead. An estimate that starts later rejects the request with `ROW_INVALID`. Every other row may start at most 5 minutes after the clock.
 
