@@ -247,9 +247,12 @@ func (r Resource) Creates() bool {
 
 type provider struct {
 	fullName string
-	// inModule is set for one that a module below the root asks for and that
+	// module is the address of the module the configuration is of, empty for the
+	// root's.
+	module string
+	// silent is set for one that a module below the root asks for and that
 	// states nothing.
-	inModule bool
+	silent bool
 	// region is nil when the configuration states none.
 	region *expression
 	// features are those of a block of azurerm, as the plan writes them.
@@ -437,10 +440,10 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored
 	p.Partial = doc.partial()
 	for key, config := range doc.Configuration.ProviderConfig {
-		stated := provider{fullName: config.FullName, inModule: config.ModuleAddress != ""}
+		stated := provider{fullName: config.FullName, module: config.ModuleAddress, silent: config.ModuleAddress != ""}
 		if config.Expressions != nil {
 			stated.region, stated.features = config.Expressions.Region, config.Expressions.Features
-			stated.inModule = false
+			stated.silent = false
 		}
 		p.providers[key] = stated
 	}
@@ -668,15 +671,18 @@ func source(name string) string {
 // inherited answers the key of the provider configuration that a module uses
 // where the one at key states nothing. A plan names the one a module takes from
 // the module that calls it, but not through a module between them that asks for
-// no such provider itself. The root's only one is meant then: where it has
-// several, the plan does not say which.
+// no such provider itself. The only one of the root and of the modules around
+// it is meant then: where they have several, the plan does not say which. One
+// that a module beside it states is never meant.
 func (p *Plan) inherited(key string) string {
-	if !p.providers[key].inModule {
+	own := p.providers[key]
+	if !own.silent {
 		return key
 	}
 	var others []string
 	for other, config := range p.providers {
-		if !config.inModule && config.fullName == p.providers[key].fullName {
+		around := config.module == "" || strings.HasPrefix(own.module, config.module+".")
+		if !config.silent && around && config.fullName == own.fullName {
 			others = append(others, other)
 		}
 	}
@@ -718,7 +724,8 @@ func (p *Plan) Region(r Resource) (string, error) {
 	if len(candidates) != 1 {
 		return "", fmt.Errorf("the plan names %d configurations of provider %s, and does not say which one %s uses", len(candidates), r.Provider, r.Address)
 	}
-	region, told := p.providers[candidates[0]].region, p.told[candidates[0]]
+	config, told := p.providers[candidates[0]], p.told[candidates[0]]
+	region := config.region
 	if region == nil {
 		if told != "" {
 			return told, nil
@@ -728,24 +735,53 @@ func (p *Plan) Region(r Resource) (string, error) {
 	if text, ok := region.ConstantValue.(string); ok && text != "" {
 		return text, nil
 	}
-	for _, reference := range region.References {
-		name, found := strings.CutPrefix(reference, "var.")
-		if !found {
-			continue
-		}
-		if text, ok := p.variables[name].(string); ok && text != "" {
-			return text, nil
-		}
-		if p.gaps.isRedacted() {
-			why := "its provider reads the region from variable " + name + ", " + leftOut
-			p.gaps.meet(why)
-			return "", errors.New(why)
-		}
+	if text, why := p.regionOfInputs(config); text != "" {
+		return text, nil
+	} else if why != "" {
+		p.gaps.meet(why)
+		return "", errors.New(why)
 	}
 	if told != "" {
 		return told, nil
 	}
 	return "", fmt.Errorf("the provider configuration of %s states its region in a way the plan does not resolve: set region to a constant or a variable", r.Address)
+}
+
+// regionOfInputs is the one text that the variables come to which a provider
+// configuration reads its region from. A variable is that of the
+// configuration's own module, so it is what the module's caller gives it.
+// Where they come to several texts, as in a condition, the plan does not say
+// which is the region. why is why a redacted plan does not tell.
+func (p *Plan) regionOfInputs(config provider) (region, why string) {
+	prefix := ""
+	if config.module != "" {
+		prefix = config.module + "."
+	}
+	for _, reference := range config.region.References {
+		name, rest, found := inputOf(reference)
+		if !found {
+			continue
+		}
+		value := p.variables[name]
+		read := p.at(traced{told: true, exact: true, value: value}, rest)
+		if prefix != "" {
+			read = p.traceRef(reference, prefix, "", 0)
+		} else if value == nil && p.gaps.isRedacted() {
+			return "", "its provider reads the region from variable " + name + ", " + leftOut
+		}
+		if read.untold != "" {
+			return "", "its provider reads the region from an input of " + config.module + ": " + read.untold
+		}
+		text, _ := read.value.(string)
+		if text == "" || !read.exact || text == region {
+			continue
+		}
+		if region != "" {
+			return "", ""
+		}
+		region = text
+	}
+	return region, ""
 }
 
 // Object is a resource's attributes on one side of the change.
