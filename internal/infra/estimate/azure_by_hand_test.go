@@ -77,3 +77,26 @@ func TestAStandbyReplicaPaysNoLicence(t *testing.T) {
 		})
 	}
 }
+
+// TestAPoolStatesItsSizeInBytes prices the storage of an elastic pool that
+// states max_size_bytes, which leaves max_size_gb for Azure to answer, and
+// names what an eDTU pool of such a size may owe past its included storage.
+func TestAPoolStatesItsSizeInBytes(t *testing.T) {
+	inBytes := func(address string, bytes int64) func(change map[string]any) {
+		return func(change map[string]any) {
+			sqlEdit(address, map[string]any{"max_size_bytes": bytes})(change)
+			if change["address"] == address {
+				delete(change["change"].(map[string]any)["after"].(map[string]any), "max_size_gb")
+				change["change"].(map[string]any)["after_unknown"].(map[string]any)["max_size_gb"] = true
+			}
+		}
+	}
+	const pool, shared = "azurerm_mssql_elasticpool.single_zone", "azurerm_mssql_elasticpool.shared"
+	partsAre(t, "az-sql-typical", inBytes(pool, 107374182400), map[string]string{
+		pool + " storage":     "100 GB-Months complete",
+		pool + " log storage": "30 GB-Months complete",
+	})
+	if _, left := azureParts(t, "az-sql-typical", inBytes(shared, 805306368000)); left[shared+" extra storage"] == "" {
+		t.Errorf("the extra storage of an eDTU pool is not named: %v", left)
+	}
+}

@@ -2098,6 +2098,8 @@ types:
       sku[0].capacity: {from: sku.capacity}
       sku[0].name: {from: sku.name, needs: true}
       zone_redundant: {from: properties.zoneRedundant}
+    ignores:
+      max_size_bytes: a body states the size once, which max_size_gb reads
   Microsoft.Sql/servers/encryptionProtector:
     as: azurerm_mssql_server_transparent_data_encryption
   Microsoft.Sql/servers/failoverGroups:
