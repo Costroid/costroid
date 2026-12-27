@@ -443,12 +443,13 @@ func (s *sheet) priced(r *row, q Query, cache *Multiplier) (Price, error) {
 		ContextTierMax: r.ContextTierMaxInputTokens,
 	}
 	if cache != nil {
-		base, ok := strings.CutSuffix(r.SkuPriceID, ":"+string(focus.InputUncached))
-		if !ok {
-			return Price{}, fmt.Errorf("catalog: %s does not end in its class, so no price can be composed from it", r.SkuPriceID)
+		id, ok := ReadPriceID(r.SkuPriceID)
+		if !ok || id.Class != string(focus.InputUncached) {
+			return Price{}, fmt.Errorf("catalog: %s does not name its class, so no price can be composed from it", r.SkuPriceID)
 		}
 		price = price.Mul(cache.Factor)
-		answer.SkuPriceID, answer.ListUnitPrice, answer.CacheMultiplier = base+":"+string(q.Class), price, cache
+		id.Class = string(q.Class)
+		answer.SkuPriceID, answer.ListUnitPrice, answer.CacheMultiplier = id.String(), price, cache
 	}
 	if q.Region == "" || q.Region == RegionGlobal {
 		return answer, nil
