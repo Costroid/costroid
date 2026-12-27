@@ -805,6 +805,8 @@ types:
         from: properties.storageProfile.imageReference
         unless: [properties.storageProfile.imageReference.id, properties.storageProfile.imageReference.sharedGalleryImageId, properties.storageProfile.imageReference.communityGalleryImageId]
         items: {offer: {from: offer}, publisher: {from: publisher}, sku: {from: sku}}
+    ignores:
+      os_managed_disk_id: a disk with an id is made beside the VM, and os_disk leaves out its type
     unread:
       - name: data disks
         from: properties.storageProfile.dataDisks

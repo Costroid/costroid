@@ -212,3 +212,15 @@ func TestAProvisionedV2ShareIsNotPaidByUse(t *testing.T) {
 		}
 	}
 }
+
+// TestAnOSDiskMadeBesideItsVMIsPricedOnce prices the OS disk of a VM that
+// starts from an azurerm_managed_disk on that disk alone, though the VM
+// states its type and its size again.
+func TestAnOSDiskMadeBesideItsVMIsPricedOnce(t *testing.T) {
+	partsAre(t, "az-vm-os-disks", nil, map[string]string{
+		"azurerm_linux_virtual_machine.restored os disk": "",
+		"azurerm_virtual_machine.restored os disk":       "",
+		"azurerm_managed_disk.restored[0] disk":          "1 Months complete",
+		"azurerm_managed_disk.restored[1] disk":          "1 Months complete",
+	})
+}
