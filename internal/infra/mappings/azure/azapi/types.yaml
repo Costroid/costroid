@@ -880,17 +880,24 @@ types:
             from: loadBalancerProfile
             items:
               managed_outbound_ip_count: {from: managedOutboundIPs.count}
-              outbound_ip_address_ids: {from: outboundIPs.publicIPs}
-              outbound_ip_prefix_ids: {from: outboundIPPrefixes.publicIPPrefixes}
           load_balancer_sku: {from: loadBalancerSku, words: [basic, standard]}
           outbound_type: {from: outboundType, words: [loadBalancer, managedNATGateway, none, userAssignedNATGateway, userDefinedRouting]}
+      network_profile[0].load_balancer_profile[0].outbound_ip_address_ids: {from: properties.networkProfile.loadBalancerProfile.outboundIPs.publicIPs, to: azurerm_public_ip}
+      network_profile[0].load_balancer_profile[0].outbound_ip_prefix_ids: {from: properties.networkProfile.loadBalancerProfile.outboundIPPrefixes.publicIPPrefixes, to: azurerm_public_ip_prefix}
       node_provisioning_profile:
         from: properties.nodeProvisioningProfile
         items:
           mode: {from: mode, words: [Auto, Manual]}
       sku_tier: {from: sku.tier, words: [Free, Premium, Standard]}
       windows_profile: {from: properties.windowsProfile, items: {license: {from: licenseType, words: [None, Windows_Server]}}}
+    ignores:
+      ingress_application_gateway: the add-on has an entry under unread, as a body can state it turned off
+      network_profile[0].advanced_networking: the services have an entry under unread, as a body can state them turned off
     unread:
+      - when: {properties.addonProfiles.ingressApplicationGateway.enabled: ["true"]}
+        reason: The add-on for ingress makes an application gateway when the body names none. Azure charges it by the hour, and it is not priced here.
+      - when: {properties.networkProfile.advancedNetworking.enabled: ["true"]}
+        reason: Advanced Container Networking Services charge each node by the hour. They are not priced yet.
       - when: {sku.name: [Automatic]}
         reason: AKS Automatic charges the cluster and each vCPU of its nodes at prices of its own, which are not read yet.
       - name: other node pools
