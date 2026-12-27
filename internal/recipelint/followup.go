@@ -70,6 +70,7 @@ func (l *linter) followUp(root *yaml.Node) {
 	if env := field(root, "env"); env != nil && followUpHead.MatchString(text(env)) {
 		l.add(env, RuleFollowUpCode, "the workflow's env names the pull request's head: a follow-up never fetches it")
 	}
+	forkRows(root, func(job entry) { l.add(job.key, RuleFollowUpForkRows, "%s", forkRowsMessage(job)) })
 	for _, job := range entries(field(root, "jobs")) {
 		if env := field(job.value, "env"); env != nil && followUpHead.MatchString(text(env)) {
 			l.add(env, RuleFollowUpCode, "job %s's env names the pull request's head: a follow-up never fetches it", job.key.Value)
