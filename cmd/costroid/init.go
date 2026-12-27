@@ -1270,7 +1270,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		recipe, flags.postReview = posting, true
 	}
 	if flags.pr && flags.platformURL != "" && flags.connectsAlone() && inCommit(repo, shown) && sendsToPlatform(repo.file(out)) && absent(repo.file(filepath.FromSlash(connectWorkflow))) {
-		return cli.Fail(stderr, cli.Stopped(fmt.Sprintf("%s is committed already and sends its rows once %s is set, so --pr wrote nothing", shown, platformVariable),
+		return cli.Fail(stderr, cli.Stopped(shown+" is committed already and sends its rows once COSTROID_PLATFORM_URL is set, so --pr wrote nothing",
 			fmt.Sprintf("Run the same command without --pr. It writes %s alone and lists the commands.", connectWorkflow)))
 	}
 	if flags.pr {
