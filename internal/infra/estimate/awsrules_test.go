@@ -224,3 +224,18 @@ func TestAMemberOfAMultiRegionClusterRunsValkey(t *testing.T) {
 		t.Errorf("a member costs %s on Valkey and %s with no engine stated", stated, left)
 	}
 }
+
+// TestAVolumeOnAnOutpostHasNoPriceOfItsOwn makes one volume in the Region and
+// one on an Outpost.
+func TestAVolumeOnAnOutpostHasNoPriceOfItsOwn(t *testing.T) {
+	f := newFixture(t)
+	volume := func(more, block string) (string, map[string]string) {
+		return pricedMonth(t, f, "", planning{"aws_ebs_volume.main", "create", "", `{"availability_zone": "eu-central-1a", "type": "gp3", "size": 100, "iops": 4000, "throughput": 200` + more + `}`, "", block})
+	}
+	if month, named := volume("", ""); month == "0" || named["volume on an outpost"] != "" {
+		t.Errorf("a volume in the Region costs %s and leaves out %v", month, named)
+	}
+	if month, named := volume(`, "outpost_arn": "arn:aws:outposts:eu-central-1:123456789012:outpost/op-1"`, `{"outpost_arn": {"constant_value": "arn"}}`); month != "0" || named["volume on an outpost"] == "" {
+		t.Errorf("a volume on an Outpost costs %s and leaves out %v", month, named)
+	}
+}
