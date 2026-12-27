@@ -207,11 +207,24 @@ type billRun struct {
 	through time.Time
 }
 
+// failed names what went wrong. The first failure is the run's, but one that
+// only has to wait gives way to one that somebody has to cure.
 func (r *billRun) failed(err error) {
-	fmt.Fprintf(r.stderr, "costroid: %v\n", err)
-	if r.failure == nil {
+	line := "costroid: %v\n"
+	if waits(err) {
+		line = "costroid: warning: %v\n"
+	}
+	fmt.Fprintf(r.stderr, line, err)
+	if r.failure == nil || waits(r.failure) && !waits(err) {
 		r.failure = err
 	}
+}
+
+// waits reports a bill that the organization's plan or one of its limits
+// refused. Nothing in it is wrong, and the next run brings the same days.
+func waits(err error) bool {
+	var refused *refusal
+	return errors.As(err, &refused) && refused.later()
 }
 
 // keyMissing is the failure of a run that was given no key.
@@ -377,10 +390,10 @@ func (r *billRun) write(ctx context.Context) int {
 	return r.exit()
 }
 
-// exit is 1 where the provider or the platform refused, and 125 where one of
-// them could not be asked.
+// exit is 1 where the provider or the platform refused, 125 where one of them
+// could not be asked, and 0 where the bill only has to wait.
 func (r *billRun) exit() int {
-	if r.failure == nil {
+	if r.failure == nil || waits(r.failure) {
 		return 0
 	}
 	var failure *bill.Failure
@@ -447,7 +460,7 @@ func (r *billRun) refused(err error) error {
 	case refused.status == http.StatusNotFound:
 		why = "Costroid Platform takes no bill at " + r.target.origin + ": it does not speak integration/v" + contractV20.Version + ", or its integration is not open"
 	case refused.later():
-		why = fmt.Sprintf("Costroid Platform took no more files, because a limit of the organization is reached (%s): the next run sends them", refused.code)
+		why = fmt.Sprintf("Costroid Platform took no more files, because a limit of the organization is reached (%s): the next run tries again", refused.code)
 	case refused.code == fileTooLarge:
 		why = fmt.Sprintf("Costroid Platform refused %s, because the file is larger than it takes (%s)", refused.what, refused.code)
 	}

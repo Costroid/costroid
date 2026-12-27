@@ -166,7 +166,7 @@ The log says why in one sentence, and Costroid Platform says it under **When eac
 | `Anthropic refused the key in ANTHROPIC_ADMIN_KEY`, or OpenAI's | The key was revoked, or it is no admin key. Make a new one |
 | `did not answer, asked 4 times` | Nothing. The next run brings the same days |
 | `Costroid Platform refused the token in COSTROID_PLATFORM_TOKEN` | Issue a new token with `bills:write` and put it in the old one's place |
-| `took no more files, because a limit of the organization is reached` | Nothing. The next run sends them |
+| `took no more files, because a limit of the organization is reached` | Nothing. It is a warning, the job stays green, and the next run tries again. Where every run says so, the plan is full: make room there, or choose a larger plan |
 | `the teams in ... could not be read, so no bill is brought without them` | The line that follows says which line of the file to correct |
 | `has a person's name where the team stands` | Write the name of a team on that line |
 | `Anthropic's cost answer names a kind of cost this release does not read` | Update to the newest release. If it says the same, [open an issue](https://github.com/Costroid/costroid/issues) |
