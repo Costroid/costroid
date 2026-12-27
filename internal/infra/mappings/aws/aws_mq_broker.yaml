@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-22
     for: a broker that states no deployment is one instance, and one of ActiveMQ that states no storage keeps it in EFS
     quote: "(AWS-default is `efs`)"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/internal/service/mq/broker.go
+    retrieved: 2026-12-27
+    for: the provider takes the deployment in capitals and in small letters
+    quote: "ValidateDiagFunc: enum.ValidateIgnoreCase[types.DeploymentMode](),"
 usage:
   storage_gb:
     kind: number
@@ -35,7 +39,7 @@ usage:
     description: The messages the broker keeps on average in a month. For a RabbitMQ cluster, the storage of its three volumes together.
 let:
   engine: 'attr("engine_type").lowerAscii()'
-  mode: 'attr("deployment_mode", "SINGLE_INSTANCE")'
+  mode: 'attr("deployment_mode", "SINGLE_INSTANCE").upperAscii()'
   rabbit: 'engine == "rabbitmq"'
   ebs: 'attr("storage_type", "efs").lowerAscii() == "ebs"'
 location: region()
