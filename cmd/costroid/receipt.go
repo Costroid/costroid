@@ -65,7 +65,7 @@ its line recorded this branch and a working directory inside the repository,
 from the oldest entry of the branch's reflog on. A receipt holds Claude Code's
 sessions alone. --last reads Codex's too.`)}},
 		{Heading: "What it prints", Body: []cli.Block{cli.Text(`At a terminal it prints the cost at list prices, by model, and of several
-sessions what the last one cost. Into a file or a pipe, standard output is the comment's body alone: a marker line and the
+sessions what the one used last cost. Into a file or a pipe, standard output is the comment's body alone: a marker line and the
 receipt, a JSON object of counts by session, model and UTC day, with no amount
 and no working directory. Standard error says what it counted, what it left
 out and what the requests cost.
@@ -196,7 +196,7 @@ func printReceipt(args []string, getenv func(string) string, now func() time.Tim
 		return cli.Fail(stderr, err)
 	}
 	if cli.AtTerminal(stdout) {
-		err = printReceiptCost(stated, stdout, stderr)
+		err = printReceiptCost(stated, tally.LastUsed, stdout, stderr)
 	} else if err = sayReceiptCost(stated, stderr); err == nil {
 		err = printReceiptBody(stated, stdout)
 	}
