@@ -539,7 +539,10 @@ func summarize(w io.Writer, flags runFlags, catalogVersion string, result run.Re
 	if over := result.ListTotal.Sub(flags.budget); over.Sign() > 0 {
 		cli.Say(w, "costroid: over the cap by %s\n", comment.Money(runCurrency, over.String()))
 	}
-	if result.Stopped || report.CapStop {
+	// The sheet's highest price can take a run to its cap that the model's own
+	// would not. The warning on that price says what to do.
+	atOwnPrice := !slices.ContainsFunc(result.FallbackModels, func(model run.FallbackModel) bool { return model.StandIn == "" })
+	if (result.Stopped || report.CapStop) && atOwnPrice {
 		cli.Say(w, "costroid: the agent's work may be unfinished: if a run needs more, raise its cap, which is --budget-usd, or budget-usd in the action\n")
 	}
 	warnAccount(w, flags.account)

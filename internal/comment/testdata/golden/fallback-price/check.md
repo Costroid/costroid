@@ -14,7 +14,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 180.10, fallback price | Measured | the wrapper stops the process at the cap |
 
-Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 180.10 at list (Measured), USD 175.10 and 1000000 tokens over the cap. The agent stops at its cap, so its work may be unfinished. If so, raise the cap.
+Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 180.10 at list (Measured), USD 175.10 and 1000000 tokens over the cap. If the cap stopped the agent before its work was done, its job log says so.
 
 Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so the sheet's highest price, `openai:fallback:output`, priced it and can overstate the cost severalfold. If `gpt-9-preview` is a name your gateway or cloud gives a model, say which model it is under [`prices.models`](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames) in `costroid.yml`.
 

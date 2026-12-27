@@ -452,7 +452,7 @@ func TestPreviewShowsTheOvershoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := execute(t, "report", "--preview", "--rows", capped, "--budget-usd", demoCap)
-	if code != 0 || !strings.Contains(stdout, "\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136 at list (Measured), USD 0.0273136 and 16960 tokens over the cap. The agent stops at its cap, so its work may be unfinished. If so, raise the cap.\n") || strings.Contains(stdout, "nothing enforced") {
+	if code != 0 || !strings.Contains(stdout, "\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136 at list (Measured), USD 0.0273136 and 16960 tokens over the cap. If the cap stopped the agent before its work was done, its job log says so.\n") || strings.Contains(stdout, "nothing enforced") {
 		t.Errorf("a held run's cap line changed: exit %d:\n%s%s", code, stdout, stderr)
 	}
 }

@@ -181,7 +181,7 @@ func TestMissingOptionalFileSaysWhy(t *testing.T) {
 		t.Error("the rows file changed")
 	}
 	code, comment, stderr := execute(t, "report", "--rows", out, "--preview")
-	const line = "Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret)."
+	const line = "Infrastructure estimate: not available (the step before it failed or did not run, as its log says)."
 	if code != 0 || strings.Count(comment, line) != 1 {
 		t.Errorf("the report on those rows: exit %d, %d lines that say why: %s%s", code, strings.Count(comment, line), comment, stderr)
 	}

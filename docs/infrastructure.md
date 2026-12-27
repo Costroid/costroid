@@ -3879,6 +3879,8 @@ The command leaves a note beside the rows file, `costroid-rows.infrastructure.js
 Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret).
 ```
 
+On a pull request from the repository's own branch, the line does not name a fork.
+
 The note holds a reason from a closed list, the source and the project when `--project` names one. On a pull request whose estimate priced nothing it also holds [what Costroid Platform is told](export.md#an-estimate-that-priced-nothing), which names no resource. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
 
 ### Several estimates in one rows file

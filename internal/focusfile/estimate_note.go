@@ -58,11 +58,22 @@ const (
 	ReasonNoProject = "no_project"
 )
 
+// forkNoSecret and forkNoKey end the reasons that a fork can be the cause of.
+const (
+	forkNoSecret = ", or a fork's pull request got no secret"
+	forkNoKey    = ", as on a fork's pull request that gets no secret"
+)
+
+// WithoutFork is a reason's sentence for a change that comes from no fork.
+func WithoutFork(sentence string) string {
+	return strings.TrimSuffix(strings.TrimSuffix(sentence, forkNoSecret), forkNoKey)
+}
+
 // reasonSentences are the reasons a note can state, each with the words the
 // comment and the job log print for it. The list is closed, so a note never
 // carries text of its own to the comment.
 var reasonSentences = map[string]string{
-	ReasonNoFile:         "the step before it failed or did not run, as its log says, or a fork's pull request got no secret",
+	ReasonNoFile:         "the step before it failed or did not run, as its log says" + forkNoSecret,
 	ReasonNotAPlanFile:   "the plan the workflow names is neither terraform show -json output nor a saved plan file",
 	ReasonPlanFailed:     "the plan ended in an error, so it holds nothing to price, as the job log says",
 	ReasonPlanUnreadable: "Costroid could not read the plan or its usage file, as the job log says",
@@ -70,7 +81,7 @@ var reasonSentences = map[string]string{
 	ReasonShowFailed:     "terraform show -json could not read the saved plan, as the job log says",
 	ReasonNoPriceBundle:  "the prices the workflow names hold no price bundle",
 	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
-	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
+	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none" + forkNoKey,
 	ReasonNothingPriced:  "each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says",
 	ReasonPastMost:       "the change reaches more than ten plans, and one run makes ten",
 	ReasonOtherCommit:    "nothing shows that the plan is of the newest commit, as the job log says",

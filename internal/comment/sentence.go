@@ -72,6 +72,8 @@ type telling struct {
 	partial map[spendKey]string
 	// searches are the web searches the run's budgets count.
 	searches overSearches
+	// ownBranch says the change comes from a branch of the repository itself.
+	ownBranch bool
 }
 
 // recordingShown reports figures that are the demo's recorded run's: a
@@ -95,6 +97,7 @@ func (i Input) telling() telling {
 		cluster:         i.clusterTitle(),
 		unreadAlone:     i.lacksUnreadAlone(),
 		noPrice:         i.budgetNoPrice(),
+		ownBranch:       i.OwnBranch,
 	}
 	if unchanged := i.unchanged(); unchanged != nil {
 		told.leavesOut = unchanged.Claim()
@@ -202,7 +205,13 @@ func (b telling) sentenceAt(said cut) string {
 		return b.undecided("costroid.yml could not be read, so no rule ran", said).text(said, withheld)
 	case !ruled:
 		if over := b.overCap(); over != "" {
-			return claim{state: "Over the cap", figure: b.runCost(said), limit: over, closing: "No budget is set, so no rule decides this check."}.text(said, withheld)
+			return claim{state: "Over the cap", figure: b.runCost(said), limit: over, closing: noBudget}.text(said, withheld)
+		}
+		if b.planLeads() {
+			// Two amounts of the longest a row can state pass the title's room.
+			if text := b.planFirst(said); said.limit || utf8.RuneCountInString(text) <= StatusLimit {
+				return text
+			}
 		}
 		return claim{state: "No budget set", figure: b.runCost(said), closing: "No rule decides this check."}.text(said, withheld)
 	}

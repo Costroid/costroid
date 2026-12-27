@@ -1,4 +1,4 @@
-**No budget set: this run was priced at list (List-equivalent, not billed). No rule decides this check. Amounts are withheld here.**
+**Infrastructure, estimated in USD for 2026-12. The agent's run was priced at list (List-equivalent, not billed). No budget is set, so no rule decides this check. Amounts are withheld here.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
