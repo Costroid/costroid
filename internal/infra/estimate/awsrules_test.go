@@ -239,3 +239,17 @@ func TestAVolumeOnAnOutpostHasNoPriceOfItsOwn(t *testing.T) {
 		t.Errorf("a volume on an Outpost costs %s and leaves out %v", month, named)
 	}
 }
+
+// TestAKeyRotatedOnDemandPaysForItsVersions states the rotations of a key
+// whose automatic rotation is off.
+func TestAKeyRotatedOnDemandPaysForItsVersions(t *testing.T) {
+	f := newFixture(t)
+	key := func(rotates string) string {
+		month, _ := pricedMonth(t, f, "  aws_kms_key.main: {key_rotations: 2}\n", planning{"aws_kms_key.main", "create", "",
+			`{"customer_master_key_spec": "SYMMETRIC_DEFAULT", "enable_key_rotation": ` + rotates + `}`, "", ""})
+		return month
+	}
+	if by, own := key("false"), key("true"); own == "0" || by != own {
+		t.Errorf("a key rotated twice costs %s on demand and %s by itself", by, own)
+	}
+}
