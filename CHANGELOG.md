@@ -94,7 +94,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### How we checked it
 
-- 127 published examples of Terraform, from 56 public repositories, were planned without a cloud account and priced before and after. None stopped the command. 19 of them have more priced lines, and no line that had a price changed.
+- 127 published examples of Terraform, from 56 public repositories, were planned without a cloud account and priced before and after. None stopped the command. 25 of them have more priced lines, and no line that had a price changed.
 - The ten most expensive of them were worked out by hand from the price lists of AWS and Azure, and agree to the cent. Google's list needs a key, so no amount of Google's was checked this way.
 - Every AWS type with a price was worked out by hand from AWS's own price list, for one ordinary resource and one unusual one, on plans of version 6.75.0 of the provider. Every Azure type was worked out in the same way, with the rows of Azure's price list that we held. Nothing was applied, and no bill was compared.
 - The price rules of all 172 Google Cloud types with a price were read against Google's own pages, each with one ordinary resource and one unusual one worked out by hand. The amounts in our tests are invented. We have not yet compared an estimate with Google's live price list.
