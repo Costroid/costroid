@@ -29,6 +29,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A run that ends at its cap says so. The check's title and the comment's first line open with "Over the cap" where no budget is set. They opened with "No budget set" beside a red job. The job's log says who stopped the agent, and names the cap to raise. Where the sheet's highest price stood in for a model's own, the log names that instead.
 - On a pull request from a fork, where GitHub answers 403 to both posts, the log says that the fork's token only reads and names the page on posting its check. The two refusals of GitHub stood there alone. The follow-up no longer warns of the rows that a fork's run never leaves.
 - A plan that is not there is no longer put down to a fork on a pull request from the repository's own branch.
+- `costroid receipt` counts a Claude Code session that began in a directory above the repository, from the requests it made in the repository. It names that directory on standard error, and not in the comment.
 - `costroid receipt` leaves out a Claude Code session whose files hold a line it cannot read, and counts it as left out. A broken line in the middle of a file was passed over, and the session was priced without it. A message that Claude Code wrote itself, as for an API error, is no longer counted as a request.
 - A Codex subagent that starts with its parent's history no longer counts the parent's responses twice.
 - A check that fails for the first time no longer warns that nobody has approved it.

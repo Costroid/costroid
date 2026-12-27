@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -344,8 +345,8 @@ func claudeConfig(getenv func(string) string) (string, error) {
 }
 
 // describeTally says on standard error what the receipt counted and what it
-// left out, lines --quiet drops, and warns of what it cannot state. It names counts, days and the branch, and
-// nothing a session said.
+// left out, lines --quiet drops, and warns of what it cannot state. It names counts, days, the
+// branch and the directory a session began in, and nothing a session said.
 func describeTally(stderr io.Writer, scope receipts.Scope, found claudecode.LocalSessions, tally receipts.Tally) {
 	since := "with no lower bound, because the branch's reflog holds no entry on this machine"
 	if !scope.Since.IsZero() {
@@ -353,6 +354,10 @@ func describeTally(stderr io.Writer, scope receipts.Scope, found claudecode.Loca
 	}
 	cli.Say(stderr, "costroid: counted %d %s of %d Claude Code %s on branch %s, %s\n",
 		tally.Counted, plural("request", tally.Counted), found.Read, plural("session", found.Read), scope.Branch, since)
+	for _, dir := range slices.Sorted(maps.Keys(found.Above)) {
+		count := found.Above[dir]
+		cli.Say(stderr, "costroid: %d %s began in %s, above this repository\n", count, plural("session", count), cli.OneLine(dir))
+	}
 	for _, left := range []struct {
 		count     int
 		noun, why string
