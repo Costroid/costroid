@@ -5,7 +5,7 @@ aws_cloudwatch_log_group.virginia
   left out queries and aws service logs: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them.
   note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
 aws_vpc_endpoint.every_zone
-  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: subnet_ids counts every subnet of module.network.aws_subnet.private, and the plan does not tell whether it takes fewer
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
 aws_vpc_endpoint.one_zone
   after endpoint hours: 744 Hours x 0.013 USD = 9.672 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

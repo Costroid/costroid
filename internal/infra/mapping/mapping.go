@@ -2668,6 +2668,10 @@ type Input struct {
 	// NamesMore says the attributes at the paths may name more resources
 	// than the plan tells, through each.value.
 	NamesMore func(paths ...string) bool
+	// MayTakeFewer names the one of the paths whose attribute refers to subnets
+	// as a whole, and the subnets, when the plan does not tell whether it takes
+	// each of them. Both are empty when the plan tells.
+	MayTakeFewer func(paths ...string) (path, subnets string)
 	// SkuAttr answers a column of the price a part picks, as a text.
 	SkuAttr func(part Part, column string) (string, error)
 	// Configured says whether the resource's configuration sets a top-level
@@ -3124,6 +3128,11 @@ var helpers = sync.OnceValue(func() map[string]helper {
 			}
 			if paths := listTexts(args[0]); e.in.NamesMore != nil && e.in.NamesMore(paths...) {
 				e.degrade(DefaultedAttribute, fmt.Sprintf("%s counts the subnets the plan tells, and each.value may name more", strings.Join(paths, " and ")))
+			}
+			if e.in.MayTakeFewer != nil {
+				if path, subnets := e.in.MayTakeFewer(listTexts(args[0])...); subnets != "" {
+					e.degrade(DefaultedAttribute, fmt.Sprintf("%s counts every subnet of %s, and the plan does not tell whether it takes fewer", path, subnets))
+				}
 			}
 			return types.Int(len(slices.Compact(slices.Sorted(slices.Values(zones)))))
 		},

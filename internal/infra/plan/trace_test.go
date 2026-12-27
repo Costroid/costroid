@@ -137,6 +137,42 @@ func TestSubnetsAreReadThroughTheOutputsOfModules(t *testing.T) {
 	}
 }
 
+// TestAListMayTakeFewerSubnetsThanItNames: a plan writes a list of all of
+// aws_subnet.s and a slice of it alike, so it tells which only where each subnet
+// is named by itself, or where the ids are known.
+func TestAListMayTakeFewerSubnetsThanItNames(t *testing.T) {
+	subnet := func(address, id, zone string) [3]string {
+		if id == "" {
+			return [3]string{address, fmt.Sprintf(`{"availability_zone": %q}`, zone), `{"id": true}`}
+		}
+		return [3]string{address, fmt.Sprintf(`{"availability_zone": %q, "id": %q}`, zone, id), `{}`}
+	}
+	const whole = `{"references": ["aws_subnet.s"]}`
+	for name, tc := range map[string]struct {
+		given, after, unknown string
+		ids                   [2]string
+		second                string
+		zones                 []string
+		fewer                 string
+	}{
+		"all of them, or a part":  {whole, `{}`, `{"subnet_ids": true}`, [2]string{}, "x-1b", []string{"x-1a", "x-1b"}, "aws_subnet.s"},
+		"all in one zone":         {whole, `{}`, `{"subnet_ids": true}`, [2]string{}, "x-1a", []string{"x-1a"}, ""},
+		"each by itself":          {`{"references": ["aws_subnet.s[0].id", "aws_subnet.s[0]", "aws_subnet.s", "aws_subnet.s[1].id", "aws_subnet.s[1]", "aws_subnet.s"]}`, `{}`, `{"subnet_ids": true}`, [2]string{}, "x-1b", []string{"x-1a", "x-1b"}, ""},
+		"a part, by the ids":      {whole, `{"subnet_ids": ["subnet-b"]}`, `{}`, [2]string{"subnet-a", "subnet-b"}, "x-1b", []string{"x-1b"}, ""},
+		"all of them, by the ids": {whole, `{"subnet_ids": ["subnet-a", "subnet-b"]}`, `{}`, [2]string{"subnet-a", "subnet-b"}, "x-1b", []string{"x-1a", "x-1b"}, ""},
+	} {
+		p := planOf(t, "", `{"resources": [{"address": "aws_subnet.s"}, {"address": "aws_vpc_endpoint.e", "expressions": {"subnet_ids": `+tc.given+`}}]}`,
+			[3]string{"aws_vpc_endpoint.e", tc.after, tc.unknown}, subnet("aws_subnet.s[0]", tc.ids[0], "x-1a"), subnet("aws_subnet.s[1]", tc.ids[1], tc.second))
+		r := resourceAt(t, p, "aws_vpc_endpoint.e")
+		if zones, known := p.SubnetZones(r, r.After, "subnet_ids"); !known || !slices.Equal(zones, tc.zones) {
+			t.Errorf("%s: zones %v, %t, want %v", name, zones, known, tc.zones)
+		}
+		if _, subnets := p.MayTakeFewer(r, r.After, "subnet_ids"); subnets != tc.fewer {
+			t.Errorf("%s: may take fewer of %q, want %q", name, subnets, tc.fewer)
+		}
+	}
+}
+
 // TestALaunchTemplateIsReadAsTheOnlyOneOfItsModule: a group names it through
 // a local value or in a dynamic block, neither of which the plan holds.
 func TestALaunchTemplateIsReadAsTheOnlyOneOfItsModule(t *testing.T) {
