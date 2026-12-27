@@ -164,3 +164,23 @@ func TestAClusterThatGrowsPaysForItsNewNodes(t *testing.T) {
 		t.Errorf("four nodes cost %s and one costs %s", four, one)
 	}
 }
+
+// TestAConsumerOfAStreamThatStatesNoModeIsPriced prices a consumer beside a
+// stream of three shards that leaves its mode out, which the plan then says is
+// not known until apply, and one whose mode a variable of the apply decides.
+func TestAConsumerOfAStreamThatStatesNoModeIsPriced(t *testing.T) {
+	f := newFixture(t)
+	consumer := planning{"aws_kinesis_stream_consumer.main", "create", "", `{"name": "main"}`, `{"stream_arn": true}`, `{"name": {}, "stream_arn": {"references": ["aws_kinesis_stream.main.arn", "aws_kinesis_stream.main"]}}`}
+	stream := func(after, unknown, block string) (string, map[string]string) {
+		return pricedMonth(t, f, "", planning{"aws_kinesis_stream.main", "create", "", after, unknown, block}, consumer)
+	}
+	stated, _ := stream(`{"name": "main", "shard_count": 3, "stream_mode_details": [{"stream_mode": "PROVISIONED"}]}`, `{"arn": true}`, `{"name": {}, "shard_count": {}, "stream_mode_details": [{"stream_mode": {}}]}`)
+	left, named := stream(`{"name": "main", "shard_count": 3}`, `{"arn": true, "stream_mode_details": true}`, `{"name": {}, "shard_count": {}}`)
+	if _, missing := named["capacity mode"]; stated == "0" || left != stated || missing {
+		t.Errorf("the stream and its consumer cost %s with no mode stated and %s with the mode it then has, and leave out %v", left, stated, named)
+	}
+	if _, named := stream(`{"name": "main", "shard_count": 3, "stream_mode_details": [{}]}`, `{"arn": true, "stream_mode_details": [{"stream_mode": true}]}`,
+		`{"name": {}, "shard_count": {}, "stream_mode_details": [{"stream_mode": {"references": ["terraform_data.mode.output", "terraform_data.mode"]}}]}`); named["capacity mode"] == "" {
+		t.Error("a mode that is not known until apply is not named")
+	}
+}
