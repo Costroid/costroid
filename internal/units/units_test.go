@@ -45,6 +45,8 @@ func TestReadTakesWhatDatabaseClientsWrite(t *testing.T) {
 		"a zero":                       {"shop,0\n", "2027-01-04 shop=0"},
 		"upper case is a name's own":   {"Shop,1\nshop,2\n", "2027-01-04 Shop=1 shop=2"},
 		"headings the reader can name": {"region,count\nshop,1\n", "2027-01-04 shop=1"},
+		"a mark inside a quoted name":  {"\"shop|blue\",1840\n", "2027-01-04 shop|blue=1840"},
+		"the longest name":             {strings.Repeat("é", maxName) + ",1\n", "2027-01-04 " + strings.Repeat("é", maxName) + "=1"},
 	} {
 		file, err := Read([]byte(test.file), date(t, "2027-01-04"), nil)
 		if got := written(file); err != nil || got != test.want {
@@ -60,6 +62,8 @@ func TestReadRefusesWhatIsNoCountAndNamesItsLine(t *testing.T) {
 		fmt.Fprintf(&names, "name-%d,1\n", i)
 	}
 	for name, test := range map[string]struct{ file, want string }{
+		"a JSON list":                   {`[["shop",1]]`, "it holds JSON: write lines of a name and a count, such as checkout,1840"},
+		"headings twice":                {"product,orders\nproduct,orders\n", `line 2: "orders" is no count: write digits alone, with a point before at most 12 decimals, such as 1840`},
 		"nothing":                       {"\n \n", "it is empty, so the query that wrote it may have failed"},
 		"JSON":                          {`{"counts":[]}`, "it holds JSON: write lines of a name and a count, such as checkout,1840"},
 		"no UTF-8":                      {"caf\xe9,1\n", "it is no UTF-8 text"},
@@ -71,6 +75,8 @@ func TestReadRefusesWhatIsNoCountAndNamesItsLine(t *testing.T) {
 		"nothing counted":               {"shop,\ndata,1\n", `line 1: "" is no count: write digits alone, with a point before at most 12 decimals, such as 1840`},
 		"less than none":                {"shop,-1\n", `line 1: "-1" is no count: write digits alone, with a point before at most 12 decimals, such as 1840`},
 		"thirteen decimals":             {"shop,0.1234567890123\n", `line 1: "0.1234567890123" is no count: write digits alone, with a point before at most 12 decimals, such as 1840`},
+		"a unit beside the count":       {"shop,12k\ndata,1\n", `line 1: "12k" is no count: write digits alone, with a point before at most 12 decimals, such as 1840`},
+		"a day in another style":        {"4/1/27,shop,1\n", `line 1: "4/1/27" is no day: write it as 2027-01-04`},
 		"no name":                       {"shop,1\n,2\n", "line 2: the name is empty: leave such units out in the query, or give them the name that the bill has for them"},
 		"a long name":                   {many + ",1\n", "line 1: the name is longer than 512 characters"},
 		"a name of two lines":           {"\"a\nb\",1\n", "line 1: the name holds a control character"},
@@ -106,6 +112,29 @@ func TestANameThatADayLeavesOutCountsNoneOnIt(t *testing.T) {
 	// A query that failed often leaves an empty file, which counts nothing.
 	if _, err := Read(nil, date(t, "2027-01-04"), names); err == nil {
 		t.Error("an empty file counts 0 of every name")
+	}
+}
+
+// The days of a file are read in no order, so the first of them is looked for
+// more than once.
+func TestEveryDayFromTheFirstToTheLastIsFilled(t *testing.T) {
+	const want = "2027-01-01 shop=1 mail=0; 2027-01-02 shop=2 mail=0; 2027-01-03 shop=3 mail=0; 2027-01-04 shop=4 mail=0"
+	for range 16 {
+		file, err := Read([]byte("2027-01-03,shop,3\n2027-01-01,shop,1\n2027-01-04,shop,4\n2027-01-02,shop,2\n"), time.Time{}, []string{"shop", "mail"})
+		if got := written(file); err != nil || got != want || !file.Dated || file.Headings != nil {
+			t.Fatalf("%q, dated %t, headings %q, error %v, want %q", got, file.Dated, file.Headings, err, want)
+		}
+	}
+}
+
+func TestADayTakesAsManyNamesAsTheContractAllows(t *testing.T) {
+	lines := []string{"product,orders"}
+	for i := range MaxNames {
+		lines = append(lines, fmt.Sprintf("name-%d,1", i))
+	}
+	file, err := Read([]byte(strings.Join(lines, "\n")), date(t, "2027-01-04"), nil)
+	if err != nil || len(file.Days) != 1 || len(file.Days[0].Counts) != MaxNames || !slices.Equal(file.Headings, []string{"product", "orders"}) {
+		t.Errorf("%d days under %q, error %v, want one day of %d names", len(file.Days), file.Headings, err, MaxNames)
 	}
 }
 
