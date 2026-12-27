@@ -104,7 +104,7 @@ Each line starts with `costroid:`.
 | Line | Meaning |
 | --- | --- |
 | `check run <id>, conclusion <conclusion>` | The check was posted again with that conclusion |
-| `warning: no approval counts: <reason>` | No review passed every rule. The reason names the rule the newest approval failed, or the settings or request that could not be read |
+| `warning: no approval counts: <reason>` | No review passed every rule. The reason names the rule the newest approval failed, or the settings or request that could not be read. The report leaves the line out when nobody has approved |
 | `warning: costroid.yml: <error>`, `warning: repository visibility: <error>` | `comment.show_cost` or the repository's visibility could not be read. A repository not known to be private then gets a check whose title withholds amounts, as the report's comment does |
 | `not posted: check run <id> already concludes <conclusion>` | The newest check already concludes what the reviews give |
 | `not posted: no costroid check is on commit <commit> yet, and the report applies an approval when it posts` | The report has not posted on this head |

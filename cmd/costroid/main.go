@@ -533,9 +533,14 @@ func summarize(w io.Writer, flags runFlags, catalogVersion string, result run.Re
 	cli.Say(w, "costroid: cap %s (%s)\n", comment.Money(runCurrency, flags.budget.String()), held)
 	if result.Stopped {
 		cli.Say(w, "costroid: stopped the agent at the cap\n")
+	} else if report.CapStop {
+		cli.Say(w, "costroid: %s stopped itself at the cap\n", result.Agent)
 	}
 	if over := result.ListTotal.Sub(flags.budget); over.Sign() > 0 {
 		cli.Say(w, "costroid: over the cap by %s\n", comment.Money(runCurrency, over.String()))
+	}
+	if result.Stopped || report.CapStop {
+		cli.Say(w, "costroid: the agent's work may be unfinished: if a run needs more, raise its cap, which is --budget-usd, or budget-usd in the action\n")
 	}
 	warnAccount(w, flags.account)
 	for _, warning := range report.Warnings {
