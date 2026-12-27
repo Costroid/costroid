@@ -61,7 +61,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: costroid follow-up --ingested --rows "$RUNNER_TEMP/costroid-rows.jsonl"
+      # A fork's run wrote its artifacts with the fork's own workflow file, so
+      # the check alone reads what they state: the rows are not kept or sent.
       - name: Keep the rows
+        if: github.event.workflow_run.head_repository.full_name == github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: costroid-rows
@@ -77,6 +80,7 @@ jobs:
     # Platform when COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
     if: >-
       always() && needs.read.result != 'skipped'
+      && github.event.workflow_run.head_repository.full_name == github.repository
       && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
