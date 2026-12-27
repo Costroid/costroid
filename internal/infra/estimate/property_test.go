@@ -874,13 +874,15 @@ func FuzzEstimate(f *testing.F) {
 // typical golden's repeated, and one of 2,400, and compares the times: four
 // times the resources take about four times as long, and would take sixteen
 // times as long were every resource compared with every other. It reads no
-// clock against a fixed bound, since a slow machine is slow at both sizes. A
-// machine can stall in either run, so it keeps the fastest of up to five runs
-// of each size. The garbage collector stays out of the runs: on a busy machine
-// it doubles the time of a run it falls into, and only the small plan can be
-// done before it starts.
+// clock against a fixed bound, since a slow machine is slow at both sizes. The
+// small plan is priced four times in a row, so both clocks run about equally
+// long: on a busy machine a short run finds a quiet moment and a long one does
+// not. A machine can stall in either run, so it keeps the fastest of up to
+// eight runs of each. The garbage collector stays out of the runs: on a busy
+// machine it doubles the time of a run it falls into, and only the small plan
+// can be done before it starts.
 func TestTheTimeOfAPlanGrowsWithItsResources(t *testing.T) {
-	const small, times, bound, runs = 600, 4, 7, 5
+	const small, times, bound, runs = 600, 4, 7, 8
 	f := newFixture(t)
 	doc := readDocument(t, "testdata/plans/typical")
 	planOf := func(resources int) []byte {
@@ -898,23 +900,25 @@ func TestTheTimeOfAPlanGrowsWithItsResources(t *testing.T) {
 		return doc.with(changes)
 	}
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
-	price := func(data []byte, resources int) time.Duration {
+	price := func(data []byte, resources, repeats int) time.Duration {
 		runtime.GC()
 		start := time.Now()
-		result := estimateOf(t, f, data, &usage.File{})
-		took := time.Since(start)
-		if len(result.Resources) != resources {
-			t.Fatalf("%d resources priced, want %d", len(result.Resources), resources)
+		for range repeats {
+			if result := estimateOf(t, f, data, &usage.File{}); len(result.Resources) != resources {
+				t.Fatalf("%d resources priced, want %d", len(result.Resources), resources)
+			}
 		}
-		return took
+		return time.Since(start)
 	}
 	few, many := planOf(small), planOf(times*small)
-	fewTook, manyTook := price(few, small), price(many, times*small)
-	for run := 1; run < runs && manyTook > bound*fewTook; run++ {
-		fewTook, manyTook = min(fewTook, price(few, small)), min(manyTook, price(many, times*small))
+	fewTook, manyTook := price(few, small, times), price(many, times*small, 1)
+	// fewTook is the time of the small plan priced times over.
+	past := func() bool { return times*manyTook > bound*fewTook }
+	for run := 1; run < runs && past(); run++ {
+		fewTook, manyTook = min(fewTook, price(few, small, times)), min(manyTook, price(many, times*small, 1))
 	}
-	t.Logf("%d resources took %s and %d took %s", small, fewTook, times*small, manyTook)
-	if manyTook > bound*fewTook {
-		t.Errorf("%d resources took %s, past %d times the %s of %d", times*small, manyTook, bound, fewTook, small)
+	t.Logf("%d resources took %s and %d took %s", small, fewTook/times, times*small, manyTook)
+	if past() {
+		t.Errorf("%d resources took %s, past %d times the %s of %d", times*small, manyTook, bound, fewTook/times, small)
 	}
 }
