@@ -86,7 +86,7 @@ aws_rds_export_task.orders
   left out snapshot export: exported_gb is not set in the usage file, so the quantity is not known; the price is USD 0.312 per unit GB
   note on bucket: The bucket bills the files the task writes and the requests that write them.
 aws_redshift_cluster.new
-  after nodes: 744 Hours x 1.237 USD = 920.328 USD, REDSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_type defaulted to single-node
+  after nodes: 744 Hours x 1.237 USD = 920.328 USD, REDSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out managed storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2075 per unit GB-Months
   left out snapshots of rg nodes: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0764 per unit GB-Months
   left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.

@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 2390.472
 aws_redshift_cluster.bare
-  after nodes: 744 Hours x 0.575 USD = 427.8 USD, REDSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_type defaulted to single-node
+  after nodes: 744 Hours x 0.575 USD = 427.8 USD, REDSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out managed storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1863 per unit GB-Months
   left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1686 per unit GB-Months
   left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
