@@ -37,6 +37,8 @@ func TestLacksTierIsOfAModelTheSheetNames(t *testing.T) {
 		{"openai", "gpt-6.1-sol", "fast", false},
 		{"openai", "gpt-6.1-terra", "ultrafast", true},
 		{"openai", "gpt-99", "fast", false},
+		{"openai", "codex-auto-review", "flex", false},
+		{"openai", "codex-auto-review", "ultrafast", true},
 		{"nobody", "gpt-6.1-sol", "fast", false},
 	} {
 		if got := prices.LacksTier(test.provider, test.model, test.tier); got != test.want {

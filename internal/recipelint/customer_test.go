@@ -411,21 +411,30 @@ func TestCustomerFindingPrintsItsSeverity(t *testing.T) {
 // to the job's token has to be told that its comments need a permission, and
 // the job that has it already does not.
 func TestAgentIDTokenNamesThePermissionItsCommentsNeed(t *testing.T) {
-	const needs = ", which needs pull-requests: write on the job"
-	for permissions, says := range map[string]bool{
-		"{id-token: write, contents: read}":                       true,
-		"{id-token: write, pull-requests: read}":                  true,
-		"{id-token: write, contents: read, pull-requests: write}": false,
+	for _, test := range []struct{ on, permissions, needs string }{
+		{"pull_request", "{id-token: write, contents: read}", "pull-requests: write"},
+		{"pull_request", "{id-token: write, pull-requests: read}", "pull-requests: write"},
+		{"pull_request", "{id-token: write, contents: read, pull-requests: write}", ""},
+		{"workflow_dispatch", "{id-token: write}", "pull-requests: write"},
+		{"issues", "{id-token: write, contents: read}", "issues: write"},
+		{"{issues: {types: [opened]}}", "{id-token: write, issues: write}", ""},
+		{"issue_comment", "{id-token: write}", "pull-requests: write and issues: write"},
+		{"[issues, issue_comment]", "{id-token: write, pull-requests: write}", "issues: write"},
+		{"[issue_comment, pull_request]", "{id-token: write, pull-requests: write, issues: write}", ""},
 	} {
-		source := "on: pull_request\njobs:\n  review:\n    permissions: " + permissions + "\n    steps:\n      - uses: anthropics/claude-code-action@v1\n        with:\n          prompt: Review.\n"
+		source := "on: " + test.on + "\njobs:\n  review:\n    permissions: " + test.permissions + "\n    steps:\n      - uses: anthropics/claude-code-action@v1\n        with:\n          prompt: Review.\n"
 		var message string
 		for _, finding := range LintCustomer("x.yml", []byte(source)).Findings {
 			if finding.Rule == RuleAgentIDToken {
 				message = finding.Message
 			}
 		}
-		if !strings.Contains(message, "github-actions[bot]") || strings.HasSuffix(message, needs) != says {
-			t.Errorf("%s: want the permission named: %t:\n%s", permissions, says, message)
+		want := "github-actions[bot]"
+		if test.needs != "" {
+			want += ", which needs " + test.needs + " on the job"
+		}
+		if !strings.HasSuffix(message, want) {
+			t.Errorf("on %s with %s: want the message to end on %q:\n%s", test.on, test.permissions, want, message)
 		}
 	}
 }

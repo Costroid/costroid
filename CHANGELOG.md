@@ -8,6 +8,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - `costroid bill` ends with 0 where Costroid Platform's plan, or one of its limits, takes no more files. A scheduled job that was red for it is green now. The line in its log is a warning, and Costroid Platform still says under **When each bill comes** that the bill was not taken.
 - A Codex run with `approvals_reviewer` set to `auto_review`, or with `--approve-for-me`, costs more than earlier versions said. What Codex's reviewer spends now counts, also toward the cap and the budgets, so such a run can stop or fail where it passed.
+- The check's title opens with "Over the cap" where it opened with "No budget set" for a run that cost more than its cap. A script that looks for the old words has to know the new ones. The check stays neutral.
 
 ### Added
 
@@ -17,13 +18,16 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Fixed
 
-- `costroid lint` advises the job's token in place of `id-token: write`, and says now that the job needs `pull-requests: write` for it. Without that permission the agent's comments stop.
+- `costroid lint` advises the job's token in place of `id-token: write`, and says now which permission the job needs for it: `pull-requests: write`, or `issues: write` where an issue starts the job. Without it the agent's comments stop.
 - `costroid doctor` asks for no Claude Code in a repository that only prices Terraform, and without `gh` it names the variables the plan signs in with.
 - `costroid run`, `costroid ingest-run --codex-home` and a program on the Codex SDK count the requests of Codex's own reviewer, which answers a run's approval requests under `auto_review`. Earlier versions left them out and did not say so. On the pinned Codex 0.164.0-alpha.11.1, a review that starts while another runs leaves no record, and the run says that it is not counted.
 - `codex-auto-review`, the model of that reviewer when Codex 0.164.0 is signed in with ChatGPT, is priced as `gpt-5.6-luna`, which does the same work on an API key. OpenAI states no price for it, and the telemetry that `costroid serve` takes priced it at the sheet's highest, 750 times as much for input.
 - A 402 or 429 from Costroid Platform no longer fails `costroid bill`. It warns, tells Costroid Platform that the bill was not taken, and exits 0. The next run tries again.
 - `costroid bill anthropic` keeps a token's cost that names no model. Since 2026-12-22 Anthropic can state one for Claude Enterprise, for days from 2026-11-01, and earlier versions then left out the whole month. The next run brings this month and the one before.
 - `costroid bill anthropic` goes on where the key may not list the workspaces, and names each by its id. It stopped as if the key had been refused.
+- A run that ends at its cap says so. The check's title and the comment's first line open with "Over the cap" where no budget is set. They opened with "No budget set" beside a red job. The job's log says who stopped the agent, and names the cap to raise.
+- On a pull request from a fork, the log says that the fork's token only reads and names the page on posting its check. The two refusals of GitHub stood there alone. The follow-up no longer warns of the rows that a fork's run never leaves.
+- A check that fails for the first time no longer warns that nobody has approved it.
 - A change to another machine image says when the plan does not hold the image that ran before. The estimate takes the old image to be like the new one, so a change from Linux to Windows read as no change in cost. The table notes it under each such resource, and the comment says it once beside the figure. The amounts are the same as before.
 
 ## 1.0.0-alpha.71 (2026-12-28)

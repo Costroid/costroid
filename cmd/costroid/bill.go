@@ -420,19 +420,30 @@ func (r *billRun) send(ctx context.Context) int {
 	// provider, and it cannot say on the platform that it ended.
 	ends, err := r.token(ctx)
 	if err != nil {
-		r.failed(err)
-		return r.exit()
+		return r.stopped(ctx, err)
 	}
 	months, err := r.owed(ctx)
 	if err != nil {
-		r.failed(err)
-		return r.exit()
+		return r.stopped(ctx, err)
 	}
 	r.each(ctx, months, func(read bill.Bill) error { return r.put(ctx, read) })
 	if err := r.report(ctx); err != nil {
 		r.failed(err)
 	}
 	warnOfEnd(r.stderr, ends, r.world.now(), "the bill stops coming")
+	return r.exit()
+}
+
+// stopped ends a run that the platform refused before any bill was read. A
+// refusal that only has to wait leaves the job green, so the platform is told
+// of it: nobody else would be.
+func (r *billRun) stopped(ctx context.Context, err error) int {
+	r.failed(err)
+	if waits(err) {
+		if err := r.report(ctx); err != nil {
+			r.failed(err)
+		}
+	}
 	return r.exit()
 }
 
