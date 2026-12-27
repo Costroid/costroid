@@ -270,4 +270,10 @@ func TestAGatewayThatGivesOneResponseIDLosesNoRequest(t *testing.T) {
 	if want := []int64{100, 100, 200, 300, 300}; !slices.Equal(got, want) {
 		t.Errorf("requests of %d input tokens, want %d", got, want)
 	}
+
+	parent := file("parent", 100)
+	parent.reviews = []adapter.Request{{ID: "resp_0", Tokens: adapter.Tokens{InputUncached: 40}}, {ID: "resp_0", Tokens: adapter.Tokens{InputUncached: 50}}}
+	if all := withReviews([]*rolloutLog{parent, file("reviewer", 50)}); len(all) != 3 {
+		t.Errorf("%d requests, want the parent's, the reviewer's own and the review with no file", len(all))
+	}
 }
