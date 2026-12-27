@@ -199,3 +199,15 @@ func TestAMetricsInsightsAlarmIsReadOverItsLines(t *testing.T) {
 		t.Errorf("the alarm costs %s with its query on one line and %s over three", line, lines)
 	}
 }
+
+// TestATunnelEndpointIsNamed holds that an endpoint of a type with no price
+// here is not passed over as a gateway endpoint, which is free, is.
+func TestATunnelEndpointIsNamed(t *testing.T) {
+	f := newFixture(t)
+	for kind, want := range map[string]bool{"Tunnel": true, "Gateway": false} {
+		_, named := pricedMonth(t, f, "", planning{"aws_vpc_endpoint.main", "create", "", `{"vpc_id": "vpc-1", "vpc_endpoint_type": "` + kind + `"}`, "", ""})
+		if _, got := named["tunnel endpoint"]; got != want {
+			t.Errorf("an endpoint of type %s: named %v, want %v", kind, got, want)
+		}
+	}
+}

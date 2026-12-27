@@ -44,6 +44,10 @@ sources:
     retrieved: 2026-12-21
     for: an endpoint for a service in another Region also pays for data transfer between the two
     quote: "The Interface endpoint owner will be charged for each Gigabyte transferred inter-region"
+  - url: https://aws.amazon.com/privatelink/pricing/
+    retrieved: 2026-12-27
+    for: a tunnel endpoint has charges of its own
+    quote: "They apply to Resource and Tunnel Endpoints separately."
 location: 'attr("vpc_endpoint_type", "Gateway") in ["Interface", "GatewayLoadBalancer"] ? location_of_subnets("subnet_ids", "subnet_configuration[].subnet_id") : region()'
 usage:
   data_processed_gb:
@@ -63,6 +67,9 @@ not_priced:
   - name: service network endpoint
     when: attr("vpc_endpoint_type", "Gateway") == "ServiceNetwork"
     reason: An endpoint for a VPC Lattice service network is billed through the network and the resources it reaches, which are not priced yet.
+  - name: tunnel endpoint
+    when: attr("vpc_endpoint_type", "Gateway") == "Tunnel"
+    reason: A tunnel endpoint is billed by the hour and by the GB, at prices of its own. AWS's page does not say whether the hours count each zone or each resource, so they are not priced yet.
   - name: data transfer between regions
     charge: use
     when: 'attr("vpc_endpoint_type", "Gateway") == "Interface" && (configured("service_region") || stands("service_region") && attr("service_region") != region())'
