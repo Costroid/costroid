@@ -135,3 +135,16 @@ func TestABrokerPairIsPricedBesideThePriceOfItsReplication(t *testing.T) {
 		t.Errorf("the pair costs %s beside the price of replication and %s without it, and leaves out %v", got, want, named)
 	}
 }
+
+// TestABrokersDeploymentIsReadInSmallLetters holds that the provider takes a
+// deployment in either case.
+func TestABrokersDeploymentIsReadInSmallLetters(t *testing.T) {
+	f := newFixture(t)
+	pair := func(mode string) string {
+		month, _ := pricedMonth(t, f, "", planning{"aws_mq_broker.main", "create", "", `{"engine_type": "ActiveMQ", "host_instance_type": "mq.m5.large", "deployment_mode": "` + mode + `"}`, "", ""})
+		return month
+	}
+	if capitals, small := pair("ACTIVE_STANDBY_MULTI_AZ"), pair("active_standby_multi_az"); capitals == "0" || capitals != small {
+		t.Errorf("the pair costs %s in capitals and %s in small letters", capitals, small)
+	}
+}
