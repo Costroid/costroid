@@ -6,10 +6,11 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- The first sentence of the comment, which is also the check's title, has a new order for an infrastructure estimate: what the change adds or takes off comes first. A script that reads the amount out of that sentence has to follow. The JSON object in the comment is as it was.
+- The first sentence of the comment, which is also the check's title, has a new order for an infrastructure estimate: what the change adds or takes off comes first. A script that reads the amount out of that sentence has to follow. So does one that looks for "unchecked rows cannot satisfy a budget" or "unattributed rows cannot satisfy a budget": the line of a neutral rule has new words. The JSON object in the comment is as it was.
 - The ways to pay less are in a fold of the comment.
 - The line under the table of `costroid infra estimate` has a new second half. It still opens with the month's amount.
 - A Copilot CLI run on your own key behind a gateway counts against its budget now, so a cap can stop a run that it let through before.
+- `costroid merged`, `gateway mint` and `gateway close` end with 0 where Costroid Platform answers 429. A job that was red for it is green now, and only its log says that something was not sent.
 - `costroid init github` asks a question at a terminal. A script that runs it there, with neither standard input nor standard error redirected, answers in advance with `--post-review` or `--post-review=false`.
 
 ### What is new
