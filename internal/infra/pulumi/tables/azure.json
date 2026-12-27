@@ -3008,7 +3008,12 @@
    "as": "azurerm_log_analytics_datasource_windows_performance_counter"
   },
   "azure:loganalytics/linkedService:LinkedService": {
-   "as": "azurerm_log_analytics_linked_service"
+   "as": "azurerm_log_analytics_linked_service",
+   "computed": [
+    "id",
+    "name",
+    "read_access_id"
+   ]
   },
   "azure:loganalytics/linkedStorageAccount:LinkedStorageAccount": {
    "as": "azurerm_log_analytics_linked_storage_account"

@@ -242,7 +242,9 @@ func TestAPreviewOfAzureNativeCostsWhatTheSamePlanDoes(t *testing.T) {
 			}
 		}
 		text, renamed := w.write(t, p, data)
-		twin{dir: dir, plan: p, text: text, renamed: renamed, but: func(address string) bool { return ignores[address] }}.hold(t, f, count)
+		twin{dir: dir, plan: p, text: text, renamed: renamed, but: func(address string) bool {
+			return ignores[address] || noTwin[filepath.Base(dir)+": "+address] != ""
+		}}.hold(t, f, count)
 	})
 }
 

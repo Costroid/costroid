@@ -280,7 +280,7 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 				compared[before.Type]++
 				mu.Unlock()
 			}
-			if again != address && ignores[address] {
+			if again != address && (ignores[address] || noTwin[filepath.Base(dir)+": "+address] != "") {
 				continue
 			}
 			if a, b := costsOf(before), costsOf(after); a != b || (before.Free != "") != (after.Free != "") {
