@@ -445,3 +445,19 @@ func TestTheLeastOfAnInMemoryStoreIsNamed(t *testing.T) {
 		}
 	}
 }
+
+// TestAPausedServiceKeepsNoMemoryReady changes a service that runs, and one
+// that is paused.
+func TestAPausedServiceKeepsNoMemoryReady(t *testing.T) {
+	f := newFixture(t)
+	service := func(status string) (string, map[string]string) {
+		at := `{"service_name": "main", "status": "` + status + `", "source_configuration": [{"auto_deployments_enabled": false}], "instance_configuration": [{"cpu": "1024", "memory": "2048"}]}`
+		return pricedMonth(t, f, "", planning{"aws_apprunner_service.main", "no-op", at, at, "", ""})
+	}
+	if month, named := service("RUNNING"); month == "0" || named["paused service"] != "" {
+		t.Errorf("a service that runs costs %s and leaves out %v", month, named)
+	}
+	if month, named := service("PAUSED"); month != "0" || named["paused service"] == "" {
+		t.Errorf("a paused service costs %s and leaves out %v", month, named)
+	}
+}

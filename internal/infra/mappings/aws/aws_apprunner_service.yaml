@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: a build is billed by its time
     quote: "You will pay a build fee for the amount of time it takes App Runner to build your application from your source code."
+  - url: https://docs.aws.amazon.com/apprunner/latest/dg/manage-pause.html
+    retrieved: 2026-12-27
+    for: a paused service keeps no memory ready
+    quote: "App Runner reduces the compute capacity for the service to zero"
 usage:
   active_instance_hours:
     kind: number
@@ -44,12 +48,18 @@ let:
   memory_mb: 'memory.endsWith("gb") ? (memory == "0.5gb" ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
   kept: 'configured("auto_scaling_configuration_arn") ? ref_attr("auto_scaling_configuration_arn", "aws_apprunner_auto_scaling_configuration_version", "min_size", 1) : stands("auto_scaling_configuration_arn") ? math.greatest(1, sum(plan_values("aws_apprunner_auto_scaling_configuration_version", "min_size", {"arn": attr("auto_scaling_configuration_arn")}))) : 1'
 location: region()
+not_priced:
+  - name: paused service
+    note: true
+    when: 'known("status") && attr("status") == "PAUSED"'
+    reason: The service is paused, and App Runner keeps no instance of it. It is billed for its memory again once it runs.
 components:
   - name: memory kept ready
     service: AWSAppRunner
     class: ondemand
     category: Compute
     unit: Hours
+    when: '!(known("status") && attr("status") == "PAUSED")'
     where_ends:
       usageType: '"AppRunner-Provisioned-GB-hours"'
     quantity: 'memory_mb * kept * month_hours()'
