@@ -889,6 +889,7 @@ types:
         items:
           mode: {from: mode, words: [Auto, Manual]}
       sku_tier: {from: sku.tier, words: [Free, Premium, Standard]}
+      windows_profile: {from: properties.windowsProfile, items: {license: {from: licenseType, words: [None, Windows_Server]}}}
     unread:
       - when: {sku.name: [Automatic]}
         reason: AKS Automatic charges the cluster and each vCPU of its nodes at prices of its own, which are not read yet.

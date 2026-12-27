@@ -130,3 +130,23 @@ func TestAPoolThatMayScaleToNoNodeIsNamed(t *testing.T) {
 		t.Errorf("a pool of no node: %q", reason)
 	}
 }
+
+// TestWindowsNodesUnderHybridBenefitPayNoWindows prices the Windows nodes of a
+// cluster at the price without Windows once the cluster's windows_profile
+// states the customer's own licence.
+func TestWindowsNodesUnderHybridBenefitPayNoWindows(t *testing.T) {
+	const cluster, pool = "azurerm_kubernetes_cluster.prod", "azurerm_kubernetes_cluster_node_pool.windows"
+	price := func(license, system string) string {
+		priced, _ := azurePriced(t, "az-aks-typical", func(change map[string]any) {
+			if license != "" {
+				sqlEdit(cluster, map[string]any{"windows_profile": []any{map[string]any{"license": license}}})(change)
+			}
+			sqlEdit(pool, map[string]any{"os_type": system})(change)
+		})
+		return priced[pool+" nodes"].UnitPrice.String()
+	}
+	windows, linux := price("", "Windows"), price("", "Linux")
+	if windows == linux || price("None", "Windows") != windows || price("Windows_Server", "Windows") != linux {
+		t.Errorf("windows %s, linux %s, None %s, Windows_Server %s", windows, linux, price("None", "Windows"), price("Windows_Server", "Windows"))
+	}
+}
