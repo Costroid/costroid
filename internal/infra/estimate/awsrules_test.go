@@ -351,3 +351,19 @@ func TestAPolicyOnMetricMathReadsItsPeriods(t *testing.T) {
 		t.Errorf("the alarms cost %s every 10 seconds by a formula, %s by one metric and %s every minute", fast, plain, slow)
 	}
 }
+
+// TestAWorkerOfAQuarterOfADPUIsPriced runs four of them beside one worker of a
+// whole DPU, and states the DPU in the usage file.
+func TestAWorkerOfAQuarterOfADPUIsPriced(t *testing.T) {
+	f := newFixture(t)
+	job := func(uses, workers string) string {
+		month, _ := pricedMonth(t, f, "  aws_glue_job.main: {run_minutes: 600"+uses+"}\n", planning{"aws_glue_job.main", "create", "",
+			`{"name": "main", "glue_version": "5.0", "command": [{"name": "glueetl"}]` + workers + `}`, "", `{"worker_type": {}, "number_of_workers": {}}`})
+		return month
+	}
+	quarters := job("", `, "worker_type": "G.025X", "number_of_workers": 4`)
+	whole, stated := job("", `, "worker_type": "G.1X", "number_of_workers": 1`), job(", dpus: 1", "")
+	if whole == "0" || quarters != whole || stated != whole {
+		t.Errorf("four quarters cost %s, one whole %s and a DPU of the usage file %s", quarters, whole, stated)
+	}
+}
