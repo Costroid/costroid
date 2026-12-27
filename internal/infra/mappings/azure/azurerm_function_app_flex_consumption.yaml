@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-21
     for: an instance of 2,048 MB counts as 2 GB
     quote: "Because the size of each instance is ~2 GB, the consumption for a single continuously active instance is `2 GB * 3600 s = 7200 GB-s`."
+  - url: https://learn.microsoft.com/en-us/azure/reliability/reliability-functions
+    retrieved: 2026-12-27
+    for: an app in a zone redundant plan is charged for two always ready instances at least, for each function or group that scales on its own
+    quote: "When you enable availability zones in an app with an always-ready instance configuration of fewer than two instances for each per-function scaling function or group, the platform automatically creates two instances of the always-ready type for each per-function scaling function or group. These new instances are also billed as always-ready instances."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   always_ready_executions:
@@ -31,8 +35,12 @@ usage:
     unit: GB-seconds
     description: The memory of always ready instances for the time they run functions in a month.
 let:
-  instances: 'sum(values("always_ready[].instance_count"))'
+  zones: 'ref_state("service_plan_id", "azurerm_service_plan", "zone_balancing_enabled") == "known" && ref_attr("service_plan_id", "azurerm_service_plan", "zone_balancing_enabled")'
+  instances: 'zones ? sum(values("always_ready[].instance_count").map(count, count < 2 ? 2 : count)) : sum(values("always_ready[].instance_count"))'
 not_priced:
+  - name: instances of zone redundancy
+    when: zones
+    reason: Azure keeps two always ready instances for each function that scales on its own, and for each group of them, in a plan with zone balancing. The plan does not say how many there are, so only those of an always_ready block are priced.
   - name: executions on demand
     elsewhere: true
     reason: What the app runs on demand is charged by its use, on its azurerm_service_plan.
