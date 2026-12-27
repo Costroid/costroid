@@ -222,3 +222,18 @@ resource "google_compute_instance_group_manager" "queued" {
     instance_template = google_compute_instance_template.queued.self_link_unique
   }
 }
+
+# 112 GiB, by the price Google's page states for it.
+resource "google_compute_instance" "compute_56" {
+  name         = "compute-56"
+  machine_type = "c2d-highcpu-56"
+  boot_disk {
+    initialize_params {
+      image = "debian-cloud/debian-13"
+      size  = 20
+    }
+  }
+  network_interface {
+    network = "default"
+  }
+}
