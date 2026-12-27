@@ -224,6 +224,20 @@ func TestAnOvershootWithinTheBoundKeepsGatewayPrecheck(t *testing.T) {
 	}
 }
 
+// On a key of USD 0.00050589 the recorded run's USD 0.00060589 is over by USD
+// 0.0001, which is the whole bound and no more than it.
+func TestAnOvershootOfTheWholeBoundKeepsGatewayPrecheck(t *testing.T) {
+	got, _ := gatewayRunWith(t, fakeGateway(t, keyInfoWith("0.00050589", "100"), `{"status":"healthy","db":"connected"}`))
+	if got.err != nil {
+		t.Fatal(got.err)
+	}
+	for _, row := range got.rows {
+		if tagOf(row, "costroid/enforcement_grade") != "gateway-precheck" || row["x_CostroidOvershootBound"] != "0.0001" {
+			t.Fatalf("an overshoot of the whole bound reads %q, bound %v", tagOf(row, "costroid/enforcement_grade"), row["x_CostroidOvershootBound"])
+		}
+	}
+}
+
 // With a largest request of 100 tokens the bound is 2 × 100 × USD 0.50 per
 // million, USD 0.0001, and the run passed its key by more.
 func TestAnOvershootAboveTheBoundRecordsNone(t *testing.T) {

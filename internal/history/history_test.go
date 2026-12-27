@@ -357,6 +357,22 @@ func TestLifetimeNeverSumsCurrencies(t *testing.T) {
 	}
 }
 
+// TestAReportOfTwoFiguresCountsOnce: a report states two figures of a currency
+// where its rows differ in how they were attributed. Both are added, and the
+// report is one.
+func TestAReportOfTwoFiguresCountsOnce(t *testing.T) {
+	text := checkText(t, figure("USD", "measured", "1.5"), figure("USD", "measured", "0.75"))
+	report, err := history.Parse([]byte(strings.TrimSuffix(strings.TrimPrefix(text, "```json\n"), "\n```")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	figures, err := history.Total([]history.Report{report})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertFigures(t, figures, want{"USD", "measured", "2.25", 1, true})
+}
+
 func TestLifetimeLeavesOutWhatItCannotAddUp(t *testing.T) {
 	stub := scmtest.New(t)
 	pullWith(stub, secondCommit)

@@ -27,7 +27,6 @@ const (
 
 	skuPriceFields = 6
 	skuPriceRegion = 2
-	skuPriceTier   = 3
 
 	// A gateway key's id is the SHA-256 of the key in lower-case hex.
 	gatewayKeyIDLength = 64
@@ -371,11 +370,11 @@ func (r ledgerRow) tier() string {
 	if r.ServiceTier != nil {
 		return *r.ServiceTier
 	}
-	fields := strings.Split(r.SkuPriceID, ":")
-	if len(fields) != skuPriceFields {
+	id, read := catalog.ReadPriceID(r.SkuPriceID)
+	if !read {
 		return catalog.TierStandard
 	}
-	return fields[skuPriceTier]
+	return id.Tier
 }
 
 // region reads RegionId. A version 0.1 row has no such column, and states the

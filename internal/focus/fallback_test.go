@@ -25,17 +25,20 @@ func TestAFallbackNoteSaysWhyTheFallbackPriced(t *testing.T) {
 		noted    bool
 		fallback Fallback
 	}{
-		"gpt-6.3-astra output tokens; " + stoodIn + "; none: the budget was not enforced": {true, Fallback{StandIn: "gpt-6.2-astra"}},
-		"gpt-6.3-astra output tokens; quoted " + stoodIn:                                  {false, Fallback{}},
-		"gpt-6.3-astra output tokens; " + Fallback{StandIn: ""}.Note():                    {true, Fallback{}},
-		"gpt-5.6-sol output tokens; " + ended + "; none: the budget was not enforced":     {true, Fallback{EndedOn: "2026-12-01"}},
-		"gpt-5.6-sol output tokens; " + ended:                                             {true, Fallback{EndedOn: "2026-12-01"}},
-		"gpt-9-preview output tokens; " + NoteFallback:                                    {true, Fallback{}},
-		"gpt-9-preview output tokens, " + NoteFallback + ", as noted":                     {true, Fallback{}},
-		"gpt-5.6-sol output tokens; " + ended + " UTC":                                    {false, Fallback{}},
-		"gpt-5.6-sol output tokens; " + Fallback{EndedOn: "2026-13-01"}.Note():            {false, Fallback{}},
-		"gpt-5.6-sol output tokens; quoted " + ended:                                      {false, Fallback{}},
-		"gpt-5.5 output tokens":                                                           {false, Fallback{}},
+		"gpt-6.3-astra output tokens; " + stoodIn + "; none: the budget was not enforced":                                                                                 {true, Fallback{StandIn: "gpt-6.2-astra"}},
+		"gpt-6.3-astra output tokens; quoted " + stoodIn:                                                                                                                  {false, Fallback{}},
+		"gpt-6.3-astra output tokens; " + stoodIn + " today":                                                                                                              {false, Fallback{}},
+		"gpt-6.3-astra output tokens; priced at the catalog fallback tier: gpt-6.2-astra, the nearest version the sheet prices":                                           {false, Fallback{}},
+		"gpt-6.3-astra output tokens; priced at the catalog fallback tier: the sheet does not name this model, so it is priced as , the nearest version the sheet prices": {false, Fallback{}},
+		"gpt-6.3-astra output tokens; " + Fallback{StandIn: ""}.Note():                                                                                                    {true, Fallback{}},
+		"gpt-5.6-sol output tokens; " + ended + "; none: the budget was not enforced":                                                                                     {true, Fallback{EndedOn: "2026-12-01"}},
+		"gpt-5.6-sol output tokens; " + ended:                                                                                                                             {true, Fallback{EndedOn: "2026-12-01"}},
+		"gpt-9-preview output tokens; " + NoteFallback:                                                                                                                    {true, Fallback{}},
+		"gpt-9-preview output tokens, " + NoteFallback + ", as noted":                                                                                                     {true, Fallback{}},
+		"gpt-5.6-sol output tokens; " + ended + " UTC":                                                                                                                    {false, Fallback{}},
+		"gpt-5.6-sol output tokens; " + Fallback{EndedOn: "2026-13-01"}.Note():                                                                                            {false, Fallback{}},
+		"gpt-5.6-sol output tokens; quoted " + ended:                                                                                                                      {false, Fallback{}},
+		"gpt-5.5 output tokens": {false, Fallback{}},
 	} {
 		if fallback, noted := FallbackNoted(description); noted != want.noted || fallback != want.fallback {
 			t.Errorf("%q: noted %t as %+v, want %t as %+v", description, noted, fallback, want.noted, want.fallback)
