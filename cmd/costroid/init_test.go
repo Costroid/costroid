@@ -3052,7 +3052,7 @@ func TestInitPlatformURLWritesTheConnectWorkflow(t *testing.T) {
 		if !reflect.DeepEqual(before, after) {
 			t.Error("init changed another file than the connect workflow")
 		}
-		want := []string{"gh variable set COSTROID_PLATFORM_URL --body https://app.costroid.com", "git switch -c try-costroid", "git add " + connectWorkflow, `git commit -m "Add the costroid check"`, "git push --set-upstream origin try-costroid", "gh pr create --fill"}
+		want := []string{"gh variable set COSTROID_PLATFORM_URL --body https://app.costroid.com", "git switch -c connect-costroid", "git add " + connectWorkflow, `git commit -m "Connect Costroid Platform"`, "git push --set-upstream origin connect-costroid", "gh pr create --fill"}
 		if got := printedCommands(t, stderr); !slices.Equal(got, want) {
 			t.Errorf("the commands left are %q, want %q", got, want)
 		}
@@ -3063,6 +3063,39 @@ func TestInitPlatformURLWritesTheConnectWorkflow(t *testing.T) {
 		if code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", existing, "--platform-url", "https://app.costroid.com"); code != 0 || patch != "" || !strings.Contains(stderr, "so init has nothing to add") {
 			t.Errorf("--existing a second time: exit %d, patch %q, stderr %q", code, patch, stderr)
 		}
+	})
+
+	t.Run("a repository that has the check, and more asked of init", func(t *testing.T) {
+		root := t.TempDir()
+		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude"); code != 0 {
+			t.Fatalf("exit %d, stderr %q", code, stderr)
+		}
+		before := tree(t, root)
+		// The check's workflow would have to change, or a file beside it come.
+		for _, flag := range []string{"--post-review", "--receipts", "--skills"} {
+			code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--platform-url", "https://app.costroid.com", flag)
+			if code != exitFailure || !strings.Contains(stderr, "costroid.yml exists: pass --force to replace it\n") || !reflect.DeepEqual(before, tree(t, root)) {
+				t.Errorf("%s: exit %d, stderr %q", flag, code, stderr)
+			}
+		}
+	})
+
+	t.Run("--pr in a repository that has the check", func(t *testing.T) {
+		root := againRepository(t)
+		runGit(t, root, "add", ".")
+		runGit(t, root, "commit", "--quiet", "--message", "the check")
+		// The branch that brought the check is often still there.
+		runGit(t, root, "branch", "try-costroid")
+		before := tree(t, root)
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--platform-url", "https://app.costroid.com", "--pr", "--key-env", "TEST_AGENT_KEY")
+		want := []string{
+			"costroid: .github/workflows/costroid.yml is committed already and sends its rows once COSTROID_PLATFORM_URL is set, so --pr wrote nothing",
+			"Run the same command without --pr. It writes .github/workflows/costroid-connect.yml alone and lists the commands.",
+		}
+		if code != exitFailure || stderr != strings.Join(want, "\n")+"\n" || !reflect.DeepEqual(before, tree(t, root)) {
+			t.Errorf("exit %d, stderr %q", code, stderr)
+		}
+		troubleshootingLists(t, want[1])
 	})
 
 	t.Run("another workflow in the check's place", func(t *testing.T) {

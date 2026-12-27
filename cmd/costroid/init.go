@@ -1269,6 +1269,10 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		// An earlier init asked, and the answer was yes.
 		recipe, flags.postReview = posting, true
 	}
+	if flags.pr && flags.platformURL != "" && flags.connectsAlone() && inCommit(repo, shown) && sendsToPlatform(repo.file(out)) && absent(repo.file(filepath.FromSlash(connectWorkflow))) {
+		return cli.Fail(stderr, cli.Stopped(shown+" is committed already and sends its rows once "+platformVariable+" is set, so --pr wrote nothing",
+			"Run the same command without --pr. It writes "+connectWorkflow+" alone and lists the commands."))
+	}
 	if flags.pr {
 		if kept, err = keptForPR(repo, shown, recipe, flags.force); err != nil {
 			return cli.Fail(stderr, err)
@@ -1321,7 +1325,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, asWritten, shown)
 	} else {
 		switch err := createFile(repo.file(out), recipe, flags.force); {
-		case errors.Is(err, fs.ErrExist) && connect != nil && sendsToPlatform(repo.file(out)):
+		case errors.Is(err, fs.ErrExist) && connect != nil && flags.connectsAlone() && sendsToPlatform(repo.file(out)):
 			return connectBeside(repo, flags, release, shown, connect, said, stderr)
 		case errors.Is(err, fs.ErrExist):
 			return cli.Fail(stderr, fmt.Errorf("%s exists: pass --force to replace it", shown))
@@ -1508,6 +1512,17 @@ func sendsToPlatform(file string) bool {
 	return err == nil && actionPin.Match(source) && bytes.Contains(source, []byte("platform-url: ${{ vars."+platformVariable+" }}"))
 }
 
+// connectBranch is not the branch that brought the check, which a clone often
+// still holds after its merge.
+const connectBranch = "connect-costroid"
+
+// connectsAlone says that the flags ask for nothing of the check's workflow or
+// beside it, so the connect workflow is all that a repository with the check
+// lacks.
+func (f initFlags) connectsAlone() bool {
+	return !f.force && !f.postReview && !f.receipts && !f.skills
+}
+
 // connectBeside connects a repository that has the check already: it writes the
 // connect workflow alone, leaves the check's own as it is, with what the team
 // changed in it, and prints the commands that connect it.
@@ -1518,8 +1533,12 @@ func connectBeside(repo repository, flags initFlags, release pin, check string, 
 	fmt.Fprintf(said, "costroid: %s exists and sends its rows once %s is set, so init left it as it is\n", check, platformVariable)
 	fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", connectWorkflow, connectRecipeName, release)
 	commands := append(repo.climb(), variableCommand(flags.platformURL))
-	commands = append(commands, addingCommands([]string{connectWorkflow})...)
-	printCommands(said, repo, hostNames[flags.host], append(commands, "gh pr create --fill"))
+	printCommands(said, repo, hostNames[flags.host], append(commands,
+		"git switch -c "+connectBranch,
+		"git add "+connectWorkflow,
+		`git commit -m "Connect Costroid Platform"`,
+		"git push --set-upstream origin "+connectBranch,
+		"gh pr create --fill"))
 	fmt.Fprint(said, "\n"+wrap(connectNeeds, usageWidth))
 	return 0
 }
