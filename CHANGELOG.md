@@ -6,8 +6,16 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- An infrastructure estimate can hold more than it did, for a plan that did not change. The OS disk of an Azure VM that states no size is priced now, and so are AWS resources whose module hands on null for a setting. A budget near its limit can stop a pull request that passed.
+- An infrastructure estimate can hold more than it did, for a plan that did not change. The OS disk of an Azure VM that states no size is priced now, and so are AWS resources whose module hands on null for a setting, and the new types below. A budget near its limit can stop a pull request that passed.
 - An amount can also be another one, up or down, where a module has a provider block of its own that reads its Region from a variable.
+
+### Added
+
+- AWS: a VPC Lattice service, a Cloud WAN core network with its attachments, a Contributor Insights rule, an application of Managed Service for Apache Flink, and the sessions and commands on a server registered with Systems Manager have a price.
+- Azure: an AKS Automatic cluster has a price, and so has Microsoft Defender for SQL and for Storage where a resource turns it on.
+- Google Cloud: packet mirroring is priced from the usage file.
+- A plan made with version 3 or 4 of the `azurerm` provider has a price for `azurerm_app_service_plan` and the other types that newer versions removed.
+- A Kubernetes namespace, secret or role counts as free. A Helm release or a manifest is named with the reason it has no price.
 
 ### Fixed
 
