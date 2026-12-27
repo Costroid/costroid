@@ -2459,6 +2459,7 @@ types:
       storage_type: {from: StorageType, later: true}
     ignores:
       arn: "The template names no such value: AWS tells it after the deployment."
+      customer_owned_ip_enabled: "AWS::RDS::DBInstance has no such property."
       blue_green_update: "CloudFormation has no blue/green update of an instance."
     unread:
       - {name: "copy of the backups", when: {AutomaticBackupReplicationRegion: stated}, reason: "The backups it copies to another Region are not priced yet."}
