@@ -53,6 +53,6 @@ components:
     unit: GiB-Months
     when: 'schedule && place.contains("-")'
     where_starts:
-      description: '"Storage PD Snapshot in "'
+      description: '"Storage PD Snapshot"'
     unsold: '"snapshot storage"'
     quantity: 'usage("stored_gb")'

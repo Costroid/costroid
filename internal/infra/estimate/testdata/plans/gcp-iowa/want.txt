@@ -1,10 +1,36 @@
-month 2026-12, 744 hours; before 0, after 92.10444
+month 2026-12, 744 hours; before 0, after 1435.18464
+google_compute_address.spare
+  after unused static address: 744 Hours x 0.0172 USD = 12.7968 USD, 66A2-68EA-56BE0 in us-central1, complete
+  note on unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
+google_compute_disk.ledger
+  after capacity: 500 GiB-Months x 0.166 USD = 83 USD, 165B-942F-F3450 in us-central1, complete
+  after provisioned iops: 10000 Months x 0.093 USD = 930 USD, DCA4-F1BE-57C40 in us-central1, complete
+google_compute_image.base
+  after stored image: 8 GiB-Months x 0.0672 USD = 0.5376 USD, DAA2-253C-66800 in us-central1, assumed_usage: stored_gb is 8, from the usage file's google_compute_image.base
+google_compute_instance.cache["SPOT"]
+  after vcpus: 2976 Hours x 0.0112 USD = 33.3312 USD, D498-1ECA-87C10 in us-central1, complete
+  after memory: 11160 GiB-Hours x 0.0015 USD = 16.74 USD, 5451-0A15-01230 in us-central1, complete
+  after boot disk: 20 GiB-Months x 0.121 USD = 2.42 USD, 6AE1-525F-8B800 in us-central1, complete
+  after local ssd: 375 GiB-Months x 0.062 USD = 23.25 USD, E725-3CC5-D4BE0 in us-central1, complete
+  left out internet data transfer: us-central1 sells no data transfer from there to Western Europe
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance.cache["STANDARD"]
+  after vcpus: 2976 Hours x 0.0411 USD = 122.3136 USD, 2E27-4F75-95CD0 in us-central1, complete
+  after memory: 11160 GiB-Hours x 0.0055 USD = 61.38 USD, 6C71-E844-38BC0 in us-central1, complete
+  after boot disk: 20 GiB-Months x 0.121 USD = 2.42 USD, 6AE1-525F-8B800 in us-central1, complete
+  after local ssd: 375 GiB-Months x 0.125 USD = 46.875 USD, 62AF-A39E-269B0 in us-central1, complete
+  left out internet data transfer: us-central1 sells no data transfer from there to Western Europe
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_compute_instance.web
   after vcpus: 1488 Hours x 0.0263 USD = 39.1344 USD, CF4E-A0C7-E3BF0 in us-central1, complete
   after memory: 5952 GiB-Hours x 0.00352 USD = 20.95104 USD, F449-33EC-A5EF0 in us-central1, complete
   after boot disk: 20 GiB-Months x 0.121 USD = 2.42 USD, 6AE1-525F-8B800 in us-central1, complete
   left out internet data transfer: us-central1 sells no data transfer from there to Western Europe
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_snapshot.ledger
+  after stored data: 120 GiB-Months x 0.0668 USD = 8.016 USD, 817F-F5A3-514E0 in us-central1, assumed_usage: stored_gb is 120, from the usage file's google_compute_snapshot.ledger
+  note on data transfer: A snapshot kept outside the region of its disk is also charged for the data sent there, by the GiB.
 google_firestore_database.orders
   after storage: 40 GiB-Months x 0.193 USD = 7.72 USD, 140B-ADDF-6A120 in us-central1, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, stored_gb is 40, from the usage file's google_firestore_database.orders
   after document reads: 12000000 Units x 0.00000037 USD = 4.44 USD, 6A94-8525-876F0 in us-central1, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, document_reads is 12000000, from the usage file's google_firestore_database.orders

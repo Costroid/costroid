@@ -328,7 +328,9 @@ components:
     unit: GiB-Months
     when: 'told && cel.bind(t, machine, t in table("machine_ssd") || (own_scratch ? attr("scratch_disk", []).size() : ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH").size()) > 0)'
     where_starts:
-      description: 'cel.bind(t, machine, cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"))'
+      description: 'cel.bind(t, machine, cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs" : "SSD backed Local Storage"))'
+    where_without:
+      description: 'spot ? "" : "attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: 'cel.bind(t, machine, t in table("machine_ssd") ? int(table("machine_ssd")[t]) : own_scratch ? attr("scratch_disk", []).size() * attr("scratch_disk[0].size", 375) : cel.bind(l, ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH"), l.size() * (has(l[0].disk_size_gb) && int(l[0].disk_size_gb) > 0 ? int(l[0].disk_size_gb) : 375)))'

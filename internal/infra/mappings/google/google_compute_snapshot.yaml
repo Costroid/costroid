@@ -53,6 +53,6 @@ components:
     unit: GiB-Months
     when: 'place.contains("-")'
     where_starts:
-      description: 'archive ? "Regional Archive Snapshot Data Storage in " : "Storage PD Snapshot in "'
+      description: 'archive ? "Regional Archive Snapshot Data Storage in " : "Storage PD Snapshot"'
     unsold: '"snapshot storage"'
     quantity: 'usage("stored_gb")'

@@ -291,7 +291,9 @@ components:
     unit: GiB-Months
     when: 'cel.bind(t, attr("machine_type"), t in table("machine_ssd") || attr("scratch_disk", []).size() > 0)'
     where_starts:
-      description: 'cel.bind(t, attr("machine_type"), cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("ssd_sku")[k] : (known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"))'
+      description: 'cel.bind(t, attr("machine_type"), cel.bind(k, t in table("ssd_sku") ? t : t.split("-")[0], t in table("machine_ssd") && k in table("ssd_sku") ? ((known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("ssd_sku")[k] : (known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs" : "SSD backed Local Storage"))'
+    where_without:
+      description: '(known("scheduling[0].provisioning_model") && attr("scheduling[0].provisioning_model", "STANDARD") == "SPOT" || known("scheduling[0].preemptible") && attr("scheduling[0].preemptible", false)) ? "" : "attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: 'cel.bind(t, attr("machine_type"), t in table("machine_ssd") ? int(table("machine_ssd")[t]) : attr("scratch_disk", []).size() * attr("scratch_disk[0].size", 375))'

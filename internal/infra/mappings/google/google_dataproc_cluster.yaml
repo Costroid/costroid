@@ -139,7 +139,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && m_type in table("machine_ssd") || (known_later("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds", 0)) > 0) && m_sold'
     where_starts:
-      description: 'cel.bind(k, m_type in table("ssd_sku") ? m_type : m_type.split("-")[0], m_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+      description: 'cel.bind(k, m_type in table("ssd_sku") ? m_type : m_type.split("-")[0], m_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage")'
+    where_without:
+      description: '"attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: '(m_type in table("machine_ssd") ? int(table("machine_ssd")[m_type]) : 375 * (known_later("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].master_config[0].disk_config[0].num_local_ssds", 0))) * m_count'
@@ -185,7 +187,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && w_type in table("machine_ssd") || (known_later("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds", 0)) > 0) && w_sold'
     where_starts:
-      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage in")'
+      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? table("ssd_sku")[k] : "SSD backed Local Storage")'
+    where_without:
+      description: '"attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: '(w_type in table("machine_ssd") ? int(table("machine_ssd")[w_type]) : 375 * (known_later("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].worker_config[0].disk_config[0].num_local_ssds", 0))) * w_count'
@@ -231,7 +235,9 @@ components:
     unit: GiB-Months
     when: '(told && !flexible && w_type in table("machine_ssd") || (known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds", 0)) > 0) && x_sold'
     where_starts:
-      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in")'
+      description: 'cel.bind(k, w_type in table("ssd_sku") ? w_type : w_type.split("-")[0], w_type in table("machine_ssd") && k in table("ssd_sku") ? (spot ? "Spot Preemptible " : "") + table("ssd_sku")[k] : spot ? "SSD backed Local Storage attached to Spot Preemptible VMs" : "SSD backed Local Storage")'
+    where_without:
+      description: 'spot ? "" : "attached to Spot"'
     where_not_ending:
       description: '"Galaxy Frankfurt"'
     quantity: '(w_type in table("machine_ssd") ? int(table("machine_ssd")[w_type]) : 375 * (known_later("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") ? attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds") : attr("cluster_config[0].preemptible_worker_config[0].disk_config[0].num_local_ssds", 0))) * x_count'
