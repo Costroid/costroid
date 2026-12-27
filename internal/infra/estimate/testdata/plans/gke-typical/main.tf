@@ -78,3 +78,14 @@ resource "google_container_cluster" "tools" {
     }
   }
 }
+
+# An N4 machine takes no Persistent Disk.
+resource "google_container_node_pool" "hyperdisk" {
+  name       = "hyperdisk"
+  cluster    = google_container_cluster.prod.id
+  location   = "europe-west3"
+  node_count = 1
+  node_config {
+    machine_type = "n4-standard-4"
+  }
+}

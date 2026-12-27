@@ -120,3 +120,19 @@ resource "google_dataproc_cluster" "steady" {
     }
   }
 }
+
+# An N4 machine takes no Persistent Disk.
+resource "google_dataproc_cluster" "hyperdisk" {
+  name   = "hyperdisk"
+  region = "europe-west3"
+  cluster_config {
+    master_config {
+      num_instances = 1
+      machine_type  = "n4-standard-4"
+    }
+    worker_config {
+      num_instances = 2
+      machine_type  = "n4-standard-4"
+    }
+  }
+}

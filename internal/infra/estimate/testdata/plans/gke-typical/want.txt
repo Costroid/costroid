@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 4980.41104
+month 2026-12, 744 hours; before 0, after 5921.28208
 google_container_cluster.prod
   after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
   left out data transfer: Data transfer depends on traffic the plan does not state.
@@ -29,4 +29,10 @@ google_container_node_pool.general
   after boot disks: 1200 GiB-Months x 0.3 USD = 360 USD, 378C-9DAC-0A5A0 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_container_node_pool.hyperdisk
+  after vcpus: 8928 Hours x 0.0658 USD = 587.4624 USD, E894-F9B8-3B410 in europe-west3, complete
+  after memory: 35712 GiB-Hours x 0.00872 USD = 311.40864 USD, 30F0-45DF-F7890 in europe-west3, complete
+  after boot disks: 300 GiB-Months x 0.14 USD = 42 USD, 3AEC-A178-88B20 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to hyperdisk-balanced: GKE makes hyperdisk-balanced boot disks for this machine type when the plan names no type, node_config[0].disk_size_gb defaulted to 100: GKE makes 100 GiB boot disks when the plan names no size
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
