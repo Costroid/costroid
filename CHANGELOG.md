@@ -11,6 +11,12 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - Google Cloud, more than before: most resources in us-central1, us-east1 and us-west1, which had no price; Hyperdisk Balanced disks; a Spanner instance that scales by itself and names no edition; a connection of Integration Connectors that names no nodes; the forwarding rules of a second project; a sole-tenant node group that states only `min_nodes`; and a NetApp replication between regions.
 - Google Cloud, less than before: a stopped VM or Cloud SQL instance, a Cloud SQL instance on Hyperdisk, a GKE pool on sole-tenant nodes, a delayed Cloud Run job, a `c2d-highcpu-56`, and a static address that is IPv6 or in use on a VM made from a template.
 - Google Cloud, more or less: a GKE node with a `boot_disk` block or of the C4, N4 and N4D series, and a secondary worker of Dataproc.
+- AWS, more than before: what an Infrequent Access log group keeps; a Redshift cluster that states more than one node and `cluster_type = "single-node"`; a vector or NextGen collection of OpenSearch Serverless; a scaling policy whose metric math reads a period under a minute; a broker whose deployment is written in small letters; and what had no price until now, as a Direct Connect port in many locations or a Glue job on `G.025X`.
+- AWS, less than before: an Auto Scaling group in a Capacity Block, an EBS volume on an Outpost, a paused App Runner service, an instance of a host resource group that states no tenancy, and a member of a MemoryDB multi-Region cluster that states no engine. A Security Lake source that names one other Region can cost more or less.
+- Azure, more than before: the storage of a Hyperscale database, at 2.5 times the earlier price; a Hyperscale elastic pool that states no replica count; an elastic pool with `max_size_bytes`; a disk that several machines share; an App Service plan with zone balancing, at two instances or more; and a VPN gateway of the two largest sizes with many tunnels or clients.
+- Azure, less than before: a standby replica of a SQL database, Windows nodes of AKS under Azure Hybrid Benefit, an AKS cluster that is given its public addresses, a VM whose OS disk the plan makes apart, and a file share on the provisioned v2 model, which is now named as not priced.
+- Azure, more or less: what an autoscale setting scales. A setting that is off counts for nothing, and one on a Service Bus Premium namespace or an API Management instance now sets its units. So do a machine learning compute cluster in a region of its own and a virtual hub with no virtual WAN.
+- Some estimates keep their amount and are no longer complete, because they name a charge that they left out before, or a value that they assume. Each is under "Fixed". A policy that asks for a complete estimate can give another answer.
 - Build Google Cloud's prices again with `costroid prices build`. A bundle built by an earlier version still lacks the prices of the three American regions.
 
 ### Added
@@ -51,11 +57,46 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - Tier 1 networking, flex-start and `max_run_duration` of a VM are named, and so are the external addresses of GKE nodes, confidential nodes, node auto-provisioning and the driver nodes of Dataproc.
 - The vCPUs and memory of a GKE pool on sole-tenant nodes are no longer priced twice. A sole-tenant node group that scales and states no size is priced at its `min_nodes`.
 - `c2d-highcpu-56` has 112 GiB of memory, as Google prices it.
+- AWS: SQL Server on RDS classes such as `db.m7i` and `db.r7i` names the licences of SQL Server and Windows as not priced. AWS bills them apart from the instance there.
+- AWS: what a log group of the Infrequent Access class keeps has the price of the Standard class, as AWS bills it.
+- AWS: a Direct Connect port has a price in the locations where AWS's list states no operation for it, and an ActiveMQ pair on `mq.m5` in us-east-1.
+- AWS: `deployment_mode` of a broker is read in small letters too. A pair had the price of one broker.
+- AWS: a Redshift cluster has the price of all the nodes in `number_of_nodes`, whatever `cluster_type` says.
+- AWS: a consumer of a Kinesis stream that states no mode has a price, and so have a Glue job on `G.025X` workers and a Spot fleet whose overrides state no weight.
+- AWS: a Metrics Insights query may break its line after `SELECT`.
+- AWS: a member of a MemoryDB multi-Region cluster that states no engine has the price of Valkey.
+- AWS: an EBS volume on an Outpost is part of what the Outpost costs, and an instance of a host resource group part of what its hosts cost.
+- AWS: a KMS key or replica that is rotated on demand has a price for the versions this adds, once the usage file states `key_rotations`.
+- AWS: a Storage Lens dashboard with the expanded prefixes report has a price. It was called free.
+- AWS: a group in a Capacity Block has no On-Demand hours, because the block is paid for up front. A Trainium instance no longer asks for CPU credits.
+- AWS: a scaling policy that reads its metrics more often than once a minute has the price of high-resolution alarms, in metric math too.
+- AWS: a Security Lake source that names one Region has that Region's price, and a paused App Runner service has none for memory.
+- AWS: a vector collection of OpenSearch Serverless has compute of its own, and a NextGen collection has the price of hot storage.
+- AWS: the two CloudWatch add-ons of EKS, X-Ray insights, automation tasks of Systems Manager, a VPC endpoint of the `Tunnel` type and a dedicated log volume of RDS are named as not priced. Some were called free.
+- AWS: an RDS proxy in front of serverless instances and an in-memory feature store of SageMaker name the least that AWS bills them for, and an RDS instance on an Outpost says that its hours cost less there.
+- AWS: three families of free types name the resource that pays.
+- AWS: an endpoint or a load balancer whose subnets are the list of a whole resource, such as `aws_subnet.private[*].id`, says that it may take fewer than are counted. A plan writes a part of the list in the same way. Where the plan states the ids, only those are counted.
+- Azure: a Hyperscale database has the price of its storage for databases made since November 2023. The estimate took the older one, which is 60% lower. A Hyperscale elastic pool that states no replica count has the one replica Azure gives it.
+- Azure: an elastic pool whose size stands in `max_size_bytes` pays for the storage past what it includes. A standby replica of a SQL database pays no SQL Server licence.
+- Azure: an Ultra or Premium SSD v2 disk that several machines share pays for its read-only IOPS and throughput.
+- Azure: tunnels past ten and clients past 128 have a price on `VpnGw4AZ` and `VpnGw5AZ`.
+- Azure: an App Service plan with zone balancing has two instances or more, as Azure charges it, and so have the always ready instances of a Flex Consumption app in one.
+- Azure: a workspace of a dedicated Log Analytics cluster pays for the data it keeps, once the usage file states it. One that a linked service joins to a cluster says that the cluster pays for the data it takes in.
+- Azure: Windows nodes of AKS under Azure Hybrid Benefit cost what Linux nodes cost, and an AKS cluster that is given its public addresses is not charged for one more.
+- Azure: the OS disk of a VM is counted once where the plan makes it as an `azurerm_managed_disk`.
+- Azure: a file share on the provisioned v2 model is named as not priced. It was priced by its use, which is another model.
+- Azure: a metric alert on several resource groups waits for `time_series` in the usage file. Each group was counted as one resource.
+- Azure: an autoscale setting with `enabled = false` no longer sets a count. One that is on sets the units of a Service Bus Premium namespace, and of an API Management instance in its main location. The usage file's `units` can state the average.
+- Azure: a machine learning compute cluster is priced in its own region, and a virtual hub with no virtual WAN as the Route Server it is.
+- Azure: a VM whose size the price list states at zero is named as not priced. Ten sizes of the M series in East US were priced at nothing.
+- Azure: these are named as not priced: the nodes of an AKS pool that scales from zero; the NAT gateway and application gateway AKS makes, and Advanced Container Networking Services; the encryption of a confidential VM's OS disk; Policy Analytics of a firewall policy; the accelerated logs of a MySQL server on the General Purpose tier; what runs on a Fabric capacity of `F0`; and the NAT gateway of a Databricks workspace in the network Azure makes for it.
+- Azure: a WAF gateway says that Azure charges it less in a network with DDoS protection, and a Databricks workspace on the Standard tier that Azure has ended the tier.
 
 ### How we checked it
 
 - 127 published examples of Terraform, from 56 public repositories, were planned without a cloud account and priced before and after. None stopped the command. 19 of them have more priced lines, and no line that had a price changed.
 - The ten most expensive of them were worked out by hand from the price lists of AWS and Azure, and agree to the cent. Google's list needs a key, so no amount of Google's was checked this way.
+- Every AWS type with a price was worked out by hand from AWS's own price list, for one ordinary resource and one unusual one, on plans of version 6.75.0 of the provider. Every Azure type was worked out in the same way, with the rows of Azure's price list that we held. Nothing was applied, and no bill was compared.
 - The price rules of all 172 Google Cloud types with a price were read against Google's own pages, each with one ordinary resource and one unusual one worked out by hand. The amounts in our tests are invented. We have not yet compared an estimate with Google's live price list.
 
 ## 1.0.0-alpha.72 (2026-12-29)
