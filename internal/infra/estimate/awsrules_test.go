@@ -413,3 +413,23 @@ func TestALogSourceOfOneOtherRegionIsPricedThere(t *testing.T) {
 		t.Errorf("a source of another Region costs %s and leaves out %v", month, named)
 	}
 }
+
+// TestAGroupWithInsightsAndAnAutomationTaskAreNotFree names two settings that
+// AWS bills for on types that cost nothing without them.
+func TestAGroupWithInsightsAndAnAutomationTaskAreNotFree(t *testing.T) {
+	f := newFixture(t)
+	for _, c := range []struct {
+		address, after string
+		want           bool
+	}{
+		{"aws_xray_group.main", `{"group_name": "main", "insights_configuration": [{"insights_enabled": true}]}`, false},
+		{"aws_xray_group.main", `{"group_name": "main", "insights_configuration": [{"insights_enabled": false}]}`, true},
+		{"aws_ssm_maintenance_window_task.main", `{"task_type": "AUTOMATION", "task_arn": "AWS-StopEC2Instance"}`, false},
+		{"aws_ssm_maintenance_window_task.main", `{"task_type": "RUN_COMMAND", "task_arn": "AWS-RunShellScript"}`, true},
+	} {
+		result := estimateOf(t, f, planText(planning{c.address, "create", "", c.after, "", ""}), &usage.File{})
+		if got := result.Resources[0].Free != ""; got != c.want {
+			t.Errorf("%s with %s is free: %v, want %v", c.address, c.after, got, c.want)
+		}
+	}
+}
