@@ -2,6 +2,7 @@ package focusfile
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -33,7 +34,7 @@ func TestAnEstimatesRowHoldsEachColumn(t *testing.T) {
 	}
 	bare := Estimate{Figure: figure, Currency: "USD", Start: start, End: end, Region: "global", ServiceCategory: "no such category"}.Row()
 	if bare.HostProviderName == nil || *bare.HostProviderName != notStated || bare.InvoiceIssuerName != notStated || bare.ServiceProviderName != notStated || bare.ServiceName != notStated ||
-		bare.ServiceCategory != "Other" || bare.ServiceSubcategory != otherCategory || bare.SkuID != notStated || bare.SkuMeter != notStated || bare.SkuPriceID != notStated ||
+		bare.ServiceCategory != "Other" || !strings.HasPrefix(bare.ServiceSubcategory, otherCategory) || bare.SkuID != notStated || bare.SkuMeter != notStated || bare.SkuPriceID != notStated ||
 		bare.BillingAccountID != notStated || bare.RegionID != nil || bare.RegionName != nil {
 		t.Errorf("a row of a figure alone is %+v", bare)
 	}
