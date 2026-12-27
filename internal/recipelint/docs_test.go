@@ -25,6 +25,7 @@ const (
 	installPage         = "../../docs/install.md"
 	listingTemplate     = "../../marketplace/README.md"
 	changelogPath       = "../../CHANGELOG.md"
+	olderReleasesPath   = "../../CHANGELOG-before-alpha.60.md"
 	docsDir             = "../../docs"
 	releaseWorkflowFile = "../../.github/workflows/release.yml"
 	// buildWorkflowFile builds the files release.yml publishes.
@@ -497,6 +498,7 @@ func TestListingNamesItsReleaseFirst(t *testing.T) {
 	}
 }
 
+// changelogEntry is one release of CHANGELOG.md or CHANGELOG-before-alpha.60.md.
 type changelogEntry struct {
 	version string
 	date    string
@@ -506,7 +508,7 @@ type changelogEntry struct {
 func changelogEntries(t *testing.T) []changelogEntry {
 	t.Helper()
 	var entries []changelogEntry
-	for _, line := range strings.Split(read(t, changelogPath), "\n") {
+	for _, line := range strings.Split(read(t, changelogPath)+"\n"+read(t, olderReleasesPath), "\n") {
 		if !strings.HasPrefix(line, "## ") {
 			continue
 		}
@@ -583,10 +585,11 @@ func tagProblems(entries []changelogEntry, tags map[string]string, landed bool) 
 	return problems, waiting
 }
 
-// TestChangelogMatchesTags holds CHANGELOG.md to the release tags: one entry
-// per tag, newest first, each dated by its tag in UTC. An entry newer than
-// every tag may precede its tag, as tagProblems says. The check job runs this
-// test once more with -v, so its log names the releases that wait.
+// TestChangelogMatchesTags holds CHANGELOG.md, and CHANGELOG-before-alpha.60.md
+// after it, to the release tags: one entry per tag, newest first, each dated by
+// its tag in UTC. An entry newer than every tag may precede its tag, as
+// tagProblems says. The check job runs this test once more with -v, so its log
+// names the releases that wait.
 func TestChangelogMatchesTags(t *testing.T) {
 	entries := changelogEntries(t)
 	if len(entries) == 0 {

@@ -581,7 +581,23 @@ func htmlSize(text string) int {
 
 var cellPadding = regexp.MustCompile(` {2,}`)
 
-// TestGitHubShowsEveryPage holds each page of docs/ to a size GitHub shows.
+// largestChangelog is what a file of the changelog stays under. The changelog
+// makes more HTML of its text than a page of docs/ does: GitHub showed none of
+// its versions over 243,000 bytes.
+const largestChangelog = 242_000
+
+// changelogs are CHANGELOG.md and the files that hold its older releases.
+func changelogs(t *testing.T) []string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(repositoryRoot, "CHANGELOG*.md"))
+	if err != nil || len(files) < 2 {
+		t.Fatalf("the changelog is %q: %v", files, err)
+	}
+	return files
+}
+
+// TestGitHubShowsEveryPage holds each page of docs/ and the changelog to a size
+// GitHub shows.
 func TestGitHubShowsEveryPage(t *testing.T) {
 	pages, err := filepath.Glob(filepath.Join(repositoryRoot, "docs", "*.md"))
 	if err != nil || len(pages) == 0 {
@@ -590,6 +606,11 @@ func TestGitHubShowsEveryPage(t *testing.T) {
 	for _, page := range pages {
 		if size := htmlSize(readFile(t, page)); size > largestPage {
 			t.Errorf("docs/%s makes about %d bytes of HTML, over %d: move a section to a page of its own", filepath.Base(page), size, largestPage)
+		}
+	}
+	for _, page := range changelogs(t) {
+		if size := len(readFile(t, page)); size > largestChangelog {
+			t.Errorf("%s holds %d bytes, over %d: move its oldest releases to a file of their own", filepath.Base(page), size, largestChangelog)
 		}
 	}
 }
@@ -688,14 +709,14 @@ func anchors(text string) map[string]bool {
 	return found
 }
 
-// TestDocsRelativeLinksResolve holds every link from the README or a page of
-// docs/ to a file of this tree to a file that exists, and a fragment to a
-// heading of that file.
+// TestDocsRelativeLinksResolve holds every link from the README, the changelog
+// or a page of docs/ to a file of this tree to a file that exists, and a
+// fragment to a heading of that file.
 func TestDocsRelativeLinksResolve(t *testing.T) {
 	checked := 0
 	// Hundreds of links go to one page, whose headings are read once.
 	headings := map[string]map[string]bool{}
-	for _, page := range slices.Concat([]string{filepath.Join(repositoryRoot, "README.md")}, readerFiles(t, "docs")) {
+	for _, page := range slices.Concat([]string{filepath.Join(repositoryRoot, "README.md")}, changelogs(t), readerFiles(t, "docs")) {
 		text := readFile(t, page)
 		for _, link := range relativeLink.FindAllStringSubmatch(fencedBlock.ReplaceAllString(text, ""), -1) {
 			path, fragment, _ := strings.Cut(link[1], "#")

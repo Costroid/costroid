@@ -234,7 +234,10 @@ func TestModuleChangelogListsItsReleases(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(releases) == 0 || !slices.IsSortedFunc(releases, func(a, b release) int { return strings.Compare(b.date, a.date) }) {
-		t.Errorf("CHANGELOG.md lists %d releases, newest first by date expected: %v", len(releases), releases)
+		t.Errorf("the changelog lists %d releases, newest first by date expected: %v", len(releases), releases)
+	}
+	if first := releases[len(releases)-1].version; first != "1.0.0-alpha.1" {
+		t.Errorf("the changelog's first release reads %s: the releases of CHANGELOG-before-alpha.60.md are missing", first)
 	}
 }
 
