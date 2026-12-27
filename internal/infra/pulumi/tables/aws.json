@@ -8567,7 +8567,10 @@
    "as": "aws_ssm_maintenance_window_target"
   },
   "aws:ssm/maintenanceWindowTask:MaintenanceWindowTask": {
-   "as": "aws_ssm_maintenance_window_task"
+   "as": "aws_ssm_maintenance_window_task",
+   "kinds": {
+    "task_type": "string"
+   }
   },
   "aws:ssm/parameter:Parameter": {
    "as": "aws_ssm_parameter",
@@ -10367,7 +10370,17 @@
    "as": "aws_xray_encryption_config"
   },
   "aws:xray/group:Group": {
-   "as": "aws_xray_group"
+   "as": "aws_xray_group",
+   "kinds": {
+    "insights_configuration": "list",
+    "insights_configuration[].insights_enabled": "bool"
+   },
+   "one": [
+    "insights_configuration"
+   ],
+   "computed": [
+    "insights_configuration"
+   ]
   },
   "aws:xray/resourcePolicy:ResourcePolicy": {
    "as": "aws_xray_resource_policy"
