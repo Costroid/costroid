@@ -60,6 +60,7 @@ aws_db_proxy_target.app
   unsupported: proxy: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply; proxy of serverless instances: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply
   left out proxy: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply
   left out proxy of serverless instances: instance_class of one aws_rds_cluster_instance that refers to the aws_rds_cluster of db_cluster_identifier is not known until apply
+  note on least use of serverless instances: AWS bills a proxy of Serverless v2 instances for 8 capacity units at every hour at least. Where the usage file states fewer hours, the proxy costs more than the estimate says.
 aws_db_proxy_target.class
   unsupported: instance: instance_class of the aws_db_instance that db_instance_identifier refers to decides, and is not known until apply; proxy: vcpus is not set in the usage file, so the quantity is not known; the price is USD 0.859 per unit Hours
   left out instance: instance_class of the aws_db_instance that db_instance_identifier refers to decides, and is not known until apply

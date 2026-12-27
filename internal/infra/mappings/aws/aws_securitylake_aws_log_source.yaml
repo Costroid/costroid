@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-22
     for: the store is billed by S3
     quote: "Your data is stored in Amazon Simple Storage Service (Amazon S3) and standard Amazon S3 charges apply."
+  - url: https://docs.aws.amazon.com/security-lake/latest/APIReference/API_AwsLogSourceConfiguration.html
+    retrieved: 2026-12-27
+    for: a source is of the Regions it names
+    quote: "Specify the Regions where you want to enable Security Lake."
 usage:
   ingested_gb:
     kind: number
@@ -27,7 +31,7 @@ usage:
     description: The gigabytes of the source that Security Lake takes in in a month, over all the accounts and Regions the source names.
 let:
   source: 'attr("source[0].source_name")'
-location: region()
+location: 'attr("source[0].regions", []).size() == 1 ? string(attr("source[0].regions")[0]) : region()'
 by_use: 'true'
 not_priced:
   - name: regions of the source

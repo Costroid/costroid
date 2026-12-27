@@ -19,6 +19,7 @@ aws_db_proxy_default_target_group.sqlserver
   free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
 aws_db_proxy_target.elastic
   after proxy of serverless instances: 9000.5 ACU-Hours x 0.036 USD = 324.018 USD, PRXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: acu_hours is 9000.5, from the usage file's aws_db_proxy_target.elastic
+  note on least use of serverless instances: AWS bills a proxy of Serverless v2 instances for 8 capacity units at every hour at least. Where the usage file states fewer hours, the proxy costs more than the estimate says.
 aws_db_proxy_target.old
   after proxy: 5952 Hours x 0.859 USD = 5112.768 USD, PRXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_db_instance that db_instance_identifier refers to, so engine defaulted to mysql, vcpus is 8, from the usage file's aws_db_proxy_target.old
 aws_db_proxy_target.old_cluster

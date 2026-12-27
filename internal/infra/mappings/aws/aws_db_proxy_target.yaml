@@ -85,6 +85,10 @@ not_priced:
     note: true
     when: 'single && ref_attr("db_instance_identifier", "aws_db_instance", "multi_az", false)'
     reason: AWS does not say whether the standby of a Multi-AZ instance counts. The estimate counts the instance alone.
+  - name: least use of serverless instances
+    note: true
+    when: 'aurora && classes.exists(c, c == "db.serverless") && usage_stated("acu_hours")'
+    reason: AWS bills a proxy of Serverless v2 instances for 8 capacity units at every hour at least. Where the usage file states fewer hours, the proxy costs more than the estimate says.
 components:
   - name: instance
     service: AmazonRDS

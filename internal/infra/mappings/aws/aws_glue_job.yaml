@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: an R worker has as many DPUs with twice the memory, which are billed at a price of their own
     quote: "2 M-DPU (8 vCPUs, 64 GB memory)"
+  - url: https://docs.aws.amazon.com/glue/latest/dg/add-job.html
+    retrieved: 2026-12-27
+    for: the capacity of a G.025X worker
+    quote: "Each worker maps to 0.25 DPU (2 vCPUs, 4 GB of memory)"
 usage:
   run_minutes:
     kind: number
@@ -39,18 +43,19 @@ usage:
     description: For a Python shell job, the DPU-hours of its runs in a month. Such a job has 0.0625 of a DPU, or 1, as max_capacity says.
 tables:
   workers:
-    description: The DPUs of each type of worker.
+    description: The quarters of a DPU of each type of worker.
     values:
-      G.1X: "1"
-      G.2X: "2"
-      G.4X: "4"
-      G.8X: "8"
-      G.12X: "12"
-      G.16X: "16"
-      R.1X: "1"
-      R.2X: "2"
-      R.4X: "4"
-      R.8X: "8"
+      G.025X: "1"
+      G.1X: "4"
+      G.2X: "8"
+      G.4X: "16"
+      G.8X: "32"
+      G.12X: "48"
+      G.16X: "64"
+      R.1X: "4"
+      R.2X: "8"
+      R.4X: "16"
+      R.8X: "32"
 let:
   worker: 'stands("worker_type", "max_capacity") ? attr("worker_type") : ""'
   memory: 'worker.startsWith("R.")'
@@ -58,7 +63,7 @@ let:
   ray: 'attr("command[0].name", "glueetl") == "glueray"'
   shell: 'attr("command[0].name", "glueetl") == "pythonshell"'
   sixth: 'stands("glue_version") && double(attr("glue_version")) >= 6.0'
-  dpus: 'usage_stated("dpus") ? usage("dpus") : stands("max_capacity", "worker_type", "number_of_workers") ? attr("max_capacity") : worker in table("workers") && stands("number_of_workers", "max_capacity") ? attr("number_of_workers") * int(table("workers")[worker]) : usage("dpus")'
+  quarters: 'usage_stated("dpus") ? 4 * usage("dpus") : stands("max_capacity", "worker_type", "number_of_workers") ? 4 * attr("max_capacity") : worker in table("workers") && stands("number_of_workers", "max_capacity") ? attr("number_of_workers") * int(table("workers")[worker]) : 4 * usage("dpus")'
 location: region()
 by_use: 'true'
 not_priced:
@@ -83,8 +88,8 @@ components:
     when: '!ray && !shell && !flex && !memory'
     where_ends:
       usageType: 'sixth ? "ETL-DPU-Hour-Gen2" : "ETL-DPU-Hour"'
-    quantity: 'usage("run_minutes") * dpus'
-    per: "60"
+    quantity: 'usage("run_minutes") * quarters'
+    per: "240"
   - name: shell job runs
     service: AWSGlue
     class: ondemand
@@ -102,8 +107,8 @@ components:
     when: '!ray && flex'
     where_ends:
       usageType: 'sixth ? "ETL-Flex-DPU-Hour-Gen2" : "ETL-Flex-DPU-Hour"'
-    quantity: 'usage("run_minutes") * dpus'
-    per: "60"
+    quantity: 'usage("run_minutes") * quarters'
+    per: "240"
   - name: job runs with more memory
     service: AWSGlue
     class: ondemand
@@ -112,5 +117,5 @@ components:
     when: '!ray && !flex && memory'
     where_ends:
       usageType: 'sixth ? "ETL-M-DPU-Hour-Gen2" : "ETL-M-DPU-Hour"'
-    quantity: 'usage("run_minutes") * dpus'
-    per: "60"
+    quantity: 'usage("run_minutes") * quarters'
+    per: "240"

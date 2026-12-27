@@ -65,7 +65,7 @@ components:
     class: ondemand
     category: Security
     unit: Keys
-    when: attr("enable_key_rotation")
+    when: 'usage_stated("key_rotations") || attr("enable_key_rotation")'
     where:
       usageType: region() + "-KMS-Keys"
     quantity: math.least(usage("key_rotations"), 2)

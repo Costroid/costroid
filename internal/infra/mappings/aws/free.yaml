@@ -7,6 +7,22 @@ provider: hashicorp/aws
 provider_version: 6.75.0
 groups:
   - source:
+      url: https://aws.amazon.com/cloudwatch/pricing/
+      retrieved: 2026-12-27
+      for: a group is free, and one that turns insights on is billed for the traces they read
+      quote: "Monthly Insights Traces Processed Charges = 148,800 traces * $0.000001 = $0.15"
+    unless: ["insights_configuration[0].insights_enabled"]
+    types:
+      - aws_xray_group
+  - source:
+      url: https://aws.amazon.com/systems-manager/pricing/
+      retrieved: 2026-12-27
+      for: a task is free, and one that runs an automation is billed for its steps
+      quote: "Each step is charged at $0.002 per step."
+    unless: [task_type=AUTOMATION]
+    types:
+      - aws_ssm_maintenance_window_task
+  - source:
       url: https://raw.githubusercontent.com/awsdocs/iam-user-guide/main/doc_source/introduction.md
       retrieved: 2026-12-21
       for: IAM is free, with the users, groups, roles, policies and credentials it holds
@@ -473,16 +489,30 @@ groups:
       retrieved: 2026-12-22
       for: the product families of OpenSearch Service's price list, none of which is a policy or a sign-in setting
       quote: "Amazon OpenSearch Service Ingestion [...] Amazon OpenSearch Service Instance [...] Amazon OpenSearch Service Serverless [...] Amazon OpenSearch Service Volume"
-    part_of: aws_opensearch_domain
+    part_of: aws_opensearchserverless_collection
     types:
-      - aws_elasticsearch_domain_policy
-      - aws_elasticsearch_domain_saml_options
-      - aws_opensearch_domain_policy
-      - aws_opensearch_domain_saml_options
       - aws_opensearchserverless_access_policy
       - aws_opensearchserverless_lifecycle_policy
       - aws_opensearchserverless_security_config
       - aws_opensearchserverless_security_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonES/20261210175508/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of OpenSearch Service's price list, none of which is a policy or a sign-in setting
+      quote: "Amazon OpenSearch Service Ingestion [...] Amazon OpenSearch Service Instance [...] Amazon OpenSearch Service Serverless [...] Amazon OpenSearch Service Volume"
+    part_of: aws_elasticsearch_domain
+    types:
+      - aws_elasticsearch_domain_policy
+      - aws_elasticsearch_domain_saml_options
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonES/20261210175508/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of OpenSearch Service's price list, none of which is a policy or a sign-in setting
+      quote: "Amazon OpenSearch Service Ingestion [...] Amazon OpenSearch Service Instance [...] Amazon OpenSearch Service Serverless [...] Amazon OpenSearch Service Volume"
+    part_of: aws_opensearch_domain
+    types:
+      - aws_opensearch_domain_policy
+      - aws_opensearch_domain_saml_options
   - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesis/20261210175517/eu-central-1/index.csv
       retrieved: 2026-12-22
@@ -496,6 +526,15 @@ groups:
       retrieved: 2026-12-22
       for: the groups of prices in MSK's price list, none of which is a configuration, a policy, a secret, a topic or a plugin; the partitions of a topic are billed through a serverless cluster
       quote: "Broker [...] Storage [...] Serverless [...] Connect [...] Connectivity [...] Replicator"
+    part_of: aws_mskconnect_connector
+    types:
+      - aws_mskconnect_custom_plugin
+      - aws_mskconnect_worker_configuration
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261207033816/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of prices in MSK's price list, none of which is a configuration, a policy, a secret, a topic or a plugin; the partitions of a topic are billed through a serverless cluster
+      quote: "Broker [...] Storage [...] Serverless [...] Connect [...] Connectivity [...] Replicator"
     part_of: aws_msk_cluster
     types:
       - aws_msk_cluster_policy
@@ -503,8 +542,6 @@ groups:
       - aws_msk_scram_secret_association
       - aws_msk_single_scram_secret_association
       - aws_msk_topic
-      - aws_mskconnect_custom_plugin
-      - aws_mskconnect_worker_configuration
   - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv
       retrieved: 2026-12-22
@@ -867,7 +904,6 @@ groups:
       - aws_ssm_document
       - aws_ssm_maintenance_window
       - aws_ssm_maintenance_window_target
-      - aws_ssm_maintenance_window_task
   - source:
       url: https://aws.amazon.com/systems-manager/pricing/
       retrieved: 2026-12-22
@@ -956,7 +992,6 @@ groups:
       quote: "Traces Accessed [...] Traces Retrieved [...] Traces Scanned [...] Traces Stored"
     types:
       - aws_xray_encryption_config
-      - aws_xray_group
       - aws_xray_resource_policy
       - aws_xray_sampling_rule
   - source:
@@ -1261,9 +1296,9 @@ groups:
   - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
       retrieved: 2026-12-22
-      for: the usage types of the EKS price list, none of which is an add-on; the nodes pay for what it runs, and one of another vendor, as those with an underscore in their name are, can be charged for on AWS Marketplace
+      for: the usage types of the EKS price list, none of which is an add-on; the nodes pay for what it runs, and one of another vendor, as those with an underscore in their name are, can be charged for on AWS Marketplace. The two of CloudWatch turn on Container Insights and Network Flow Monitor, which CloudWatch bills
       quote: "AmazonEKS-Hours:perCluster [...] AmazonEKSCapabilities-ACK-Hours:perCapability [...] AmazonEKSHybridNodes-Hours:pervCPU"
-    unless: [addon_name~_, addon_name=instana-agent, addon_name=upwind]
+    unless: [addon_name~_, addon_name=amazon-cloudwatch-observability, addon_name=aws-network-flow-monitoring-agent, addon_name=instana-agent, addon_name=upwind]
     types:
       - aws_eks_addon
   - source:
@@ -1399,7 +1434,7 @@ groups:
       retrieved: 2026-12-22
       for: a dashboard of the free tier has no charge, and one of the advanced tier has
       quote: "S3 Storage Lens offers free tier metrics and advanced tier metrics, which you can upgrade to for an additional charge."
-    unless: ["storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_cost_optimization_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_data_protection_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_performance_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].detailed_status_code_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].activity_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_cost_optimization_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_data_protection_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_performance_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].detailed_status_code_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].prefix_level[0].storage_metrics[0].enabled", "storage_lens_configuration[0].data_export[0].cloud_watch_metrics[0].enabled"]
+    unless: ["storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_cost_optimization_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_data_protection_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_performance_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].detailed_status_code_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].activity_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_cost_optimization_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_data_protection_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_performance_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].detailed_status_code_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].prefix_level[0].storage_metrics[0].enabled", "storage_lens_configuration[0].expanded_prefixes_data_export", "storage_lens_configuration[0].data_export[0].cloud_watch_metrics[0].enabled"]
     types:
       - aws_s3control_storage_lens_configuration
   - source:

@@ -24,18 +24,27 @@ sources:
     retrieved: 2026-12-15
     for: io2 IOPS are priced in three tiers, the third above 64,000
     quote: "per provisioned IOPS-month for the first 32,000 IOPS and ... per provisioned IOPS from 32,001 to 64,000 IOPS"
+  - url: https://aws.amazon.com/outposts/rack/pricing/
+    retrieved: 2026-12-27
+    for: the storage of an Outpost is in its price
+    quote: "Pricing for EC2 instances, EBS, and S3 storage is shown below and includes delivery"
 location: location("availability_zone")
 usage:
   io_requests_millions:
     kind: number
     unit: million I/O requests
     description: The millions of I/O requests a magnetic (standard) volume serves in a month.
+not_priced:
+  - name: volume on an outpost
+    when: 'configured("outpost_arn")'
+    reason: A volume on an Outpost is part of what the Outpost costs.
 components:
   - name: storage
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: GB-Months
+    when: '!configured("outpost_arn")'
     where:
       Product Family: '"Storage"'
       Volume API Name: attr("type", "gp2")
@@ -47,7 +56,7 @@ components:
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: attr("type", "gp2") == "gp3" && attr("iops", 3000) > 3000
+    when: '!configured("outpost_arn") && attr("type", "gp2") == "gp3" && attr("iops", 3000) > 3000'
     where:
       Volume API Name: '"gp3"'
     where_ends:
@@ -58,7 +67,7 @@ components:
     class: ondemand
     category: Storage
     unit: GiBps-Months
-    when: attr("type", "gp2") == "gp3" && attr("throughput", 125) > 125
+    when: '!configured("outpost_arn") && attr("type", "gp2") == "gp3" && attr("throughput", 125) > 125'
     where:
       Volume API Name: '"gp3"'
     where_ends:
@@ -70,7 +79,7 @@ components:
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: attr("type", "gp2") == "io1"
+    when: '!configured("outpost_arn") && attr("type", "gp2") == "io1"'
     where:
       Volume API Name: '"io1"'
     where_ends:
@@ -81,7 +90,7 @@ components:
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: attr("type", "gp2") == "io2"
+    when: '!configured("outpost_arn") && attr("type", "gp2") == "io2"'
     where:
       Volume API Name: '"io2"'
     where_ends:
@@ -92,7 +101,7 @@ components:
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: attr("type", "gp2") == "io2" && attr("iops") > 32000
+    when: '!configured("outpost_arn") && attr("type", "gp2") == "io2" && attr("iops") > 32000'
     where:
       Volume API Name: '"io2"'
     where_ends:
@@ -103,7 +112,7 @@ components:
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: attr("type", "gp2") == "io2" && attr("iops") > 64000
+    when: '!configured("outpost_arn") && attr("type", "gp2") == "io2" && attr("iops") > 64000'
     where:
       Volume API Name: '"io2"'
     where_ends:
@@ -114,7 +123,7 @@ components:
     class: ondemand
     category: Storage
     unit: Requests
-    when: attr("type", "gp2") == "standard"
+    when: '!configured("outpost_arn") && attr("type", "gp2") == "standard"'
     where:
       Volume API Name: '"standard"'
     where_ends:
