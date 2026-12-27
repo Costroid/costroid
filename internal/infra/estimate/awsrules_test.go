@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/infra/usage"
 	"github.com/Costroid/costroid/internal/prices"
@@ -146,5 +147,20 @@ func TestABrokersDeploymentIsReadInSmallLetters(t *testing.T) {
 	}
 	if capitals, small := pair("ACTIVE_STANDBY_MULTI_AZ"), pair("active_standby_multi_az"); capitals == "0" || capitals != small {
 		t.Errorf("the pair costs %s in capitals and %s in small letters", capitals, small)
+	}
+}
+
+// TestAClusterThatGrowsPaysForItsNewNodes grows a running cluster of one node,
+// whose plan still states the type that the state holds.
+func TestAClusterThatGrowsPaysForItsNewNodes(t *testing.T) {
+	f := newFixture(t)
+	cluster := func(nodes string) planning {
+		return planning{"aws_redshift_cluster.main", "update", `{"node_type": "ra3.xlplus", "cluster_type": "single-node", "number_of_nodes": 1}`,
+			`{"node_type": "ra3.xlplus", "cluster_type": "single-node", "number_of_nodes": ` + nodes + `}`, "", `{"node_type": {}, "number_of_nodes": {}}`}
+	}
+	one, _ := pricedMonth(t, f, "", cluster("1"))
+	four, _ := pricedMonth(t, f, "", cluster("4"))
+	if want := decimal.MustParse(one).Mul(decimal.MustParse("4")); one == "0" || four != want.String() {
+		t.Errorf("four nodes cost %s and one costs %s", four, one)
 	}
 }
