@@ -18,8 +18,6 @@ The job holds three permissions:
 
 `costroid lint-recipes` holds a workflow that runs `costroid approve` to this shape under the rule `approval-code`: the `pull_request_review` event alone, no checkout, no fetch, no action on disk, no agent and no write other than `checks`. A review may start a workflow with no agent step. A review or a comment that starts an agent is refused under `agent-prompt-input`, because a reviewer's text would reach the agent.
 
-The recipe pins the zero SHA until the first release with `costroid approve`, so it fails at start until that release is pinned.
-
 ## Which reviews count
 
 `costroid approve` reads the pull request's reviews from GitHub's API. A review counts only when all of these hold:
@@ -65,6 +63,8 @@ The result object names no approver. The check's summary is where the approval i
 
 ## The approve button
 
+The check that the report posts carries no button yet, so no repository needs this section today.
+
 `costroid serve` takes a press of the check's `approve` button as the GitHub App's `check_run` event with the action `requested_action`, on `POST /webhooks/github`. [`docs/serve.md`](serve.md#the-github-apps-webhook) has the route.
 
 A press counts under the rules a review counts under in `costroid approve`, for the same account, pull request and settings:
@@ -79,7 +79,7 @@ The press is the approval, so `approval.expires_days` does not apply to it. The 
 
 When a press counts, and a tenant of the ledger holds the repository's owner, the service records the approval: the pull request, the head, the login and the time. A ledger demotes a cost rule whose failures reviewers approve more than one time in five, from that record and from the failing verdicts it answered, as [`docs/policy.md`](policy.md#demotion-by-the-override-rate) says. A review that `costroid approve` counts in a job is not recorded, because the job, not the service, read it. The service then posts the newest `costroid` check on the head again with the conclusion `costroid approve` gives it: an approved failure concludes `neutral`, and the summary names the presser, the commit and the time. Its title names the amount where the report's comment shows amounts: the service decides it as `costroid approve` does, from `comment.show_cost` at the head of the base branch and the repository's visibility. Where it cannot read one of them and the repository is not known to be private, the check names no amount, and the service's log says which read failed. When the newest check already concludes so, it posts nothing. A press that does not count changes nothing, and the service's log says why.
 
-The service posts only when it holds the App's key in a KMS, as [`docs/github-app.md`](github-app.md) sets up; without it, it posts nothing. The check the report posts carries no button yet.
+The service posts only when it holds the App's key in a KMS, as [`docs/github-app.md`](github-app.md) sets up; without it, it posts nothing.
 
 ## A fork's pull request
 

@@ -59,7 +59,7 @@ go install github.com/Costroid/costroid/cmd/costroid@v1.0.0-alpha.69
 
 `go install` records the release's version, so `costroid version` prints it. The build records no commit, so `init` reads the commit the release's tag names from github.com with `git ls-remote`, pins it and says so. Where github.com is unreachable, pass the commit of `v1.0.0-alpha.69` with `--action-ref 2dff00a75c4abcc1f3ae8d29ab36b9605ddb1281`.
 
-To build from a checkout instead, run `make build`. That build belongs to no release either.
+To build from a checkout instead, run `make build`. That build belongs to no release.
 
 ## From the image
 
@@ -83,7 +83,7 @@ From the root of your repository:
 costroid init github --agent claude
 ```
 
-`init` reads the host from the repository's remote. `github` or `gitlab` after `init`, or `--host`, names it instead. It writes `.github/workflows/costroid.yml` from the recipe this release ships, with Costroid's action pinned to the commit of the release the binary belongs to. `--agent` takes `claude`, `codex`, `claude-code-action` or `codex-action`. Where another workflow runs an agent on each pull request already, `init` names it, because each pull request then pays for both. [`docs/recipes.md`](recipes.md) describes each recipe.
+`init` reads the host from the repository's remote. `github` or `gitlab` after `init`, or `--host`, names it instead. It writes `.github/workflows/costroid.yml` from the recipe this release ships, with Costroid's action pinned to the commit of the release the binary belongs to. `--agent` takes `claude`, `codex`, `claude-code-action`, `codex-action`, `claude-agent-sdk` or `codex-sdk`. Where another workflow runs an agent on each pull request already, `init` names it, because each pull request then pays for both. [`docs/recipes.md`](recipes.md) describes each recipe.
 
 `--agent none` writes a workflow that runs no agent and reads no model key: it [prices the Terraform plan of a pull request](infrastructure.md#price-a-plan-with-no-agent), or, in a repository with no Terraform, its [Pulumi stack](infrastructure.md#price-a-pulumi-stack-on-each-pull-request), [Bicep deployment](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) or [CloudFormation stack](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request). In a repository that holds only Kubernetes manifests, it [says what a change asks of the cluster](infrastructure.md#say-what-a-kubernetes-change-asks-for).
 
@@ -107,7 +107,7 @@ On GitHub, for an agent that reviews each push, `init` asks one question at a te
 
 On GitHub, `--pr` runs them up to the pull request, and prints each command before it runs it. It sets the key as a repository secret, read from the environment variable `--key-env` names or from a prompt that does not echo it, and never prints it. Where standard input is not a terminal, it does not ask: it lists the secrets first, and where none is the key it refuses before it writes a file, so a script passes `--key-env`. Then it commits on the branch `try-costroid`, pushes, opens the pull request, watches its run and prints the URL of Costroid's comment. It stops at the first command that fails. After a plain `init`, `--pr` takes the files as they are and goes on from there. Where the branch `try-costroid` exists already, or the workflow is not as `init` writes it, `--pr` changes nothing and names the commands that go on.
 
-A binary built from a checkout with `make build` belongs to no release, so `init` refuses rather than pin a commit that was never released. On GitHub, `--action-ref` names the commit to pin instead.
+With a binary from `make build`, `init` refuses rather than pin a commit that was never released. On GitHub, `--action-ref` names the commit to pin instead.
 
 ### A workflow that already runs claude-code-action
 

@@ -286,16 +286,20 @@ func unfolded(body string, labels bool) string {
 func TestDocsExampleIsTheRenderedCommentForARealRowsFile(t *testing.T) {
 	path := filepath.Join("..", "..", "docs", "comment-example.md")
 	body := commentOf(t, docsInput(t))
-	if *update {
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 	saved, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(saved) != body {
+	// The page says what it is in front of the comment.
+	opening, shown, _ := strings.Cut(string(saved), Marker)
+	if !strings.HasPrefix(opening, "# ") {
+		t.Errorf("%s has no heading", path)
+	}
+	if *update {
+		if err := os.WriteFile(path, []byte(opening+body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	} else if Marker+shown != body {
 		t.Errorf("%s is stale, rerun with -update", path)
 	}
 }

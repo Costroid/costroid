@@ -2,9 +2,9 @@
 
 The CLI needs no server: `costroid run` and `costroid report` work from a job alone. Host the ledger to keep every run's rows, read the per-PR view and hold budgets to verified rows.
 
-The image is one static binary on a non-root user, with no shell. It runs the service, and every other `costroid` command, from one tag. `docs/serve.md` has what the service does.
+The image is one static binary on a non-root user, with no shell. It runs the service, and every other `costroid` command, from one tag. [`docs/serve.md`](serve.md) says what the service does.
 
-The Compose file and the chart default to `1.0.0-alpha.69`, the release the recipes pin, and the commands below name it.
+The commands below run in a checkout of this repository, which holds the Compose file and the chart. Both default to `1.0.0-alpha.69`, the release the recipes pin.
 
 ## Docker Compose
 

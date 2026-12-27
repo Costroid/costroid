@@ -1,6 +1,6 @@
 # Bring the bill of Anthropic and OpenAI every day
 
-Anthropic and OpenAI answer what an organization spent to an administrator's key alone. Neither writes its bill to a bucket, as a cloud provider does. `costroid bill` asks for it on your side, writes each month as one FOCUS 1.5 file and sends it to Costroid Platform. Run it once a day, and nobody downloads or uploads a file again.
+Anthropic and OpenAI answer what an organization spent to an administrator's key alone. Neither writes its bill to a bucket, as a cloud provider does. `costroid bill` asks for it on your side, writes each month as one FOCUS 1.5 file and sends it to Costroid Platform. Run it once a day, and nobody downloads or uploads a file again. Costroid Platform is [not open yet](account.md): this page is for an organization that has it already.
 
 ## What the admin key can do
 

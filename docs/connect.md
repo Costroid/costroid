@@ -1,6 +1,6 @@
 # Connect an owner to Costroid Platform
 
-`costroid export` sends rows to Costroid Platform under an installation: the GitHub owner or the GitLab.com namespace the rows came through, or [a GitLab you run](#on-a-gitlab-you-run). The platform takes a batch only under an installation its tenant holds, and answers `409 INSTALLATION_NOT_BOUND` to any other. `costroid connect` binds the installation, with a proof that the CI system signs.
+`costroid export` sends rows to Costroid Platform under an installation: the GitHub owner or the GitLab.com namespace the rows came through, or [a GitLab you run](#on-a-gitlab-you-run). The platform takes a batch only under an installation its tenant holds, and answers `409 INSTALLATION_NOT_BOUND` to any other. `costroid connect` binds the installation, with a proof that the CI system signs. Costroid Platform is [not open yet](account.md): this page is for an organization that has it already.
 
 The rules it follows are the contract's: [`integration/v0.2`, Identity](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.2#identity).
 

@@ -594,6 +594,85 @@ func TestGitHubShowsEveryPage(t *testing.T) {
 	}
 }
 
+// TestTheInstallPageNamesEveryAgent holds docs/install.md to the agents `init
+// github` writes a recipe for.
+func TestTheInstallPageNamesEveryAgent(t *testing.T) {
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "install.md"))
+	_, sentence, _ := strings.Cut(page, "`--agent` takes ")
+	sentence, _, _ = strings.Cut(sentence, ". ")
+	for agent := range initRecipes["github"] {
+		if agent != noAgent && !strings.Contains(sentence, "`"+agent+"`") {
+			t.Errorf("docs/install.md says --agent takes %s, and leaves out %s", sentence, agent)
+		}
+	}
+}
+
+// TestTheConfigurationPageNamesEveryKey holds the table of docs/configuration.md
+// to the schema: a row for each key the release reads, of the file and of its
+// sections.
+func TestTheConfigurationPageNamesEveryKey(t *testing.T) {
+	var schema struct {
+		Properties map[string]struct {
+			Description string
+			Properties  map[string]json.RawMessage
+		}
+	}
+	if err := json.Unmarshal([]byte(readFile(t, filepath.Join(repositoryRoot, "costroid.schema.json"))), &schema); err != nil {
+		t.Fatal(err)
+	}
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "configuration.md"))
+	for section, holds := range schema.Properties {
+		if strings.Contains(holds.Description, "Reserved: ") {
+			continue
+		}
+		keys := []string{section}
+		if len(holds.Properties) > 0 {
+			keys = nil
+			for key := range holds.Properties {
+				keys = append(keys, section+"."+key)
+			}
+		}
+		for _, key := range keys {
+			if !strings.Contains(page, "\n| `"+key+"`") {
+				t.Errorf("the table of docs/configuration.md has no row for %s", key)
+			}
+		}
+	}
+}
+
+// TestTheGatewaySetupNamesWhatItsRecipesRead holds the steps of docs/gateway.md
+// to the secrets, the variables and the environment the two recipes read.
+func TestTheGatewaySetupNamesWhatItsRecipesRead(t *testing.T) {
+	_, setup, _ := strings.Cut(readFile(t, filepath.Join(repositoryRoot, "docs", "gateway.md")), "\n## Set it up\n")
+	setup, _, _ = strings.Cut(setup, "\n## ")
+	reads := regexp.MustCompile(`(?:secrets|vars)\.([A-Z_]+)|(?m:^    environment: ([a-z-]+)$)`)
+	for _, recipe := range []string{"github-gateway.yml", "github-claude-code-litellm.yml"} {
+		found := reads.FindAllStringSubmatch(readFile(t, filepath.Join(repositoryRoot, "recipes", recipe)), -1)
+		if len(found) == 0 || !strings.Contains(setup, "](../recipes/"+recipe+")") {
+			t.Errorf("the set-up of docs/gateway.md does not link %s", recipe)
+		}
+		for _, name := range found {
+			if !strings.Contains(setup, "`"+name[1]+name[2]+"`") {
+				t.Errorf("the set-up of docs/gateway.md does not name %s, which %s reads", name[1]+name[2], recipe)
+			}
+		}
+	}
+}
+
+// TestTheOutputPageNamesEveryCommandThatPrints holds the table of
+// docs/output.md to the commands of infra and prices, which all print a result.
+func TestTheOutputPageNamesEveryCommandThatPrints(t *testing.T) {
+	table, _, found := strings.Cut(readFile(t, filepath.Join(repositoryRoot, "docs", "output.md")), "\nEvery other command")
+	if !found {
+		t.Fatal("docs/output.md does not say what every other command does")
+	}
+	for _, command := range regexp.MustCompile(`(?m)^  costroid (infra|prices) ([a-z]+)`).FindAllStringSubmatch(infraUsage+pricesUsage, -1) {
+		if !regexp.MustCompile("(?m)^\\| `costroid " + command[1] + " .*\\b" + command[2] + "`.* \\| .+ \\|$").MatchString(table) {
+			t.Errorf("the table of docs/output.md has no row for costroid %s %s", command[1], command[2])
+		}
+	}
+}
+
 // anchors are the fragments GitHub gives the headings of a Markdown file.
 func anchors(text string) map[string]bool {
 	found, seen := map[string]bool{}, map[string]int{}

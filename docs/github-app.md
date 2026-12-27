@@ -1,6 +1,6 @@
 # Register the GitHub App
 
-`costroid serve` posts the approve button's checks as a GitHub App. This page registers that App with `costroid app create`, which puts the App's private key in an AWS KMS key and nowhere else.
+`costroid serve` posts the approve button's checks as a GitHub App. The `costroid` check carries [no such button yet](approval.md#the-approve-button), so no team needs the App today. This page registers that App with `costroid app create`, which puts the App's private key in an AWS KMS key and nowhere else.
 
 GitHub generates every App's private key and accepts no key from outside. `app create` takes the key from GitHub once, imports it into KMS as a sign-only key, and zeroes its bytes. From then on KMS signs each JSON Web Token the App needs, with RS256, and the private key never leaves KMS. A token lives ten minutes and is used once, to mint an installation token that lives one hour.
 
