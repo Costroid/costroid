@@ -9,6 +9,7 @@ import (
 // command was asked to print, and Messages holds what it says about its work.
 // A warning or an error is written to it as to any writer, and stays under
 // --quiet. Every other line goes through Say or Notes, and --quiet drops it.
+// What it repeats of a file is written as Harmless makes it.
 type Messages struct {
 	to    io.Writer
 	quiet bool
@@ -27,7 +28,7 @@ func NewMessages(to io.Writer) *Messages {
 
 func (m *Messages) Write(p []byte) (int, error) {
 	m.said = m.said || len(p) > 0
-	return m.to.Write(p)
+	return Log(m.to).Write(p)
 }
 
 // Said reports whether the command stderr belongs to has written a line on
