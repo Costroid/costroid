@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 31701.39205
+month 2026-12, 744 hours; before 0, after 32423.81605
 google_healthcare_dataset.records
   free: https://cloud.google.com/healthcare-api/pricing
 google_healthcare_dicom_store.images
@@ -65,7 +65,7 @@ google_integration_connectors_connection.pubsub
   after data processed: 80 GiB x 13.7 USD = 1096 USD, 01AF-7367-49A020 in global, assumed_usage: data_processed_gb is 80, from the usage file's google_integration_connectors_connection.pubsub
   note on free use: Google takes the first two nodes for its own services and the first 20 GiB of each month off the bill of a billing account, for all its connections together. The estimate states the price without it.
 google_integration_connectors_connection.unstated
-  after nodes: 744 Hours x 0.971 USD = 722.424 USD, 70BC-05CE-060D0 in global, defaulted_attribute: nodes defaulted to 1: the fewest it keeps
+  after nodes: 1488 Hours x 0.971 USD = 1444.848 USD, 70BC-05CE-060D0 in global, defaulted_attribute: nodes defaulted to 2: the fewest it keeps
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB
 google_integration_connectors_connection.zendesk
   after nodes: 1488 Hours x 0.971 USD = 1444.848 USD, 70BC-05CE-060D0 in global, defaulted_attribute: nodes defaulted to 2: the fewest it keeps
