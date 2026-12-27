@@ -44,6 +44,10 @@ sources:
     retrieved: 2026-12-27
     for: a shared Ultra Disk or Premium SSD v2 pays the IOPS and throughput of both kinds of machine, and nothing for a further mount
     quote: "total provisioned IOPS (diskIOPSReadWrite + diskIOPSReadOnly) and total provisioned throughput in MB/s (diskMBpsReadWrite + diskMBpsReadOnly). There's no extra charge for each additional VM mount."
+  - url: https://azure.microsoft.com/en-us/pricing/details/managed-disks/
+    retrieved: 2026-12-27
+    for: the encryption of a confidential VM's disk has a price of its own
+    quote: "This encryption scheme carries a charge in addition to the disk price"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   transactions:
@@ -93,6 +97,9 @@ let:
 bill_id:
   value: attr("id")
 not_priced:
+  - name: confidential disk encryption
+    when: 'attr("security_type", "").startsWith("ConfidentialVM_DiskEncrypted")'
+    reason: Azure charges the encryption of a confidential VM's disk by the provisioned GiB and the hour, beside the disk. It is not priced yet.
   - name: shared disk mounts
     when: attr("max_shares", 1) > 1 && !(attr("storage_account_type") in ["PremiumV2_LRS", "UltraSSD_LRS"])
     reason: A shared Premium SSD or Standard SSD is also billed for each further mount, which depends on how many machines attach it at once. The plan does not state that.

@@ -673,6 +673,7 @@ types:
       disk_size_gb: {from: properties.diskSizeGB}
       max_shares: {from: properties.maxShares}
       on_demand_bursting_enabled: {from: properties.burstingEnabled}
+      security_type: {from: properties.securityProfile.securityType}
       storage_account_type: {from: sku.name, words: [Premium_LRS, Premium_ZRS, PremiumV2_LRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, UltraSSD_LRS], needs: true}
       tier: {from: properties.tier}
   Microsoft.Compute/galleries:
@@ -757,6 +758,7 @@ types:
         items:
           diff_disk_settings: {from: diffDiskSettings, items: {}}
           disk_size_gb: {from: diskSizeGB}
+          security_encryption_type: {from: managedDisk.securityProfile.securityEncryptionType, words: [DiskWithVMGuestState, NonPersistedTPM, VMGuestStateOnly]}
           storage_account_type: {from: managedDisk.storageAccountType}
       os_profile: {from: properties.virtualMachineProfile.osProfile, items: {windows_configuration: {from: windowsConfiguration, items: {}}}}
       plan: {from: plan, items: {}}
@@ -794,6 +796,7 @@ types:
           diff_disk_settings: {from: diffDiskSettings, items: {}}
           disk_size_gb: {from: diskSizeGB}
           # A disk with an id is made beside the VM, and priced there.
+          security_encryption_type: {from: managedDisk.securityProfile.securityEncryptionType, words: [DiskWithVMGuestState, NonPersistedTPM, VMGuestStateOnly]}
           storage_account_type: {from: managedDisk.storageAccountType, unless: [managedDisk.id]}
           id: {from: managedDisk.id}
           name: {from: name}

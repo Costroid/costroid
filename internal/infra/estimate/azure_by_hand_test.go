@@ -224,3 +224,30 @@ func TestAnOSDiskMadeBesideItsVMIsPricedOnce(t *testing.T) {
 		"azurerm_managed_disk.restored[1] disk":          "1 Months complete",
 	})
 }
+
+// TestTheEncryptionOfAConfidentialDiskIsNamed names the charge for the
+// encryption of a disk by a confidential VM, on the disk, on a VM and on a
+// scale set.
+func TestTheEncryptionOfAConfidentialDiskIsNamed(t *testing.T) {
+	encrypted := func(change map[string]any) {
+		after, _ := change["change"].(map[string]any)["after"].(map[string]any)
+		switch change["type"] {
+		case "azurerm_managed_disk":
+			after["security_type"] = "ConfidentialVM_DiskEncryptedWithPlatformKey"
+		case "azurerm_linux_virtual_machine", "azurerm_linux_virtual_machine_scale_set", "azurerm_windows_virtual_machine", "azurerm_windows_virtual_machine_scale_set":
+			after["os_disk"].([]any)[0].(map[string]any)["security_encryption_type"] = "DiskWithVMGuestState"
+		}
+	}
+	for golden, address := range map[string]string{
+		"az-disk-typical": "azurerm_managed_disk.database",
+		"az-vm-typical":   "azurerm_linux_virtual_machine.api",
+		"az-vmss-typical": "azurerm_linux_virtual_machine_scale_set.workers",
+		"az-spot-typical": "azurerm_windows_virtual_machine_scale_set.win",
+	} {
+		_, before := azureParts(t, golden, nil)
+		_, left := azureParts(t, golden, encrypted)
+		if part := address + " confidential disk encryption"; before[part] != "" || !strings.Contains(left[part], "by the provisioned GiB") {
+			t.Errorf("%s: %q, and %q unencrypted", part, left[part], before[part])
+		}
+	}
+}
