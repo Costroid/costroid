@@ -120,6 +120,10 @@ sources:
     retrieved: 2026-12-22
     for: a VM on a dedicated host has no compute price of its own, and pays its software
     quote: "Dedicated Host is charged at the host level. [...] you will pay for the entire host regardless of the number of VM instances that are running on the host. [...] The software licenses are billed separately at individual VM level based on the usage."
+  - url: https://azure.microsoft.com/en-us/pricing/details/managed-disks/
+    retrieved: 2026-12-27
+    for: the encryption of a confidential VM's disk has a price of its own
+    quote: "This encryption scheme carries a charge in addition to the disk price"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -224,6 +228,9 @@ bill_id:
   parts:
     - names: [os disk, data disk]
 not_priced:
+  - name: confidential disk encryption
+    when: 'attr("os_disk[0].security_encryption_type", "") == "DiskWithVMGuestState"'
+    reason: Azure charges the encryption of a confidential VM's OS disk by the provisioned GiB and the hour, beside the disk. It is not priced yet.
   - name: dedicated host
     elsewhere: true
     when: 'on_new_host || !known_later("host_group_id") && on_host'
