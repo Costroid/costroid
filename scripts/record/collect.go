@@ -253,9 +253,13 @@ func copySession(c *collected, home fs.FS, file, prefix string) error {
 	return nil
 }
 
-// collectCodex copies the thread's rollout file and its subagents' rollout
-// files. A subagent's file is found by its session_meta line, which is read
-// only in files written since the run began.
+// startedThreads are the thread_source values of a Codex thread that another
+// thread started: a subagent, and the reviewer of its approval requests.
+var startedThreads = []string{"subagent", "guardian_review"}
+
+// collectCodex copies the thread's rollout file and those of the threads it
+// started. Such a file is found by its session_meta line, which is read only
+// in files written since the run began.
 func collectCodex(c *collected, src source, thread string) error {
 	files, err := fs.Glob(src.home, path.Join("sessions", "*", "*", "*", "rollout-*.jsonl"))
 	if err != nil {
@@ -284,11 +288,12 @@ func collectCodex(c *collected, src source, thread string) error {
 		if err != nil {
 			return err
 		}
+		started := slices.Contains(startedThreads, meta.fieldText("thread_source"))
 		switch {
-		case meta.fieldText("thread_source") == "subagent" && thread != "" && meta.fieldText("session_id") == thread:
+		case started && thread != "" && meta.fieldText("session_id") == thread:
 			subagents++
 			err = copyFile(c, src.home, file, fmt.Sprintf("subagents/rollout-%d.jsonl", subagents))
-		case thread == "" && main == "" && meta.fieldText("thread_source") != "subagent":
+		case thread == "" && main == "" && !started:
 			main, thread = file, meta.fieldText("id")
 		case src.freshHome:
 			nested++

@@ -44,10 +44,11 @@ type rolloutEntry struct {
 type sessionMeta struct {
 	ID         string `json:"id"`
 	CLIVersion string `json:"cli_version"`
-	// ThreadSource and SessionID mark a thread another started, and name that
-	// thread. ThreadSource stays raw, so a shape other than a string is no
-	// subagent rather than an error.
+	// ThreadSource and Source mark a thread another started, and SessionID
+	// names that thread. Both marks stay raw, so a shape no version is known
+	// to write is no subagent rather than an error.
 	ThreadSource json.RawMessage `json:"thread_source"`
+	Source       json.RawMessage `json:"source"`
 	SessionID    string          `json:"session_id"`
 	// ForkedFrom names the thread whose history this one starts with.
 	ForkedFrom string `json:"forked_from_id"`
@@ -77,6 +78,11 @@ type eventMessage struct {
 	Info *tokenInfo `json:"info"`
 	// Settings is on a thread_settings_applied event.
 	Settings json.RawMessage `json:"thread_settings"`
+	// Review and the two after it are on a raw_response_completed event, and
+	// stay raw because any event can hold a field of the same name.
+	Review     json.RawMessage `json:"guardian"`
+	ResponseID json.RawMessage `json:"response_id"`
+	Usage      json.RawMessage `json:"token_usage"`
 }
 
 type tokenInfo struct {
@@ -108,6 +114,10 @@ type rolloutLog struct {
 	// settled. A response's items come before its usage, so they are the next
 	// request's.
 	searches int64
+	// reviewer says the thread answers another's approval requests. reviews
+	// are the requests of such reviewers that this thread's file names.
+	reviewer bool
+	reviews  []adapter.Request
 	problem  string
 	// sent is when the file last showed input leave for the model, at the
 	// task's start or as a tool's output, with no request settled since. Zero
@@ -200,13 +210,24 @@ func (s *Session) threadStart() (string, time.Time) {
 	return s.threadID, s.threadStarted
 }
 
-// requests are the thread's own requests, then each subagent's.
+// requests are the thread's own requests, then each subagent's, then the
+// reviews no file of their own holds.
 func (s *Session) requests() []adapter.Request {
-	all := slices.Clone(s.log.requests)
-	for _, sub := range s.subagents.files {
-		all = append(all, sub.log.requests...)
+	var all []adapter.Request
+	logs := s.logs()
+	for _, log := range logs {
+		all = append(all, log.requests...)
 	}
-	return s.sent(all)
+	return s.sent(withReviews(all, logs))
+}
+
+// logs are the thread's own file and each subagent's.
+func (s *Session) logs() []*rolloutLog {
+	logs := []*rolloutLog{&s.log}
+	for _, sub := range s.subagents.files {
+		logs = append(logs, &sub.log)
+	}
+	return logs
 }
 
 // sent gives the standard tier to each request whose model Codex said it left
@@ -306,6 +327,7 @@ func (l *rolloutLog) applyEntry(entry rolloutEntry, asked asked) error {
 func (l *rolloutLog) applyMeta(meta sessionMeta) {
 	l.version = meta.CLIVersion
 	l.forked = l.forked || meta.ForkedFrom != ""
+	l.reviewer = string(meta.ThreadSource) == reviewerSource
 }
 
 func (l *rolloutLog) applyEvent(message eventMessage, at time.Time, asked asked) {
@@ -324,6 +346,8 @@ func (l *rolloutLog) applyEvent(message eventMessage, at time.Time, asked asked)
 		if json.Unmarshal(message.Settings, &settings) == nil {
 			l.tier, l.settings = settings.ServiceTier, true
 		}
+	case "raw_response_completed":
+		l.applyReview(message, at, asked)
 	}
 }
 
