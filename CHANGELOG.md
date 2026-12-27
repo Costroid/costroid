@@ -11,12 +11,13 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **If you copied `recipes/github-gh-aw-follow-up.yml`, copy it again.** The earlier recipe also sent the rows of a run on a fork's pull request, and your ledger took them as your repository's own. The new one sends the rows of your repository's runs alone. `costroid lint` and `costroid doctor` fail on a follow-up that sends rows and does not test whose run left them.
 - The check's title opens with "Over the cap" where it opened with "No budget set" for a run that cost more than its cap. A script that looks for the old words has to know the new ones. The check stays neutral.
 - `costroid serve` with `sslmode=verify-ca` in its database URL and no `sslrootcert` holds the certificate to the host's name. A URL whose host is not in the certificate stops connecting: name the authority with `sslrootcert`. Before, a certificate of any host passed, if a public authority had signed it.
+- Where an agent and an infrastructure estimate are in one report and `costroid.yml` limits neither, the title opens with "Infrastructure, estimated" and what the change adds to the month. What the agent's run cost comes second. It opened with "No budget set" and named the run alone.
 
 ### Added
 
 - `costroid receipt --last` says what one session cost: the one of Claude Code or Codex used last, on any branch, in the repository or in a directory outside one. It counts the session whole, with its subagents, and says when it may be still running.
 - The patch of `costroid init github --existing` makes `costroid.yml` where the repository holds none, with every key commented out.
-- `costroid receipt` at a terminal says what the session that began last cost, beside the sum of all, and prints a cost on a branch with no commit yet. The comment still needs a commit, because it names one. The README names the command now.
+- `costroid receipt` at a terminal says what the session used last cost, beside the sum of all, and prints a cost on a branch with no commit yet. The comment still needs a commit, because it names one. The README names the command now.
 
 ### Fixed
 
@@ -31,8 +32,11 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A 402 or 429 from Costroid Platform no longer fails `costroid bill`. It warns, tells Costroid Platform that the bill was not taken, and exits 0. The next run tries again.
 - `costroid bill anthropic` keeps a token's cost that names no model. Since 2026-12-22 Anthropic can state one for Claude Enterprise, for days from 2026-11-01, and earlier versions then left out the whole month. The next run brings this month and the one before.
 - `costroid bill anthropic` goes on where the key may not list the workspaces, and names each by its id. It stopped as if the key had been refused.
-- A run that ends at its cap says so. The check's title and the comment's first line open with "Over the cap" where no budget is set. They opened with "No budget set" beside a red job. The job's log says who stopped the agent, and names the cap to raise.
-- On a pull request from a fork, the log says that the fork's token only reads and names the page on posting its check. The two refusals of GitHub stood there alone. The follow-up no longer warns of the rows that a fork's run never leaves.
+- A run that ends at its cap says so. The check's title and the comment's first line open with "Over the cap" where no budget is set. They opened with "No budget set" beside a red job. The job's log says who stopped the agent, and names the cap to raise. Where the sheet's highest price stood in for a model's own, the log names that instead.
+- On a pull request from a fork, where GitHub answers 403 to both posts, the log says that the fork's token only reads and names the page on posting its check. The two refusals of GitHub stood there alone. The follow-up no longer warns of the rows that a fork's run never leaves.
+- A plan that is not there is no longer put down to a fork on a pull request from the repository's own branch.
+- `costroid receipt` leaves out a Claude Code session whose files hold a line it cannot read, and counts it as left out. A broken line in the middle of a file was passed over, and the session was priced without it. A message that Claude Code wrote itself, as for an API error, is no longer counted as a request.
+- A Codex subagent that starts with its parent's history no longer counts the parent's responses twice.
 - A check that fails for the first time no longer warns that nobody has approved it.
 - A change to another machine image says when the plan does not hold the image that ran before. The estimate takes the old image to be like the new one, so a change from Linux to Windows read as no change in cost. The table notes it under each such resource, and the comment says it once beside the figure. The amounts are the same as before.
 - Five modules moved, two of them for published faults. pgx 5.14.1 closes four, of which the one above can reach `costroid serve`. OPA 1.23.3 closes eight. Costroid's own rules meet none of them, and a policy pack of your own can: an object with lists as keys could lose a key.

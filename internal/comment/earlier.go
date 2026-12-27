@@ -445,7 +445,7 @@ func (i Input) earlierEstimates(shown bool) []string {
 	missing := ""
 	for _, estimate := range i.earlier.Estimates {
 		if estimate.Reason != "" {
-			missing = "Another infrastructure estimate was not available there" + missingProjects(&focusfile.EstimateNote{Reason: estimate.Reason, Projects: estimate.Projects, ProjectsMore: estimate.ProjectsOmitted}) + "."
+			missing = "Another infrastructure estimate was not available there" + missingProjects(&focusfile.EstimateNote{Reason: estimate.Reason, Projects: estimate.Projects, ProjectsMore: estimate.ProjectsOmitted}, i.OwnBranch) + "."
 			continue
 		}
 		period, _ := estimate.period()

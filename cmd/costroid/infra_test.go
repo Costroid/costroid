@@ -262,7 +262,8 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 		t.Fatalf("report: exit %d: %s", code, stderr)
 	}
 	for _, want := range []string{
-		"Infrastructure, estimated: the change takes USD 18.88 a month off, to USD 95.68 for 2026-12, from `infrastructure`.",
+		"**Infrastructure, estimated: the change takes USD 18.88 a month off, to USD 95.68 for 2026-12. The agent's run cost ",
+		"\nInfrastructure, estimated: USD 95.68 for 2026-12, from `infrastructure`.",
 		"Before the change the estimate was USD 114.56 a month.",
 		"Rows by quality: complete 2, assumed_usage 1, defaulted_attribute 2.",
 	} {

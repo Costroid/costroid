@@ -343,7 +343,7 @@ func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Li
 		return err
 	}
 	report := comment.Input{Ledger: ledger, State: comment.Reported, Verdict: &verdict, Lifetime: lifetime, Amounts: comment.AmountsShown,
-		EstimateNote: noteBeside(flags.rows, ledger, flags.warnings)}
+		EstimateNote: noteBeside(flags.rows, ledger, flags.warnings), OwnBranch: onOwnBranch()}
 	if ledger.Rows == 0 {
 		report.State, report.Reason = comment.NoRows, comment.EmptyRowsFile
 		if failed := report.EstimateNote != nil && report.EstimateNote.Failed(); !readRunReason(flags.rows, flags.warnings).read && (failed || onlyEstimates(report)) {

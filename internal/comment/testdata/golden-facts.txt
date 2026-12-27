@@ -712,7 +712,6 @@ cheaper-settings	8
 cheaper-settings	9
 cheaper-settings	Estimate
 cheaper-settings	List-equivalent, not billed
-cheaper-settings	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings	USD 0.0000008
 cheaper-settings	USD 0.000136
 cheaper-settings	USD 0.00015605
@@ -806,7 +805,6 @@ cheaper-settings-class	8
 cheaper-settings-class	9
 cheaper-settings-class	Estimate
 cheaper-settings-class	List-equivalent, not billed
-cheaper-settings-class	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-class	USD 0.0000008
 cheaper-settings-class	USD 0.000136
 cheaper-settings-class	USD 0.00015605
@@ -890,7 +888,6 @@ cheaper-settings-made	9
 cheaper-settings-made	9.50
 cheaper-settings-made	Estimate
 cheaper-settings-made	List-equivalent, not billed
-cheaper-settings-made	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-made	USD 0.0000008
 cheaper-settings-made	USD 0.000136
 cheaper-settings-made	USD 0.00015605
@@ -977,7 +974,6 @@ cheaper-settings-more	8
 cheaper-settings-more	9
 cheaper-settings-more	Estimate
 cheaper-settings-more	List-equivalent, not billed
-cheaper-settings-more	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-more	USD 0.0000008
 cheaper-settings-more	USD 0.000136
 cheaper-settings-more	USD 0.00015605
@@ -1065,7 +1061,6 @@ cheaper-settings-new	8
 cheaper-settings-new	9
 cheaper-settings-new	Estimate
 cheaper-settings-new	List-equivalent, not billed
-cheaper-settings-new	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-new	USD 0.0000008
 cheaper-settings-new	USD 0.000136
 cheaper-settings-new	USD 0.00015605
@@ -1143,7 +1138,6 @@ cheaper-settings-unknown	8
 cheaper-settings-unknown	9
 cheaper-settings-unknown	Estimate
 cheaper-settings-unknown	List-equivalent, not billed
-cheaper-settings-unknown	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 cheaper-settings-unknown	USD 0.0000008
 cheaper-settings-unknown	USD 0.000136
 cheaper-settings-unknown	USD 0.00015605
@@ -1193,7 +1187,6 @@ cheaper-settings-withheld	2026-12
 cheaper-settings-withheld	2026-12-23
 cheaper-settings-withheld	9
 cheaper-settings-withheld	List-equivalent, not billed
-cheaper-settings-withheld	No budget set: this run was priced at list (List-equivalent, not billed). No rule decides this check. Amounts are withheld here.
 cheaper-settings-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 cheaper-settings-withheld	](https://docs.costroid.com/accuracy)
 cheaper-settings-withheld	](https://docs.costroid.com/export)
@@ -10363,7 +10356,6 @@ stack-cheaper-construct	8
 stack-cheaper-construct	9
 stack-cheaper-construct	Estimate
 stack-cheaper-construct	List-equivalent, not billed
-stack-cheaper-construct	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
 stack-cheaper-construct	USD 0.0000008
 stack-cheaper-construct	USD 0.000136
 stack-cheaper-construct	USD 0.00015605

@@ -158,12 +158,12 @@ func (c *capCheck) spent() string {
 	if !c.passed() {
 		return spent + c.over()
 	}
-	return spent + c.over() + " " + stoppedShort
+	return spent + c.over() + " " + whetherStopped
 }
 
-// stoppedShort follows a cost over the cap. Every grade but none ends a run
-// that reaches its cap, and the failed job alone does not say so.
-const stoppedShort = "The agent stops at its cap, so its work may be unfinished. If so, raise the cap."
+// whetherStopped follows a cost over the cap. The last request can take a run
+// that ends well past it too, and the rows do not say which of the two this is.
+const whetherStopped = "If the cap stopped the agent before its work was done, its job log says so."
 
 // over states how far the run went over the cap, in its currency and, when
 // the rows tell, in tokens.

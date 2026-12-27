@@ -12,6 +12,7 @@ import (
 	"hash"
 	"io"
 	"io/fs"
+	"net/http"
 	"os"
 	"regexp"
 	"slices"
@@ -569,6 +570,7 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 		RowsFileSHA256: rows.fileSHA256,
 		Recorded:       flags.recorded,
 		EstimateNote:   note,
+		OwnBranch:      onOwnBranch(),
 		Accuracy:       &accuracy.Built,
 	}
 	return withAgentResult(input, flags.agentResult, stderr)
@@ -1018,6 +1020,8 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input.Installation = target.installation
 	input.AccountHost = target.accountHost
 	input.Platform, input.Repository, input.PullRequest = target.platform, target.repository, pull.pullRequest
+	// A recorded run's report is posted on a fork's pull request too.
+	input.OwnBranch = pull.pullRequest > 0 && !pull.fork && input.Recorded == nil
 	shown, settings := resolveSettings(ctx, host, pull.settingsRef(), stderr)
 	input.Amounts = shown
 	found := func() *opportunity.Found { return nil }
@@ -1066,15 +1070,21 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input = input.WithNothingPlanned(target.plansEnded)
 	input.Opportunities = found()
 	input.StatedOpportunities = statedOpportunities(input.Opportunities, pull.description)
-	input = postInputCheck(ctx, host, input, stderr)
-	posted := true
+	input, unchecked := postInputCheck(ctx, host, input, stderr)
+	var unsaid error
 	if pull.pullRequest > 0 {
-		posted = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, stderr)
+		unsaid = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, stderr)
 	}
-	if pull.fork && !posted && input.CheckRunID == nil {
+	if pull.fork && forbidden(unchecked) && forbidden(unsaid) {
 		cli.Say(stderr, "costroid: a fork's pull request gets a read-only token, so nothing was posted: %s says how its check is posted\n", forkCheckPage)
 	}
-	return input, posted
+	return input, unsaid == nil
+}
+
+// forbidden reports a post the host refused because the token may not write.
+func forbidden(err error) bool {
+	var refused *scm.StatusError
+	return errors.As(err, &refused) && refused.Status == http.StatusForbidden
 }
 
 // forkCheckPage is the section on the check of a fork's pull request, which a
@@ -1179,11 +1189,13 @@ func resolveSettings(ctx context.Context, host scm.Reporter, ref string, stderr 
 	return setting.Amounts, setting.Config
 }
 
-func postComment(ctx context.Context, host scm.Reporter, input comment.Input, lifetime *comment.Lifetime, pullRequest int, stderr io.Writer) bool {
+// postComment posts a report's comment. One that is not posted ends as a line on
+// stderr and the error.
+func postComment(ctx context.Context, host scm.Reporter, input comment.Input, lifetime *comment.Lifetime, pullRequest int, stderr io.Writer) error {
 	body, err := comment.CommentWithLifetime(input, lifetime)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
-		return false
+		return err
 	}
 	noun := comment.RequestNoun(input.AccountHost)
 	if finder, ok := host.(scm.CommentFinder); ok && input.NothingPlanned() && input.Conclusion() != policy.Failure {
@@ -1192,11 +1204,11 @@ func postComment(ctx context.Context, host scm.Reporter, input comment.Input, li
 		found, err := finder.HasComment(ctx, pullRequest, comment.Marker)
 		if err != nil {
 			fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
-			return false
+			return err
 		}
 		if !found {
 			cli.Say(stderr, "costroid: no project was planned at this commit and %s %d has no comment of an earlier one, so none is posted\n", noun, pullRequest)
-			return true
+			return nil
 		}
 	}
 	upsert := host.UpsertComment
@@ -1207,10 +1219,10 @@ func postComment(ctx context.Context, host scm.Reporter, input comment.Input, li
 	}
 	if err := upsert(ctx, pullRequest, comment.Marker, body); err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
-		return false
+		return err
 	}
 	cli.Say(stderr, "costroid: comment on %s %d\n", noun, pullRequest)
-	return true
+	return nil
 }
 
 // measuredReports counts the pull request's reports with a measured figure,
