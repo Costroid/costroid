@@ -16,6 +16,10 @@ sources:
     retrieved: 2026-12-21
     for: a policy is charged when several firewalls use it
     quote: "Policies are billed based on firewall associations. A policy with zero or one firewall association is free of charge. A policy with multiple firewall associations is billed at a fixed rate."
+  - url: https://azure.microsoft.com/en-us/pricing/details/firewall-manager/
+    retrieved: 2026-12-27
+    for: Policy Analytics is charged for each policy, whatever its firewalls
+    quote: "The number of Firewalls attached to the policy does not affect the pricing for Policy Analytics. Policy Analytics is billed hourly"
 location: attr("location").lowerAscii().replace(" ", "")
 let:
   firewalls: 'referred_by("azurerm_firewall", "firewall_policy_id")'
@@ -24,6 +28,9 @@ not_priced:
     note: true
     when: 'firewalls < 2'
     reason: Azure charges nothing for a policy that one firewall uses, or none.
+  - name: policy analytics
+    when: 'known("insights[0].enabled") && attr("insights", []).size() > 0 && attr("insights[0].enabled", false)'
+    reason: The policy has insights enabled. Azure charges for Policy Analytics by the hour for each policy, whatever its firewalls. It is not priced.
   - name: other regions
     when: 'firewalls > 1'
     reason: Azure charges for a shared policy by the region. The estimate prices one region, and firewalls in others are not counted.

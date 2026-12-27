@@ -31,6 +31,7 @@ azapi_resource.cluster
 azapi_resource.gateway
   after fixed hours: 744 Hours x 0.5523 USD = 410.9112 USD, 5e47ce41-ebfb-4fc4-a5fe-07e14d518ac1/DZH318Z0BSD0/000B/Standard Fixed Cost/Consumption/0 in westeurope, complete
   after capacity units: 26040 Hours x 0.01712 USD = 445.8048 USD, 78fe1aba-44ce-435b-b710-8c9babdb1a7d/DZH318Z0BSD0/000B/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 35, from the usage file's azapi_resource.gateway
+  note on ddos protected network: In a virtual network with DDoS Network Protection Azure charges a WAF gateway at the lower rate of one without a firewall. The estimate takes a network without it.
   left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azapi_resource.inline
   after default pool nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete

@@ -16,6 +16,10 @@ sources:
     retrieved: 2026-12-22
     for: a capacity pays for its units by the hour, whatever it runs, at one price a unit
     quote: 'Pre-provision capacity to run all Fabric capabilities on a shared pool of compute with predictable performance and cost. [...] F2 | 2 | $- [...] Capacity units (CUs) are units of measure representing a pool of compute power.'
+  - url: https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/
+    retrieved: 2026-12-22
+    for: a capacity of F0 has no units of its own and pays for what it runs
+    quote: "Fabric zero-provisioned (F0) includes on-demand billing by default, so you can access Fabric services and pay only for the resources you consume."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   running_hours:
@@ -25,6 +29,10 @@ usage:
 bill_id:
   value: attr("id")
 not_priced:
+  - name: compute on demand
+    charge: use
+    when: 'known("sku[0].name") && attr("sku[0].name") == "F0"'
+    reason: F0 holds no capacity units. What runs on it is charged on demand by the capacity unit and hour, which is not priced.
   - name: storage
     reason: The data kept in OneLake is charged by the GB on top of the capacity. It is not priced.
 components:
@@ -33,6 +41,7 @@ components:
     class: ondemand
     category: Analytics
     unit: Hours
+    when: 'attr("sku[0].name") != "F0"'
     where:
       productName: '"Fabric Capacity"'
       skuName: '"Power BI Capacity Usage"'

@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-22
     for: a hub has two routing infrastructure units when it is made
     quote: "By default, the virtual hub router is automatically configured to deploy with a virtual hub capacity of 2 routing infrastructure units. This supports 3-Gbps aggregate throughput and 2,000 connected VMs"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/virtual_hub_ip.html.markdown
+    retrieved: 2026-12-27
+    for: a hub without a virtual WAN is what an azurerm_virtual_hub_ip makes a route server of
+    quote: "This resource is also known as a Route Server. [...] Virtual Hub IP only supports Standard Virtual Hub without Virtual Wan."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   routing_units:
@@ -41,25 +45,43 @@ usage:
 let:
   # A hub that states no SKU has the type of its virtual WAN.
   kind: 'configured("sku") ? attr("sku") : ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") != "unresolved" ? ref_attr("virtual_wan_id", "azurerm_virtual_wan", "type") : "Standard"'
-  standard: 'kind == "Standard"'
-  basic: '(configured("sku") ? known("sku") : ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") == "known") && !standard'
+  # Azure calls a hub that belongs to no virtual WAN a route server.
+  server: '!configured("virtual_wan_id")'
+  standard: '!server && kind == "Standard"'
+  basic: '!server && (configured("sku") ? known("sku") : ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") == "known") && !standard'
   special: 'referred_by("azurerm_route_map", "virtual_hub_id") + referred_by("azurerm_virtual_hub_security_partner_provider", "virtual_hub_id") > 0'
   hub: 'special ? "Standard Hub with Firewall policies for Third party security provider(s)" : "Standard Hub"'
   units: 'usage("routing_units", attr("virtual_router_auto_scale_min_capacity"), "the fewest the hub keeps")'
 not_priced:
+  - name: route server units
+    note: true
+    when: 'server'
+    reason: A hub of no virtual WAN is a route server, priced as an azurerm_route_server is. The routing infrastructure units added to it are charged by the hour, and the estimate prices a server without them.
   - name: basic hub
     note: true
     when: 'basic'
     reason: Microsoft charges nothing for a hub of a Basic virtual WAN.
   - name: virtual wan
     note: true
-    when: '!configured("sku") && ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") == "unresolved"'
+    when: '!server && !configured("sku") && ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") == "unresolved"'
     reason: The plan does not hold the virtual WAN of the hub. The estimate takes a Standard one; a hub of a Basic one costs nothing.
   - name: data transfer
     charge: use
-    when: '!basic'
+    when: '!basic && !server'
     reason: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
 components:
+  - name: route server
+    service: Azure Route Server
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'server'
+    location: '"Global"'
+    where:
+      productName: '"Azure Route Server"'
+      skuName: '"Basic"'
+      meterName: '"Basic Gateway"'
+    quantity: month_hours()
   - name: hub
     service: Virtual WAN
     class: ondemand

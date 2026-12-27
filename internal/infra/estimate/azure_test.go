@@ -380,7 +380,7 @@ func TestHyperscalePaysNoLicence(t *testing.T) {
 			t.Errorf("%s: hybrid benefit named %q", license, left["azurerm_mssql_database.events hybrid benefit"])
 		}
 		priced, _ = azurePriced(t, "az-sql-typical", poolEdit("HS_Gen5", license))
-		if part, ok := priced["azurerm_mssql_elasticpool.tenants hyperscale compute"]; !ok || part.Quantity.String() != "2976" {
+		if part, ok := priced["azurerm_mssql_elasticpool.tenants hyperscale compute"]; !ok || part.Quantity.String() != "5952" {
 			t.Errorf("%s: a Hyperscale pool's compute %+v", license, part)
 		}
 		if _, ok := priced["azurerm_mssql_elasticpool.tenants sql licence"]; ok {

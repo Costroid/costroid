@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 18959.352
+azurerm_api_management.main
+  after units: 744 Hours x 4.6 USD = 3422.4 USD, 15ebd8a7-aeb0-4623-ac0f-d434504f9474/DZH318Z0BQCM/003D/Premium Unit/Consumption/0 in westeurope, complete
+  after further units: 1488 Hours x 2.3 USD = 3422.4 USD, ad75eb29-e062-5b73-a26a-47b97891cc24/DZH318Z0BQCM/00HK/Secondary Unit/Consumption/0 in westeurope, defaulted_attribute: units defaulted to 3: an autoscale setting keeps the instance at no fewer units than its first profile minimum
+  after region: 1488 Hours x 2.392 USD = 3559.296 USD, ad75eb29-e062-5b73-a26a-47b97891cc24/DZH318Z0BQCM/00J0/Secondary Unit/Consumption/0 in northeurope, complete
+azurerm_api_management.standard
+  after units: 1488 Hours x 1.21 USD = 1800.48 USD, 2e99cfc3-341a-4699-8f9a-38498d008def/DZH318Z0BQCM/0029/Standard Unit/Consumption/0 in westeurope, defaulted_attribute: units defaulted to 2: an autoscale setting keeps the instance at no fewer units than its first profile minimum
+azurerm_monitor_autoscale_setting.main
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_monitor_autoscale_setting.orders
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_monitor_autoscale_setting.payments
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_monitor_autoscale_setting.standard
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_servicebus_namespace.orders
+  after messaging units: 2232 Hours x 1.297 USD = 2894.904 USD, 176d7148-0033-48c7-8b18-7af4a9d1dca7/DZH318Z0BQN0/003G/Premium Messaging Unit/Consumption/0 in westeurope, assumed_usage: units is 3, from the usage file's azurerm_servicebus_namespace.orders
+azurerm_servicebus_namespace.payments
+  after messaging units: 2976 Hours x 1.297 USD = 3859.872 USD, 176d7148-0033-48c7-8b18-7af4a9d1dca7/DZH318Z0BQN0/003G/Premium Messaging Unit/Consumption/0 in westeurope, defaulted_attribute: units defaulted to 4: an autoscale setting keeps the namespace at no fewer units than its first profile minimum

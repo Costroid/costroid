@@ -40,6 +40,10 @@ sources:
     retrieved: 2026-12-22
     for: a General Purpose or Business Critical pool pays for its maximum size and for 30% more, which holds the log
     quote: "When you configure maximum data size, an extra 30 percent of billable storage is automatically added for the log file."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/mssql_elasticpool.html.markdown
+    retrieved: 2026-12-27
+    for: the replicas of a Hyperscale pool that states none
+    quote: "Specifies the number of high availability replicas for the elastic pool. Defaults to `1`."
 location: attr("location").lowerAscii().replace(" ", "")
 tables:
   compute:
@@ -66,6 +70,8 @@ tables:
 let:
   # General Purpose keeps the storage of a zone redundant pool in every zone.
   stored: 'table("storage")[attr("sku[0].name")] + (attr("sku[0].name") == "GP_Gen5" && attr("zone_redundant", false) ? " Zone Redundancy" : "")'
+  # A pool states its size as either of the two.
+  size: 'known("max_size_bytes") && !known("max_size_gb") ? attr("max_size_bytes") / 1073741824 : attr("max_size_gb")'
 bill_id:
   value: attr("id")
 not_priced:
@@ -73,7 +79,7 @@ not_priced:
     when: '!(attr("sku[0].name") in table("compute") || attr("sku[0].name") in table("edtu") || attr("sku[0].name") == "HS_Gen5")'
     reason: Only standard-series (Gen5) vCore pools and eDTU pools are priced yet. Other hardware, as premium-series or DC-series, has products of its own.
   - name: extra storage
-    when: attr("sku[0].name") in table("edtu") && configured("max_size_gb")
+    when: attr("sku[0].name") in table("edtu") && (configured("max_size_gb") || configured("max_size_bytes"))
     reason: An eDTU pool pays for storage past what its size includes, and the storage each size includes is not read yet. It is not priced.
   - name: sql licence
     note: true
@@ -130,7 +136,7 @@ components:
       productName: '"SQL Database Single/Elastic Pool " + table("storage")[attr("sku[0].name")] + " - Storage"'
       skuName: 'stored'
       meterName: 'stored + " Data Stored"'
-    quantity: attr("max_size_gb")
+    quantity: 'size'
   # The log's share is billed at the price of the data.
   - name: log storage
     service: SQL Database
@@ -142,7 +148,7 @@ components:
       productName: '"SQL Database Single/Elastic Pool " + table("storage")[attr("sku[0].name")] + " - Storage"'
       skuName: 'stored'
       meterName: 'stored + " Data Stored"'
-    quantity: attr("max_size_gb")
+    quantity: 'size'
     times: "0.3"
   - name: hyperscale compute
     service: SQL Database
@@ -154,7 +160,7 @@ components:
       productName: '"SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5"'
       skuName: '"1 vCore"'
       meterName: '"vCore"'
-    quantity: attr("sku[0].capacity") * (1 + attr("high_availability_replica_count", 0)) * month_hours()
+    quantity: attr("sku[0].capacity") * (1 + attr("high_availability_replica_count", 1, "a Hyperscale pool has one high availability replica unless the plan states another number")) * month_hours()
   - name: shared resource management
     service: SQL Database
     class: ondemand

@@ -164,7 +164,7 @@ let:
   low: 'attr("priority", "Regular").lowerAscii() == "low"'
   windows: 'attr("os_profile_windows_config", []).size() > 0 || attr("storage_profile_os_disk[0].os_type", "").lowerAscii() == "windows"'
   charged: 'windows && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"])'
-  vms: 'referred_by("azurerm_monitor_autoscale_setting", "target_resource_id") > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("sku[0].capacity")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("sku[0].capacity")'
+  vms: 'referred_by("azurerm_monitor_autoscale_setting", "target_resource_id") > 0 && any_referrer("azurerm_monitor_autoscale_setting", "target_resource_id", "enabled") ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("sku[0].capacity")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("sku[0].capacity")'
   # Red Hat states a plain image by its version, such as 9-lvm-gen2, and its
   # high availability and SAP images by name.
   red_hat: 'attr("storage_profile_image_reference", []).size() > 0 && attr("storage_profile_image_reference[0].publisher").lowerAscii() == "redhat" && attr("storage_profile_image_reference[0].offer").lowerAscii() == "rhel" && attr("storage_profile_image_reference[0].sku").matches("^[0-9]")'

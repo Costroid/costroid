@@ -340,7 +340,7 @@ resources:
 | `data_processed_gb`    | `azurerm_lb`, `azurerm_nat_gateway`, `azurerm_firewall`, `azurerm_kubernetes_cluster`, `azurerm_kubernetes_automatic_cluster` | GB a month the load balancer, gateway or firewall processes, or the load balancer or NAT gateway of the cluster. No fallback |
 | `data_in_gb`, `data_out_gb` | `azurerm_private_endpoint` | GB a month read from the service through the endpoint, and GB written to it. No fallback |
 | `capacity_units`       | `azurerm_application_gateway` | The capacity units the gateway uses in an average hour, a whole number. The units it reserves unless given; a gateway that reserves none has no fallback |
-| `nodes`                | `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool` | The nodes a pool that scales runs on average in a month. `min_count` unless given |
+| `nodes`                | `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool` | The nodes a pool that scales runs on average in a month. `min_count` unless given; a pool whose `min_count` is 0 has no fallback |
 | `egress_public_ips`    | `azurerm_kubernetes_cluster` | The public IPs AKS creates for the cluster's egress. The plan's `managed_outbound_ip_count`, else 1, unless given |
 | `load_balancer_rules`  | `azurerm_kubernetes_cluster` | The rules of the cluster's load balancer: the outbound rule of its egress and those of its Kubernetes services of type LoadBalancer together. The first five are in the estimate without it. No fallback. |
 | `transactions`, `scanned_gb` | `azurerm_security_center_storage_defender` | The transactions of the storage account a month, of which those past 73 million are charged, and the GB that malware scanning reads. No fallback |
@@ -377,7 +377,7 @@ resources:
 | `overage_requests`     | `azurerm_app_configuration` | The requests a month past those the store's tier holds each day. No fallback. |
 | `replica_overage_requests` | `azurerm_app_configuration` | The requests a month that each replica answers past those its tier holds each day. No fallback. |
 | `messages_past_quota`  | `azurerm_signalr_service`, `azurerm_web_pubsub`, `azurerm_web_pubsub_socketio` | The outbound messages a month, each 2 KB counted as one, past those the units have free each day. No fallback. |
-| `units`                | `azurerm_signalr_service`, `azurerm_web_pubsub`, `azurerm_web_pubsub_socketio` | The units a service that scales by itself runs on average over the month. The minimum of its autoscale setting unless given. |
+| `units`                | `azurerm_signalr_service`, `azurerm_web_pubsub`, `azurerm_web_pubsub_socketio`, `azurerm_servicebus_namespace`, `azurerm_api_management` | The units a service that scales by itself runs on average over the month. The minimum of its autoscale setting unless given. |
 | `activity_runs`        | `azurerm_data_factory`, `azurerm_data_factory_integration_runtime_azure`, `azurerm_data_factory_integration_runtime_self_hosted` | The activity runs a month of the pipelines that use the runtime. A factory's usage stands for the runtime every factory has. No fallback. |
 | `copy_diu_hours`       | `azurerm_data_factory`, `azurerm_data_factory_integration_runtime_azure` | The hours a month that copy activities run, times the data integration units each uses. No fallback. |
 | `copy_hours`           | `azurerm_data_factory_integration_runtime_self_hosted` | The hours a month that copy activities run on the runtime. No fallback. |

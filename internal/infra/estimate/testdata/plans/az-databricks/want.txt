@@ -7,6 +7,7 @@ azurerm_databricks_workspace.premium
   after serverless sql: 975 Hours x 1.03 USD = 1004.25 USD, 490cf1aa-bf33-521c-a77e-1ac3ed5ba43e/DZH318Z0HS2D/001F/Premium Serverless SQL DBU/Consumption/0 in westeurope, assumed_usage: serverless_sql_dbus is 975, from the usage file's azurerm_databricks_workspace.premium
   after serverless jobs: 640 Hours x 0.57 USD = 364.8 USD, 32b20bde-34e6-594f-aab4-df69f472e16e/DZH318Z0HS2D/015X/Premium Automated Serverless Compute DBU/Consumption/0 in westeurope, assumed_usage: serverless_jobs_dbus is 640, from the usage file's azurerm_databricks_workspace.premium
   after serverless notebooks: 88 Hours x 1.13 USD = 99.44 USD, f899db25-140a-5c09-9515-b35b1919cc9b/DZH318Z0HS2D/01FK/Premium Interactive Serverless Compute DBU/Consumption/0 in westeurope, assumed_usage: serverless_notebook_dbus is 88, from the usage file's azurerm_databricks_workspace.premium
+  left out nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
   left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
 azurerm_databricks_workspace.quiet
@@ -18,6 +19,7 @@ azurerm_databricks_workspace.quiet
   left out serverless sql: serverless_sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.03 per unit Hours
   left out serverless jobs: serverless_jobs_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Hours
   left out serverless notebooks: serverless_notebook_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.13 per unit Hours
+  left out nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
   left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
 azurerm_databricks_workspace.secure
@@ -28,11 +30,12 @@ azurerm_databricks_workspace.secure
   left out serverless sql: serverless_sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.03 per unit Hours
   left out serverless jobs: serverless_jobs_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Hours
   left out serverless notebooks: serverless_notebook_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.13 per unit Hours
+  left out nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
   left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
   left out enhanced security: Enhanced security and compliance adds 10% to the DBUs of the workspace, which the estimate leaves out.
 azurerm_databricks_workspace.sku_later
-  unsupported: all purpose compute: sku is not known until apply, and the mapping gives no default; jobs compute: sku is not known until apply, and the mapping gives no default; sql compute: sku is not known until apply, and the mapping gives no default; sql pro compute: sku is not known until apply, and the mapping gives no default; serverless sql: sku is not known until apply, and the mapping gives no default; serverless jobs: sku is not known until apply, and the mapping gives no default; serverless notebooks: sku is not known until apply, and the mapping gives no default; virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced; other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced
+  unsupported: all purpose compute: sku is not known until apply, and the mapping gives no default; jobs compute: sku is not known until apply, and the mapping gives no default; sql compute: sku is not known until apply, and the mapping gives no default; sql pro compute: sku is not known until apply, and the mapping gives no default; serverless sql: sku is not known until apply, and the mapping gives no default; serverless jobs: sku is not known until apply, and the mapping gives no default; serverless notebooks: sku is not known until apply, and the mapping gives no default; nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced; virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced; other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced
   left out all purpose compute: sku is not known until apply, and the mapping gives no default
   left out jobs compute: sku is not known until apply, and the mapping gives no default
   left out sql compute: sku is not known until apply, and the mapping gives no default
@@ -40,15 +43,20 @@ azurerm_databricks_workspace.sku_later
   left out serverless sql: sku is not known until apply, and the mapping gives no default
   left out serverless jobs: sku is not known until apply, and the mapping gives no default
   left out serverless notebooks: sku is not known until apply, and the mapping gives no default
+  left out nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
   left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
 azurerm_databricks_workspace.standard
   after all purpose compute: 200 Hours x 0.47 USD = 94 USD, 1c96d414-32bd-4360-acbf-48f233d03005/DZH318Z0BWQJ/003V/Standard All-purpose Compute DBU/Consumption/0 in westeurope, assumed_usage: all_purpose_dbus is 200, from the usage file's azurerm_databricks_workspace.standard
   after jobs compute: 900 Hours x 0.19 USD = 171 USD, b92c6b5b-9507-421b-bf4e-16d33d68575c/DZH318Z0BWQJ/0041/Standard Jobs Compute DBU/Consumption/0 in westeurope, assumed_usage: jobs_dbus is 900, from the usage file's azurerm_databricks_workspace.standard
   after sql compute: 15 Hours x 0.24 USD = 3.6 USD, 2534da7d-119b-5f27-b666-8c705b011250/DZH318Z0BWQJ/00Q4/Standard SQL Analytics DBU/Consumption/0 in westeurope, assumed_usage: sql_dbus is 15, from the usage file's azurerm_databricks_workspace.standard
+  note on standard tier: Azure has ended the Standard tier. A new workspace has to be Premium since 2026-04-01, and Azure moves the others to Premium from 2026-10-01 on. The estimate states the Standard prices, and a DBU of Premium costs more.
+  left out nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
   left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
 azurerm_databricks_workspace.trial
+  unsupported: nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced
+  left out nat gateway of the workspace: The workspace is in a network that Azure makes, with a NAT gateway and its public address. Azure charges them by the hour, whether a cluster runs or not, and the gateway for the data it processes. They are not priced.
   note on trial: A trial workspace pays nothing for its DBUs while the trial lasts. The VMs of its clusters are charged.
 azurerm_powerbi_embedded.main
   after node: 744 Hours x 1.13 USD = 840.72 USD, b7e5d08b-32bb-4c42-87c5-8823c7aa6f30/DZH318Z0BQN2/004Q/A1 Node/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744

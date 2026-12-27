@@ -104,6 +104,10 @@ sources:
     retrieved: 2026-12-22
     for: a VM on a dedicated host has no compute price of its own, and pays its software
     quote: "Dedicated Host is charged at the host level. [...] you will pay for the entire host regardless of the number of VM instances that are running on the host. [...] The software licenses are billed separately at individual VM level based on the usage."
+  - url: https://azure.microsoft.com/en-us/pricing/details/managed-disks/
+    retrieved: 2026-12-27
+    for: the encryption of a confidential VM's disk has a price of its own
+    quote: "This encryption scheme carries a charge in addition to the disk price"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -167,6 +171,9 @@ tables:
       "13": "8"
       "14": "16"
 let:
+  # A disk of the plan holds the system. A module that hands on null for it
+  # leaves an id that waits for nothing, and the VM has a disk of its own.
+  attached_os: 'ref_count("os_managed_disk_id", "azurerm_managed_disk") > 0'
   # A disk that states no size has the image's. Microsoft states what its
   # images on the Marketplace usually have, and some Windows ones are small.
   image_of: 'known("source_image_reference[0].publisher") && known("source_image_reference[0].sku") ? attr("source_image_reference[0].publisher").lowerAscii() + " " + attr("source_image_reference[0].sku").lowerAscii() : ""'
@@ -205,6 +212,13 @@ bill_id:
     - names: [os disk]
       value: attr("os_disk[0].id")
 not_priced:
+  - name: confidential disk encryption
+    when: 'attr("os_disk[0].security_encryption_type", "") == "DiskWithVMGuestState"'
+    reason: Azure charges the encryption of a confidential VM's OS disk by the provisioned GiB and the hour, beside the disk. It is not priced yet.
+  - name: attached os disk
+    elsewhere: true
+    when: attached_os
+    reason: The VM starts from a managed disk made beside it, which is priced on its azurerm_managed_disk.
   - name: dedicated host
     elsewhere: true
     when: 'on_new_host || !known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host'
@@ -282,7 +296,7 @@ components:
     class: ondemand
     category: Storage
     unit: Months
-    when: 'attr("os_disk[0].storage_account_type") in table("kinds") && attr("os_disk[0].diff_disk_settings", []).size() == 0'
+    when: '!attached_os && attr("os_disk[0].storage_account_type") in table("kinds") && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, os_disk_gb), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk"'
@@ -292,7 +306,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("os_disk[0].diff_disk_settings", []).size() == 0'
+    when: '!attached_os && attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, os_disk_gb), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk Operations"'
