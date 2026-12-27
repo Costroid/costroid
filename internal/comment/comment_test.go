@@ -975,7 +975,7 @@ func TestFirstLineIsTheVerdictSentenceWithTheFigureAndItsBasis(t *testing.T) {
 	if got := first(commentOf(t, realInput(t))); got != unruled {
 		t.Errorf("first line %q, want %q", got, unruled)
 	}
-	if got, want := first(commentOf(t, capInput(codexStoppedLedger(t), "0.001"))), "**No budget set: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No rule decides this check.**"; got != want {
+	if got, want := first(commentOf(t, capInput(codexStoppedLedger(t), "0.001"))), "**Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No budget is set, so no rule decides this check.**"; got != want {
 		t.Errorf("first line %q, want %q", got, want)
 	}
 	output, err := Check(realInput(t))

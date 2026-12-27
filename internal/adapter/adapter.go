@@ -193,6 +193,9 @@ type Report struct {
 	// AgentError is the class of error the agent ended the run in. Empty means
 	// the run did not end in one.
 	AgentError AgentError
+	// CapStop is true when the agent says that it ended the run itself at the
+	// cap its command set.
+	CapStop bool
 	// Enforcement is the grade the run earned, when it differs from what the
 	// plan could promise. Empty means the plan's grade held.
 	Enforcement Enforcement

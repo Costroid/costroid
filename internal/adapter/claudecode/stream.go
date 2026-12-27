@@ -15,7 +15,7 @@ import (
 
 // limitSubtypes are the result subtypes of a run that stopped at a limit its
 // command set. Such a run did not fail, so it carries no error class.
-var limitSubtypes = []string{"error_max_budget_usd", "error_max_turns", "error_max_structured_output_retries"}
+var limitSubtypes = []string{budgetStopSubtype, "error_max_turns", "error_max_structured_output_retries"}
 
 // Feed reads one stdout line. A line that is not JSON is not the agent's
 // stream and carries no usage. The line's type is read first, then the fields
@@ -130,6 +130,7 @@ func (s *Session) readResult(line []byte, subtype string) {
 	s.unreadResult, s.totals = nil, totals
 	s.usageAlone = len(totals) == 0 && statesUsage(result.Usage)
 	s.searches = usageSearches(result.Usage)
+	s.capStop = subtype == budgetStopSubtype
 	s.endedInError = string(result.IsError) == "true" && !slices.Contains(limitSubtypes, subtype)
 	if id, ok := jsonString(result.SessionID); ok && id != "" {
 		s.sessionID = id
