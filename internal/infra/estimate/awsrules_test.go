@@ -253,3 +253,20 @@ func TestAKeyRotatedOnDemandPaysForItsVersions(t *testing.T) {
 		t.Errorf("a key rotated twice costs %s on demand and %s by itself", by, own)
 	}
 }
+
+// TestTheLeastUseOfAProxyIsNamed states the use of a proxy of serverless
+// instances, which AWS bills for a least at every hour, and leaves it out,
+// where the estimate takes that least.
+func TestTheLeastUseOfAProxyIsNamed(t *testing.T) {
+	f := newFixture(t)
+	proxy := func(uses string) bool {
+		_, named := pricedMonth(t, f, uses,
+			planning{"aws_rds_cluster.main", "no-op", `{"cluster_identifier": "main", "engine": "aurora-postgresql"}`, `{"cluster_identifier": "main", "engine": "aurora-postgresql"}`, "", ""},
+			planning{"aws_rds_cluster_instance.main", "no-op", `{"cluster_identifier": "main", "engine": "aurora-postgresql", "instance_class": "db.serverless"}`, `{"cluster_identifier": "main", "engine": "aurora-postgresql", "instance_class": "db.serverless"}`, "", `{"cluster_identifier": {"references": ["aws_rds_cluster.main.cluster_identifier", "aws_rds_cluster.main"]}}`},
+			planning{"aws_db_proxy_target.main", "create", "", `{"db_proxy_name": "main", "target_group_name": "default", "db_cluster_identifier": "main"}`, "", `{"db_cluster_identifier": {"references": ["aws_rds_cluster.main.cluster_identifier", "aws_rds_cluster.main"]}}`})
+		return named["least use of serverless instances"] != ""
+	}
+	if stated, left := proxy("  aws_db_proxy_target.main: {acu_hours: 400}\n"), proxy(""); !stated || left {
+		t.Errorf("the least is named with the use stated: %v, and without it: %v", stated, left)
+	}
+}
