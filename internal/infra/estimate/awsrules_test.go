@@ -333,3 +333,21 @@ func TestAFleetWhoseOverridesStateNoWeightIsPriced(t *testing.T) {
 		t.Errorf("the fleet costs %s with a weight of 1 and %s with none, and leaves out %v", one, left, named)
 	}
 }
+
+// TestAPolicyOnMetricMathReadsItsPeriods prices the alarms of a policy whose
+// metrics are read every 10 seconds, and of one that reads them every minute.
+func TestAPolicyOnMetricMathReadsItsPeriods(t *testing.T) {
+	f := newFixture(t)
+	policy := func(specification string) string {
+		month, _ := pricedMonth(t, f, "  aws_autoscaling_policy.main: {alarm_metrics: 2}\n", planning{"aws_autoscaling_policy.main", "create", "",
+			`{"autoscaling_group_name": "main", "policy_type": "TargetTrackingScaling", "target_tracking_configuration": [{"customized_metric_specification": [` + specification + `]}]}`, "", ""})
+		return month
+	}
+	metric := func(period string) string {
+		return policy(`{"metrics": [{"id": "a", "metric_stat": [{"stat": "Sum", "period": ` + period + `}]}, {"id": "b", "expression": "a / 2"}]}`)
+	}
+	fast, slow, plain := metric("10"), metric("60"), policy(`{"metric_name": "load", "namespace": "app", "statistic": "Average", "period": 10}`)
+	if fast != plain || slow == fast || slow == "0" {
+		t.Errorf("the alarms cost %s every 10 seconds by a formula, %s by one metric and %s every minute", fast, plain, slow)
+	}
+}
