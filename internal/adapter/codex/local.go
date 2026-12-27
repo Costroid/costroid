@@ -12,14 +12,14 @@ import (
 	"github.com/Costroid/costroid/internal/focus"
 )
 
-// ReadNewestLocal reads, of the sessions Codex wrote under home, the one that
-// began last of those started in a working directory under roots, and those
-// used after it began, each with its subagents' threads. unread counts the
-// sessions a line of which cannot be read, and that may be newer.
-func ReadNewestLocal(home string, roots []string) (sessions []adapter.LocalSession, unread int, err error) {
+// ReadLastLocal reads, of the sessions Codex wrote under home, the one used
+// last of those started in a working directory under roots, with its
+// subagents' threads. unread counts the sessions a line of which cannot be
+// read, and that may have been used later.
+func ReadLastLocal(home string, roots []string) (last adapter.LocalSession, found bool, unread int, err error) {
 	names, err := fs.Glob(os.DirFS(home), rolloutPattern)
 	if err != nil {
-		return nil, 0, err
+		return adapter.LocalSession{}, false, 0, err
 	}
 	var files []adapter.LocalFile
 	for _, name := range names {
@@ -31,14 +31,14 @@ func ReadNewestLocal(home string, roots []string) (sessions []adapter.LocalSessi
 	}
 	config := filepath.Join(home, "config.toml")
 	asked := asked{modelFrom(nil, config), tierFrom(nil, config)}
-	sessions, unread = adapter.ReadNewest(files, func(file adapter.LocalFile) (adapter.LocalSession, bool, error) {
+	last, found, unread = adapter.ReadLastUsed(files, func(file adapter.LocalFile) (adapter.LocalSession, bool, error) {
 		meta, whole := firstMeta(file.Path, time.Time{})
 		if !whole || string(meta.ThreadSource) == subagentSource || !adapter.Inside(meta.CWD, roots) {
 			return adapter.LocalSession{}, false, nil
 		}
 		return readThread(home, file, meta, asked)
 	})
-	return sessions, unread, nil
+	return last, found, unread, nil
 }
 
 // readThread is the session of one thread and of the threads it started. A

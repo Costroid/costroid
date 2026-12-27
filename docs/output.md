@@ -12,7 +12,7 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid validate` | One line per problem, or that the file is valid, or that there is none |
 | `costroid policy` | The verdict's lines, then the verdict sentence |
 | `costroid receipt` | The receipt, as the body of the comment to post. At a terminal, what the sessions cost |
-| `costroid receipt --last` | What the newest session in the repository or the directory cost, by model |
+| `costroid receipt --last` | What the last session in the repository or the directory cost, by model |
 | `costroid receipt status` | Whether receipts are on in the clone, each file that holds something of it, and the comment's address |
 | `costroid receipt off` | The address of each receipt left on your pull requests |
 | `costroid receipt post --claude-code` | The line for the person, as the JSON object Claude Code reads from a hook |
