@@ -270,3 +270,17 @@ func TestTheLeastUseOfAProxyIsNamed(t *testing.T) {
 		t.Errorf("the least is named with the use stated: %v, and without it: %v", stated, left)
 	}
 }
+
+// TestADashboardWithTheExpandedPrefixesReportIsOfTheAdvancedTier prices a
+// dashboard whose only advanced setting is that report.
+func TestADashboardWithTheExpandedPrefixesReportIsOfTheAdvancedTier(t *testing.T) {
+	f := newFixture(t)
+	dashboard := func(more, block string) string {
+		month, _ := pricedMonth(t, f, "  aws_s3control_storage_lens_configuration.main: {objects_monitored: 1000000000}\n", planning{"aws_s3control_storage_lens_configuration.main", "create", "",
+			`{"config_id": "main", "storage_lens_configuration": [{"enabled": true, "account_level": [{"bucket_level": [{}]}]` + more + `}]}`, "", `{"storage_lens_configuration": [{"enabled": {}` + block + `}]}`})
+		return month
+	}
+	if free, advanced := dashboard("", ""), dashboard(`, "expanded_prefixes_data_export": [{"s3_bucket_destination": []}]`, `, "expanded_prefixes_data_export": [{}]`); free != "0" || advanced == "0" {
+		t.Errorf("the dashboard costs %s without the report and %s with it", free, advanced)
+	}
+}
