@@ -73,7 +73,7 @@ Run the command in the repository, on the pull request's branch:
 costroid receipt
 ```
 
-At a terminal it says what the sessions cost: the amount at list prices, a table of the sessions and requests by model and, where there are several, what the session that began last cost. The branch needs no commit yet: only the comment names one. The prices are those of the catalog this release holds. A Claude subscription bills its own price in place of that amount. For the comment, send the output to a file:
+At a terminal it says what the sessions cost: the amount at list prices, a table of the sessions and requests by model and, where there are several, what the session used last cost. The branch needs no commit yet: only the comment names one. The prices are those of the catalog this release holds. A Claude subscription bills its own price in place of that amount. For the comment, send the output to a file:
 
 ```sh
 costroid receipt > receipt.md
@@ -95,7 +95,7 @@ Printing opens no connection and holds no token. The command refuses to run in a
 costroid receipt --last
 ```
 
-It prices one session, the one of Claude Code or Codex used last, on any branch. In a git repository it looks at the sessions that ran in any of its worktrees. Elsewhere it looks at those that ran in the current directory or under it:
+It prices one session, the one of Claude Code or Codex used last, on any branch. In a git repository it looks at the sessions that ran in any of its worktrees. Elsewhere it looks at those that ran in the current directory or under it. A session that began in a directory above and came here later is one of them:
 
 ```text
 USD 0.029324 at list prices: the last Codex session in this directory.
