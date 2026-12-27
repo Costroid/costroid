@@ -44,6 +44,8 @@ type rolloutEntry struct {
 type sessionMeta struct {
 	ID         string `json:"id"`
 	CLIVersion string `json:"cli_version"`
+	// CWD is the working directory the thread started in.
+	CWD string `json:"cwd"`
 	// ThreadSource and Source mark a thread another started, and SessionID
 	// names that thread. Both marks stay raw, so a shape no version is known
 	// to write is no subagent rather than an error.

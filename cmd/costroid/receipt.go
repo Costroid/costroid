@@ -23,6 +23,9 @@ import (
 // when it is not set.
 const claudeConfigVariable = "CLAUDE_CONFIG_DIR"
 
+// codexHomeVariable names Codex's own directory, ~/.codex when it is not set.
+const codexHomeVariable = "CODEX_HOME"
+
 // receiptGroup names the subcommands of receipt, which alone prints a receipt.
 var receiptGroup = cli.Group{
 	Command: "receipt",
@@ -40,13 +43,15 @@ var receiptHelp = cli.Page{
 prices, and writes their token counts as a comment for its pull request.`,
 	Usage: []string{
 		"costroid receipt",
+		"costroid receipt --last",
 		"costroid receipt on",
 		"costroid receipt status",
 		"costroid receipt off",
 		"costroid receipt post [--claude-code] [<remote> <address>]",
 	},
-	Examples: []string{"costroid receipt", "costroid receipt > receipt.md", "costroid receipt on"},
+	Examples: []string{"costroid receipt", "costroid receipt --last", "costroid receipt > receipt.md", "costroid receipt on"},
 	Flags: []cli.Row{
+		{"--last", "say what the newest session here cost, on any branch or in no repository"},
 		{"--claude-code", "with post, take Claude Code's hook input on standard input, and answer it"},
 	},
 	Sections: []cli.Section{
@@ -57,8 +62,8 @@ the agent's version, the session's id, the time, the working directory and
 the git branch, and never a prompt, an answer, a tool's input or output, or a
 file's contents. A request counts when
 its line recorded this branch and a working directory inside the repository,
-from the oldest entry of the branch's reflog on. This release reads Claude Code
-alone.`)}},
+from the oldest entry of the branch's reflog on. A receipt holds Claude Code's
+sessions alone. --last reads Codex's too.`)}},
 		{Heading: "What it prints", Body: []cli.Block{cli.Text(`At a terminal it prints the cost at list prices, by model, and of several
 sessions what the last one cost. Into a file or a pipe, standard output is the comment's body alone: a marker line and the
 receipt, a JSON object of counts by session, model and UTC day, with no amount
@@ -69,6 +74,13 @@ request, as a comment of its own; once posted, everyone who can read the pull
 request can read it. receipt on posts it for you from then on. A report whose workflow asks for receipts prices the
 newest one you posted and states it on one line, apart from the run's cost.
 No budget reads it.`)}},
+		{Heading: "--last", Body: []cli.Block{cli.Text(`--last prices one session: the one of Claude Code or Codex that began last in
+the repository, or in this directory and those under it where there is no
+repository. It counts the session whole, on whatever branch it ran, with its
+subagents and its web searches. It says which session it read, when it began,
+and that it is still running or may be. An older session used after that one
+gets a line of its own. It opens no connection, and its output is for you to
+read, not a comment to post.`)}},
 		{Heading: "on, status and off", Body: []cli.Block{cli.Text(`receipt on is run once in a clone, by you, at a terminal. It shows the comment
 it would post now, who can read it and each file it writes, and does nothing
 until you type yes. No flag answers for you. From then on, each git push of a
@@ -93,23 +105,25 @@ and exits 0 whatever happens, so it never stops a push.
 git push --no-verify skips one push. A pre-push hook hands it the remote's name
 and address, as Git does.`)}},
 		{Heading: "Where it runs", Body: []cli.Block{cli.Text(`On your machine, on a branch. It refuses to run in a CI job, whose sessions
-the run's own rows already hold, and on a detached head.`)}},
+the run's own rows already hold, and on a detached head. --last needs no
+branch and no repository.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{
 		{claudeConfigVariable, "Claude Code's configuration directory, ~/.claude when unset"},
+		{codexHomeVariable, "Codex's own directory, ~/.codex when unset, which --last reads"},
 		{"CI, GITHUB_ACTIONS, GITLAB_CI, TF_BUILD", "a CI job, where receipt refuses to run"},
 	}},
 	Exits: []cli.Row{
 		{"0", "the cost or the receipt is printed, or the subcommand did its work; post always"},
 		cli.UsageExit,
-		{"125", "a CI job, no repository, a detached head, or no session on the branch; for on, also no terminal, no gh or no answer from GitHub"},
+		{"125", "a CI job, no repository, a detached head, or no session on the branch; for --last, a CI job or no session; for on, also no terminal, no gh or no answer from GitHub"},
 	},
 	Docs: "receipt",
 }.String()
 
 var (
 	errReceiptInCI   = cli.Stopped("receipt refused: this is a CI job", "A receipt states the sessions of a developer's own machine, and a CI run's rows already hold its sessions.", "Run costroid receipt on your machine, on the pull request's branch.")
-	errReceiptNoRepo = cli.Stopped("this directory is in no git repository", "A receipt counts the sessions of one branch of one repository.", "Run costroid receipt inside the repository, on the pull request's branch.")
+	errReceiptNoRepo = cli.Stopped("this directory is in no git repository", "A receipt counts the sessions of one branch of one repository.", "Run costroid receipt inside the repository, on the pull request's branch, or costroid receipt --last for the newest session in this directory.")
 	errReceiptNoGit  = cli.Stopped("git is not on PATH", "receipt reads the branch, its worktrees and its reflog with git.", "Install git, then run costroid receipt again.")
 	errReceiptNoHome = cli.Stopped("neither CLAUDE_CONFIG_DIR nor HOME is set", "Claude Code writes its session files under one of them.", "Set CLAUDE_CONFIG_DIR to Claude Code's configuration directory.")
 )
@@ -139,6 +153,7 @@ func receiptCommand(args []string, stdout, stderr io.Writer) int {
 // branch as of now.
 func printReceipt(args []string, getenv func(string) string, now func() time.Time, find locate, stdout, stderr io.Writer) int {
 	set := flag.NewFlagSet("receipt", flag.ContinueOnError)
+	last := set.Bool("last", false, "")
 	err := parseFlags(set, args, receiptHelp, stdout, stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
@@ -151,6 +166,12 @@ func printReceipt(args []string, getenv func(string) string, now func() time.Tim
 	}
 	if inCI(getenv) {
 		return cli.Fail(stderr, errReceiptInCI)
+	}
+	if *last {
+		if err := printLastSession(getenv, now(), find, stdout, stderr); err != nil {
+			return cli.Fail(stderr, err)
+		}
+		return 0
 	}
 	scope, err := branchScope(find, now())
 	if err == nil && !cli.AtTerminal(stdout) {
@@ -206,7 +227,7 @@ func readSessions(config string, scope receipts.Scope) (claudecode.LocalSessions
 func noSessions(scope receipts.Scope) error {
 	return cli.Stopped(fmt.Sprintf("no Claude Code session on branch %s", scope.Branch),
 		"A request counts when its line recorded this branch and a working directory inside this repository.",
-		"Check out the pull request's branch where you worked with Claude Code, then run costroid receipt again.")
+		"Check out the pull request's branch where you worked with Claude Code, then run costroid receipt again. costroid receipt --last prices the newest session on any branch.")
 }
 
 // inCI reports a CI job: one cicontext finds, or any that sets CI.
