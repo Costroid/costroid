@@ -388,6 +388,9 @@ func (w previewWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []by
 	walk("", object(object(doc["configuration"])["root_module"]))
 	all := map[string]*writtenResource{}
 	for _, r := range p.Resources {
+		if r.WrittenAs() != "" {
+			continue // The table has no type that a newer one took the place of.
+		}
 		if w.types[r.Type].token != "" && bridgedPackages[r.Provider].name != "" && r.Azure == nil {
 			all[r.Address] = &writtenResource{r: r}
 		}

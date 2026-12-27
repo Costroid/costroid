@@ -1,0 +1,5 @@
+version: 1
+resources:
+  aws_ssm_activation.warehouse:
+    sessions: 60
+    command_invocations: 4000

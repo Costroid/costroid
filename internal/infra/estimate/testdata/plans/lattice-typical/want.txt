@@ -1,0 +1,25 @@
+month 2026-12, 744 hours; before 0, after 113.98
+aws_vpclattice_listener.orders
+  free: https://aws.amazon.com/vpc/lattice/pricing/ aws_vpclattice_service
+aws_vpclattice_service.database
+  after service hours: 744 Hours x 0.035 USD = 26.04 USD, LATSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 20 GB x 0.034 USD = 0.68 USD, LATSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 20, from the usage file's aws_vpclattice_service.database
+  after connections: 3000000 Connections x 0.00000016 USD = 0.48 USD, LATSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: billed_connections is 3000000, from the usage file's aws_vpclattice_service.database
+aws_vpclattice_service.orders
+  after service hours: 744 Hours x 0.035 USD = 26.04 USD, LATSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 800 GB x 0.034 USD = 27.2 USD, LATSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 800, from the usage file's aws_vpclattice_service.orders
+  after requests: 50000000 Requests x 0.00000015 USD = 7.5 USD, LATSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: billed_requests is 50000000, from the usage file's aws_vpclattice_service.orders
+aws_vpclattice_service.quiet
+  after service hours: 744 Hours x 0.035 USD = 26.04 USD, LATSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.034 per unit GB
+  left out requests past the free ones: The first 300,000 requests of each hour are free. A service that takes more states the rest in the usage file as billed_requests, or as billed_connections where its listener passes TLS through.
+aws_vpclattice_service_network.main
+  free: https://aws.amazon.com/vpc/lattice/pricing/
+aws_vpclattice_service_network_service_association.orders
+  free: https://aws.amazon.com/vpc/lattice/pricing/
+aws_vpclattice_service_network_vpc_association.main
+  free: https://aws.amazon.com/vpc/lattice/pricing/
+aws_vpclattice_target_group.orders
+  free: https://aws.amazon.com/vpc/lattice/pricing/ aws_vpclattice_service
+terraform_data.late
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

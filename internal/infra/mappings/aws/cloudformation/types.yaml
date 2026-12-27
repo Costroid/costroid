@@ -556,6 +556,10 @@ types:
     as: aws_cloudwatch_composite_alarm
   AWS::CloudWatch::Dashboard:
     as: aws_cloudwatch_dashboard
+  AWS::CloudWatch::InsightRule:
+    as: aws_cloudwatch_contributor_insight_rule
+    settings:
+      rule_state: RuleState
   AWS::CloudWatch::MetricStream:
     as: aws_cloudwatch_metric_stream
     settings:
@@ -1981,6 +1985,24 @@ types:
       stream_arn: {from: StreamARN, to: [aws_kinesis_stream]}
   AWS::KinesisAnalytics::Application:
     as: aws_kinesis_analytics_application
+  AWS::KinesisAnalyticsV2::Application:
+    as: aws_kinesisanalyticsv2_application
+    settings:
+      application_configuration:
+        from: ApplicationConfiguration
+        items:
+          flink_application_configuration:
+            from: FlinkApplicationConfiguration
+            items:
+              parallelism_configuration:
+                from: ParallelismConfiguration
+                items:
+                  configuration_type: ConfigurationType
+                  parallelism: Parallelism
+                  parallelism_per_kpu: ParallelismPerKPU
+      runtime_environment: {from: RuntimeEnvironment, needs: true}
+    ignores:
+      start_application: A stack makes the application and does not start it.
   AWS::KinesisFirehose::DeliveryStream:
     as: aws_kinesis_firehose_delivery_stream
     settings:
@@ -2300,6 +2322,24 @@ types:
     as: aws_networkfirewall_vpc_endpoint_association
     settings:
       subnet_mapping: {from: SubnetMapping, items: {}}
+  AWS::NetworkManager::CoreNetwork:
+    as: aws_networkmanager_core_network
+    settings:
+      base_policy_document:
+        from: PolicyDocument
+        items:
+          edge_locations: {from: core-network-configuration.edge-locations, items: {location: location}}
+    ignores:
+      base_policy_regions: The template states the policy in force as a whole.
+      create_base_policy: The template states the policy in force as a whole.
+  AWS::NetworkManager::SiteToSiteVpnAttachment:
+    as: aws_networkmanager_site_to_site_vpn_attachment
+    settings:
+      vpn_connection_arn: {from: VpnConnectionArn, to: aws_vpn_connection}
+  AWS::NetworkManager::VpcAttachment:
+    as: aws_networkmanager_vpc_attachment
+    settings:
+      vpc_arn: {from: VpcArn, to: aws_vpc}
   AWS::OSIS::Pipeline:
     as: aws_osis_pipeline
     settings:
@@ -2992,6 +3032,8 @@ types:
     as: aws_transfer_workflow
     settings:
       steps: {from: Steps, items: {type: Type}}
+  AWS::VpcLattice::Service:
+    as: aws_vpclattice_service
   AWS::WAF::ByteMatchSet:
     as: aws_waf_byte_match_set
   AWS::WAF::IPSet:

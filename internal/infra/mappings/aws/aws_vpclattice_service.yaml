@@ -1,0 +1,84 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_vpclattice_service
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-27
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-27
+    for: a service is billed by the hour, for the data it processes, and for its requests past the free ones of each hour; the connections of TLS passthrough are counted as the requests are
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/lattice/pricing/
+    retrieved: 2026-12-27
+    for: a service is billed by the hour from when it is made
+    quote: "After a service is provisioned in VPC Lattice, you are charged for each hour or partial hour that it is running."
+  - url: https://aws.amazon.com/vpc/lattice/pricing/
+    retrieved: 2026-12-27
+    for: the data is that of both directions, and requests are billed past the free ones of each hour, for each service
+    quote: "We charge only for requests that are received by services over the Always Free Tier of 300,000 requests/connections per hour"
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The data that passes through the service in a month, requests and answers together.
+  billed_requests:
+    kind: number
+    unit: requests
+    description: The requests of a month past the first 300,000 of each hour, which are free. A service that stays under them states none.
+  billed_connections:
+    kind: number
+    unit: connections
+    description: For a listener with TLS passthrough, the connections of a month past the first 300,000 of each hour, which are free.
+location: region()
+components:
+  - name: service hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      Group: '"VpcLattice"'
+    where_ends:
+      usageType: '"VPCLattice-Service-Hourly"'
+    quantity: month_hours()
+  - name: data processed
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      Group: '"VpcLattice"'
+    where_ends:
+      usageType: '"VPCLattice-DataProcessing-Bytes"'
+    quantity: usage("data_processed_gb")
+  - name: requests
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Requests
+    when: usage_stated("billed_requests")
+    where:
+      Group: '"VpcLattice"'
+    where_ends:
+      usageType: '"VPCLattice-RequestCount-Charged"'
+    quantity: usage("billed_requests")
+  - name: connections
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Connections
+    when: usage_stated("billed_connections")
+    where:
+      Group: '"VpcLattice"'
+    where_ends:
+      usageType: '"VPCLattice-ConnectionCount-Charged"'
+    quantity: usage("billed_connections")
+not_priced:
+  - name: requests past the free ones
+    charge: use
+    when: '!usage_stated("billed_requests") && !usage_stated("billed_connections")'
+    reason: The first 300,000 requests of each hour are free. A service that takes more states the rest in the usage file as billed_requests, or as billed_connections where its listener passes TLS through.

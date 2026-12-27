@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ssm_activation
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-27
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSystemsManager/20261210175440/eu-central-1/index.csv
+    retrieved: 2026-12-27
+    for: the usage types of a session and of a command on a server outside EC2
+    sha256: c59f2bd21e5ba16c41f12a863d930f8c8143cb9b990b95f32a0dbcc7871b099e
+  - url: https://aws.amazon.com/systems-manager/pricing/
+    retrieved: 2026-12-27
+    for: an activation and the servers it registers cost nothing by themselves
+    quote: "On June 30, 2026 we removed the Advanced Instances Tier, and you can now register any number of on-premises servers, edge devices, or instances running in other cloud environments (hybrid and multicloud nodes) with AWS Systems Manager at no registration or per-instance charge."
+  - url: https://aws.amazon.com/systems-manager/pricing/
+    retrieved: 2026-12-27
+    for: what is done on such a server is billed
+    quote: "Starting September 30, 2026, the following pay-as you go pricing will apply when you use these features on hybrid and multicloud nodes."
+usage:
+  sessions:
+    kind: number
+    unit: sessions
+    description: The sessions of Session Manager a month on the servers registered with the activation, all of them together.
+  command_invocations:
+    kind: number
+    unit: invocations
+    description: The invocations of Run Command a month on the servers registered with the activation. One command on ten servers is ten.
+location: region()
+by_use: 'true'
+components:
+  - name: sessions
+    service: AWSSystemsManager
+    class: ondemand
+    category: Management and Governance
+    unit: Sessions
+    where_ends:
+      usageType: '"HybridSession"'
+    quantity: usage("sessions")
+  - name: command invocations
+    service: AWSSystemsManager
+    class: ondemand
+    category: Management and Governance
+    unit: Invocations
+    where_ends:
+      usageType: '"HybridInvocation"'
+    quantity: usage("command_invocations")

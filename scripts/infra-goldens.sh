@@ -30,7 +30,9 @@ changes='.resource_changes | map(.provider_name |= sub("^[^/]+/"; ""))'
 
 # The azurerm provider asks for an access token when it starts, though a plan
 # with -refresh=false reads nothing from Azure: a local command answers with
-# an unsigned one, which no request takes anywhere.
+# an unsigned one, which no request takes anywhere. Its versions 3 and 4 also
+# ask Azure for its regions unless they are told not to.
+export ARM_PROVIDER_ENHANCED_VALIDATION=false
 if grep -qs 'hashicorp/azurerm' "$root"/*/main.tf; then
 	token=$(mktemp -d)
 	go build -o "$token/infra-token" ./scripts/infra-token

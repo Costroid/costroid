@@ -249,6 +249,9 @@
   "Period": "integer",
   "ThresholdMetricId": "string"
  },
+ "AWS::CloudWatch::InsightRule": {
+  "RuleState": "string"
+ },
  "AWS::CloudWatch::MetricStream": {
   "StatisticsConfigurations": "list"
  },
@@ -993,6 +996,15 @@
  "AWS::Kinesis::StreamConsumer": {
   "StreamARN": "string"
  },
+ "AWS::KinesisAnalyticsV2::Application": {
+  "ApplicationConfiguration": "object",
+  "ApplicationConfiguration.FlinkApplicationConfiguration": "object",
+  "ApplicationConfiguration.FlinkApplicationConfiguration.ParallelismConfiguration": "object",
+  "ApplicationConfiguration.FlinkApplicationConfiguration.ParallelismConfiguration.ConfigurationType": "string",
+  "ApplicationConfiguration.FlinkApplicationConfiguration.ParallelismConfiguration.Parallelism": "integer",
+  "ApplicationConfiguration.FlinkApplicationConfiguration.ParallelismConfiguration.ParallelismPerKPU": "integer",
+  "RuntimeEnvironment": "string"
+ },
  "AWS::KinesisFirehose::DeliveryStream": {
   "AmazonOpenSearchServerlessDestinationConfiguration": "object",
   "AmazonOpenSearchServerlessDestinationConfiguration.ProcessingConfiguration": "object",
@@ -1162,6 +1174,15 @@
  },
  "AWS::NetworkFirewall::VpcEndpointAssociation": {
   "SubnetMapping": "object"
+ },
+ "AWS::NetworkManager::CoreNetwork": {
+  "PolicyDocument": "object"
+ },
+ "AWS::NetworkManager::SiteToSiteVpnAttachment": {
+  "VpnConnectionArn": "string"
+ },
+ "AWS::NetworkManager::VpcAttachment": {
+  "VpcArn": "string"
  },
  "AWS::OSIS::Pipeline": {
   "MinUnits": "integer"

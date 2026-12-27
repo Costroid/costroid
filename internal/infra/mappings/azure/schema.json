@@ -4504,6 +4504,59 @@
         "timeouts.update": "string"
       }
     },
+    "azurerm_kubernetes_automatic_cluster": {
+      "schema_version": 0,
+      "paths": {
+        "api_server_access": "list",
+        "api_server_access[].authorized_ip_ranges": "list",
+        "api_server_access[].subnet_id": "string",
+        "current_kubernetes_version": "string",
+        "fully_qualified_domain_name": "string",
+        "hosted_system": "list",
+        "hosted_system[].node_subnet_id": "string",
+        "hosted_system[].system_node_subnet_id": "string",
+        "id": "string",
+        "identity": "list",
+        "identity[].identity_ids": "list",
+        "identity[].principal_id": "string",
+        "identity[].tenant_id": "string",
+        "identity[].type": "string",
+        "kube_config": "list",
+        "kube_config_raw": "string",
+        "location": "string",
+        "name": "string",
+        "node_resource_group_id": "string",
+        "oidc_issuer_url": "string",
+        "portal_fully_qualified_domain_name": "string",
+        "private_cluster": "list",
+        "private_cluster[].private_dns_zone_id": "string",
+        "private_cluster[].public_fully_qualified_domain_name_enabled": "bool",
+        "private_fully_qualified_domain_name": "string",
+        "resource_group_name": "string",
+        "service_mesh": "list",
+        "service_mesh[].certificate_authority": "list",
+        "service_mesh[].certificate_authority[].certificate_chain_object_name": "string",
+        "service_mesh[].certificate_authority[].certificate_object_name": "string",
+        "service_mesh[].certificate_authority[].key_object_name": "string",
+        "service_mesh[].certificate_authority[].key_vault_id": "string",
+        "service_mesh[].certificate_authority[].root_certificate_object_name": "string",
+        "service_mesh[].external_ingress_gateway_enabled": "bool",
+        "service_mesh[].internal_ingress_gateway_enabled": "bool",
+        "service_mesh[].proxy_redirect_mechanism": "string",
+        "service_mesh[].revisions": "list",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "web_app_routing_ingress": "list",
+        "web_app_routing_ingress[].default_nginx_controller": "string",
+        "web_app_routing_ingress[].dns_zone_ids": "list",
+        "web_app_routing_ingress[].istio_enabled": "bool",
+        "web_app_routing_ingress[].web_app_routing_identity": "list"
+      }
+    },
     "azurerm_kubernetes_cluster": {
       "schema_version": 2,
       "paths": {
@@ -6391,6 +6444,26 @@
         "zone_redundant_enabled": "bool"
       }
     },
+    "azurerm_mssql_managed_instance_security_alert_policy": {
+      "schema_version": 0,
+      "paths": {
+        "disabled_alerts": "list",
+        "email_account_admins_enabled": "bool",
+        "email_addresses": "list",
+        "enabled": "bool",
+        "id": "string",
+        "managed_instance_name": "string",
+        "resource_group_name": "string",
+        "retention_days": "number",
+        "storage_account_access_key": "string",
+        "storage_endpoint": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_mssql_managed_instance_start_stop_schedule": {
       "schema_version": 0,
       "paths": {
@@ -6449,6 +6522,26 @@
         "timeouts.update": "string",
         "transparent_data_encryption_key_vault_key_id": "string",
         "version": "string"
+      }
+    },
+    "azurerm_mssql_server_security_alert_policy": {
+      "schema_version": 0,
+      "paths": {
+        "disabled_alerts": "list",
+        "email_account_admins_enabled": "bool",
+        "email_addresses": "list",
+        "id": "string",
+        "resource_group_name": "string",
+        "retention_days": "number",
+        "server_name": "string",
+        "state": "string",
+        "storage_account_access_key": "string",
+        "storage_endpoint": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
       }
     },
     "azurerm_mssql_virtual_machine": {
@@ -7543,6 +7636,23 @@
         "timeouts.update": "string"
       }
     },
+    "azurerm_security_center_storage_defender": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "malware_scanning_on_upload_cap_gb_per_month": "number",
+        "malware_scanning_on_upload_enabled": "bool",
+        "override_subscription_settings_enabled": "bool",
+        "scan_results_event_grid_topic_id": "string",
+        "sensitive_data_discovery_enabled": "bool",
+        "storage_account_id": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_service_plan": {
       "schema_version": 1,
       "paths": {
@@ -8362,6 +8472,25 @@
         "sql_identity_control_enabled": "bool",
         "storage_data_lake_gen2_filesystem_id": "string",
         "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_synapse_workspace_security_alert_policy": {
+      "schema_version": 0,
+      "paths": {
+        "disabled_alerts": "list",
+        "email_account_admins_enabled": "bool",
+        "email_addresses": "list",
+        "id": "string",
+        "policy_state": "string",
+        "retention_days": "number",
+        "storage_account_access_key": "string",
+        "storage_endpoint": "string",
+        "synapse_workspace_id": "string",
         "timeouts": "object",
         "timeouts.create": "string",
         "timeouts.delete": "string",

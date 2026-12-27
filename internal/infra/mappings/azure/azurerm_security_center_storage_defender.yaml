@@ -1,0 +1,71 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_security_center_storage_defender
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Microsoft%20Defender%20for%20Cloud%27%20and%20armRegionName%20eq%20%27Global%27
+    retrieved: 2026-12-27
+    for: the names that pick the prices of a protected account, of the transactions past the included ones and of the data scanned, read from the API
+    quote: 'productName "Microsoft Defender for Storage"; meterName "Standard Node" by 1/Hour, "Standard Transactions" by 1M and "Malware Scanning Data Ingested" by 1 GB'
+  - url: https://azure.microsoft.com/en-us/pricing/details/defender-for-cloud/
+    retrieved: 2026-12-27
+    for: the transactions that an account may have before it is charged for them
+    quote: "Storage accounts that exceed 73 million monthly transactions will be charged $- for every 1 million transactions that exceed the threshold."
+  - url: https://azure.microsoft.com/en-us/pricing/details/defender-for-cloud/
+    retrieved: 2026-12-27
+    for: a scan is billed by the data it reads
+    quote: "Malware Scanning7 (add-on to Defender for Storage) $-/GB of data scanned"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/security_center_storage_defender.html.markdown
+    retrieved: 2026-12-27
+    for: an account whose uploads are not scanned unless the plan says so
+    quote: "`malware_scanning_on_upload_enabled` - (Optional) Whether On Upload malware scanning should be enabled. Defaults to `false`."
+usage:
+  transactions:
+    kind: number
+    unit: transactions
+    description: The transactions of the storage account a month, all its services together. Defender charges for those past 73 million.
+  scanned_gb:
+    kind: number
+    unit: GB
+    description: The data of the uploads that malware scanning reads a month.
+location: '"Global"'
+not_priced:
+  - name: protection of the subscription
+    note: true
+    reason: A subscription can turn the same protection on for all of its storage accounts. This one is then paid for already, and only what the subscription does not have is added.
+components:
+  - name: defender for storage
+    service: Microsoft Defender for Cloud
+    class: ondemand
+    category: Security
+    unit: Hours
+    where:
+      productName: '"Microsoft Defender for Storage"'
+      meterName: '"Standard Node"'
+    quantity: month_hours()
+  - name: transactions past 73 million
+    service: Microsoft Defender for Cloud
+    class: ondemand
+    category: Security
+    unit: 1000000 Units
+    when: '!usage_stated("transactions") || usage("transactions") > 73000000'
+    where:
+      productName: '"Microsoft Defender for Storage"'
+      meterName: '"Standard Transactions"'
+    times: "0.000001"
+    quantity: usage("transactions") - 73000000
+  - name: malware scanning
+    service: Microsoft Defender for Cloud
+    class: ondemand
+    category: Security
+    unit: GB
+    when: attr("malware_scanning_on_upload_enabled", false)
+    where:
+      productName: '"Microsoft Defender for Storage"'
+      meterName: '"Malware Scanning Data Ingested"'
+    quantity: usage("scanned_gb")

@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 2.7
+aws_cloudwatch_contributor_insight_rule.late
+  after rule: 1 Rules x 0.54 USD = 0.54 USD, CWINSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: rule_state defaulted to ENABLED: AWS runs a rule whose state is not stated
+  left out matched events: matched_events is not set in the usage file, so the quantity is not known; the price is USD 0.000000027 per unit Events
+  note on free tier: AWS gives each account one rule and 1 million matched events a month free, shared by all its rules. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_contributor_insight_rule.off
+  priced elsewhere rule that is off: The rule is disabled. It reads no log, and costs nothing until it is enabled.
+aws_cloudwatch_contributor_insight_rule.sources
+  after rule: 1 Rules x 0.54 USD = 0.54 USD, CWINSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after matched events: 40000000 Events x 0.000000027 USD = 1.08 USD, CWINSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: matched_events is 40000000, from the usage file's aws_cloudwatch_contributor_insight_rule.sources
+  note on free tier: AWS gives each account one rule and 1 million matched events a month free, shared by all its rules. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_contributor_insight_rule.unstated
+  after rule: 1 Rules x 0.54 USD = 0.54 USD, CWINSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: rule_state defaulted to ENABLED: AWS runs a rule whose state is not stated
+  left out matched events: matched_events is not set in the usage file, so the quantity is not known; the price is USD 0.000000027 per unit Events
+  note on free tier: AWS gives each account one rule and 1 million matched events a month free, shared by all its rules. The estimate states the list price and takes nothing off for it.
+terraform_data.late
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

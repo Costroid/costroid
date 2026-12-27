@@ -522,6 +522,7 @@ groups:
       quote: "When you create a private services access connection, there are no hourly or data charges for the connection itself."
     types:
       - google_service_networking_connection
+      - google_service_networking_peered_dns_domain
   - source:
       url: https://cloud.google.com/vpc/pricing
       retrieved: 2026-12-22
@@ -1000,6 +1001,7 @@ groups:
       - google_tags_tag_key
       - google_tags_tag_binding
       - google_tags_tag_value
+      - google_tags_location_tag_binding
   - source:
       url: https://cloud.google.com/asset-inventory/pricing
       retrieved: 2026-12-22
@@ -1653,3 +1655,33 @@ groups:
     unless: [security_policy]
     types:
       - google_compute_network_edge_security_service
+  - source:
+      url: https://cloud.google.com/dataplex/pricing
+      retrieved: 2026-12-27
+      for: a taxonomy and its policy tags, which guard the columns of tables
+      quote: "Data organization features in Knowledge Catalog (lake, zone, or asset setup) and security policy application and propagation, are provided free of charge."
+    types:
+      - google_data_catalog_policy_tag
+      - google_data_catalog_taxonomy
+  - source:
+      url: https://cloud.google.com/vpc/pricing
+      retrieved: 2026-12-27
+      for: a network attachment lets a Private Service Connect interface in, and has no hour of its own
+      quote: "Private Service Connect interface used for access to a producer or consumer VPC network [...] No hourly charge"
+    types:
+      - google_compute_network_attachment
+  - source:
+      url: https://cloud.google.com/bigquery/pricing
+      retrieved: 2026-12-27
+      for: a query a job runs is billed by the data it reads, which is priced on the dataset, and the batch load of a job is free
+      quote: "By default, queries are billed using the on-demand (per TiB) pricing model, where you pay for the data scanned by your queries."
+    part_of: google_bigquery_dataset
+    types:
+      - google_bigquery_job
+  - source:
+      url: https://cloud.google.com/bigquery/pricing
+      retrieved: 2026-12-27
+      for: a connection holds the credentials of a query to another source, and neither processes nor stores data
+      quote: "BigQuery pricing has two main components: Compute pricing is the cost to process queries [...] Storage pricing is the cost to store data that you load into BigQuery."
+    types:
+      - google_bigquery_connection

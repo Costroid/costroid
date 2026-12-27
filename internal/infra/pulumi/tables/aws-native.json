@@ -411,6 +411,9 @@
   "aws-native:cloudwatch:Dashboard": {
    "as": "AWS::CloudWatch::Dashboard"
   },
+  "aws-native:cloudwatch:InsightRule": {
+   "as": "AWS::CloudWatch::InsightRule"
+  },
   "aws-native:cloudwatch:MetricStream": {
    "as": "AWS::CloudWatch::MetricStream"
   },
@@ -1248,6 +1251,9 @@
   "aws-native:kinesis:StreamConsumer": {
    "as": "AWS::Kinesis::StreamConsumer"
   },
+  "aws-native:kinesisanalyticsv2:Application": {
+   "as": "AWS::KinesisAnalyticsV2::Application"
+  },
   "aws-native:kinesisfirehose:DeliveryStream": {
    "as": "AWS::KinesisFirehose::DeliveryStream"
   },
@@ -1451,6 +1457,15 @@
   },
   "aws-native:networkfirewall:VpcEndpointAssociation": {
    "as": "AWS::NetworkFirewall::VpcEndpointAssociation"
+  },
+  "aws-native:networkmanager:CoreNetwork": {
+   "as": "AWS::NetworkManager::CoreNetwork"
+  },
+  "aws-native:networkmanager:SiteToSiteVpnAttachment": {
+   "as": "AWS::NetworkManager::SiteToSiteVpnAttachment"
+  },
+  "aws-native:networkmanager:VpcAttachment": {
+   "as": "AWS::NetworkManager::VpcAttachment"
   },
   "aws-native:opensearchserverless:AccessPolicy": {
    "as": "AWS::OpenSearchServerless::AccessPolicy"
@@ -1970,6 +1985,9 @@
   },
   "aws-native:transfer:Workflow": {
    "as": "AWS::Transfer::Workflow"
+  },
+  "aws-native:vpclattice:Service": {
+   "as": "AWS::VpcLattice::Service"
   },
   "aws-native:wafv2:IpSet": {
    "as": "AWS::WAFv2::IPSet"

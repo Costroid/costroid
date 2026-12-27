@@ -85,6 +85,8 @@ func (r Resource) Words(sentence string) string {
 	switch {
 	case strings.Contains(sentence, "the usage file"):
 		return sentence
+	case r.old != nil:
+		return r.old.words(r.Type, sentence)
 	case r.Azure != nil:
 		names, as = azureNaming(), r.Azure.As
 	case r.CloudFormation != nil:
@@ -134,6 +136,14 @@ func (r Resource) Words(sentence string) string {
 // Setting is what the form the resource is written in calls the attribute at
 // path, empty for one it does not have.
 func (r Resource) Setting(path string) string {
+	if r.old != nil {
+		// An old type can need several of its attributes set where the new one has
+		// one, as the tier beside the size of azurerm_app_service_plan.
+		if _, elsewhere := r.old.settings[path]; elsewhere {
+			return ""
+		}
+		return path
+	}
 	body := r.Body()
 	if body == nil || r.Azure == nil && r.CloudFormation == nil && body.attributes == nil {
 		return path

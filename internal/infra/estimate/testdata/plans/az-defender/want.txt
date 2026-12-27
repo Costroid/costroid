@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 161.2047
+azurerm_mssql_managed_instance_security_alert_policy.off
+azurerm_mssql_managed_instance_security_alert_policy.on
+  after defender for sql: 744 Hours x 0.0271 USD = 20.1624 USD, 2c308590-1eff-43ed-8139-5526b27e176b/DZH2C3085901/83ED/Standard Instance/Consumption/0 in Global, complete
+  note on protection of the subscription: A subscription can turn the same protection on for all of its servers. This one is then paid for already, and the policy adds nothing.
+azurerm_mssql_server_security_alert_policy.off
+azurerm_mssql_server_security_alert_policy.on
+  after defender for sql: 744 Hours x 0.0271 USD = 20.1624 USD, 2c308590-1eff-43ed-8139-5526b27e176b/DZH2C3085901/83ED/Standard Instance/Consumption/0 in Global, complete
+  note on protection of the subscription: A subscription can turn the same protection on for all of its servers. This one is then paid for already, and the policy adds nothing.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_security_center_storage_defender.plain
+  after defender for storage: 744 Hours x 0.0187 USD = 13.9128 USD, 5ce6834c-3c36-4774-8f44-5c035d15a575/DZH5CE6834C3/1774/Standard Node/Consumption/0 in Global, complete
+  left out transactions past 73 million: transactions is not set in the usage file, so the quantity is not known; the price is USD 0.2113 per unit 1000000 Units
+  note on protection of the subscription: A subscription can turn the same protection on for all of its storage accounts. This one is then paid for already, and only what the subscription does not have is added.
+azurerm_security_center_storage_defender.quiet
+  after defender for storage: 744 Hours x 0.0187 USD = 13.9128 USD, 5ce6834c-3c36-4774-8f44-5c035d15a575/DZH5CE6834C3/1774/Standard Node/Consumption/0 in Global, complete
+  note on protection of the subscription: A subscription can turn the same protection on for all of its storage accounts. This one is then paid for already, and only what the subscription does not have is added.
+azurerm_security_center_storage_defender.scanned
+  after defender for storage: 744 Hours x 0.0187 USD = 13.9128 USD, 5ce6834c-3c36-4774-8f44-5c035d15a575/DZH5CE6834C3/1774/Standard Node/Consumption/0 in Global, complete
+  after transactions past 73 million: 7 1000000 Units x 0.2113 USD = 1.4791 USD, 97f9851d-bc4a-449e-8fc0-8f0304d39641/DZH97F9851DB/349E/Standard Transactions/Consumption/0 in Global, assumed_usage: transactions is 80000000, from the usage file's azurerm_security_center_storage_defender.scanned
+  after malware scanning: 250 GB x 0.23 USD = 57.5 USD, c8238415-86f0-43ce-876f-813f6d4e4123/DZHC82384158/93CE/Malware Scanning Data Ingested/Consumption/0 in Global, assumed_usage: scanned_gb is 250, from the usage file's azurerm_security_center_storage_defender.scanned
+  note on protection of the subscription: A subscription can turn the same protection on for all of its storage accounts. This one is then paid for already, and only what the subscription does not have is added.
+azurerm_synapse_workspace_security_alert_policy.on
+  after defender for sql: 744 Hours x 0.0271 USD = 20.1624 USD, 2c308590-1eff-43ed-8139-5526b27e176b/DZH2C3085901/83ED/Standard Instance/Consumption/0 in Global, complete
+  note on protection of the subscription: A subscription can turn the same protection on for all of its workspaces. This one is then paid for already, and the policy adds nothing.
