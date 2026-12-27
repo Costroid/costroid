@@ -1,0 +1,14 @@
+month 2026-12, 744 hours; before 0, after 13.9128
+azurerm_mssql_server_security_alert_policy.late
+  unsupported: defender for sql: state is not known until apply, and the mapping gives no default
+  left out defender for sql: state is not known until apply, and the mapping gives no default
+  note on protection of the subscription: A subscription can turn the same protection on for all of its servers. This one is then paid for already, and the policy adds nothing.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_security_center_storage_defender.late
+  after defender for storage: 744 Hours x 0.0187 USD = 13.9128 USD, 5ce6834c-3c36-4774-8f44-5c035d15a575/DZH5CE6834C3/1774/Standard Node/Consumption/0 in Global, complete
+  left out transactions past 73 million: transactions is not set in the usage file, so the quantity is not known; the price is USD 0.2113 per unit 1000000 Units
+  left out malware scanning: malware_scanning_on_upload_enabled decides, and is not known until apply
+  note on protection of the subscription: A subscription can turn the same protection on for all of its storage accounts. This one is then paid for already, and only what the subscription does not have is added.
+terraform_data.late
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

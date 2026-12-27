@@ -231,6 +231,11 @@ resources:
 | `interfaces_analyzed` | `aws_ec2_network_insights_access_scope` | The network interfaces all the analyses of the scope look at in a month. No fallback |
 | `alarm_metrics` | `aws_autoscaling_policy`, `aws_appautoscaling_policy` | The metrics that the alarms AWS made for the policy read, an alarm of one metric counting once. The CloudWatch console lists them under names that start with `TargetTracking`. Two for a policy that reads one metric and scales an Auto Scaling group or an ECS service both ways, and none for any other |
 | `active_ip_addresses` | `aws_vpc_ipam` | The addresses, or prefixes, of network interfaces that a resource uses, on average in a month, in every account and Region that IPAM watches. No fallback |
+| `data_processed_gb` | `aws_vpclattice_service`, `aws_networkmanager_vpc_attachment`, `aws_networkmanager_site_to_site_vpn_attachment` | The GB a month that pass through the service, or that the VPC or the VPN connection sends into the core network. No fallback |
+| `billed_requests`, `billed_connections` | `aws_vpclattice_service` | The requests of a month past the first 300,000 of each hour, and for a listener with TLS passthrough the connections past them. Priced only when stated |
+| `sessions`, `command_invocations` | `aws_ssm_activation` | The sessions of Session Manager and the invocations of Run Command a month on the servers registered with the activation. One command on ten servers is ten. No fallback |
+| `matched_events` | `aws_cloudwatch_contributor_insight_rule` | The log events that match the rule in a month. No fallback |
+| `kpus`, `snapshot_gb` | `aws_kinesisanalyticsv2_application` | The KPUs that do the work of the application, on average in a month and without the one for its orchestration, and the GB of its snapshots. Those of the parallelism of an Apache Flink application unless given. No fallback for a notebook, for SQL and for snapshots |
 | `domain_names` | `aws_route53_resolver_firewall_domain_list` | The domain names the list holds on average in a month. The names the plan lists |
 | `queries` | `aws_route53_resolver_firewall_rule_group_association` | The DNS queries of the VPC that the firewall inspects in a month. When the VPC has several associations, state them on one. No fallback |
 | `handler_operations` | `aws_cloudformation_stack`, `aws_cloudformation_stack_set` | The operations of hooks and of resource types from outside AWS in a month, past the 1,000 a month that each account has free. Not priced unless stated |
@@ -332,12 +337,13 @@ resources:
 | `acu_hours`            | `aws_rds_cluster_instance` | Aurora capacity unit-hours a Serverless v2 instance uses in a month. No fallback |
 | `transactions`         | `azurerm_managed_disk` | Billable transactions a month of a Standard SSD or HDD disk, such as `2000000`. No fallback |
 | `os_disk_transactions` | `azurerm_linux_virtual_machine`, `azurerm_windows_virtual_machine`, `azurerm_virtual_machine` | Billable transactions a month of a Standard SSD or HDD OS disk. No fallback |
-| `data_processed_gb`    | `azurerm_lb`, `azurerm_nat_gateway`, `azurerm_firewall`, `azurerm_kubernetes_cluster` | GB a month the load balancer, gateway or firewall processes, or the load balancer of the cluster. No fallback |
+| `data_processed_gb`    | `azurerm_lb`, `azurerm_nat_gateway`, `azurerm_firewall`, `azurerm_kubernetes_cluster`, `azurerm_kubernetes_automatic_cluster` | GB a month the load balancer, gateway or firewall processes, or the load balancer or NAT gateway of the cluster. No fallback |
 | `data_in_gb`, `data_out_gb` | `azurerm_private_endpoint` | GB a month read from the service through the endpoint, and GB written to it. No fallback |
 | `capacity_units`       | `azurerm_application_gateway` | The capacity units the gateway uses in an average hour, a whole number. The units it reserves unless given; a gateway that reserves none has no fallback |
 | `nodes`                | `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool` | The nodes a pool that scales runs on average in a month. `min_count` unless given |
 | `egress_public_ips`    | `azurerm_kubernetes_cluster` | The public IPs AKS creates for the cluster's egress. The plan's `managed_outbound_ip_count`, else 1, unless given |
 | `load_balancer_rules`  | `azurerm_kubernetes_cluster` | The rules of the cluster's load balancer: the outbound rule of its egress and those of its Kubernetes services of type LoadBalancer together. The first five are in the estimate without it. No fallback. |
+| `transactions`, `scanned_gb` | `azurerm_security_center_storage_defender` | The transactions of the storage account a month, of which those past 73 million are charged, and the GB that malware scanning reads. No fallback |
 | `backup_storage_gb`    | `azurerm_postgresql_flexible_server`, `azurerm_mysql_flexible_server`, `azurerm_mssql_database` | GB a month of backups past the free amount, for a SQL database its maximum data size. No fallback |
 | `io_requests`          | `azurerm_mysql_flexible_server` | IO requests a month of a server with autoscale IOPS. No fallback |
 | `instances`            | `azurerm_linux_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set`, `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_service_plan` | The VMs an autoscaled scale set, or the instances an App Service plan that scales, runs on average in a month. The minimum of the autoscale setting's first profile unless given |
@@ -466,6 +472,7 @@ resources:
 | `vm_count`, `nat_ip_count`, `data_processed_gb` | `google_compute_router_nat` | The VMs that use the gateway, its addresses when Google picks them, 1 unless given, and the GiB a month it processes. No fallback for the others |
 | `inbound_gb`, `outbound_gb` | `google_compute_forwarding_rule` | The GiB a month the load balancer or the endpoint takes in from its clients, and sends to them. No fallback. |
 | `proxy_instances` | `google_compute_forwarding_rule`, `google_compute_global_forwarding_rule` | The proxies an internal application load balancer runs for the rule, on average over the month, as a whole number. 3 unless given, and never fewer. |
+| `mirrored_gb` | `google_compute_packet_mirroring` | The GiB a month the policy mirrors to its collector. No fallback. |
 | `requests` | `google_compute_security_policy`, `google_compute_region_security_policy` | The HTTP requests a month the policy looks at. No fallback. |
 | `pod_memory_gb`        | `google_container_cluster` | The GiB of memory an Autopilot cluster's general-purpose pods request, on average over the month. No fallback |
 | `storage_gb`, `class_a_operations`, `class_b_operations` | `google_storage_bucket` | The GiB a bucket holds on average, and its operations of each class in a month. No fallback |

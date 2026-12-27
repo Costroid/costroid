@@ -1,0 +1,15 @@
+month 2026-12, 744 hours; before 0, after 0
+helm_release.metrics
+  unsupported: A chart makes objects in a cluster, and the plan does not list them. Their pods, disks and load balancers are not priced here. costroid infra manifests compares and prices what helm template writes.
+kubernetes_deployment_v1.shop
+  unsupported: The pods run on the cluster's nodes, which are priced where the plan makes them. Pods that are billed apart from nodes are not priced here. costroid infra manifests says what a change to pods asks for, and prices those.
+kubernetes_namespace_v1.shop
+  free: https://raw.githubusercontent.com/kubernetes/website/main/content/en/docs/concepts/overview/working-with-objects/_index.md
+kubernetes_persistent_volume_claim_v1.data
+  unsupported: A claim has the cluster make a disk or a file share, which the cloud bills. The plan does not say in which cloud. costroid infra manifests prices the claims of rendered manifests.
+kubernetes_secret_v1.shop
+  free: https://raw.githubusercontent.com/kubernetes/website/main/content/en/docs/concepts/overview/working-with-objects/_index.md
+kubernetes_service_v1.inside
+  free: https://raw.githubusercontent.com/kubernetes/website/main/content/en/docs/concepts/services-networking/service.md
+kubernetes_service_v1.outside
+  unsupported: spec[0].type is LoadBalancer, which has a charge Costroid does not price yet

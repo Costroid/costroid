@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_packet_mirroring
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-27
+    for: a policy costs what the data it mirrors costs, and nothing for the VMs it mirrors
+    quote: "You are charged for the amount of data processed by Packet Mirroring. You are not charged for Packet Mirroring forwarding rules. Currently, there is no additional per-VM charge for using Packet Mirroring."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-27
+    for: the descriptions of the SKUs, one for each part of the world, which Google lists by region
+    quote: 'Compute Engine "Network Packet Mirroring: Data Processing Charge in Americas", "Network Packet Mirroring: Data Processing Charge in APAC"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/compute_packet_mirroring.html.markdown
+    retrieved: 2026-12-27
+    for: a policy that is not enforced mirrors nothing
+    quote: "If set to FALSE, this packet mirroring policy will not be enforced on the network. The default is TRUE."
+location: region()
+usage:
+  mirrored_gb:
+    kind: number
+    unit: GiB
+    description: The GiB a month the policy mirrors to its collector.
+by_use: 'true'
+components:
+  - name: mirrored data
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: '!(known("enable") && attr("enable") == "FALSE")'
+    where_starts:
+      description: '"Network Packet Mirroring: Data Processing Charge in"'
+    quantity: usage("mirrored_gb")

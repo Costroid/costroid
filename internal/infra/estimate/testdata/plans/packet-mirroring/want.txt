@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 67.8
+google_compute_packet_mirroring.off
+google_compute_packet_mirroring.quiet
+  no fixed monthly charge
+  left out mirrored data: mirrored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0113 per unit GiB
+google_compute_packet_mirroring.watched
+  after mirrored data: 6000 GiB x 0.0113 USD = 67.8 USD, 5D1E-7A42-C0B80 in europe-west3, assumed_usage: mirrored_gb is 6000, from the usage file's google_compute_packet_mirroring.watched

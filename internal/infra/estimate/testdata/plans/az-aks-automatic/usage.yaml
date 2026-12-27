@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_kubernetes_automatic_cluster.main:
+    data_processed_gb: 800

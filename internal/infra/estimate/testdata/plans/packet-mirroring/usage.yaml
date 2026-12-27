@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_compute_packet_mirroring.watched:
+    mirrored_gb: 6000

@@ -124,7 +124,7 @@ var units = map[string]string{
 	"ConsumerShardHour": "ConsumerShard-Hours", "ShardHour": "Shard-Hours", "StreamHr": "Stream-Hours",
 	"OCU-hours": "OCU-Hours", "LCU-Hrs": "LCU-Hours", "ReservedLCU-Hr": "LCU-Hours",
 	"Requests": "Requests", "Request": "Requests", "API Requests": "Requests", "API Request": "Requests", "API Calls": "Requests", "Operations": "Requests", "PutRequest": "Requests",
-	"DPU-Hour": "DPU-Hours", "M-DPU-Hour": "M-DPU-Hours", "Metric Update": "MetricUpdates", "64K-Chunks": "Chunks", "Invocations": "Invocations",
+	"DPU-Hour": "DPU-Hours", "KPU-Hour": "KPU-Hours", "rule": "Rules", "session": "Sessions", "Invocation": "Invocations", "M-DPU-Hour": "M-DPU-Hours", "Metric Update": "MetricUpdates", "64K-Chunks": "Chunks", "Invocations": "Invocations",
 	"ConfigurationItemRecorded": "ConfigurationItems", "ConfigurationItemRecordedDaily": "ConfigurationItems", "ConfigRuleEvaluations": "Evaluations", "ConformancePackEvaluations": "Evaluations",
 	"CloudMapResource": "Resources", "CloudMapAPICall": "Requests", "CognitoUserPoolsMAU": "Users", "Dashboards": "Dashboards", "pipelines": "Pipelines", "Certificates": "Certificates", "CertificateAuthorities": "CertificateAuthorities",
 	"Event-Poller-Unit-Hours": "EventPollerUnit-Hours", "Resource-assessment": "Assessments", "ReceivedChunk": "Chunks", "Updates": "Updates",

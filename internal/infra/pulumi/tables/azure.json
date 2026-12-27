@@ -1419,6 +1419,34 @@
     "template[].init_container[].ephemeral_storage"
    ]
   },
+  "azure:containerservice/automaticCluster:AutomaticCluster": {
+   "as": "azurerm_kubernetes_automatic_cluster",
+   "one": [
+    "api_server_access",
+    "hosted_system",
+    "identity",
+    "private_cluster",
+    "service_mesh",
+    "service_mesh[].certificate_authority",
+    "web_app_routing_ingress"
+   ],
+   "computed": [
+    "current_kubernetes_version",
+    "fully_qualified_domain_name",
+    "hosted_system",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "kube_config",
+    "kube_config_raw",
+    "node_resource_group_id",
+    "oidc_issuer_url",
+    "portal_fully_qualified_domain_name",
+    "private_fully_qualified_domain_name",
+    "web_app_routing_ingress",
+    "web_app_routing_ingress[].web_app_routing_identity"
+   ]
+  },
   "azure:containerservice/connectedRegistry:ConnectedRegistry": {
    "as": "azurerm_container_connected_registry",
    "computed": [
@@ -2191,6 +2219,9 @@
   },
   "azure:desktopvirtualization/getHostPoolRegistrationInfo:getHostPoolRegistrationInfo": {
    "as": "azurerm_virtual_desktop_host_pool_registration_info"
+  },
+  "azure:desktopvirtualization/hostPool:HostPool": {
+   "as": "azurerm_virtual_desktop_host_pool"
   },
   "azure:desktopvirtualization/scalingPlan:ScalingPlan": {
    "as": "azurerm_virtual_desktop_scaling_plan"
@@ -3218,6 +3249,9 @@
     "identity[].tenant_id"
    ]
   },
+  "azure:management/group:Group": {
+   "as": "azurerm_management_group"
+  },
   "azure:management/groupPolicyAssignment:GroupPolicyAssignment": {
    "as": "azurerm_management_group_policy_assignment"
   },
@@ -3229,6 +3263,9 @@
   },
   "azure:management/groupPolicySetDefinition:GroupPolicySetDefinition": {
    "as": "azurerm_management_group_policy_set_definition"
+  },
+  "azure:management/groupSubscriptionAssociation:GroupSubscriptionAssociation": {
+   "as": "azurerm_management_group_subscription_association"
   },
   "azure:management/lock:Lock": {
    "as": "azurerm_management_lock"
@@ -3456,6 +3493,12 @@
   "azure:mssql/managedInstanceFailoverGroup:ManagedInstanceFailoverGroup": {
    "as": "azurerm_mssql_managed_instance_failover_group"
   },
+  "azure:mssql/managedInstanceSecurityAlertPolicy:ManagedInstanceSecurityAlertPolicy": {
+   "as": "azurerm_mssql_managed_instance_security_alert_policy",
+   "computed": [
+    "id"
+   ]
+  },
   "azure:mssql/managedInstanceStartStopSchedule:ManagedInstanceStartStopSchedule": {
    "as": "azurerm_mssql_managed_instance_start_stop_schedule",
    "computed": [
@@ -3499,6 +3542,15 @@
   },
   "azure:mssql/serverMicrosoftSupportAuditingPolicy:ServerMicrosoftSupportAuditingPolicy": {
    "as": "azurerm_mssql_server_microsoft_support_auditing_policy"
+  },
+  "azure:mssql/serverSecurityAlertPolicy:ServerSecurityAlertPolicy": {
+   "as": "azurerm_mssql_server_security_alert_policy",
+   "computed": [
+    "id"
+   ],
+   "absent": [
+    "email_account_admins_enabled"
+   ]
   },
   "azure:mssql/serverTransparentDataEncryption:ServerTransparentDataEncryption": {
    "as": "azurerm_mssql_server_transparent_data_encryption"
@@ -4550,6 +4602,12 @@
     "secondary_key"
    ]
   },
+  "azure:securitycenter/storageDefender:StorageDefender": {
+   "as": "azurerm_security_center_storage_defender",
+   "computed": [
+    "id"
+   ]
+  },
   "azure:servicebus/namespace:Namespace": {
    "as": "azurerm_servicebus_namespace",
    "one": [
@@ -5066,6 +5124,12 @@
   },
   "azure:synapse/workspaceKey:WorkspaceKey": {
    "as": "azurerm_synapse_workspace_key"
+  },
+  "azure:synapse/workspaceSecurityAlertPolicy:WorkspaceSecurityAlertPolicy": {
+   "as": "azurerm_synapse_workspace_security_alert_policy",
+   "computed": [
+    "id"
+   ]
   },
   "azure:synapse/workspaceSqlAadAdmin:WorkspaceSqlAadAdmin": {
    "as": "azurerm_synapse_workspace_sql_aad_admin"

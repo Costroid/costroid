@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 3708.10434
+month 2026-12, 744 hours; before 0, after 3951.18402
 azapi_resource.api
   after idle replicas cpu: 3642600 Seconds x 0.0000043 USD = 15.66318 USD, 7b7747f8-2c0b-5b6b-a6d9-d998e92f6bcc/DZH318Z0B0NC/0001/Standard vCPU Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 500000, from the usage file's azapi_resource.api
   after idle replicas memory: 7285200 GiB-Seconds x 0.0000037 USD = 26.95524 USD, cea8b5c0-c6fe-59cf-baa7-123dbc4c6bb8/DZH318Z0B0NC/0001/Standard Memory Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 500000, from the usage file's azapi_resource.api
@@ -13,7 +13,11 @@ azapi_resource.apps
   left out profile 2 extra vcpu: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0931 per unit Hours
   left out profile 2 extra memory: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0083 per unit Hours
 azapi_resource.automatic
-  unsupported: AKS Automatic charges the cluster and each vCPU of its nodes at prices of its own, which are not read yet.
+  after control plane: 744 Hours x 0.25776 USD = 191.77344 USD, bb4a1ecc-e20b-4972-8b7b-7f7aca85a1e1/DZH0143DE6FA/CFD8/Automatic Hosted Control Plane/Consumption/0 in westeurope, complete
+  after nat gateway hours: 744 Hours x 0.06896 USD = 51.30624 USD, dcd78e3d-b099-4b1f-8f83-bdf8538419dd/DZHAF33A1F79/AD5F/Standard Gateway/Consumption/0 in Global, complete
+  left out nat gateway data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.06928 per unit GB
+  left out nodes: AKS makes the nodes that the cluster's pods need, of sizes it chooses, and adds a charge of its own for each. The plan states neither, and they are not priced.
+  left out public addresses of the nat gateway: The gateway that AKS makes sends from public IPv4 addresses that AKS makes too, and each is billed by the hour. The plan does not state how many, and they are not priced.
 azapi_resource.cluster
   after standard tier: 744 Hours x 0.15792 USD = 117.49248 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
   after default pool nodes: 2232 Hours x 0.29344 USD = 654.95808 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, complete

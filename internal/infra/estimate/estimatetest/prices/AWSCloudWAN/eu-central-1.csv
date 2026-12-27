@@ -1,0 +1,11 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSCloudWAN
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,serviceCode,Location,Location Type,Group,usageType,operation,Region Code
+CWANSKU0000,JRTCKXETXF,CWANSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CloudWAN-CoreNetworkEdge-Hours:CloudWANCoreNetworkEdge, invented",2026-11-01,0,Inf,hour,0.5300000000,USD,AWSCloudWAN,EU (Frankfurt),AWS Region,CloudWAN,EUC1-CloudWAN-CoreNetworkEdge-Hours,CloudWANCoreNetworkEdge,eu-central-1
+CWANSKU0001,JRTCKXETXF,CWANSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CloudWAN-Attachment-Hours:CloudWANVPC, invented",2026-11-01,0,Inf,hour,0.0870000000,USD,AWSCloudWAN,EU (Frankfurt),AWS Region,CloudWAN,EUC1-CloudWAN-Attachment-Hours,CloudWANVPC,eu-central-1
+CWANSKU0002,JRTCKXETXF,CWANSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CloudWAN-Bytes:CloudWANVPC, invented",2026-11-01,0,Inf,GigaBytes,0.0230000000,USD,AWSCloudWAN,EU (Frankfurt),AWS Region,CloudWAN,EUC1-CloudWAN-Bytes,CloudWANVPC,eu-central-1
+CWANSKU0003,JRTCKXETXF,CWANSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CloudWAN-Attachment-Hours:CloudWANS2SVPN, invented",2026-11-01,0,Inf,hour,0.0910000000,USD,AWSCloudWAN,EU (Frankfurt),AWS Region,CloudWAN,EUC1-CloudWAN-Attachment-Hours,CloudWANS2SVPN,eu-central-1
+CWANSKU0004,JRTCKXETXF,CWANSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CloudWAN-Bytes:CloudWANS2SVPN, invented",2026-11-01,0,Inf,GigaBytes,0.0240000000,USD,AWSCloudWAN,EU (Frankfurt),AWS Region,CloudWAN,EUC1-CloudWAN-Bytes,CloudWANS2SVPN,eu-central-1

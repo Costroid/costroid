@@ -98,6 +98,7 @@ func TestEveryAttributeAPriceReadsHasItsPropertyInCloudFormation(t *testing.T) {
 // noTwin are the resources of the golden plans whose price another resource
 // decides that CloudFormation has no type or no property for.
 var noTwin = map[string]string{
+	"cloud-wan-typical: aws_networkmanager_site_to_site_vpn_attachment.office":      "its connection is in another Region, which only the provider of the connection states",
 	"image-volumes: aws_instance.untold":                                            "CloudFormation states the root volume in the same list, and tells the two by the name that the plan does not tell",
 	"firewalls-typical: aws_wafv2_rule_group.ours":                                  "a rule outside the ACL uses it, as aws_wafv2_web_acl_rule_group_association",
 	"instance-templates-running: aws_instance.batch_default":                        "CloudFormation takes no $Default as a version",
@@ -792,7 +793,7 @@ func (n namer) template(from *writtenResource, expression any) any {
 // of answers the addresses of the resources that references of a resource
 // name, through the inputs of its modules.
 func (n namer) of(from *writtenResource, refs []any) []string {
-	module := from.r.Address[:strings.LastIndex(from.r.Address, from.r.Type+".")]
+	module := from.r.Address[:strings.LastIndex(from.r.Address, cmp.Or(from.r.WrittenAs(), from.r.Type)+".")]
 	return n.inModule(module, from.r.Address, refs)
 }
 
@@ -1011,7 +1012,7 @@ func TestEveryPropertyOfTheTableIsAWSs(t *testing.T) {
 		var hold func(under string, settings map[string]azapiSetting)
 		has := func(path string) {
 			path = strings.TrimPrefix(inBlock.ReplaceAllString(path, ""), ".")
-			if _, ok := properties[name][path]; !ok && !strings.HasPrefix(path, "Here.") && !strings.HasPrefix(path, "RouteSettings.") {
+			if _, ok := properties[name][path]; !ok && !strings.HasPrefix(path, "Here.") && !strings.HasPrefix(path, "PolicyDocument.") && !strings.HasPrefix(path, "RouteSettings.") {
 				t.Errorf("%s has no property %s in AWS's schema", name, path)
 			}
 		}

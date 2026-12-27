@@ -709,6 +709,9 @@
     "state"
    ]
   },
+  "gcp:bigquery/connection:Connection": {
+   "as": "google_bigquery_connection"
+  },
   "gcp:bigquery/connectionIamBinding:ConnectionIamBinding": {
    "as": "google_bigquery_connection_iam_binding"
   },
@@ -795,6 +798,9 @@
   },
   "gcp:bigquery/iamPolicy:IamPolicy": {
    "as": "google_bigquery_table_iam_policy"
+  },
+  "gcp:bigquery/job:Job": {
+   "as": "google_bigquery_job"
   },
   "gcp:bigquery/reservation:Reservation": {
    "as": "google_bigquery_reservation",
@@ -2795,6 +2801,9 @@
   "gcp:compute/network:Network": {
    "as": "google_compute_network"
   },
+  "gcp:compute/networkAttachment:NetworkAttachment": {
+   "as": "google_compute_network_attachment"
+  },
   "gcp:compute/networkEdgeSecurityService:NetworkEdgeSecurityService": {
    "as": "google_compute_network_edge_security_service",
    "kinds": {
@@ -2908,6 +2917,23 @@
     "region",
     "self_link",
     "server_binding"
+   ]
+  },
+  "gcp:compute/packetMirroring:PacketMirroring": {
+   "as": "google_compute_packet_mirroring",
+   "one": [
+    "collector_ilb",
+    "filter",
+    "mirrored_resources",
+    "network"
+   ],
+   "computed": [
+    "deletion_policy",
+    "enable",
+    "id",
+    "priority",
+    "project",
+    "region"
    ]
   },
   "gcp:compute/perInstanceConfig:PerInstanceConfig": {
@@ -4448,6 +4474,9 @@
   "gcp:datacatalog/entryGroupIamPolicy:EntryGroupIamPolicy": {
    "as": "google_data_catalog_entry_group_iam_policy"
   },
+  "gcp:datacatalog/policyTag:PolicyTag": {
+   "as": "google_data_catalog_policy_tag"
+  },
   "gcp:datacatalog/policyTagIamBinding:PolicyTagIamBinding": {
    "as": "google_data_catalog_policy_tag_iam_binding"
   },
@@ -4465,6 +4494,9 @@
   },
   "gcp:datacatalog/tagTemplateIamPolicy:TagTemplateIamPolicy": {
    "as": "google_data_catalog_tag_template_iam_policy"
+  },
+  "gcp:datacatalog/taxonomy:Taxonomy": {
+   "as": "google_data_catalog_taxonomy"
   },
   "gcp:datacatalog/taxonomyIamBinding:TaxonomyIamBinding": {
    "as": "google_data_catalog_taxonomy_iam_binding"
@@ -8401,6 +8433,9 @@
   "gcp:servicenetworking/connection:Connection": {
    "as": "google_service_networking_connection"
   },
+  "gcp:servicenetworking/peeredDnsDomain:PeeredDnsDomain": {
+   "as": "google_service_networking_peered_dns_domain"
+  },
   "gcp:sourcerepo/repository:Repository": {
    "as": "google_sourcerepo_repository",
    "computed": [
@@ -8758,6 +8793,9 @@
     "transfer_spec[].sink_agent_pool_name",
     "transfer_spec[].source_agent_pool_name"
    ]
+  },
+  "gcp:tags/locationTagBinding:LocationTagBinding": {
+   "as": "google_tags_location_tag_binding"
   },
   "gcp:tags/tagBinding:TagBinding": {
    "as": "google_tags_tag_binding"

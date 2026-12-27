@@ -1,0 +1,107 @@
+# Types that a major version of azurerm removed and older versions still make,
+# each with the type that makes the same thing now. One mapping prices both: a
+# setting says which attribute of the old type states each attribute the price
+# reads, where the two have other names or places for it. An attribute of the
+# same name needs none.
+#
+# A type with a reason has no price, and the estimate says why.
+schema: costroid.old/v1
+sources:
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/guides/5.0-upgrade-guide.html.markdown
+    retrieved: 2026-12-27
+    for: the App Service types of azurerm 4, and what makes the same thing now
+    quote: "This deprecated resource has been superseded by `azurerm_service_plan` and has been removed from the provider."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/guides/4.0-upgrade-guide.html.markdown
+    retrieved: 2026-12-27
+    for: the SQL types of azurerm 3, and what makes the same thing now
+    quote: "This deprecated resource has been superseded by `azurerm_mssql_server` and has been removed from the Azure Provider."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v4.81.0/website/docs/r/app_service_plan.html.markdown
+    retrieved: 2026-12-27
+    for: where the plan states its size, its count and its system
+    quote: "The kind of the App Service Plan to create. Possible values are `Windows` (also available as `App`), `Linux`, `elastic` (for Premium Consumption), `xenon` and `FunctionApp` (for a Consumption Plan). [...] When creating a `Linux` App Service Plan, the `reserved` field must be set to `true` [...] `capacity` - (Optional) Specifies the number of workers associated with this App Service Plan."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/guides/4.0-upgrade-guide.html.markdown
+    retrieved: 2026-12-27
+    for: Microsoft retired the single servers of MySQL and MariaDB
+    quote: "The Azure Database for MySQL Single Server will be retired on 2024-09-16 [...] The Azure Database for Maria DB will be retired on 2024-09-19"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/guides/5.0-upgrade-guide.html.markdown
+    retrieved: 2026-12-27
+    for: Microsoft retired the single servers of PostgreSQL
+    quote: "`azurerm_postgresql_server` [...] This deprecated resource has been retired and has been removed from the provider."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/guides/4.0-upgrade-guide.html.markdown
+    retrieved: 2026-12-27
+    for: the integration service environment is retired
+    quote: "This Azure Service is being retired on 2024-08-31 and the provisioning of new instances has been blocked since 2022-11-01"
+types:
+  azurerm_ai_services:
+    as: azurerm_cognitive_account
+    settings:
+      kind: {default: AIServices}
+  azurerm_app_service:
+    as: azurerm_linux_web_app
+  azurerm_app_service_active_slot:
+    as: azurerm_web_app_active_slot
+  azurerm_app_service_hybrid_connection:
+    as: azurerm_web_app_hybrid_connection
+  azurerm_app_service_plan:
+    as: azurerm_service_plan
+    settings:
+      os_type: {from: reserved, means: {"false": Windows, "true": Linux}, default: Windows}
+      sku_name:
+        from: sku[0].size
+        words: [B1, B2, B3, D1, EP1, EP2, EP3, F1, FC1, I1mv2, I1v2, I2mv2, I2v2, I3mv2, I3v2, I4mv2, I4v2, I5mv2, I5v2, I6v2, P0v3, P0v4, P1mv3, P1mv4, P1v2, P1v3, P1v4, P2mv3, P2mv4, P2v2, P2v3, P2v4, P3mv3, P3mv4, P3v2, P3v3, P3v4, P4mv3, P4mv4, P5mv3, P5mv4, S1, S2, S3, WS1, WS2, WS3, Y1]
+        needs: true
+      worker_count: {from: "sku[0].capacity"}
+    unread:
+      is_xenon: The plan runs Windows containers, which have a price of their own that is not read yet.
+  azurerm_app_service_slot:
+    as: azurerm_linux_web_app_slot
+  azurerm_function_app:
+    as: azurerm_linux_function_app
+  azurerm_function_app_slot:
+    as: azurerm_linux_function_app_slot
+  azurerm_integration_service_environment:
+    reason: Integration service environments are retired, and the azurerm provider removed the type.
+  azurerm_mariadb_configuration:
+    reason: Azure Database for MariaDB is retired, and the azurerm provider removed the type. Microsoft names MySQL Flexible Server in its place, which is priced.
+  azurerm_mariadb_database:
+    reason: Azure Database for MariaDB is retired, and the azurerm provider removed the type. Microsoft names MySQL Flexible Server in its place, which is priced.
+  azurerm_mariadb_firewall_rule:
+    reason: Azure Database for MariaDB is retired, and the azurerm provider removed the type. Microsoft names MySQL Flexible Server in its place, which is priced.
+  azurerm_mariadb_server:
+    reason: Azure Database for MariaDB is retired, and the azurerm provider removed the type. Microsoft names MySQL Flexible Server in its place, which is priced.
+  azurerm_mariadb_virtual_network_rule:
+    reason: Azure Database for MariaDB is retired, and the azurerm provider removed the type. Microsoft names MySQL Flexible Server in its place, which is priced.
+  azurerm_mysql_configuration:
+    reason: Azure Database for MySQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_mysql_database:
+    reason: Azure Database for MySQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_mysql_firewall_rule:
+    reason: Azure Database for MySQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_mysql_server:
+    reason: Azure Database for MySQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_mysql_virtual_network_rule:
+    reason: Azure Database for MySQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_postgresql_configuration:
+    reason: Azure Database for PostgreSQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_postgresql_database:
+    reason: Azure Database for PostgreSQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_postgresql_firewall_rule:
+    reason: Azure Database for PostgreSQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_postgresql_server:
+    reason: Azure Database for PostgreSQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_postgresql_virtual_network_rule:
+    reason: Azure Database for PostgreSQL Single Server is retired, and the azurerm provider removed the type. A flexible server takes its place, and is priced.
+  azurerm_sql_database:
+    reason: Version 4 of the azurerm provider removed the type. An azurerm_mssql_database makes the same database and is priced.
+  azurerm_sql_failover_group:
+    as: azurerm_mssql_failover_group
+  azurerm_sql_firewall_rule:
+    as: azurerm_mssql_firewall_rule
+  azurerm_sql_server:
+    as: azurerm_mssql_server
+  azurerm_sql_virtual_network_rule:
+    as: azurerm_mssql_virtual_network_rule
+  azurerm_static_site:
+    as: azurerm_static_web_app
+  azurerm_static_site_custom_domain:
+    as: azurerm_static_web_app_custom_domain

@@ -1,0 +1,23 @@
+month 2026-12, 744 hours; before 0, after 490.27712
+azurerm_kubernetes_automatic_cluster.main
+  after control plane: 744 Hours x 0.25776 USD = 191.77344 USD, bb4a1ecc-e20b-4972-8b7b-7f7aca85a1e1/DZH0143DE6FA/CFD8/Automatic Hosted Control Plane/Consumption/0 in westeurope, complete
+  after nat gateway hours: 744 Hours x 0.06896 USD = 51.30624 USD, dcd78e3d-b099-4b1f-8f83-bdf8538419dd/DZHAF33A1F79/AD5F/Standard Gateway/Consumption/0 in Global, complete
+  after nat gateway data processed: 800 GB x 0.06928 USD = 55.424 USD, 51c79e8f-faea-45e9-8896-ca241e2a905d/DZH2FE0E7931/978D/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 800, from the usage file's azurerm_kubernetes_automatic_cluster.main
+  left out nodes: AKS makes the nodes that the cluster's pods need, of sizes it chooses, and adds a charge of its own for each. The plan states neither, and they are not priced.
+  left out public addresses of the nat gateway: The gateway that AKS makes sends from public IPv4 addresses that AKS makes too, and each is billed by the hour. The plan does not state how many, and they are not priced.
+azurerm_kubernetes_automatic_cluster.own_network
+  after control plane: 744 Hours x 0.25776 USD = 191.77344 USD, bb4a1ecc-e20b-4972-8b7b-7f7aca85a1e1/DZH0143DE6FA/CFD8/Automatic Hosted Control Plane/Consumption/0 in westeurope, complete
+  left out nodes: AKS makes the nodes that the cluster's pods need, of sizes it chooses, and adds a charge of its own for each. The plan states neither, and they are not priced.
+  left out egress over a network of the plan: The cluster sends through what its own network has for it, a load balancer or a NAT gateway. The plan does not tell which one the cluster uses, and one that AKS makes is not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.api
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_subnet.nodes
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_subnet.system
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_user_assigned_identity.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/main/docs/identity/managed-identities-azure-resources/overview.md
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

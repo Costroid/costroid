@@ -1334,6 +1334,15 @@
     "tags_all"
    ]
   },
+  "aws:cloudwatch/contributorInsightRule:ContributorInsightRule": {
+   "as": "aws_cloudwatch_contributor_insight_rule",
+   "computed": [
+    "region",
+    "resource_arn",
+    "rule_state",
+    "tags_all"
+   ]
+  },
   "aws:cloudwatch/dashboard:Dashboard": {
    "as": "aws_cloudwatch_dashboard",
    "computed": [
@@ -3198,7 +3207,26 @@
    "as": "aws_volume_attachment"
   },
   "aws:ec2/vpc:Vpc": {
-   "as": "aws_vpc"
+   "as": "aws_vpc",
+   "computed": [
+    "arn",
+    "cidr_block",
+    "default_network_acl_id",
+    "default_route_table_id",
+    "default_security_group_id",
+    "dhcp_options_id",
+    "enable_dns_hostnames",
+    "enable_network_address_usage_metrics",
+    "id",
+    "ipv6_association_id",
+    "ipv6_cidr_block",
+    "ipv6_cidr_block_network_border_group",
+    "main_route_table_id",
+    "network_firewall_association",
+    "owner_id",
+    "region",
+    "tags_all"
+   ]
   },
   "aws:ec2/vpcBlockPublicAccessExclusion:VpcBlockPublicAccessExclusion": {
    "as": "aws_vpc_block_public_access_exclusion"
@@ -5387,6 +5415,92 @@
     "tags_all"
    ]
   },
+  "aws:kinesisanalyticsv2/application:Application": {
+   "as": "aws_kinesisanalyticsv2_application",
+   "one": [
+    "application_configuration",
+    "application_configuration[].application_code_configuration",
+    "application_configuration[].application_code_configuration[].code_content",
+    "application_configuration[].application_code_configuration[].code_content[].s3_content_location",
+    "application_configuration[].application_encryption_configuration",
+    "application_configuration[].application_snapshot_configuration",
+    "application_configuration[].environment_properties",
+    "application_configuration[].flink_application_configuration",
+    "application_configuration[].flink_application_configuration[].checkpoint_configuration",
+    "application_configuration[].flink_application_configuration[].monitoring_configuration",
+    "application_configuration[].flink_application_configuration[].parallelism_configuration",
+    "application_configuration[].run_configuration",
+    "application_configuration[].run_configuration[].application_restore_configuration",
+    "application_configuration[].run_configuration[].flink_run_configuration",
+    "application_configuration[].sql_application_configuration",
+    "application_configuration[].sql_application_configuration[].input",
+    "application_configuration[].sql_application_configuration[].input[].input_parallelism",
+    "application_configuration[].sql_application_configuration[].input[].input_processing_configuration",
+    "application_configuration[].sql_application_configuration[].input[].input_processing_configuration[].input_lambda_processor",
+    "application_configuration[].sql_application_configuration[].input[].input_schema",
+    "application_configuration[].sql_application_configuration[].input[].input_schema[].record_format",
+    "application_configuration[].sql_application_configuration[].input[].input_schema[].record_format[].mapping_parameters",
+    "application_configuration[].sql_application_configuration[].input[].input_schema[].record_format[].mapping_parameters[].csv_mapping_parameters",
+    "application_configuration[].sql_application_configuration[].input[].input_schema[].record_format[].mapping_parameters[].json_mapping_parameters",
+    "application_configuration[].sql_application_configuration[].input[].kinesis_firehose_input",
+    "application_configuration[].sql_application_configuration[].input[].kinesis_streams_input",
+    "application_configuration[].sql_application_configuration[].output[].destination_schema",
+    "application_configuration[].sql_application_configuration[].output[].kinesis_firehose_output",
+    "application_configuration[].sql_application_configuration[].output[].kinesis_streams_output",
+    "application_configuration[].sql_application_configuration[].output[].lambda_output",
+    "application_configuration[].sql_application_configuration[].reference_data_source",
+    "application_configuration[].sql_application_configuration[].reference_data_source[].reference_schema",
+    "application_configuration[].sql_application_configuration[].reference_data_source[].reference_schema[].record_format",
+    "application_configuration[].sql_application_configuration[].reference_data_source[].reference_schema[].record_format[].mapping_parameters",
+    "application_configuration[].sql_application_configuration[].reference_data_source[].reference_schema[].record_format[].mapping_parameters[].csv_mapping_parameters",
+    "application_configuration[].sql_application_configuration[].reference_data_source[].reference_schema[].record_format[].mapping_parameters[].json_mapping_parameters",
+    "application_configuration[].sql_application_configuration[].reference_data_source[].s3_reference_data_source",
+    "application_configuration[].vpc_configuration",
+    "cloudwatch_logging_options"
+   ],
+   "computed": [
+    "application_configuration",
+    "application_configuration[].application_encryption_configuration",
+    "application_configuration[].application_snapshot_configuration",
+    "application_configuration[].flink_application_configuration",
+    "application_configuration[].flink_application_configuration[].checkpoint_configuration",
+    "application_configuration[].flink_application_configuration[].checkpoint_configuration[].checkpoint_interval",
+    "application_configuration[].flink_application_configuration[].checkpoint_configuration[].checkpointing_enabled",
+    "application_configuration[].flink_application_configuration[].checkpoint_configuration[].min_pause_between_checkpoints",
+    "application_configuration[].flink_application_configuration[].monitoring_configuration",
+    "application_configuration[].flink_application_configuration[].monitoring_configuration[].log_level",
+    "application_configuration[].flink_application_configuration[].monitoring_configuration[].metrics_level",
+    "application_configuration[].flink_application_configuration[].parallelism_configuration",
+    "application_configuration[].flink_application_configuration[].parallelism_configuration[].auto_scaling_enabled",
+    "application_configuration[].flink_application_configuration[].parallelism_configuration[].parallelism",
+    "application_configuration[].flink_application_configuration[].parallelism_configuration[].parallelism_per_kpu",
+    "application_configuration[].run_configuration",
+    "application_configuration[].run_configuration[].application_restore_configuration",
+    "application_configuration[].run_configuration[].application_restore_configuration[].application_restore_type",
+    "application_configuration[].run_configuration[].flink_run_configuration",
+    "application_configuration[].run_configuration[].flink_run_configuration[].allow_non_restored_state",
+    "application_configuration[].sql_application_configuration[].input[].in_app_stream_names",
+    "application_configuration[].sql_application_configuration[].input[].input_id",
+    "application_configuration[].sql_application_configuration[].input[].input_parallelism",
+    "application_configuration[].sql_application_configuration[].input[].input_parallelism[].count",
+    "application_configuration[].sql_application_configuration[].input[].input_starting_position_configuration",
+    "application_configuration[].sql_application_configuration[].input[].input_starting_position_configuration[].input_starting_position",
+    "application_configuration[].sql_application_configuration[].output[].output_id",
+    "application_configuration[].sql_application_configuration[].reference_data_source[].reference_id",
+    "application_configuration[].vpc_configuration[].vpc_configuration_id",
+    "application_configuration[].vpc_configuration[].vpc_id",
+    "application_mode",
+    "arn",
+    "cloudwatch_logging_options[].cloudwatch_logging_option_id",
+    "create_timestamp",
+    "id",
+    "last_update_timestamp",
+    "region",
+    "status",
+    "tags_all",
+    "version_id"
+   ]
+  },
   "aws:kms/alias:Alias": {
    "as": "aws_kms_alias"
   },
@@ -6420,6 +6534,98 @@
     "vpc_endpoint_association_arn",
     "vpc_endpoint_association_id",
     "vpc_endpoint_association_status"
+   ]
+  },
+  "aws:networkmanager/attachmentAccepter:AttachmentAccepter": {
+   "as": "aws_networkmanager_attachment_accepter"
+  },
+  "aws:networkmanager/connection:Connection": {
+   "as": "aws_networkmanager_connection"
+  },
+  "aws:networkmanager/coreNetwork:CoreNetwork": {
+   "as": "aws_networkmanager_core_network",
+   "computed": [
+    "arn",
+    "created_at",
+    "edges",
+    "id",
+    "segments",
+    "state",
+    "tags_all"
+   ]
+  },
+  "aws:networkmanager/coreNetworkPolicyAttachment:CoreNetworkPolicyAttachment": {
+   "as": "aws_networkmanager_core_network_policy_attachment",
+   "computed": [
+    "id",
+    "state"
+   ]
+  },
+  "aws:networkmanager/customerGatewayAssociation:CustomerGatewayAssociation": {
+   "as": "aws_networkmanager_customer_gateway_association"
+  },
+  "aws:networkmanager/device:Device": {
+   "as": "aws_networkmanager_device"
+  },
+  "aws:networkmanager/globalNetwork:GlobalNetwork": {
+   "as": "aws_networkmanager_global_network"
+  },
+  "aws:networkmanager/link:Link": {
+   "as": "aws_networkmanager_link"
+  },
+  "aws:networkmanager/linkAssociation:LinkAssociation": {
+   "as": "aws_networkmanager_link_association"
+  },
+  "aws:networkmanager/site:Site": {
+   "as": "aws_networkmanager_site"
+  },
+  "aws:networkmanager/siteToSiteVpnAttachment:SiteToSiteVpnAttachment": {
+   "as": "aws_networkmanager_site_to_site_vpn_attachment",
+   "computed": [
+    "arn",
+    "attachment_policy_rule_number",
+    "attachment_type",
+    "core_network_arn",
+    "edge_location",
+    "id",
+    "owner_account_id",
+    "resource_arn",
+    "segment_name",
+    "state",
+    "tags_all"
+   ]
+  },
+  "aws:networkmanager/transitGatewayConnectPeerAssociation:TransitGatewayConnectPeerAssociation": {
+   "as": "aws_networkmanager_transit_gateway_connect_peer_association"
+  },
+  "aws:networkmanager/transitGatewayRegistration:TransitGatewayRegistration": {
+   "as": "aws_networkmanager_transit_gateway_registration"
+  },
+  "aws:networkmanager/transitGatewayRouteTableAttachment:TransitGatewayRouteTableAttachment": {
+   "as": "aws_networkmanager_transit_gateway_route_table_attachment"
+  },
+  "aws:networkmanager/vpcAttachment:VpcAttachment": {
+   "as": "aws_networkmanager_vpc_attachment",
+   "one": [
+    "options"
+   ],
+   "computed": [
+    "arn",
+    "attachment_policy_rule_number",
+    "attachment_type",
+    "core_network_arn",
+    "edge_location",
+    "id",
+    "options",
+    "options[].appliance_mode_support",
+    "options[].dns_support",
+    "options[].ipv6_support",
+    "options[].security_group_referencing_support",
+    "owner_account_id",
+    "resource_arn",
+    "segment_name",
+    "state",
+    "tags_all"
    ]
   },
   "aws:opensearch/authorizeVpcEndpointAccess:AuthorizeVpcEndpointAccess": {
@@ -8551,6 +8757,18 @@
   "aws:sqs/redrivePolicy:RedrivePolicy": {
    "as": "aws_sqs_queue_redrive_policy"
   },
+  "aws:ssm/activation:Activation": {
+   "as": "aws_ssm_activation",
+   "computed": [
+    "activation_code",
+    "expiration_date",
+    "expired",
+    "id",
+    "region",
+    "registration_count",
+    "tags_all"
+   ]
+  },
   "aws:ssm/association:Association": {
    "as": "aws_ssm_association"
   },
@@ -8806,6 +9024,46 @@
   },
   "aws:vpc/securityGroupVpcAssociation:SecurityGroupVpcAssociation": {
    "as": "aws_vpc_security_group_vpc_association"
+  },
+  "aws:vpclattice/accessLogSubscription:AccessLogSubscription": {
+   "as": "aws_vpclattice_access_log_subscription"
+  },
+  "aws:vpclattice/authPolicy:AuthPolicy": {
+   "as": "aws_vpclattice_auth_policy"
+  },
+  "aws:vpclattice/listener:Listener": {
+   "as": "aws_vpclattice_listener"
+  },
+  "aws:vpclattice/listenerRule:ListenerRule": {
+   "as": "aws_vpclattice_listener_rule"
+  },
+  "aws:vpclattice/service:Service": {
+   "as": "aws_vpclattice_service",
+   "computed": [
+    "arn",
+    "auth_type",
+    "dns_entry",
+    "id",
+    "idle_timeout_seconds",
+    "region",
+    "status",
+    "tags_all"
+   ]
+  },
+  "aws:vpclattice/serviceNetwork:ServiceNetwork": {
+   "as": "aws_vpclattice_service_network"
+  },
+  "aws:vpclattice/serviceNetworkServiceAssociation:ServiceNetworkServiceAssociation": {
+   "as": "aws_vpclattice_service_network_service_association"
+  },
+  "aws:vpclattice/serviceNetworkVpcAssociation:ServiceNetworkVpcAssociation": {
+   "as": "aws_vpclattice_service_network_vpc_association"
+  },
+  "aws:vpclattice/targetGroup:TargetGroup": {
+   "as": "aws_vpclattice_target_group"
+  },
+  "aws:vpclattice/targetGroupAttachment:TargetGroupAttachment": {
+   "as": "aws_vpclattice_target_group_attachment"
   },
   "aws:waf/byteMatchSet:ByteMatchSet": {
    "as": "aws_waf_byte_match_set"

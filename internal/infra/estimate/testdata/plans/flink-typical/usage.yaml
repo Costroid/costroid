@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_kinesisanalyticsv2_application.orders:
+    snapshot_gb: 40
+  aws_kinesisanalyticsv2_application.by_hand:
+    kpus: 2.5

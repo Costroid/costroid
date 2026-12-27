@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 64.728
+aws_networkmanager_core_network.document
+  unsupported: edge of the base policy document hours: base_policy_document[0].edge_locations is not known until apply, and the mapping gives no default
+  left out edge of the base policy document hours: base_policy_document[0].edge_locations is not known until apply, and the mapping gives no default
+aws_networkmanager_core_network.late
+  unsupported: edge hours: create_base_policy decides, and is not known until apply
+  left out edge hours: create_base_policy decides, and is not known until apply
+aws_networkmanager_core_network.main
+  priced on aws_networkmanager_core_network_policy_attachment.main, edges of the policy: AWS charges for each edge that the core network's policy names. They are priced on the aws_networkmanager_core_network_policy_attachment that puts the policy in force.
+aws_networkmanager_core_network.regions
+  unsupported: edge of the base policy hours: base_policy_regions is not known until apply, and the mapping gives no default
+  left out edge of the base policy hours: base_policy_regions is not known until apply, and the mapping gives no default
+aws_networkmanager_core_network_policy_attachment.main
+  unsupported: edge hours: policy_document[0].edge_locations is not known until apply, and the mapping gives no default
+  left out edge hours: policy_document[0].edge_locations is not known until apply, and the mapping gives no default
+aws_networkmanager_global_network.main
+  free: https://aws.amazon.com/cloud-wan/pricing/
+aws_networkmanager_vpc_attachment.late
+  after attachment hours: 744 Hours x 0.087 USD = 64.728 USD, CWANSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_vpc that vpc_arn refers to, so region defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.023 per unit GB
+terraform_data.late
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

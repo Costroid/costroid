@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_cloudwatch_contributor_insight_rule.sources:
+    matched_events: 40000000

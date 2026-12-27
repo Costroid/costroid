@@ -777,6 +777,8 @@ func (o Options) readable(resource plan.Resource, out *Resource) (*mapping.Mappi
 		out.Unsupported = charged
 	case isFree:
 		out.Free, out.PartOf = free.Source.URL, free.PartOf
+	case o.Mappings.Named(resource.Provider, resource.Type) != "":
+		out.Unsupported = o.Mappings.Named(resource.Provider, resource.Type)
 	case !mapped || !known:
 		out.Unsupported = fmt.Sprintf("no mapping prices %s of %s yet", resource.Type, resource.Provider)
 		if of := resource.Azure; of != nil && of.Type != resource.Type {
