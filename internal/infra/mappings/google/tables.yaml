@@ -744,7 +744,7 @@ tables:
       pd-balanced: Balanced PD Capacity
       pd-ssd: SSD backed PD Capacity
       pd-extreme: Extreme PD Capacity
-      hyperdisk-balanced: Hyperdisk Balanced Capacity
+      hyperdisk-balanced: Hyperdisk Balanced Capacity in
       hyperdisk-extreme: Hyperdisk Extreme Capacity
       hyperdisk-throughput: Hyperdisk Throughput Capacity
       hyperdisk-ml: Hyperdisk ML Capacity
