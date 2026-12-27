@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-25
     for: the images and volumes of AWS::AutoScaling::LaunchConfiguration, AWS::Batch::ComputeEnvironment, AWS::EC2::Instance, AWS::EC2::LaunchTemplate and AWS::EC2::SpotFleet
     sha256: 2eabcf4d4a65c575d78a30b16e50668f7a7a526bfb147860f995d24db548f202
+  - url: https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip
+    retrieved: 2026-12-27
+    for: the Outpost of a volume, the host resource group of an instance, the log volume and the backup target of a database, the kind and the generation of an OpenSearch Serverless collection, the expanded prefixes report of a Storage Lens dashboard, the insights of an X-Ray group and the type of a maintenance window's task
+    sha256: 6155645f581918dcf76078282530da984eefb3d24bca3e01ae2c485e1887bfc4
   - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_ResourceChange.html
     retrieved: 2026-12-22
     for: a change set states the properties of a resource before the change and after it
@@ -961,6 +965,7 @@ types:
           throughput: {from: Ebs.Throughput, later: true}
           volume_size: {from: Ebs.VolumeSize, later: true}
           volume_type: {from: Ebs.VolumeType, later: true}
+      host_resource_group_arn: HostResourceGroupArn
       instance_type: {from: InstanceType, later: true}
       launch_template:
         from: LaunchTemplate
@@ -1225,6 +1230,7 @@ types:
     settings:
       availability_zone: AvailabilityZone
       iops: {from: Iops, later: true}
+      outpost_arn: OutpostArn
       size: {from: Size, later: true}
       throughput: {from: Throughput, later: true}
       type: {from: VolumeType, later: true}
@@ -2311,6 +2317,7 @@ types:
     settings:
       collection_group_name: CollectionGroupName
       standby_replicas: {from: StandbyReplicas, later: true}
+      type: Type
     ignores:
       arn: "The template names no such value: AWS tells it after the deployment."
   AWS::OpenSearchServerless::CollectionGroup:
@@ -2321,6 +2328,7 @@ types:
         items:
           min_indexing_capacity_in_ocu: {from: MinIndexingCapacityInOcu, later: true}
           min_search_capacity_in_ocu: {from: MinSearchCapacityInOcu, later: true}
+      generation: Generation
   AWS::OpenSearchServerless::LifecyclePolicy:
     as: aws_opensearchserverless_lifecycle_policy
   AWS::OpenSearchServerless::SecurityConfig:
@@ -2430,9 +2438,11 @@ types:
     settings:
       allocated_storage: {from: AllocatedStorage, later: true}
       availability_zone: {from: AvailabilityZone, later: true}
+      backup_target: BackupTarget
       cluster_identifier: {from: DBClusterIdentifier, to: [aws_rds_cluster]}
       database_insights_mode: {from: DatabaseInsightsMode, later: true}
       db_subnet_group_name: {from: DBSubnetGroupName, later: true}
+      dedicated_log_volume: DedicatedLogVolume
       engine: {from: Engine, later: true}
       engine_lifecycle_support: {from: EngineLifecycleSupport, later: true}
       engine_version: {from: EngineVersion, later: true}
@@ -2666,6 +2676,7 @@ types:
             items:
               cloud_watch_metrics: {from: CloudWatchMetrics, items: {enabled: IsEnabled}}
           enabled: IsEnabled
+          expanded_prefixes_data_export: {from: ExpandedPrefixesDataExport, items: {}}
   AWS::S3Express::DirectoryBucket:
     as: aws_s3_directory_bucket
     settings:
@@ -2747,6 +2758,8 @@ types:
     as: aws_ssm_maintenance_window_target
   AWS::SSM::MaintenanceWindowTask:
     as: aws_ssm_maintenance_window_task
+    settings:
+      task_type: TaskType
   AWS::SSM::Parameter:
     as: aws_ssm_parameter
     settings:
@@ -3071,6 +3084,8 @@ types:
       resource_arn: {from: ResourceArn, to: [aws_amplify_app]}
   AWS::XRay::Group:
     as: aws_xray_group
+    settings:
+      insights_configuration: {from: InsightsConfiguration, items: {insights_enabled: InsightsEnabled}}
   AWS::XRay::ResourcePolicy:
     as: aws_xray_resource_policy
   AWS::XRay::SamplingRule:
