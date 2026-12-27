@@ -124,3 +124,22 @@ resource "google_spanner_instance" "unnamed" {
   edition      = "EDITION_UNSPECIFIED"
   num_nodes    = 1
 }
+
+
+# Standard does not scale by itself, so with no edition stated Enterprise is
+# the least this one can be.
+resource "google_spanner_instance" "grows" {
+  config       = "regional-europe-west3"
+  display_name = "Grows"
+
+  autoscaling_config {
+    autoscaling_limits {
+      min_nodes = 1
+      max_nodes = 3
+    }
+    autoscaling_targets {
+      high_priority_cpu_utilization_percent = 65
+      storage_utilization_percent           = 90
+    }
+  }
+}

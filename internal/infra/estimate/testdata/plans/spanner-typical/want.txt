@@ -1,8 +1,12 @@
-month 2026-12, 744 hours; before 0, after 20405.745
+month 2026-12, 744 hours; before 0, after 22169.025
 google_spanner_backup_schedule.orders
   free: https://cloud.google.com/spanner/pricing google_spanner_instance
 google_spanner_database.orders
   free: https://cloud.google.com/spanner/pricing google_spanner_instance
+google_spanner_instance.grows
+  after compute capacity: 2232 Hours x 0.79 USD = 1763.28 USD, B82E-19F5-C3A00 in europe-west3, defaulted_attribute: edition defaulted to ENTERPRISE: the plan states no edition, and Enterprise is the least that scales by itself, processing_units defaulted to 1000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
 google_spanner_instance.ledger
   after compute capacity: 669.6 Hours x 1.13 USD = 756.648 USD, 07D6-E4B1-9A5C0 in europe-west3, complete
   left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
