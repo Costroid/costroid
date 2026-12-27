@@ -210,6 +210,7 @@ types:
           auto_deployments_enabled: AutoDeploymentsEnabled
           code_repository: {from: CodeRepository, items: {}}
     ignores:
+      status: "The template names no such value: AWS tells it after the deployment."
       arn: "The template names no such value: AWS tells it after the deployment."
   AWS::AppRunner::VpcConnector:
     as: aws_apprunner_vpc_connector
