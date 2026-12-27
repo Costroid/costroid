@@ -282,3 +282,21 @@ func TestTheRoundingOfAValueFromABill(t *testing.T) {
 		}
 	}
 }
+
+// TestTwoValuesOfAKeyAgree holds two values one in a hundred apart to be the
+// same, from below and from above, and for a key counted whole two that are one
+// apart.
+func TestTwoValuesOfAKeyAgree(t *testing.T) {
+	for _, c := range []struct {
+		a, b  string
+		whole bool
+		want  bool
+	}{
+		{"100", "100", false, true}, {"101", "100", false, true}, {"99", "100", false, true}, {"101.01", "100", false, false}, {"98.99", "100", false, false},
+		{"5", "6", false, false}, {"5", "6", true, true}, {"6", "5", true, true}, {"4", "6", true, false}, {"6", "4", true, false}, {"990", "1000", true, true},
+	} {
+		if got := near(decimal.MustParse(c.a), decimal.MustParse(c.b), c.whole); got != c.want {
+			t.Errorf("%s and %s agree: %t, want %t (whole units: %t)", c.a, c.b, got, c.want, c.whole)
+		}
+	}
+}
