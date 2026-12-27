@@ -132,6 +132,8 @@ func TestAVMIsPricedFromTheProductOfItsSystem(t *testing.T) {
 		{"Standard_DC2as_v7", "Windows", true, "DCasv7 Series Windows VM"},
 		{"Standard_D32ads_v5", "Linux", false, "Virtual Machines Dadsv5 Series"},
 		{"Standard_D32ads_v5", "Linux", true, "Virtual Machines Dadsv5 Series"},
+		// Azure takes the name of a size in any case, and so does a plan.
+		{"STANDARD_D32ADS_V5", "Linux", false, "Virtual Machines Dadsv5 Series"},
 	} {
 		item, why := vmPriced(t, bundle, by, "westeurope", tt.size, tt.system, tt.spot)
 		if why != "" || item.product != tt.want || strings.HasSuffix(item.sku, " Spot") != tt.spot || strings.HasSuffix(item.sku, " Low Priority") {

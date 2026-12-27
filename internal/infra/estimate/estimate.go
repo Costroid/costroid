@@ -1505,6 +1505,19 @@ func spot(provider string, row prices.Row) bool {
 	return provider == "google" && name == "Preemptible" || provider == "azure" && strings.HasSuffix(name, " Spot")
 }
 
+// asSold writes a name as Azure's prices do. Azure takes the name of a VM size
+// in any case, as STANDARD_DS2_V2 for Standard_DS2_v2, and its prices state one.
+func asSold(bundle *prices.Bundle, service, location, key, name string) string {
+	values, err := bundle.Values("azure", service, location, key)
+	if err != nil || slices.Contains(values, name) {
+		return name
+	}
+	if at := slices.IndexFunc(values, func(v string) bool { return strings.EqualFold(v, name) }); at >= 0 {
+		return values[at]
+	}
+	return name
+}
+
 // queryOf is the query that asks for a part's price, or why none can be
 // asked: a where_ends value the prices state none or several of.
 func queryOf(o Options, provider, location string, part mapping.Part) (prices.Query, string) {
@@ -1514,6 +1527,9 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, TierMinimum: part.TierMinimum, Attributes: map[string]string{}, At: o.At, Alike: provider == "azure", Unit: part.Unit}
 	twins := map[string]string{}
 	for key, value := range part.Where {
+		if provider == "azure" && key == "armSkuName" {
+			value = asSold(o.Bundle, part.Service, location, key, value)
+		}
 		query.Attributes[key] = value
 	}
 	for key, suffix := range part.WhereEnds {
