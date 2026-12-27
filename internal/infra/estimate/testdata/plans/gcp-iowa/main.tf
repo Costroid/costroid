@@ -29,3 +29,17 @@ resource "google_compute_instance" "web" {
     network = "default"
   }
 }
+
+# Google writes "(with free tier)" before the city here, and after it in
+# Frankfurt.
+resource "google_firestore_database" "orders" {
+  name        = "orders"
+  location_id = "us-central1"
+  type        = "FIRESTORE_NATIVE"
+}
+
+# "Standard Storage US Regional".
+resource "google_storage_bucket" "files" {
+  name     = "costroid-example-files"
+  location = "US-CENTRAL1"
+}

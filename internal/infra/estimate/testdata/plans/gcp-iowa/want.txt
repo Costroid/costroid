@@ -1,7 +1,17 @@
-month 2026-12, 744 hours; before 0, after 62.50544
+month 2026-12, 744 hours; before 0, after 92.10444
 google_compute_instance.web
   after vcpus: 1488 Hours x 0.0263 USD = 39.1344 USD, CF4E-A0C7-E3BF0 in us-central1, complete
   after memory: 5952 GiB-Hours x 0.00352 USD = 20.95104 USD, F449-33EC-A5EF0 in us-central1, complete
   after boot disk: 20 GiB-Months x 0.121 USD = 2.42 USD, 6AE1-525F-8B800 in us-central1, complete
   left out internet data transfer: us-central1 sells no data transfer from there to Western Europe
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_firestore_database.orders
+  after storage: 40 GiB-Months x 0.193 USD = 7.72 USD, 140B-ADDF-6A120 in us-central1, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, stored_gb is 40, from the usage file's google_firestore_database.orders
+  after document reads: 12000000 Units x 0.00000037 USD = 4.44 USD, 6A94-8525-876F0 in us-central1, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, document_reads is 12000000, from the usage file's google_firestore_database.orders
+  after document writes: 2500000 Units x 0.00000114 USD = 2.85 USD, BFCC-1D11-14E10 in us-central1, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, document_writes is 2500000, from the usage file's google_firestore_database.orders
+  after document deletes: 300000 Units x 0.00000013 USD = 0.039 USD, B813-E6E7-37F40 in us-central1, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, document_deletes is 300000, from the usage file's google_firestore_database.orders
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
+google_storage_bucket.files
+  after storage: 500 GiB-Months x 0.0291 USD = 14.55 USD, E5F0-6A5D-7BAD0 in us-central1, assumed_usage: storage_gb is 500, from the usage file's google_storage_bucket.files
+  left out data transfer: Data transfer depends on traffic the plan does not state.

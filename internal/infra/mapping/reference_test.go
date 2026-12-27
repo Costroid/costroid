@@ -491,6 +491,20 @@ func TestWhereEndingReachesThePart(t *testing.T) {
 	}
 }
 
+// TestWhereWithoutReachesThePartAndNeedsWhereStarts writes the text a value
+// must not hold into the part, and refuses it on an attribute no where_starts
+// narrows, where it would be left unread.
+func TestWhereWithoutReachesThePartAndNeedsWhereStarts(t *testing.T) {
+	m := mustLoad(t, `where_starts: {description: '"Storage "'}`, `where_without: {description: '"(with free tier)"'}`, `quantity: "1"`)
+	if part := evaluate(t, m, `{"kind": "a"}`, `{}`, nil); part.WhereWithout["description"] != "(with free tier)" {
+		t.Errorf("the part's value must not hold %q", part.WhereWithout)
+	}
+	const want = "where_without description: where_starts does not name the attribute"
+	if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `where_without: {description: '"(with free tier)"'}`, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("%v, want %q", err, want)
+	}
+}
+
 // TestTheSystemOfAVMReachesThePart writes Linux or Windows into the part,
 // leaves out a part whose system is neither, and refuses the key on a service
 // that sells no VM.
