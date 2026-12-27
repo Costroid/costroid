@@ -122,6 +122,8 @@ Claude Code writes one session file per session under `CLAUDE_CONFIG_DIR`, or `~
 - The working directory its line recorded is the repository's root, or under it, for any worktree `git worktree list` names.
 - The branch its line recorded is the branch checked out.
 
+A session that began in a directory above the repository counts from the requests it made here, and standard error names that directory. The comment does not.
+
 A session that moved to another branch counts up to the line where it moved. A subagent's requests count under the session that started it, by the same rule.
 
 The oldest entry of the branch's reflog on your machine is the lower bound: a request made before it is not counted, so a branch name used again does not count the earlier branch's sessions. When the reflog holds no entry for the branch, the receipt states `since` as null and has no lower bound.
