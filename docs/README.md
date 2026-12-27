@@ -10,6 +10,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`glossary.md`](glossary.md): what the words on the comment and the check mean.
 - [`install.md`](install.md): install the binary, check it and write the workflow.
 - [`mirror.md`](mirror.md): install from a mirror, on a runner with no outbound access.
+- [`upgrade.md`](upgrade.md): move to a newer release, or take Costroid out of a repository.
 - [`lint.md`](lint.md): judge the agent workflows a repository already has.
 
 ## Add it to a workflow
