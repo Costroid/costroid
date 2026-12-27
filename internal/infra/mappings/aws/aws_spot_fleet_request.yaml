@@ -70,7 +70,10 @@ let:
   template_type: 'ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "instance_type")'
   kind: 'usage_stated("instance_type") ? usage("instance_type") : one ? string(types[0]) : types.size() == 0 && template_type != "unset" ? ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "instance_type") : usage("instance_type")'
   specified_weights: 'values("launch_specification[].weighted_capacity").map(w, w != "", int(w))'
-  override_weights: 'values("launch_template_config[].overrides[].weighted_capacity").map(w, w != 0, int(w))'
+  # The provider leaves the weight of an override that states none to the apply,
+  # and such an override counts as one.
+  weightless: '!known_later("launch_template_config[0].overrides[0].weighted_capacity") && attr("launch_template_config", []).all(c, !has(c.overrides) || c.overrides.all(o, !has(o.weighted_capacity) || o.weighted_capacity == null))'
+  override_weights: 'weightless ? [] : values("launch_template_config[].overrides[].weighted_capacity").map(w, w != 0, int(w))'
   weights: 'specified_weights + override_weights'
   weight: 'weights.size() > 0 ? int(weights[0]) : 1'
   counted: 'attr("target_capacity_unit_type", "units") in ["", "units"] && (weights.size() == 0 || weights.size() == types.size() && weights.all(w, w == weights[0]))'

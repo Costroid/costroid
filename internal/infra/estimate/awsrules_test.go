@@ -316,3 +316,20 @@ func TestAGroupInACapacityBlockIsNotPricedByTheHour(t *testing.T) {
 		t.Errorf("a group in a Capacity Block costs %s and leaves out %v", month, named)
 	}
 }
+
+// TestAFleetWhoseOverridesStateNoWeightIsPriced leaves the weights out, which
+// the plan then says are not known until apply.
+func TestAFleetWhoseOverridesStateNoWeightIsPriced(t *testing.T) {
+	f := newFixture(t)
+	fleet := func(weight, unknown, block string) (string, map[string]string) {
+		return pricedMonth(t, f, "",
+			planning{"aws_launch_template.main", "no-op", `{"id": "lt-1", "latest_version": 1, "default_version": 1}`, `{"id": "lt-1", "latest_version": 1, "default_version": 1}`, "", ""},
+			planning{"aws_spot_fleet_request.main", "create", "", `{"target_capacity": 3, "launch_template_config": [{"launch_template_specification": [{"id": "lt-1", "version": "$Latest"}], "overrides": [{"instance_type": "m7i.large"` + weight + `}]}]}`,
+				`{"launch_template_config": [{"launch_template_specification": [{}], "overrides": [{` + unknown + `}]}]}`,
+				`{"target_capacity": {}, "launch_template_config": [{"launch_template_specification": [{"id": {"references": ["aws_launch_template.main.id", "aws_launch_template.main"]}, "version": {"constant_value": "$Latest"}}], "overrides": [{"instance_type": {}` + block + `}]}]}`})
+	}
+	one, _ := fleet(`, "weighted_capacity": 1`, "", `, "weighted_capacity": {}`)
+	if left, named := fleet("", `"weighted_capacity": true`, ""); one == "0" || left != one {
+		t.Errorf("the fleet costs %s with a weight of 1 and %s with none, and leaves out %v", one, left, named)
+	}
+}
