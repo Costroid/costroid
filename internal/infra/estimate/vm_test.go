@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,14 +25,17 @@ type vmItem struct {
 }
 
 // vmPrices builds a bundle of every class from items and answers it with the
-// product of each price.
-func vmPrices(t *testing.T, items []vmItem) (*prices.Bundle, map[string]vmItem) {
+// product of each price. The sizes of atZero cost nothing.
+func vmPrices(t *testing.T, items []vmItem, atZero ...string) (*prices.Bundle, map[string]vmItem) {
 	t.Helper()
 	server, by, regions := &azuretest.Server{Parts: map[[2]string][]map[string]any{}}, map[string]vmItem{}, []string(nil)
 	for i, vm := range items {
 		item := azuretest.Item("Virtual Machines", vm.region, i)
 		delete(item, "savingsPlan")
 		price := json.Number(fmt.Sprintf("%d.%03d", (i+1)/1000, (i+1)%1000))
+		if slices.Contains(atZero, vm.size) {
+			price = "0"
+		}
 		item["armSkuName"], item["productName"], item["skuName"], item["meterName"] = vm.size, vm.product, vm.sku, vm.meter
 		item["type"], item["unitOfMeasure"], item["tierMinimumUnits"] = vm.kind, "1 Hour", 0
 		item["retailPrice"], item["unitPrice"] = price, price
@@ -96,6 +100,30 @@ func vmPriced(t *testing.T, bundle *prices.Bundle, by map[string]vmItem, region,
 		t.Fatalf("%s: no item has the price %s", size, priced.UnitPrice)
 	}
 	return item, ""
+}
+
+// TestAVMThatTheListStatesAtZeroIsNotPriced leaves out a VM, of either system
+// and on the Spot market too, whose price Azure's list states as zero.
+func TestAVMThatTheListStatesAtZeroIsNotPriced(t *testing.T) {
+	const size, product = "Standard_M96bs_2_v4", "Virtual Machines Mbsv4 series "
+	var items []vmItem
+	for _, system := range []string{"Linux", "Windows"} {
+		for _, sku := range []string{size, size + " Spot"} {
+			items = append(items, vmItem{"eastus", size, product + system, sku, sku, "Consumption", ""})
+		}
+	}
+	items = append(items, vmItem{"eastus", "Standard_X1", "Virtual Machines X Series", "X1", "X1", "Consumption", ""})
+	bundle, by := vmPrices(t, items, size)
+	for _, system := range []string{"Linux", "Windows"} {
+		for _, spot := range []bool{false, true} {
+			if item, why := vmPriced(t, bundle, by, "eastus", size, system, spot); !strings.Contains(why, "states USD 0 for it in eastus") {
+				t.Errorf("%s, spot %t: %+v %q", system, spot, item, why)
+			}
+		}
+	}
+	if _, why := vmPriced(t, bundle, by, "eastus", "Standard_X1", "Linux", false); why != "" {
+		t.Errorf("a size with a price: %s", why)
+	}
 }
 
 // TestAVMIsPricedFromTheProductOfItsSystem prices a VM of each system among
