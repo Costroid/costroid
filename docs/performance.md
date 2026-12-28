@@ -54,20 +54,7 @@ The heaviest pull request held 1,903 to 1,944 rows. In those runs the admission 
 
 Four of run 5's five slowest requests came within 7 seconds of each other as the load rose. Their time was spread over the admission, the view's read, the spend's read and the service outside the store.
 
-### The slowest request
-
-On 2026-12-02 three runs of `make check` on this machine each had one request of 1.4 to 3.2 seconds: 1,382 ms, 2,322 ms and 3,166 ms. A run of `make bench-view` had one of 612.8 ms. The p99 held in all four. The 1,382 ms request spent 1,369 ms in the view's read of a small pull request, and the 612.8 ms request spent 595.6 ms in the same read of another.
-
-The read's plan does not explain them. Measured the same day:
-
-- Every pull request the benchmark samples reads with one plan: an index scan of `focus_rows_pull_request` on the tenant, the repository's names and the pull request, with the subqueries of `ledger_rows` run for each row by its row id. The planner estimated 1 row for a pull request of 7 and 319 for one of 1,888, and its costs ran from 97 to 18,507. Postgres compiles a statement with JIT from a cost of 100,000. From the prepared statement's sixth run on a connection, Postgres ran its generic plan, which has the same shape.
-- Each of the 4,614 pull requests one seed's benchmark samples, read straight from the store three times in turn, read in 122 ms or less, and none was slow twice. The slow reads came several in a row, each of a different pull request.
-- In 63 runs of 3,000 requests at load averages of 1.8 to 12.8, the slowest request of a run took 63 to 219 ms. In 60 of them Postgres logged every statement that took 100 ms or more, with its plan, and no statement of a timed request did.
-- The code before repository ids read one name with `repo = $1`. It reads with the same plan. Under CI tokens, four of its runs read p50 12.3 to 13.6 ms, p99 49.9 to 57.1 ms and their slowest request in 70.7 to 95.8 ms.
-
-So the plan is not what made those four requests slow. What did is not established. A run with such a request now prints it as a `stall` or a `slow read`, and fails on a slow read only, so a stall of the machine never fails the benchmark and a slow read never passes it.
-
-The bound of 500 ms is 2.5 times the p99 bar, and more than twice the slowest request of any of the 63 runs. Each of the four requests above was over it.
+The bound of 500 ms is 2.5 times the p99 bar. In 63 runs of 3,000 requests on 2026-12-02, the slowest request of a run took 63 to 219 ms.
 
 ## Ingest
 

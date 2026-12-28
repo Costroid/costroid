@@ -41,7 +41,7 @@ The stage `Price the change` plans the file and prices it from AWS's public pric
 - **A pipeline you have.** Copy the two stages, the third for forks, the `environment` and the install script into your `Jenkinsfile`. The report needs none of the first stage but its `costroid-rows` directory.
 - **An agent that reaches only your network.** Set `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows, and `COSTROID_PRICES` to [a bundle built elsewhere](gitlab-infrastructure.md#no-price-list-in-reach).
 
-A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the comment names the file.
+A `costroid-usage.yaml` in the repository's root is read as [the usage file](usage-file.md), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the comment names the file.
 
 ### The result of the build
 

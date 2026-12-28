@@ -10,6 +10,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`glossary.md`](glossary.md): what the words on the comment and the check mean.
 - [`install.md`](install.md): install the binary, check it and write the workflow.
 - [`mirror.md`](mirror.md): install from a mirror, on a runner with no outbound access.
+- [`upgrade.md`](upgrade.md): move to a newer release, or take Costroid out of a repository.
 - [`lint.md`](lint.md): judge the agent workflows a repository already has.
 
 ## Add it to a workflow
@@ -20,6 +21,8 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`gh-aw.md`](gh-aw.md): read what a GitHub Agentic Workflows run cost.
 - [`review.md`](review.md): post the agent's own answer beside the report.
 - [`infrastructure.md`](infrastructure.md): estimate what a Terraform plan costs, on your machine or on each pull request.
+- [`priced-resources.md`](priced-resources.md): each resource type of AWS, Azure and Google Cloud that the estimate prices, and what it leaves out.
+- [`usage-file.md`](usage-file.md): state what a plan cannot, such as the gigabytes a gateway carries, with every key the file takes.
 - [`savings.md`](savings.md): find what would cost less in the infrastructure that already runs, from its Terraform state.
 - [`receipt.md`](receipt.md): show your own Claude Code sessions on the pull request, apart from the run's cost.
 - [`configuration.md`](configuration.md): the keys of `costroid.yml`.

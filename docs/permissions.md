@@ -43,91 +43,35 @@ Every workflow token reads the repository's metadata without asking, so a recipe
 
 ### `github-claude-code-action-infrastructure.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-claude-code-action.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-claude-code-litellm.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-claude-code.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-cloudformation-change-set.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `plan`   | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-bicep-what-if.yml`](#github-bicep-what-ifyml).
 
 ### `github-codex-action.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-codex-sdk.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-codex.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-connect.yml`
 
@@ -181,47 +125,19 @@ Every workflow token reads the repository's metadata without asking, so a recipe
 
 ### `github-opencode.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `agent`  | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-claude-agent-sdk.yml`](#github-claude-agent-sdkyml).
 
 ### `github-kubernetes.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `plan`   | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-bicep-what-if.yml`](#github-bicep-what-ifyml).
 
 ### `github-pulumi-preview.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `plan`   | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-bicep-what-if.yml`](#github-bicep-what-ifyml).
 
 ### `github-terraform-plan.yml`
 
-| Job      | Permission                     | Can read                                                                                                                                                                                                                                | Can change               |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `plan`   | `contents: read`               | the repository's code                                                                                                                                                                                                                   | nothing                  |
-| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                                                                                                    | nothing                  |
-| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                                                                        | the `costroid` check run |
-| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another, and by which commits; the branches a commit heads; `costroid.yml` and the policy it names                              | nothing                  |
-| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                                                                       | nothing                  |
-| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; the heads that force pushes replaced, and who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+The same jobs and permissions as [`github-bicep-what-if.yml`](#github-bicep-what-ifyml).
 
 ### `github-usage-from-bill.yml`
 
@@ -233,9 +149,7 @@ Every workflow token reads the repository's metadata without asking, so a recipe
 
 ### `github-vantage-upload.yml`
 
-| Job      | Permission      | Can read                                        | Can change |
-| -------- | --------------- | ----------------------------------------------- | ---------- |
-| `upload` | `actions: read` | the repository's artifacts; an artifact's files | nothing    |
+The same jobs and permissions as [`github-datadog-upload.yml`](#github-datadog-uploadyml).
 
 ### `report.yml`
 

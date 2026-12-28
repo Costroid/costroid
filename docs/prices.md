@@ -71,7 +71,7 @@ A `Consumption` price goes to `ondemand`. A `Reservation` price goes to `commitm
 COSTROID_GCP_API_KEY=... costroid prices build --provider google --region europe-west3 --out google-prices
 ```
 
-`build --provider google` reads Google's [Cloud Billing Catalog API](https://cloud.google.com/billing/v1/how-tos/catalog-api) at `https://cloudbilling.googleapis.com/v1`. The API needs an API key from a Google Cloud project with the Cloud Billing API enabled; [`docs/infrastructure.md`](infrastructure.md#google-cloud) says how to make one. `build` reads it from `COSTROID_GCP_API_KEY` and sends it only in the `X-Goog-Api-Key` request header, never in a URL, as Google's page on API keys advises. It follows no redirect, since a redirect would carry the header to another host. A mirror that `--price-list` names gets the key in the same header, so `build` reads only from an `https` mirror, or an `http` one on the same machine, as `http://127.0.0.1:8080`, and refuses any other before it sends a request. The key is written to no shard, manifest, log line or error, and a reason that names an unread SKU loses it too. With no key, `--provider google` stops before it reads anything and says what it needs.
+`build --provider google` reads Google's [Cloud Billing Catalog API](https://cloud.google.com/billing/v1/how-tos/catalog-api) at `https://cloudbilling.googleapis.com/v1`. The API needs an API key from a Google Cloud project with the Cloud Billing API enabled; [`docs/infrastructure.md`](priced-resources.md#google-cloud) says how to make one. `build` reads it from `COSTROID_GCP_API_KEY` and sends it only in the `X-Goog-Api-Key` request header, never in a URL, as Google's page on API keys advises. It follows no redirect, since a redirect would carry the header to another host. A mirror that `--price-list` names gets the key in the same header, so `build` reads only from an `https` mirror, or an `http` one on the same machine, as `http://127.0.0.1:8080`, and refuses any other before it sends a request. The key is written to no shard, manifest, log line or error, and a reason that names an unread SKU loses it too. With no key, `--provider google` stops before it reads anything and says what it needs.
 
 Unless `--service` is given, `build` reads `Artifact Registry`, `Cloud DNS`, `Cloud Key Management Service (KMS)`, `Cloud Pub/Sub`, `Cloud Run`, `Cloud SQL`, `Cloud Storage`, `Compute Engine`, `Kubernetes Engine`, `Networking` and `Secret Manager`, by the display name the API gives each service. It reads every SKU of a service page by page, 5,000 to a page, one request at a time and at most one a second, well under the API's quota of 300 a minute for a project. A page that fails is asked again after 1, 2 and 4 minutes, then the build fails, naming the page and Google's reason. A page token the API gave before stops the build, as that page would be read twice.
 
@@ -180,9 +180,9 @@ costroid prices lookup --provider azure --service 'Virtual Machines' --region we
     azure-prices
 ```
 
-`--where 'meterName=D2s v5 Spot'` asks for the Spot price.
+`--where 'meterName=D2s v5 Spot'` asks for the Spot price. `skuName` is not written the same way for every size: the API wrote `Standard_D2s_v5` for this one and `E4s v5` for another, so `meterName` is the surer name.
 
-Google states a Spot VM's prices as SKUs of their own, of `usageType` `Preemptible`, beside the on-demand ones. A Google lookup leaves them out unless it names `usageType` or `description`, and says how many it left out. `--where usageType=Preemptible` asks for them. `skuName` is not written the same way for every size: the API wrote `Standard_D2s_v5` for that size and `E4s v5` for another, so `meterName` is the surer name.
+Google states a Spot VM's prices as SKUs of their own, of `usageType` `Preemptible`, beside the on-demand ones. A Google lookup leaves them out unless it names `usageType` or `description`, and says how many it left out. `--where usageType=Preemptible` asks for them.
 
 ## The manifest
 

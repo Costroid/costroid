@@ -546,6 +546,154 @@ func TestDocsIndexLinksEveryPage(t *testing.T) {
 	}
 }
 
+// largestPage is what the HTML of a page of docs/ stays under, as htmlSize
+// counts it. GitHub shows no page whose HTML is over about 512 KB: a reader gets
+// an empty page, and every link into it lands nowhere. Of 48 earlier versions
+// of three files read on 2026-12-27, GitHub showed each one up to 501,543 bytes
+// of HTML and none that would have had 514,000. For these files htmlSize counts
+// 1% to 7% less than GitHub writes.
+const largestPage = 460_000
+
+// htmlSize is about how many bytes of HTML GitHub makes of a page. The tags of
+// a table's cells and of code count for much of it.
+func htmlSize(text string) int {
+	size, code := 0, false
+	for line := range strings.SplitSeq(text, "\n") {
+		switch {
+		case strings.HasPrefix(strings.TrimSpace(line), "```"):
+			code = !code
+			size += 200
+			continue
+		case code:
+			size += len(line) * 7 / 2
+			continue
+		case strings.HasPrefix(line, "|"):
+			size += 7 * (strings.Count(line, "|") - 1)
+		case strings.HasPrefix(line, "#"):
+			size += 330 + 2*len(line)
+		}
+		size += len(cellPadding.ReplaceAllString(line, " ")) + 9
+		size += 11*(strings.Count(line, "`")/2) + 13*(strings.Count(line, "**")/2)
+		size += 12*strings.Count(line, "](") + 15*strings.Count(line, "](http")
+	}
+	return size
+}
+
+var cellPadding = regexp.MustCompile(` {2,}`)
+
+// largestChangelog is what a file of the changelog stays under. The changelog
+// makes more HTML of its text than a page of docs/ does: GitHub showed none of
+// its versions over 243,000 bytes.
+const largestChangelog = 242_000
+
+// changelogs are CHANGELOG.md and the files that hold its older releases.
+func changelogs(t *testing.T) []string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(repositoryRoot, "CHANGELOG*.md"))
+	if err != nil || len(files) < 2 {
+		t.Fatalf("the changelog is %q: %v", files, err)
+	}
+	return files
+}
+
+// TestGitHubShowsEveryPage holds each page of docs/ and the changelog to a size
+// GitHub shows.
+func TestGitHubShowsEveryPage(t *testing.T) {
+	pages, err := filepath.Glob(filepath.Join(repositoryRoot, "docs", "*.md"))
+	if err != nil || len(pages) == 0 {
+		t.Fatalf("no pages: %v", err)
+	}
+	for _, page := range pages {
+		if size := htmlSize(readFile(t, page)); size > largestPage {
+			t.Errorf("docs/%s makes about %d bytes of HTML, over %d: move a section to a page of its own", filepath.Base(page), size, largestPage)
+		}
+	}
+	for _, page := range changelogs(t) {
+		if size := len(readFile(t, page)); size > largestChangelog {
+			t.Errorf("%s holds %d bytes, over %d: move its oldest releases to a file of their own", filepath.Base(page), size, largestChangelog)
+		}
+	}
+}
+
+// TestTheInstallPageNamesEveryAgent holds docs/install.md to the agents `init
+// github` writes a recipe for.
+func TestTheInstallPageNamesEveryAgent(t *testing.T) {
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "install.md"))
+	_, sentence, _ := strings.Cut(page, "`--agent` takes ")
+	sentence, _, _ = strings.Cut(sentence, ". ")
+	for agent := range initRecipes["github"] {
+		if agent != noAgent && !strings.Contains(sentence, "`"+agent+"`") {
+			t.Errorf("docs/install.md says --agent takes %s, and leaves out %s", sentence, agent)
+		}
+	}
+}
+
+// TestTheConfigurationPageNamesEveryKey holds the table of docs/configuration.md
+// to the schema: a row for each key the release reads, of the file and of its
+// sections.
+func TestTheConfigurationPageNamesEveryKey(t *testing.T) {
+	var schema struct {
+		Properties map[string]struct {
+			Description string
+			Properties  map[string]json.RawMessage
+		}
+	}
+	if err := json.Unmarshal([]byte(readFile(t, filepath.Join(repositoryRoot, "costroid.schema.json"))), &schema); err != nil {
+		t.Fatal(err)
+	}
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "configuration.md"))
+	for section, holds := range schema.Properties {
+		if strings.Contains(holds.Description, "Reserved: ") {
+			continue
+		}
+		keys := []string{section}
+		if len(holds.Properties) > 0 {
+			keys = nil
+			for key := range holds.Properties {
+				keys = append(keys, section+"."+key)
+			}
+		}
+		for _, key := range keys {
+			if !strings.Contains(page, "\n| `"+key+"`") {
+				t.Errorf("the table of docs/configuration.md has no row for %s", key)
+			}
+		}
+	}
+}
+
+// TestTheGatewaySetupNamesWhatItsRecipesRead holds the steps of docs/gateway.md
+// to the secrets, the variables and the environment the two recipes read.
+func TestTheGatewaySetupNamesWhatItsRecipesRead(t *testing.T) {
+	_, setup, _ := strings.Cut(readFile(t, filepath.Join(repositoryRoot, "docs", "gateway.md")), "\n## Set it up\n")
+	setup, _, _ = strings.Cut(setup, "\n## ")
+	reads := regexp.MustCompile(`(?:secrets|vars)\.([A-Z_]+)|(?m:^    environment: ([a-z-]+)$)`)
+	for _, recipe := range []string{"github-gateway.yml", "github-claude-code-litellm.yml"} {
+		found := reads.FindAllStringSubmatch(readFile(t, filepath.Join(repositoryRoot, "recipes", recipe)), -1)
+		if len(found) == 0 || !strings.Contains(setup, "](../recipes/"+recipe+")") {
+			t.Errorf("the set-up of docs/gateway.md does not link %s", recipe)
+		}
+		for _, name := range found {
+			if !strings.Contains(setup, "`"+name[1]+name[2]+"`") {
+				t.Errorf("the set-up of docs/gateway.md does not name %s, which %s reads", name[1]+name[2], recipe)
+			}
+		}
+	}
+}
+
+// TestTheOutputPageNamesEveryCommandThatPrints holds the table of
+// docs/output.md to the commands of infra and prices, which all print a result.
+func TestTheOutputPageNamesEveryCommandThatPrints(t *testing.T) {
+	table, _, found := strings.Cut(readFile(t, filepath.Join(repositoryRoot, "docs", "output.md")), "\nEvery other command")
+	if !found {
+		t.Fatal("docs/output.md does not say what every other command does")
+	}
+	for _, command := range regexp.MustCompile(`(?m)^  costroid (infra|prices) ([a-z]+)`).FindAllStringSubmatch(infraUsage+pricesUsage, -1) {
+		if !regexp.MustCompile("(?m)^\\| `costroid " + command[1] + " .*\\b" + command[2] + "`.* \\| .+ \\|$").MatchString(table) {
+			t.Errorf("the table of docs/output.md has no row for costroid %s %s", command[1], command[2])
+		}
+	}
+}
+
 // anchors are the fragments GitHub gives the headings of a Markdown file.
 func anchors(text string) map[string]bool {
 	found, seen := map[string]bool{}, map[string]int{}
@@ -561,14 +709,14 @@ func anchors(text string) map[string]bool {
 	return found
 }
 
-// TestDocsRelativeLinksResolve holds every link from the README or a page of
-// docs/ to a file of this tree to a file that exists, and a fragment to a
-// heading of that file.
+// TestDocsRelativeLinksResolve holds every link from the README, the changelog
+// or a page of docs/ to a file of this tree to a file that exists, and a
+// fragment to a heading of that file.
 func TestDocsRelativeLinksResolve(t *testing.T) {
 	checked := 0
 	// Hundreds of links go to one page, whose headings are read once.
 	headings := map[string]map[string]bool{}
-	for _, page := range slices.Concat([]string{filepath.Join(repositoryRoot, "README.md")}, readerFiles(t, "docs")) {
+	for _, page := range slices.Concat([]string{filepath.Join(repositoryRoot, "README.md")}, changelogs(t), readerFiles(t, "docs")) {
 		text := readFile(t, page)
 		for _, link := range relativeLink.FindAllStringSubmatch(fencedBlock.ReplaceAllString(text, ""), -1) {
 			path, fragment, _ := strings.Cut(link[1], "#")

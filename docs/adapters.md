@@ -1,6 +1,6 @@
-# Adapters
+# How each agent is read
 
-What each agent's stream carries, as recorded on November 1, 2026. The fixtures sit beside each adapter under `testdata/<agent version>/`, and every figure below is asserted by a test.
+What holds a run of each agent to its budget, what its stream states, and which versions were recorded. The fixtures sit beside each adapter under `testdata/<agent version>/`, and every figure below is asserted by a test.
 
 ## What the budget means
 
@@ -105,7 +105,7 @@ A Claude Code `session.id` joins a row and never earns `exact`. Anthropic's usag
 
 That rule sets the basis and no more. The comment also says when a run proves it signed in on a Claude subscription. Beside that run's figure it prints `subscription: list-equivalent, no provider report to reconcile`. A subscription bills no tokens, so no provider usage report can reconcile the figure. The figure, its basis and every total stay as they are.
 
-A run proves it when two facts hold together: its `init` message states `apiKeySource` `none`, and the run holds a message of type `rate_limit_event`. Its rows then carry the same words as a note in `ChargeDescription`, and the comment prints the line beside a figure only when every row of that figure carries the note. The machine block does not name it, because `costroid.result/0.9` has no field for it.
+A run proves it when two facts hold together: its `init` message states `apiKeySource` `none`, and the run holds a message of type `rate_limit_event`. Its rows then carry the same words as a note in `ChargeDescription`, and the comment prints the line beside a figure only when every row of that figure carries the note. The machine block does not name it.
 
 Nothing else marks a run:
 
@@ -347,14 +347,6 @@ Not run: gh-aw, whose firewall and proxy need a workflow run.
 
 Costroid passes its stdin to the agent unchanged. When that stdin is a pipe with no data, `claude -p` waits three seconds and prints a warning. The warning is Claude Code's. A caller who wants it gone redirects `< /dev/null`.
 
-## The fixture questions
-
-1. Does Claude Code's result `usage` carry `cache_creation`? Yes, for that result's last turn. Does `claude_code.api_request.output_tokens` equal the final `message_delta` count? Yes: 84, 60 and 124 on the three main-thread requests. The subagent's request has no `message_delta` on the stream, and its event equals the session file at 4.
-2. Does `codex exec resume` repeat earlier spend on `turn.completed`? Yes. Does `OTEL_RESOURCE_ATTRIBUTES` reach Codex spans and metrics? Yes: `vcs.change.id` and `cicd.pipeline.run.id` appeared as resource attributes on traces, logs and metrics.
-3. Copilot's `inputTokens` overlap and `copilot --output-format json`: settled on 1.0.103. `inputTokens` holds the cache reads and writes, and the json stream carries no counts. [Copilot CLI](#copilot-cli) has the reading.
-4. The usage event grain and `cloudAgentId` of Grok Build, formerly Cursor: not settled. No run of it was in scope.
-5. OpenCode's `step_finish` on 1.19.4: settled, in [OpenCode](#opencode). No 2.x run was recorded.
-
 ## Price ids
 
 Every row's `SkuPriceId` has one of two shapes. Both open with the provider and close with the token class, as `SkuId` does.
@@ -363,8 +355,6 @@ Every row's `SkuPriceId` has one of two shapes. Both open with the provider and 
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<provider>:<model>:<region>:<tier>:<context>:<class>` | A row priced by a catalog unit price, for example `openai:gpt-5.6-sol:global:standard:to-272000:input_uncached`. `<context>` is the context tier: `all`, `to-<tokens>` or `over-<tokens>`                                    |
 | `<provider>:<kind>:<class>`                            | A row with no unit price of its own. `<kind>` is `fallback` when the catalog's fallback row priced a model, tier or class the sheet does not name. A model an [earlier version's price](catalog.md#the-fallback-tier) stood in for holds that version's unit price id instead. `<kind>` is `informational` for a class that repeats tokens a billed class counts |
-
-Releases up to `1.0.0-alpha.5` wrote an informational row's id as `<provider>/<model>/<class>/informational`.
 
 ## Recorded facts easy to get wrong
 

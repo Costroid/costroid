@@ -1,6 +1,6 @@
 # The words on the comment
 
-Costroid's comment and check use these words. Each links the page that defines it in full.
+Costroid's comment and check use these words. Most link the page that defines them in full.
 
 | Word | What it means |
 | ---- | ------------- |

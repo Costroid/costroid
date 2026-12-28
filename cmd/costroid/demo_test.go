@@ -91,7 +91,7 @@ func TestDemoMarkdownKeepsTheComment(t *testing.T) {
 	if code != 0 || stderr != "" {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if want := readFile(t, docsExample); stdout != want {
+	if _, want, _ := strings.Cut(readFile(t, docsExample), comment.Marker); stdout != comment.Marker+want {
 		t.Errorf("costroid demo --markdown does not print %s:\n%s", docsExample, stdout)
 	}
 	if !strings.HasPrefix(stdout, comment.Marker+"\n**Within budget, by the job's own figures: this run cost USD "+demoTotal+" at list (Measured) of the USD 5.00 run budget. ") {

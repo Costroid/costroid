@@ -186,7 +186,7 @@ func TestADeploymentIsFreeUntilItMakesAResource(t *testing.T) {
 	}
 }
 
-// guideCount is how docs/infrastructure.md counts the resource types of AWS.
+// guideCount is how docs/priced-resources.md counts the resource types of AWS.
 var guideCount = regexp.MustCompile(`Version ([0-9.]+) of the AWS provider has [0-9,]+ resource types\. Costroid prices more than ([0-9]+) of them, and knows that more than ([0-9]+) others `)
 
 // TestTheGuideCountsNoMoreTypesThanThereAre holds the guide to the mapping
@@ -194,13 +194,13 @@ var guideCount = regexp.MustCompile(`Version ([0-9.]+) of the AWS provider has [
 // many others are known to have none of their own, at the provider's version
 // the files are read from.
 func TestTheGuideCountsNoMoreTypesThanThereAre(t *testing.T) {
-	text, err := os.ReadFile("../../../docs/infrastructure.md")
+	text, err := os.ReadFile("../../../docs/priced-resources.md")
 	if err != nil {
 		t.Fatal(err)
 	}
 	said := guideCount.FindStringSubmatch(string(text))
 	if said == nil {
-		t.Fatal("docs/infrastructure.md no longer counts the resource types of AWS")
+		t.Fatal("docs/priced-resources.md no longer counts the resource types of AWS")
 	}
 	set, err := Load(mappings.Files, []string{})
 	if err != nil {

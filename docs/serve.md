@@ -20,7 +20,7 @@ export COSTROID_PSEUDONYM_KEY="$(openssl rand -base64 32)"
 costroid serve --addr :8080 --bind github-owner:7204411
 ```
 
-`COSTROID_OIDC_AUDIENCE` names this service. The service refuses to start on GitHub's default audience, any URL on `github.com` such as `https://github.com/example`. A workflow that requests a token without naming an audience gets that one, so a token meant for any other service would pass here too. GitHub's [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) gives the repository owner's URL as the default. That page was not re-read on 2026-11-07, so the statement is unverified here.
+`COSTROID_OIDC_AUDIENCE` names this service. The service refuses to start on GitHub's default audience, any URL on `github.com` such as `https://github.com/example`. A workflow that requests a token without naming an audience gets that one, so a token meant for any other service would pass here too. GitHub's [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) gives the repository owner's URL as the default.
 
 `--bind` gives an SCM owner to this instance's tenant, by its id, as [Bind an owner by its id](#bind-an-owner-by-its-id) says. `--gitlab-host` trusts one more GitLab instance. GitHub Actions and gitlab.com are trusted by default, and their keys still need their hosts on the egress allowlist. [`docs/ledger.md`](ledger.md#egress) has the list and its report.
 
@@ -272,8 +272,6 @@ With no eligible row, the count still holds `pr_budget`. When the keys attested 
 
 An attestation that names no pull request counts on a pull request only through the rows that name its key, as before: one that an earlier release stored, and one for a run that GitHub's event lists no pull request for. A count that a job in the gateway's environment attested before this rule lets no rule pass.
 
-Until attestations named their pull requests, the figure held only the keys that the rows name, so a run whose rows were missing took its count with it. A budget in the verdict could then pass on part of what the gateway counted: with two runs counted at USD 0.5 and USD 10, the second run's rows missing, and `pr_budget_usd` at 5, the verdict read `success` and `pr_budget` `pass` at USD 0.5. To close it, upgrade `costroid serve`, then the action the gateway recipe pins, or the binary its mint job installs, so that mint sends the pull requests. The recipe needs no other change: mint reads them from the event file it reads already. A newer mint that meets an earlier `serve` sends the attestation without them and warns.
-
 The gateway counts what passed through it, at its own prices. Spend on a credential that bypassed it is not in the count. In the LiteLLM recipe, the agent's job holds no provider key, only the run's key.
 
 ## The verdict
@@ -332,7 +330,7 @@ Each pack runs in a child process of the service, which can hold up to 1 GiB on 
 
 The service prices every agent's row from its token count. It never reads a cost column, a unit price or a catalog version from such a row, and each one it sees is counted under `client_cost`. An estimate row, whose `Tags` state the basis `estimate`, is never priced: the service stores its `ListCost` as stated, a plain decimal of zero or more with at most 26 integer and 12 fractional digits, and counts its other cost columns under `client_cost`.
 
-`POST /v1/rows` accepts rows of version 0.11, which this release writes, and of the versions before it. `x_CostroidRequestKey` names a row's request from version 0.11 on, and the service keeps it as the row states it. It derives `CredentialId`, `RequesterDetails` and `SkuPriceDetails` itself. `RegionId` and `x_CostroidServiceTier` state the region and the tier from version 0.2 on. `SkuPriceId` supplies the context tier, and the service tier of a version 0.1 row. They are usage facts, trusted as far as token counts are, and reconciliation checks them. An id of another shape, or one naming another model or class, states no context tier. When the row's model has more than one context tier, the row prices at the highest, and its note says the figure may read high. An id naming another model or class, or not of six fields, states no service tier either, and the row prices at the standard tier unless `x_CostroidServiceTier` states one. A row with no `RegionId` prices at `global`.
+`POST /v1/rows` accepts the rows this release writes, and those of every version before it. `x_CostroidRequestKey` names a row's request from version 0.11 on, and the service keeps it as the row states it. It derives `CredentialId`, `RequesterDetails` and `SkuPriceDetails` itself. `RegionId` and `x_CostroidServiceTier` state the region and the tier from version 0.2 on. `SkuPriceId` supplies the context tier, and the service tier of a version 0.1 row. They are usage facts, trusted as far as token counts are, and reconciliation checks them. An id of another shape, or one naming another model or class, states no context tier. When the row's model has more than one context tier, the row prices at the highest, and its note says the figure may read high. An id naming another model or class, or not of six fields, states no service tier either, and the row prices at the standard tier unless `x_CostroidServiceTier` states one. A row with no `RegionId` prices at `global`.
 
 A cache write prices at its own class, and `cache_write_30m` and `cache_write_12h` are classes of their own. `costroid/assumed_ttl` says a rule assigned the class. It stays on the stored row and changes no figure. A value that is not the lifetime of the row's class rejects the request.
 
@@ -342,9 +340,9 @@ A row's `costroid/model` names the model in its `SkuId`, or the row is refused w
 
 ## Estimate rows
 
-A row whose `costroid/cost_basis` tag reads `estimate` is an infrastructure estimate: a figure from the customer's own estimator, which `costroid ingest-run --from focus` adds to the rows file after the agent's rows. [`docs/infrastructure.md`](infrastructure.md) describes the file.
+A row whose `costroid/cost_basis` tag reads `estimate` is an infrastructure estimate, which `costroid infra estimate`, or `costroid ingest-run --from focus` from another estimator, adds to the rows file after the agent's rows. [`docs/infrastructure.md`](infrastructure.md) describes the file.
 
-The service stores such a row as its sender states it and never prices it. Its `ListCost` is the estimate, a decimal of 0 or more with at most 12 fractional digits, in the row's `BillingCurrency`. `BilledCost`, `EffectiveCost`, `ContractedCost`, `ContractedUnitPrice` and `ListUnitPrice` are not read, and each one is counted under `client_cost`. The stored row has `BilledCost` and `EffectiveCost` 0, `costroid/enforcement_grade` `none`, and no agent and no model. Its join is the CI token's, as for an agent's row: the token decides its repository, run, pull request, `run_identity` and `attribution_grade`.
+The service stores such a row as its sender states it, without the tags that say what the figure rests on, and never prices it. Its `ListCost` is the estimate, a decimal of 0 or more with at most 12 fractional digits, in the row's `BillingCurrency`. `BilledCost`, `EffectiveCost`, `ContractedCost`, `ContractedUnitPrice` and `ListUnitPrice` are not read, and each one is counted under `client_cost`. The stored row has `BilledCost` and `EffectiveCost` 0, `costroid/enforcement_grade` `none`, and no agent and no model. Its join is the CI token's, as for an agent's row: the token decides its repository, run, pull request, `run_identity` and `attribution_grade`.
 
 An estimate states a period that has not happened, so its charge period may start after the service's clock, up to one year after it: an estimator states the month ahead, and a plan at most the year ahead. An estimate that starts later rejects the request with `ROW_INVALID`. Every other row may start at most 5 minutes after the clock.
 
@@ -545,7 +543,7 @@ A test sends each example of the contract that the service receives to the servi
 | The audience | One string for each key, run, attempt and write | One audience, `COSTROID_OIDC_AUDIENCE`, as a string or in a list | The service names itself once. In place of an audience for each write, the store takes one attestation and one figure from a run and attempt, so a run's token, leaked or not, writes at most one of each |
 | The gateway's environment | No such rule | A token from a job outside `COSTROID_GATEWAY_ENVIRONMENT` answers `403` `ATTESTATION_FORBIDDEN` | The service's own check, beside the contract's. The gateway recipe's jobs reach that environment anyway |
 | A closing run's second figure | A figure for a key that holds none is stored, `201` | A closing run and attempt that wrote one key's figure answers `409` `CREDENTIAL_SPEND_HELD` for another key | One closing run closes one key, and the bound stands where the audience would |
-| The rows | A CSV of `focus-row/v0.6` rows, to `PUT /exports/{batch_id}` | JSON lines of row versions up to 0.11, as `costroid run --out` writes them, to `POST /v1/rows` | The service reads what the wrapper writes, and prices it |
+| The rows | A CSV of `focus-row/v0.6` rows, to `PUT /exports/{batch_id}` | JSON lines, as `costroid run --out` writes them, to `POST /v1/rows` | The service reads what the wrapper writes, and prices it |
 | A row's provider | The row's own cost columns, for any provider | Its price from the token count, for a provider the pinned catalog has a sheet for. Any other answers `422` `PROVIDER_UNKNOWN` | The service never keeps a sender's figure for an agent's row, and never stores one at zero |
 | A row's cost basis | `measured`, `list_equivalent`, `estimate`, `billed` or `derived` | `measured`, `list_equivalent` or `estimate`. Any other answers `422` `ROW_INVALID` | No path of the service stores a provider's bill, and it holds no GPU cost to derive a rate from |
 | A batch | `202`, and the batch's verdict later from `GET /exports/{batch_id}` | `200` with the request's counts, once its rows are stored | The service stores a request whole before it answers, and keeps no batch |
@@ -556,10 +554,6 @@ A test sends each example of the contract that the service receives to the servi
 | A mint job run again | The attesting run is its repository, run and attempt. The same attestation from a later attempt of that run answers `409` `CREDENTIAL_ATTESTED_ELSEWHERE`, and another key from it is stored, `201` | The attesting run is its repository and run, in any attempt. The same attestation from a later attempt answers `204` and changes nothing, and any other from it answers `409` `CREDENTIAL_ATTESTING_RUN_USED`. A key another attesting run holds answers `409` `CREDENTIAL_ATTESTED_ELSEWHERE`. A ledger an earlier release wrote can hold two keys that two attempts of one attesting run attested: each answers `204` from any attempt, and any third statement from that run answers `409` `CREDENTIAL_ATTESTING_RUN_USED` | GitHub runs a job again as a later attempt of its run. A mint job run again after its attestation was taken states it again and goes green on a team's own ledger, and no attempt of the attesting run attests a second key |
 | A spend from the attesting run | A spend is taken from any protected `workflow_run` run of the repository, the run that attested the key among them | The run that attested the key, in any attempt, answers `403` `CREDENTIAL_SPEND_FROM_ATTESTING_RUN` | The closing run is a run of its own, so the attesting run's token, leaked or not, never writes the key's figure |
 | The run token's event and ref | `event_name` and `ref` are required strings, and a token names pull request `n` only on a `pull_request` run with `ref` `refs/pull/<n>/merge` | Neither is required, and `ref` alone names the pull request | A `ref` of that form is the merge commit of that pull request, whichever event ran on it. A token without it names none |
-
-## Checks
-
-`make check` runs everything with Postgres in Docker, and fails when Docker is missing. It ends with the per-PR view's benchmark on one million rows, which prints its p99 and fails at 200 ms. `make check-short` runs without Docker. `make fuzz` runs each parser's fuzz target for `FUZZTIME`. `make bench-ingest` prints the rows per second of `POST /v1/rows`, for one stream and for four, on `INGEST_CORES` cores, 8 by default.
 
 ## Throughput
 
@@ -578,16 +572,3 @@ A range is every run at that core count, on a machine with other work on it.
 Conditions: Postgres 17-alpine in Docker on the same machine, an AMD Ryzen AI MAX+ 395 under WSL2, with `fsync=off` and `shared_buffers=256MB`. A real disk's fsync is not in these figures. The table starts empty. With one million rows already in it, one stream on 4 cores read 9,543 rows/s.
 
 One stream stops rising past 8 cores because one transaction runs on one Postgres backend, which takes about three quarters of each batch's second. A batch stays one transaction so that a retry is whole. Four streams use four backends.
-
-Each change below is measured on the store alone, the best of eight batches, in one run:
-
-| Write path                                                   | Rows/s |
-| ------------------------------------------------------------ | ------ |
-| `unnest`, `ON CONFLICT`, `jsonb`, pglz                       | 6,991  |
-| `COPY` into a staging table, then `ON CONFLICT`, same table  | 5,156  |
-| Primary key read first, `ON CONFLICT` only after a collision | 8,342  |
-| With lz4                                                     | 9,299  |
-| With `work_mem` of 64 MB, so `unnest` stays in memory        | 10,069 |
-| With `json`                                                  | 14,258 |
-
-`COPY` cannot write this table directly, because Postgres refuses `COPY FROM` under row level security, and a staging table pays for the rows twice. Parsing, pricing and encoding rows run on every core.

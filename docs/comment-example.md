@@ -1,3 +1,9 @@
+# The comment a pull request gets
+
+This is what `costroid demo --markdown` prints: Costroid's comment on a recorded run of Claude Code.
+
+---
+
 <!-- costroid:comment -->
 **Within budget, by the job's own figures: this run cost USD 0.0391529 at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 

@@ -498,7 +498,7 @@ Rows written by releases made up to 2026-12-06 state no name. Every format names
 
 ### Older FOCUS versions
 
-FOCUS 1.1 and 1.2 have `ProviderName` and `PublisherName`, which FOCUS 1.4 does not, and lack `ServiceProviderName` and `HostProviderName`, which 1.4 has. The `harness`, `cloudability` and `ternary` files read `ProviderName`, and `PublisherName` where the file has it, from the row's `ServiceProviderName`: the provider that sells a model's tokens and, in a row Costroid writes, the one that produces them. `HostProviderName` has no 1.1 or 1.2 column, so the Cloudability and Ternary files carry it as the custom column `x_HostProviderName`, after every FOCUS column, as FOCUS 1.1's column ordering asks of a custom column. Their four `x_Costroid` columns stay as they are. Every other column keeps its name. The column lists are the specification's at the tags [v1.1](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/tree/v1.1/specification/columns) and [v1.2](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/tree/v1.2/specification/columns), read 2026-11-12.
+FOCUS 1.1 and 1.2 have `ProviderName` and `PublisherName`, which FOCUS 1.5 does not, and lack `ServiceProviderName` and `HostProviderName`, which 1.5 has. The `harness`, `cloudability` and `ternary` files read `ProviderName`, and `PublisherName` where the file has it, from the row's `ServiceProviderName`: the provider that sells a model's tokens and, in a row Costroid writes, the one that produces them. `HostProviderName` has no 1.1 or 1.2 column, so the Cloudability and Ternary files carry it as the custom column `x_HostProviderName`, after every FOCUS column, as FOCUS 1.1's column ordering asks of a custom column. Their four `x_Costroid` columns stay as they are. Every other column keeps its name. The column lists are the specification's at the tags [v1.1](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/tree/v1.1/specification/columns) and [v1.2](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/tree/v1.2/specification/columns), read 2026-11-12.
 
 A row whose four date columns are not UTC instants to the second, as `2026-10-14T09:31:02Z`, is refused by these files, so no charge moves to another day or period to fit.
 
@@ -555,7 +555,7 @@ IBM Cloudability's [FOCUS ingress page](https://www.ibm.com/docs/en/cloudability
 <Root Directory>/<Optional_Sub_Directories>/<Vendor>/<Report_Period>/<Epoch Time Folder>/<prefix>-Manifest.json
 ```
 
-The rows are FOCUS 1.4, so the file is their FOCUS 1.1 form, as [Older FOCUS versions](#older-focus-versions) says. `--out` names a directory, and `--root-dir` the bucket or container the manifest names:
+The rows are FOCUS 1.5, so the file is their FOCUS 1.1 form, as [Older FOCUS versions](#older-focus-versions) says. `--out` names a directory, and `--root-dir` the bucket or container the manifest names:
 
 ```sh
 costroid export --rows month.jsonl --format cloudability --out drops --root-dir example-focus-drops
@@ -701,8 +701,6 @@ The columns differ, so the schema differs: the schema metadata defines `x_Costro
 A rows file that mixes the two profiles is refused before anything is written. In such a file some figures would stand in `EffectiveCost` and the rest beside it, and a sum of either column would be wrong. The line names the first row of each profile, by its place among the rows and its `x_CostroidRowId`, and the command exits 1. An informational row counts, though the file leaves it out. A strict row that the [row contract](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.6#profiles) rules out is refused at its line too: an `EffectiveCost` other than 0, a figure that is not a decimal string, or a figure other than 0 on a `list_equivalent`, `estimate` or informational row. [Troubleshooting](troubleshooting.md#writing-rows-for-another-tool) lists each line.
 
 Every other format reads the row contract's columns, which have no `x_CostroidMeasuredCost`, and refuses a strict row at its line. A batch for Costroid Platform refuses it the same way, and nothing is sent: the platform's detectors read the figure in `EffectiveCost`.
-
-Releases made up to 2026-12-06 wrote the candidate release, tag [v1.5-cr](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/tree/v1.5-cr) of the specification, as `--format focus-1.5-cr`. The candidate's own release page no longer exists, and its tag does. `focus-1.5-cr` is refused before anything is written, and the line names `focus-1.5`.
 
 #### A fallback row's price
 

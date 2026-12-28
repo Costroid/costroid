@@ -25,7 +25,16 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid merged --dry-run` | One object per merge fact |
 | `costroid reconcile` | The comparison |
 | `costroid egress report` | The report |
-| `costroid infra savings` | What the resources cost, and each setting that costs less. |
+| `costroid infra estimate`, without `--out` | Each charge, and what the change adds |
+| `costroid infra usage` | How many keys it wrote, and which cost the most |
+| `costroid infra savings` | What the resources cost, and each setting that costs less |
+| `costroid infra changed` | The plans to make, as one JSON object |
+| `costroid infra manifests`, without `--out` | What the change asks of the cluster |
+| `costroid infra flux`, `helmfile` | The rendered manifests |
+| `costroid prices build`, `verify` | One line per shard, then the bundle |
+| `costroid prices lookup` | The price, or why there is none |
+| `costroid prices key` | The names of the two files it wrote |
+| `costroid units send --dry-run` | The counts as they would be sent |
 | `costroid keys create` | The key |
 | `costroid gateway keygen`, `public-key` | The public half of the sealing key |
 | `costroid gateway request`, `mint` | The key's id |
