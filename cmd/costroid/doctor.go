@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -447,6 +449,10 @@ func releaseLine(build buildInfo, flows []workflow, templates []installTemplate)
 	}
 	have := strings.TrimPrefix(build.version, "v")
 	pinsOther := func(path string, line int, release string) finding {
+		if laterRelease(have, release) {
+			return warn(fmt.Sprintf("costroid %s is newer than %s, which %s:%d pins", have, release, path, line),
+				"to move the pin, run the costroid init command that wrote the file again with --force and put back the lines you had changed, as https://docs.costroid.com/upgrade shows, or install "+release)
+		}
 		return warn(fmt.Sprintf("costroid %s, and %s:%d pins %s", have, path, line, release),
 			"install "+release+", the release the workflow runs, as https://docs.costroid.com/install shows")
 	}
@@ -463,6 +469,40 @@ func releaseLine(build buildInfo, flows []workflow, templates []installTemplate)
 		}
 	}
 	return ok("costroid %s", have)
+}
+
+// laterRelease reports whether release a comes after release b, in the order
+// of Semantic Versioning: 1.0.0-alpha.10 comes after 1.0.0-alpha.9 and before
+// 1.0.0.
+func laterRelease(a, b string) bool {
+	numbersA, stageA, earlyA := strings.Cut(strings.TrimPrefix(a, "v"), "-")
+	numbersB, stageB, earlyB := strings.Cut(strings.TrimPrefix(b, "v"), "-")
+	if order := comparePoints(numbersA, numbersB); order != 0 {
+		return order > 0
+	}
+	if earlyA != earlyB {
+		return earlyB
+	}
+	return comparePoints(stageA, stageB) > 0
+}
+
+// comparePoints orders two texts part by part, where points part them. Two
+// numbers compare as numbers, a number comes before a word, and a text that
+// goes on comes after the one that ends.
+func comparePoints(a, b string) int {
+	return slices.CompareFunc(strings.Split(a, "."), strings.Split(b, "."), func(a, b string) int {
+		numberA, errA := strconv.Atoi(a)
+		numberB, errB := strconv.Atoi(b)
+		switch {
+		case errA == nil && errB == nil:
+			return cmp.Compare(numberA, numberB)
+		case errA == nil:
+			return -1
+		case errB == nil:
+			return 1
+		}
+		return cmp.Compare(a, b)
+	})
 }
 
 // configLines holds costroid.yml to its schema, as costroid validate does.

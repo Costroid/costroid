@@ -8,6 +8,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - A change that leaves nothing in the plan with a price, as when the only server moves to a type the price list does not hold, is told on the pull request. The comment and the check's title say what stood before the change and that what it does is not known, and the comment names the resources. Earlier versions said that there is no estimate, and not what stood. No row is written, and budgets and limits answer as they did.
 - `costroid --version` reads only the catalog release it prices with. It read all of them for one date, so each release of the catalog made it slower.
+- `costroid doctor`, run by a release newer than the one the workflow pins, says how to move the pin. It said to install the older release.
 
 ## 1.0.0-alpha.74 (2026-12-29)
 
