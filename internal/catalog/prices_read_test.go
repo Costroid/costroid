@@ -1,6 +1,8 @@
 package catalog
 
 import (
+	"io/fs"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -23,8 +25,14 @@ func TestPricesReadIsTheDayOfTheEmbeddedSheets(t *testing.T) {
 			t.Errorf("release %q reads %s", version, day)
 		}
 	}
-	if _, err := embeddedDays(); err != nil {
+	entries, err := catalogdata.Sheets.ReadDir(".")
+	if err != nil {
 		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if _, err := releaseDay(catalogdata.Sheets, entry.Name()); err != nil {
+			t.Error(err)
+		}
 	}
 }
 
@@ -36,19 +44,21 @@ func dated(date string) *fstest.MapFile {
 // sheets of one release state different days, and refuses a day it cannot
 // read rather than guess one.
 func TestPricesReadStatesTheOldestSheetOfARelease(t *testing.T) {
-	days, err := releaseDays(fstest.MapFS{
+	sheets := fstest.MapFS{
 		"1.0.0/a.json": dated("2026-11-08"),
 		"1.0.0/b.json": dated("2026-10-30"),
 		"1.0.0/c.json": dated("2026-11-09"),
 		"1.0.0/SUMS":   {Data: []byte("not a sheet")},
 		"1.1.0/a.json": dated("2026-11-12"),
 		"notes.md":     {Data: []byte("not a release")},
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
-	if days["1.0.0"] != "2026-10-30" || days["1.1.0"] != "2026-11-12" || len(days) != 2 {
-		t.Errorf("days %v", days)
+	for version, want := range map[string]string{"1.0.0": "2026-10-30", "1.1.0": "2026-11-12"} {
+		if day, err := releaseDay(sheets, version); err != nil || day != want {
+			t.Errorf("release %s: %q, %v, want %s", version, day, err, want)
+		}
+	}
+	if day, err := releaseDay(sheets, "notes.md"); err == nil {
+		t.Errorf("a file read as a release of %s", day)
 	}
 	for name, release := range map[string]fstest.MapFS{
 		"a date that is no day": {"1.0.0/a.json": dated("2026-11-31")},
@@ -56,8 +66,33 @@ func TestPricesReadStatesTheOldestSheetOfARelease(t *testing.T) {
 		"not JSON":              {"1.0.0/a.json": {Data: []byte("{")}},
 		"no sheet":              {"1.0.0/SUMS": {Data: []byte("x")}},
 	} {
-		if days, err := releaseDays(release); err == nil {
-			t.Errorf("%s: read as %v", name, days)
+		if day, err := releaseDay(release, "1.0.0"); err == nil {
+			t.Errorf("%s: read as %s", name, day)
 		}
+	}
+}
+
+// opened counts the files of each release that were read.
+type opened struct {
+	fs.FS
+	files map[string]int
+}
+
+func (o opened) Open(name string) (fs.File, error) {
+	if release, _, inside := strings.Cut(name, "/"); inside {
+		o.files[release]++
+	}
+	return o.FS.Open(name)
+}
+
+// TestTheDayOfAReleaseReadsNoOtherRelease holds that costroid --version does
+// not take longer with each release of the catalog the binary carries.
+func TestTheDayOfAReleaseReadsNoOtherRelease(t *testing.T) {
+	sheets := opened{catalogdata.Sheets, map[string]int{}}
+	if _, err := releaseDay(sheets, catalogdata.Version); err != nil {
+		t.Fatal(err)
+	}
+	if sheets.files[catalogdata.Version] == 0 || len(sheets.files) != 1 {
+		t.Errorf("files read, by release: %v, want those of %s alone", sheets.files, catalogdata.Version)
 	}
 }
