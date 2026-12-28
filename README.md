@@ -2,7 +2,7 @@
 
 Costroid is the cost check for pull requests: it can [hold a merge](docs/required-check.md) over your budget, [compare its figures](docs/reconcile.md) with your provider's cost report and keep its ledger [on your own server](docs/ledger.md). Each pull request shows what its run of Claude Code, Codex or another coding agent cost, in GitHub Actions or GitLab CI. It also [prices a Terraform plan](#price-a-terraform-plan).
 
-An agent's own cost figure is an estimate, so Costroid prices the run's tokens from a pinned, [dated catalog](docs/catalog.md). A recorded run on 2026-11-07:
+An agent's own figure is an estimate, so Costroid prices the run's tokens from a pinned, [dated catalog](docs/catalog.md). A recorded run on 2026-11-07:
 
 ```text
 Within budget, by the job's own figures: this run cost USD 0.0391529 at list
@@ -10,7 +10,7 @@ Within budget, by the job's own figures: this run cost USD 0.0391529 at list
 figures, so the check is neutral.
 ```
 
-A neutral check is grey and blocks no merge. It is never green: the agent's own job wrote the figures. Over a budget you set, it warns for the first days, then fails. See [the whole comment](docs/comment-example.md) and [what its words mean](docs/glossary.md).
+A neutral check is grey and blocks no merge. It is never green: the agent's own job wrote the figures. Over a budget you set, it warns for the first days, then fails. See [the whole comment](docs/comment-example.md) and [the glossary](docs/glossary.md).
 
 Costroid is free, open source, in pre-release and needs no account. Your provider bills the agent's tokens.
 
@@ -19,7 +19,7 @@ Costroid is free, open source, in pre-release and needs no account. Your provide
 On Linux, macOS or Windows with WSL:
 
 ```sh
-curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.71/costroid-install.sh
+curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.73/costroid-install.sh
 cat costroid-install.sh
 sh costroid-install.sh
 ```
@@ -53,13 +53,13 @@ It asks whether to post the review, writes the workflow and [`costroid.yml`](doc
 costroid init gitlab --agent claude   # writes the pipeline's template, and names the two CI/CD variables to set and the push that is left
 ```
 
-The first comment says `No budget set`. To hold the check to one, set `policy.run_budget_usd` in `costroid.yml` below the cap, and merge it.
+The first comment says `No budget set`. To set one, uncomment `policy:` and `run_budget_usd` in `costroid.yml`, state less than the cap, and merge.
 
 ## Without installing anything
 
 1. Copy [`github-claude-code.yml`](recipes/github-claude-code.yml), or [`github-codex.yml`](recipes/github-codex.yml) for Codex, to `.github/workflows/costroid.yml`.
 2. Set its secret, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. Each push spends on it, and stops past USD 5.
-3. Open a pull request.
+3. Open a pull request. The review is [not posted](docs/review.md#turn-it-on).
 
 ## Add it to the workflow you have
 
@@ -71,7 +71,7 @@ costroid init github > costroid.patch   # finds the workflow that a pull request
 git apply costroid.patch
 ```
 
-[The patch](docs/existing-workflow.md) adds a `read` step, a `report` job and, where your Claude step has no cap, one of USD 5. With the Claude GitHub App, the first figure is on [the pull request after the merge](docs/existing-workflow.md#the-first-pull-request).
+[The patch](docs/existing-workflow.md) adds a `read` step, a `report` job and, where your Claude step has no cap, one of USD 5. With the Claude GitHub App, the pull request that adds it shows [no figure](docs/existing-workflow.md#the-first-pull-request).
 
 It also reports runs [that `@claude` comments start](docs/existing-workflow.md#which-events-report).
 

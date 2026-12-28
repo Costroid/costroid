@@ -74,16 +74,16 @@ func basisForms() []basisForm {
 		form("set", `\b(?:Run budget|Run cost limit): AMOUNT, from `),
 		form("set", `\b(?:at most|more than) AMOUNT over the `),
 		// An infrastructure figure: its basis stands before it.
-		form("infrastructure", `\bInfrastructure, (?:`+strings.Join(words, "|")+`): (?:the change (?:(?:adds AMOUNT a month|takes AMOUNT a month off), to|does not move the month,) )?AMOUNT for `),
+		form("infrastructure", `\bInfrastructure, (?:`+strings.Join(words, "|")+`): (?:the change (?:(?:adds AMOUNT a month|takes AMOUNT a month off), to|does not move the month,) |what the change does to the month is not known, )?AMOUNT for `),
 		// An estimate's monthly cost before the change, and what the change
 		// moves it by: the estimate is their basis.
 		form("infrastructure", `\bthe estimate was AMOUNT a month\b`),
-		form("infrastructure", `^The rest of the difference, AMOUNT a month, is of parts\b`),
+		form("infrastructure", `^The (?:rest of the )?difference, AMOUNT a month, is of parts\b`),
 		// The last estimate of an earlier commit, for a report that has none.
 		form("infrastructure", `: AMOUNT estimated for `),
 		// The estimate the infrastructure budget's verdict names.
 		form("infrastructure", `\ban infrastructure estimate is AMOUNT for `),
-		form("infrastructure", `: the change (?:(?:adds AMOUNT a month|takes AMOUNT a month off), to|does not move the month,) an estimate of AMOUNT for `),
+		form("infrastructure", `: (?:the change (?:(?:adds AMOUNT a month|takes AMOUNT a month off), to|does not move the month,)|what the change does to the month is not known,) an estimate of AMOUNT for `),
 		// What the change adds to it, which the infrastructure increase's names.
 		form("infrastructure", `\ban infrastructure estimate (?:adds AMOUNT a month|takes AMOUNT a month off) for `),
 		// What a setting an opportunity's offer names would take off.

@@ -145,7 +145,8 @@ type Resource struct {
 	Unpriced []string
 	// OneSided is what the parts with a price on one side only add to the
 	// difference of After and Before, though nobody knows what the change
-	// does to their cost.
+	// does to their cost. Where the whole resource has a price before the
+	// change alone, that is all it cost.
 	OneSided decimal.Decimal
 	// NoPrice are the parts it has after the change that no price answers,
 	// whether the change reaches them or not. The month's figure holds none.
@@ -225,6 +226,9 @@ func (r *Resource) compare(creates bool) {
 		// its use is new as a matter of course.
 		if creates && !r.waits() || len(r.Before) > 0 {
 			r.Unpriced = []string{""}
+		}
+		for _, part := range r.Before {
+			r.OneSided = r.OneSided.Sub(part.Cost)
 		}
 		return
 	}

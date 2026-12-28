@@ -52,8 +52,9 @@ type InfrastructureFigure struct {
 // whether the workflow stated the currency.
 type StatedNotes struct {
 	// Prior and Change are nil unless every row of the figure states both.
-	// Change is over the parts with a price on both sides of the change, and
-	// OneSided how much more the other parts differ by.
+	// Prior holds what the resources that have no price after the change cost
+	// before it. Change is over the parts with a price on both sides of the
+	// change, and OneSided how much more the other parts differ by.
 	Prior, Change *decimal.Decimal
 	OneSided      decimal.Decimal
 	// Resources and Unmatched add up the counts the rows state.
@@ -100,16 +101,16 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 	s.Covers = focusfile.Narrower(s.Covers, notes.Covers)
 	s.PricesAge = max(s.PricesAge, notes.PricesAge)
 	s.AssumedImage = s.AssumedImage || notes.AssumedImage
-	s.OneSided = s.OneSided.Add(notes.OneSided)
+	s.OneSided = s.OneSided.Add(notes.OneSided).Sub(notes.LostPrior)
 	switch added := notes.Increase(); {
 	case added == nil:
 		s.unstated, s.Prior, s.Change = true, nil, nil
 	case s.unstated:
 	case s.Prior == nil:
-		prior, change := *notes.Prior, *added
+		prior, change := notes.Prior.Add(notes.LostPrior), *added
 		s.Prior, s.Change = &prior, &change
 	default:
-		prior, change := s.Prior.Add(*notes.Prior), s.Change.Add(*added)
+		prior, change := s.Prior.Add(*notes.Prior).Add(notes.LostPrior), s.Change.Add(*added)
 		s.Prior, s.Change = &prior, &change
 	}
 }
@@ -367,10 +368,18 @@ func (t *infrastructureTally) infrastructure() Infrastructure {
 }
 
 // partOf is the part of a resource that a row's SkuMeter names, and empty where
-// a file of FOCUS states no meter.
+// a file of FOCUS states no meter. The row of a SKU that a part leaves has a
+// comma in its meter, which the allowlist does not hold: its part is held to
+// the allowlist, and the words after the comma are Costroid's own.
 func partOf(meter string) Data {
 	if meter == focusfile.NotStated {
 		return ""
+	}
+	if component, left := focusfile.CutLeftMeter(meter); left {
+		if part := cleanWords(component); part != "" && part != notShown {
+			return Data(focusfile.LeftMeter(string(part)))
+		}
+		return notShown
 	}
 	return cleanWords(meter)
 }
@@ -625,8 +634,18 @@ func aside(covers string) string {
 	return ""
 }
 
-// change says what the change does to the cost of a month, empty when the rows
-// do not say.
+// unknown says that the parts with a price on both sides of the change cost the
+// same after it, and that it adds or changes others too, so nobody knows
+// whether the month moves.
+func (s StatedNotes) unknown() bool {
+	return s.Change != nil && s.Change.Sign() == 0 && (s.Unpriced > 0 || s.OneSided.Sign() != 0)
+}
+
+// notKnown is said of a change that unknown finds.
+const notKnown = "what the change does to the month is not known"
+
+// change says what the change does to the cost of a month, after the words "the
+// change", or notKnown. It is empty when the rows do not say.
 func (f InfrastructureFigure) change() string {
 	if f.Stated.Prior == nil || f.Stated.Change == nil {
 		return ""
@@ -638,6 +657,9 @@ func (f InfrastructureFigure) change() string {
 	case -1:
 		return "takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off"
 	}
+	if f.Stated.unknown() {
+		return notKnown
+	}
 	return "does not move the month"
 }
 
@@ -647,6 +669,8 @@ func (f InfrastructureFigure) lead() string {
 	switch change := f.change(); {
 	case change == "":
 		return ""
+	case change == notKnown:
+		return change + ", "
 	case f.Stated.Change.Sign() == 0:
 		return "the change " + change + ", "
 	default:
@@ -750,7 +774,13 @@ func (f InfrastructureFigure) statedLine(shown bool) string {
 			if apart.Sign() < 0 {
 				apart = decimal.Decimal{}.Sub(apart)
 			}
-			sentences = append(sentences, "The rest of the difference, "+Money(f.Currency, apart.String())+" a month, is of parts with a price on one side of the change only, so what the change does to their cost is not known.")
+			amount := Money(f.Currency, apart.String())
+			if f.Stated.unknown() {
+				// The figure's own line says that what the change does is not known.
+				sentences = append(sentences, "The difference, "+amount+" a month, is of parts with a price on one side of the change only.")
+			} else {
+				sentences = append(sentences, "The rest of the difference, "+amount+" a month, is of parts with a price on one side of the change only, so what the change does to their cost is not known.")
+			}
 		}
 	}
 	switch {
@@ -872,7 +902,7 @@ func (v *infrastructureView) listMissing(lead string, note *focusfile.EstimateNo
 		// The note's reader holds a part's name to lower-case words.
 		line := fmt.Sprintf("%s, %s: %s", capital(inProject(part.Project, projects))+cleanAddress(part.Resource).Code(), part.Part, Clean(part.Key).Code())
 		if shown {
-			line += fmt.Sprintf(", at %s per %s", Money(part.Currency, part.UnitPrice), Clean(part.Unit).Code())
+			line += fmt.Sprintf(", at %s per %s", Money(part.Currency, part.UnitPrice), cleanWords(part.Unit).Code())
 		}
 		v.Missing = append(v.Missing, line+".")
 	}
@@ -925,6 +955,11 @@ func (i Input) severalProjects() bool {
 		}
 		for _, part := range i.EstimateNote.UnpricedChanges {
 			names[part.Project] = true
+		}
+		for _, lost := range i.EstimateNote.Lost {
+			for _, resource := range lost.Resources {
+				names[resource.Project] = true
+			}
 		}
 	}
 	for _, part := range i.noPriceNamed() {

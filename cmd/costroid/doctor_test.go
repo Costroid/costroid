@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -979,15 +980,21 @@ func TestDoctorReadsAGitLabProject(t *testing.T) {
 		})
 	}
 
-	t.Run("an older release", func(t *testing.T) {
-		root := initGitLab(t)
-		path := filepath.Join(root, template)
-		writeFile(t, path, strings.Replace(readFile(t, path), "COSTROID_VERSION: "+testRelease, "COSTROID_VERSION: 1.0.0-alpha.9", 1))
-		_, stdout, _ := runDoctor(t, root, ghHost("", ""))
-		if want := "warn: costroid " + testRelease + ", and .gitlab/costroid.yml:" + lineOf(t, path, "COSTROID_VERSION") + " pins 1.0.0-alpha.9: install 1.0.0-alpha.9"; lineWith(stdout, want) == "" {
-			t.Errorf("no line starts %q:\n%s", want, stdout)
-		}
-	})
+	for _, pinned := range []struct{ release, want string }{
+		{"1.0.0-alpha.9", " is newer than 1.0.0-alpha.9, which .gitlab/costroid.yml:%s pins: to move the pin, run the costroid init command that wrote the file again with --force and put back the lines you had changed, as https://docs.costroid.com/upgrade shows, or install 1.0.0-alpha.9"},
+		{"1.0.0-alpha.11", ", and .gitlab/costroid.yml:%s pins 1.0.0-alpha.11: install 1.0.0-alpha.11, the release the workflow runs, as https://docs.costroid.com/install shows"},
+	} {
+		t.Run("a template of "+pinned.release, func(t *testing.T) {
+			root := initGitLab(t)
+			path := filepath.Join(root, template)
+			writeFile(t, path, strings.Replace(readFile(t, path), "COSTROID_VERSION: "+testRelease, "COSTROID_VERSION: "+pinned.release, 1))
+			_, stdout, _ := runDoctor(t, root, ghHost("", ""))
+			want := "warn: costroid " + testRelease + fmt.Sprintf(pinned.want, lineOf(t, path, "COSTROID_VERSION"))
+			if got := lineWith(stdout, "warn: costroid "); got != want {
+				t.Errorf("got  %q\nwant %q", got, want)
+			}
+		})
+	}
 
 	t.Run("no template", func(t *testing.T) {
 		root := doctorRepository(t, map[string]string{gitlabCI: "test:\n  script: make test\n"})
@@ -1356,5 +1363,38 @@ func TestDoctorSaysAnEnvironmentExpressionIsUnread(t *testing.T) {
 	_, stdout, _ = runDoctor(t, root, host)
 	if strings.Contains(stdout, said) || lineWith(stdout, "ok: the repository has the secret ANTHROPIC_API_KEY") == "" {
 		t.Errorf("the repository holds both secrets, so the expression decides nothing:\n%s", stdout)
+	}
+}
+
+// TestDoctorTellsANewerBinaryToMoveThePin runs a binary newer than the
+// workflow it wrote, and then the command the line names, which leaves
+// nothing to say.
+func TestDoctorTellsANewerBinaryToMoveThePin(t *testing.T) {
+	root := t.TempDir()
+	older := buildInfo{version: "1.0.0-alpha.9", commit: testCommit}
+	if code, _, stderr := runInit(t, root, older, costroid.Recipes, "github", "--agent", "claude"); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	_, stdout, _ := runDoctor(t, root, ghHost("", ""))
+	if want := "warn: costroid " + testRelease + " is newer than 1.0.0-alpha.9, which .github/workflows/costroid.yml:"; lineWith(stdout, want) == "" {
+		t.Errorf("no line starts %q:\n%s", want, stdout)
+	}
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--force"); code != 0 {
+		t.Fatalf("init --force exited %d: %s", code, stderr)
+	}
+	_, stdout, _ = runDoctor(t, root, ghHost("", ""))
+	if lineWith(stdout, "ok: costroid "+testRelease) == "" {
+		t.Errorf("after init --force the binary's line is not ok:\n%s", stdout)
+	}
+}
+
+func TestLaterRelease(t *testing.T) {
+	ordered := []string{"1.0.0-alpha", "1.0.0-alpha.9", "1.0.0-alpha.10", "1.0.0-alpha.71", "1.0.0-beta.2", "1.0.0", "1.0.1-alpha.1", "1.2.0", "1.10.0"}
+	for i, a := range ordered {
+		for j, b := range ordered {
+			if got := laterRelease(a, "v"+b); got != (i > j) {
+				t.Errorf("%s after %s: %t", a, b, got)
+			}
+		}
 	}
 }

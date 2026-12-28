@@ -18,6 +18,8 @@ In a workflow you have, add `post-review: "true"` to two steps that use `Costroi
 
 The report's job in each agent recipe already holds `pull-requests: write`, which is all the second comment needs.
 
+This works on GitHub alone. On GitLab the merge request's note says what the run cost, and the answer is in the log of the agent's job.
+
 ## What the agent's job keeps
 
 After the run, the agent's step reads the answer the run ended with and writes it, and nothing else, to `costroid-review.md` in the `costroid-rows` artifact:

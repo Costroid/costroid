@@ -56,7 +56,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: git diff "$BASE...$HEAD" > pull-request.diff
       - name: Run Claude Code under the budget
-        uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+        uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         env:
           OTEL_LOG_USER_PROMPTS: "0"
           OTEL_LOG_ASSISTANT_RESPONSES: "0"
@@ -107,7 +107,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+      - uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -129,7 +129,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+      - uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         with:
           stage: report
           # A skipped agent job then reads as skipped, not as a run with no rows.

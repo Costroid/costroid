@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"sync"
 	"time"
 
@@ -13,44 +14,43 @@ import (
 
 // PricesRead is the day the prices of a release the binary carries were read,
 // as YYYY-MM-DD: the date its sheets state, and the oldest one when its sheets
-// state several. It is false for a release the binary does not carry.
+// state several. It is false for a release the binary does not carry. It reads
+// that release alone, so a further release in the binary does not slow it.
 func PricesRead(version string) (string, bool) {
-	days, err := embeddedDays()
+	if day, read := daysRead.Load(version); read {
+		return day.(string), true
+	}
+	day, err := releaseDay(catalogdata.Sheets, version)
 	if err != nil {
 		return "", false
 	}
-	day, known := days[version]
-	return day, known
+	daysRead.Store(version, day)
+	return day, true
 }
 
-// embeddedDays reads, once, the day each embedded release's prices were read.
-var embeddedDays = sync.OnceValues(func() (map[string]string, error) {
-	return releaseDays(catalogdata.Sheets)
-})
+// daysRead holds the day of each embedded release that PricesRead has read,
+// by its version. It never holds a release the binary does not carry.
+var daysRead sync.Map
 
-// releaseDays reads the day of every release directory in sheets, by its
-// version.
-func releaseDays(sheets fs.FS) (map[string]string, error) {
+// releaseDay reads the day of the release that a directory in sheets is named
+// for.
+func releaseDay(sheets fs.FS, version string) (string, error) {
 	entries, err := fs.ReadDir(sheets, ".")
 	if err != nil {
-		return nil, fmt.Errorf("catalog: list releases: %w", err)
+		return "", fmt.Errorf("catalog: list releases: %w", err)
 	}
-	days := map[string]string{}
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		release, err := fs.Sub(sheets, entry.Name())
-		if err != nil {
-			return nil, fmt.Errorf("catalog: open release %s: %w", entry.Name(), err)
-		}
-		day, err := oldestSheetDate(release)
-		if err != nil {
-			return nil, fmt.Errorf("catalog: release %s: %w", entry.Name(), err)
-		}
-		days[entry.Name()] = day
+	if !slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return e.IsDir() && e.Name() == version }) {
+		return "", fmt.Errorf("catalog: no release %q", version)
 	}
-	return days, nil
+	release, err := fs.Sub(sheets, version)
+	if err != nil {
+		return "", fmt.Errorf("catalog: open release %s: %w", version, err)
+	}
+	day, err := oldestSheetDate(release)
+	if err != nil {
+		return "", fmt.Errorf("catalog: release %s: %w", version, err)
+	}
+	return day, nil
 }
 
 // oldestSheetDate is the oldest SheetDate of a release's sheets. A sheet

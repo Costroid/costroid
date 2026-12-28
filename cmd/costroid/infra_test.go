@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -40,14 +41,103 @@ func goldenPlan(t *testing.T, name string) string {
 
 // TestTheTablesTotalSaysWhatTheChangeMoves reads the clause in each direction.
 func TestTheTablesTotalSaysWhatTheChangeMoves(t *testing.T) {
-	for _, c := range [][3]string{
-		{"712.296", "788.48", "the change adds USD 76.184 to the USD 712.296 before it"},
-		{"788.48", "712.296", "the change takes USD 76.184 off the USD 788.48 before it"},
-		{"712.296", "712.296", "the change does not move the month"},
+	const difference = " The difference, USD 74.40, is of parts with a price on one side of the change only."
+	const more = " The rest of the difference, USD 74.40, is of parts with a price on one side of the change only, so what the change does to their cost is not known."
+	for _, c := range []struct {
+		before, after, apart string
+		unpriced             bool
+		moves, rest          string
+	}{
+		{"712.296", "788.48", "0", false, "the change adds USD 76.184 to the USD 712.296 before it", ""},
+		{"788.48", "712.296", "0", false, "the change takes USD 76.184 off the USD 788.48 before it", ""},
+		{"712.296", "712.296", "0", false, "the change does not move the month", ""},
+		// It adds a part with no price, and nothing else.
+		{"712.296", "712.296", "0", true, "what the change does to the USD 712.296 before it is not known", ""},
+		// A machine of 74.40 moves to a type with no price.
+		{"278.68", "204.28", "-74.40", true, "what the change does to the USD 278.68 before it is not known", difference},
+		// The same beside a new disk of 10.00, and beside one of 30.00 that goes.
+		{"278.68", "214.28", "-74.40", true, "the change adds USD 10.00 to the USD 278.68 before it", more},
+		{"278.68", "174.28", "-74.40", true, "the change takes USD 30.00 off the USD 278.68 before it", more},
+		// One that had no price before the change has one now.
+		{"204.28", "278.68", "74.40", true, "what the change does to the USD 204.28 before it is not known", difference},
 	} {
-		if got := monthMoves(dec(t, c[0]), dec(t, c[1])); got != c[2] {
-			t.Errorf("from %s to %s: %q, want %q", c[0], c[1], got, c[2])
+		amount, less := strings.CutPrefix(c.apart, "-")
+		apart := dec(t, amount)
+		if less {
+			apart = decimal.Decimal{}.Sub(apart)
 		}
+		if moves, rest := monthMoves(dec(t, c.before), dec(t, c.after), apart, c.unpriced); moves != c.moves || rest != c.rest {
+			t.Errorf("from %s to %s, %s apart: %q and %q, want %q and %q", c.before, c.after, c.apart, moves, rest, c.moves, c.rest)
+		}
+	}
+}
+
+// runningPlan is a golden's plan for what runs already, where the change moves
+// the one resource named to a machine type that no price list sells.
+func runningPlan(t *testing.T, name, moved string) string {
+	t.Helper()
+	var plan map[string]any
+	if err := json.Unmarshal([]byte(readFile(t, goldenPlan(t, name))), &plan); err != nil {
+		t.Fatal(err)
+	}
+	for _, each := range plan["resource_changes"].([]any) {
+		resource := each.(map[string]any)
+		change := resource["change"].(map[string]any)
+		change["actions"], change["after_unknown"] = []string{"no-op"}, map[string]any{}
+		change["before"] = maps.Clone(change["after"].(map[string]any))
+		if resource["address"] == moved {
+			change["actions"] = []string{"update"}
+			change["after"].(map[string]any)["instance_type"] = "m9z.large"
+		}
+	}
+	data, err := json.Marshal(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "plan.json")
+	writeFile(t, path, string(data))
+	return path
+}
+
+// TestWhatLosesItsPriceIsNoSaving prices a server that moves to a type with no
+// price and keeps its disks, and a group of servers that does, of which nothing
+// has a price after the change. The table and the comment state one sum.
+func TestWhatLosesItsPriceIsNoSaving(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	for name, c := range map[string]struct{ plan, before, lost string }{
+		"a server's hours":      {runningPlan(t, "typical", "aws_instance.web"), "383.524", "74.40"},
+		"all of a server group": {runningPlan(t, "asg-typical", "aws_launch_template.web"), "572.0484375", "223.20"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			at := []string{"infra", "estimate", "--plan", c.plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z"}
+			code, table, stderr := execute(t, at...)
+			if code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			for _, want := range []string{
+				": what the change does to the USD " + c.before + " before it is not known, from price bundle ",
+				" The difference, USD " + c.lost + ", is of parts with a price on one side of the change only.\n",
+			} {
+				if !strings.Contains(table, want) {
+					t.Errorf("the table does not say %q:\n%s", want, table)
+				}
+			}
+			shown := docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/infrastructure.md", Heading: "What a change adds", Language: "text"})
+			if name == "a server's hours" && (len(shown) != 1 || !strings.Contains(table, "\n"+strings.TrimSpace(shown[0])+"\n")) {
+				t.Errorf("the guide shows %q, and the table says otherwise:\n%s", shown, table)
+			}
+			rows := filepath.Join(t.TempDir(), "rows.jsonl")
+			done(t, append(at, "--out", rows)...)
+			comment, _ := previewed(t, rows)
+			for _, want := range []string{
+				"**Infrastructure, estimated: what the change does to the month is not known, USD ",
+				"Before the change the estimate was USD " + c.before + " a month. The difference, USD " + c.lost + " a month, is of parts with a price on one side of the change only.",
+			} {
+				if !strings.Contains(comment, want) {
+					t.Errorf("the comment does not say %q:\n%s", want, comment)
+				}
+			}
+		})
 	}
 }
 
@@ -1076,5 +1166,39 @@ func TestTheCommandForAMissingPlanEmptiesNoFile(t *testing.T) {
 	}
 	if got := readFile(t, "plan.bin"); got != saved {
 		t.Errorf("the saved plan holds %q", got)
+	}
+}
+
+// TestAPlanThatLosesEveryPriceIsTold moves the one server group of a plan to a
+// type with no price. The estimate writes no row, so no limit and no ledger
+// reads a cost, and the comment and costroid policy say what stood before the
+// change, as the guide shows it.
+func TestAPlanThatLosesEveryPriceIsTold(t *testing.T) {
+	directory := t.TempDir()
+	rows := filepath.Join(directory, "rows.jsonl")
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", runningPlan(t, "asg-minimal", "aws_launch_template.web"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--out", rows)
+	if data, err := os.ReadFile(rows); err == nil && len(data) > 0 {
+		t.Errorf("the rows file holds %s", data)
+	}
+	if code != 0 || !strings.Contains(stderr, "No rows were added to") {
+		t.Errorf("exit %d, or the log does not say that no row was added:\n%s", code, stderr)
+	}
+	writeFile(t, rows, "")
+	comment, _ := previewed(t, rows)
+	shown := docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/policy.md", Heading: "Nothing has a price after the change", Language: "markdown"})
+	for _, line := range strings.Split(strings.TrimSpace(shown[0]), "\n") {
+		if !strings.Contains(comment, "\n"+line+"\n") {
+			t.Errorf("the guide shows %q, and the comment does not:\n%s", line, comment)
+		}
+	}
+	config := writeTemp(t, "costroid.yml", "policy:\n  infrastructure_increase:\n    amount: 1\n    currency: USD\n")
+	code, verdict, stderr := execute(t, "policy", "--rows", rows, "--config", config)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"the rows hold no infrastructure estimate, so the rule did not run", "USD 148.80 a month for 2026-12 stood before the change"} {
+		if !strings.Contains(verdict, want) {
+			t.Errorf("costroid policy does not say %q:\n%s", want, verdict)
+		}
 	}
 }

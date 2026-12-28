@@ -116,6 +116,32 @@ func TestASpotPriceSaysTheDayItWasRead(t *testing.T) {
 	}
 }
 
+// TestWhatLostItsPriceIsNoPartOfTheIncrease writes what the resources with no
+// price after the change cost before it, and reads it back beside a prior cost
+// and a change that do not hold it.
+func TestWhatLostItsPriceIsNoPartOfTheIncrease(t *testing.T) {
+	prior, change := decimal.MustParse("100"), decimal.MustParse("30.5")
+	text := Notes{Prior: &prior, Change: &change, LostPrior: decimal.MustParse("223.2")}.DescribeName("a.b")
+	read := ReadNotes(text)
+	if read.LostPrior.String() != "223.2" || read.Prior == nil || read.Prior.String() != "100" || read.Increase().String() != "30.5" {
+		t.Errorf("%s reads back as %+v", text, read)
+	}
+	if text := (Notes{Prior: &prior, Change: &change}).DescribeName("a.b"); strings.Contains(text, lostPriorNote) {
+		t.Errorf("nothing lost its price, and the notes read %s", text)
+	}
+	if strings.HasPrefix(lostPriorNote, priorNote) {
+		t.Errorf("an earlier release reads %q as a prior cost", lostPriorNote)
+	}
+	for _, other := range []string{
+		"resource name a.b; prior monthly cost 100; monthly change 30.5; cost before the change of resources with no price after it -5",
+		"resource name a.b; cost before the change of resources with no price after it 5",
+	} {
+		if read := ReadNotes(other); read.LostPrior.Sign() != 0 {
+			t.Errorf("%q reads as %s", other, read.LostPrior)
+		}
+	}
+}
+
 // TestTheIncreaseLeavesOutThePartsPricedOnOneSide writes the notes of a change
 // with parts that have a price on one side of it only, or none, and reads them
 // back: the increase is the change without them. Notes that state no change

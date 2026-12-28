@@ -620,6 +620,7 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		parts, _, _ := missingParts(result, flags.estimate.project)
 		note := focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf).WithMissing(parts)
 		note.Statement, note.Plan = planStatement(ci, flags.estimate, focusfile.NoPrice), planKind(options.Plan)
+		note = note.WithLost(lostPrices(result, flags.estimate.project))
 		return missing(note)
 	}
 	if of.billing == "" {
@@ -932,6 +933,21 @@ func partsWithNoPrice(r *estimate.Result, project string) []focusfile.NoPricePar
 	return parts
 }
 
+// lostPrices are the resources of a plan that nothing prices after the change
+// and that had a price before it, with what they cost in the month then.
+func lostPrices(r *estimate.Result, project string) (month, currency string, prior decimal.Decimal, resources []focusfile.LostResource) {
+	for _, resource := range r.Sorted() {
+		if len(resource.Before) == 0 {
+			continue
+		}
+		for _, part := range resource.Before {
+			prior = prior.Add(part.Cost)
+		}
+		resources = append(resources, focusfile.LostResource{Project: project, Resource: estimate.RowAddress(resource.Address)})
+	}
+	return r.Start.Format("2006-01"), "USD", prior, resources
+}
+
 // useMoves are the moves of the price of use as the note names them.
 func useMoves(moves []estimate.UseMove, project string) []focusfile.UseMove {
 	var out []focusfile.UseMove
@@ -966,16 +982,49 @@ func sayUse(stderr io.Writer, moves []focusfile.UseMove) {
 }
 
 // monthMoves says what the change does to the month before it, so that nobody
-// has to subtract.
-func monthMoves(before, after decimal.Decimal) string {
-	stood := comment.Money("USD", before.String()) + " before it"
-	switch change := after.Sub(before); change.Sign() {
-	case 1:
-		return "the change adds " + comment.Money("USD", change.String()) + " to the " + stood
-	case -1:
-		return "the change takes " + comment.Money("USD", before.Sub(after).String()) + " off the " + stood
+// has to subtract. apart is how much of the difference is of parts with a price
+// on one side of the change only. A machine that moves to a type with no price
+// takes nothing off the month that anyone knows of, so rest names that amount by
+// itself, as the comment does. unpriced says that the change adds or changes a
+// part with no price: then a month that does not move is not known to stay.
+func monthMoves(before, after, apart decimal.Decimal, unpriced bool) (moves, rest string) {
+	size := func(amount decimal.Decimal) string {
+		if amount.Sign() < 0 {
+			amount = decimal.Decimal{}.Sub(amount)
+		}
+		return comment.Money("USD", amount.String())
 	}
-	return "the change does not move the month"
+	const oneSided = ", is of parts with a price on one side of the change only"
+	stood := size(before) + " before it"
+	if apart.Sign() != 0 {
+		rest = " The rest of the difference, " + size(apart) + oneSided + ", so what the change does to their cost is not known."
+	}
+	change := after.Sub(before).Sub(apart)
+	switch {
+	case change.Sign() > 0:
+		moves = "the change adds " + size(change) + " to the " + stood
+	case change.Sign() < 0:
+		moves = "the change takes " + size(change) + " off the " + stood
+	case unpriced || apart.Sign() != 0:
+		moves = "what the change does to the " + stood + " is not known"
+		if apart.Sign() != 0 {
+			rest = " The difference, " + size(apart) + oneSided + "."
+		}
+	default:
+		moves = "the change does not move the month"
+	}
+	return moves, rest
+}
+
+// unknownMoves adds up what the parts with a price on one side of the change
+// only make of the difference, and says whether the change adds or changes a
+// part with no price on one side of it or on both.
+func unknownMoves(r *estimate.Result) (apart decimal.Decimal, unpriced bool) {
+	for _, resource := range r.Resources {
+		apart = apart.Add(resource.OneSided)
+		unpriced = unpriced || len(resource.Unpriced) > 0
+	}
+	return apart, unpriced
 }
 
 // goneAfterJob says of a path that it is in a temp directory of a CI job, which
@@ -1435,8 +1484,10 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		if of := comment.Covered(r.Covers); of != "" {
 			only = " " + of
 		}
-		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s: %s, from price bundle %s.\n",
-			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, monthMoves(before, after), r.BundleID)
+		apart, unpriced := unknownMoves(r)
+		moves, rest := monthMoves(before, after, apart, unpriced)
+		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s: %s, from price bundle %s.%s\n",
+			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, moves, r.BundleID, rest)
 	}
 	sayFromBill(stdout, r)
 	sayNoCharge(stdout, r)

@@ -1322,6 +1322,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	}
 	if kept {
 		fmt.Fprintf(said, "costroid: %s exists as init writes it, so init commits it as it is\n", shown)
+		if flags.postReview && !flags.reviewStated {
+			fmt.Fprint(said, reviewKeptOn)
+		}
 	} else if left {
 		fmt.Fprintf(said, asWritten, shown)
 	} else {
@@ -2025,7 +2028,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 			}
 		}
 	} else if flags.host == gitlabHost {
-		for _, paragraph := range []string{fmt.Sprintf(gitlabAgentNeeds, variablesPage(repo.root), gitlabKeys[flags.agent]), gitlabUnprotected, fmt.Sprintf(gitlabAgentLabel, agentLabel)} {
+		for _, paragraph := range []string{fmt.Sprintf(gitlabAgentNeeds, variablesPage(repo.root), gitlabKeys[flags.agent]), gitlabUnprotected, fmt.Sprintf(gitlabAgentLabel, agentLabel), gitlabReview} {
 			fmt.Fprint(said, "\n"+wrap(paragraph, usageWidth))
 		}
 		if jobs := pipelineJobs(repo.root, runsAgent); len(jobs) > 0 {
@@ -2320,7 +2323,7 @@ const (
 	stackRecipeNeeds  = "This repository holds CloudFormation and no Terraform, so the workflow prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in it to your own. The two secrets below hold an AWS key that can make a change set and cannot execute one, and only the change set step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-cloudformation-stack-on-each-pull-request says what the key needs, and what to change for SAM and the CDK. With --auth oidc, init writes a sign-in that stores no key."
 	pulumiRecipeNeeds = "This repository holds a Pulumi project and no Terraform, so the workflow prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in it to your own. A preview runs the program of the pull request's branch beside the credentials in the three secrets below, so use a cloud key that can only read and a Pulumi token that can only preview the stack. Only the preview step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-pulumi-stack-on-each-pull-request says how to make both, and what to change for another cloud or language. With --auth oidc, init writes a sign-in that stores no key of your cloud."
 	planRecipeNeeds   = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. With --auth oidc, init writes a sign-in that stores no key. For Azure or Google Cloud, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change."
-	firstPlanComment  = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, uncomment policy.infrastructure_increase in " + configFile + ". The check reads the base branch's file, so it applies once merged."
+	firstPlanComment  = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, remove the # before policy:, before infrastructure_increase and before the two keys under it in " + configFile + ", and set both. The check reads the base branch's file, so it applies once merged."
 )
 
 // gitlabPlanNeeds is what the GitLab template with no agent leaves to the
@@ -2352,7 +2355,7 @@ const (
 // firstComment is said beside a costroid.yml that init commits for the first
 // time: a recipe's cap gives the check no budget to state, and the check reads
 // the file at the base branch.
-const firstComment = "The first comment says No budget set. To hold each run to one, uncomment policy.run_budget_usd in " + configFile + ". The check reads the base branch's file, so it applies once merged."
+const firstComment = "The first comment says No budget set. To hold each run to one, remove the # before policy: and before run_budget_usd in " + configFile + ", and set an amount below the cap. The check reads the base branch's file, so it applies once merged."
 
 // secretNames lists the repository secrets a GitHub recipe needs, in order.
 // The integration token is left out: a recipe sends to Costroid Platform only

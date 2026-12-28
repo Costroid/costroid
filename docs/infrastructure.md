@@ -241,6 +241,14 @@ Then start it once by hand from the Actions tab, for the first file.
 
 Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month after the change, what the change adds or takes off, and the month before it. The pull request's comment opens with what it adds or takes off, and [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that to an amount.
 
+Nobody knows what the change does to a part that has a price on one side of it only, such as a server that moves to a type the price list does not hold. Neither line reads such a part as money added or saved. Both say what the change does to the rest, and where nothing else moves they say that it is not known:
+
+```text
+USD 309.124 a month for 2026-12 (744 hours): what the change does to the USD 383.524 before it is not known, from price bundle 4de814805bbd1961. The difference, USD 74.40, is of parts with a price on one side of the change only.
+```
+
+Where a change leaves nothing in the plan with a price, the estimate has no row. The comment then says [what stood before the change](policy.md#nothing-has-a-price-after-the-change), and names the resources.
+
 The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
 
 The month after the change is the month of what is used then, which can be the old version:
@@ -817,7 +825,7 @@ A plan does not state how many gigabytes a NAT gateway processes or which operat
 
 ### What changes
 
-A plan that changes or removes resources prices both sides. The first row of each resource states its monthly cost before the change and the change, and a removed resource has rows at zero, [one for each SKU it had](#the-change-at-each-sku), the first of which states both. The comment adds them up: the figure before the change, the change, the parts left out and the rows by quality.
+A plan that changes or removes resources prices both sides. The first row of each resource states its monthly cost before the change and the change, and a removed resource has rows at zero, [one for each SKU it had](#the-change-at-each-sku), the first of which states both. A resource with no price after the change has no row, so the first row of the file states what all of those cost before it. The comment adds them up: the figure before the change, the change, the parts left out and the rows by quality.
 
 An address longer than 256 characters, which a deep module or a long `for_each` key can make, is cut to 240 characters, then `...#` and the first 12 hexadecimal digits of the SHA-256 of the whole address. Two long addresses that start alike keep names of their own.
 
@@ -918,7 +926,7 @@ The comment never restates a figure to another period. A file that holds two mon
 
 ## What the comment shows
 
-Above the agent's table stands one line for each currency, basis, source and period, at most three. When the rows state the cost before the change, the line opens with what the change adds or takes off. It also counts the resources and parts that are left out of the figure.
+Above the agent's table stands one line for each currency, basis, source and period, at most three. When the rows state the cost before the change, the line opens with what the change adds or takes off, or [says that it is not known](#what-a-change-adds). It also counts the resources and parts that are left out of the figure.
 
 ```markdown
 Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
@@ -2405,7 +2413,7 @@ Infrastructure estimate: not available (the step before it failed or did not run
 
 On a pull request from the repository's own branch, the line does not name a fork.
 
-The note holds a reason from a closed list, the source and the project when `--project` names one. On a pull request whose estimate priced nothing it also holds [what Costroid Platform is told](export.md#an-estimate-that-priced-nothing), which names no resource. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+The note holds a reason from a closed list, the source and the project when `--project` names one. On a pull request whose estimate priced nothing it also holds [what Costroid Platform is told](export.md#an-estimate-that-priced-nothing), which names no resource. Where [nothing has a price after the change](policy.md#nothing-has-a-price-after-the-change), it holds what stood before. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
 
 ### Several estimates in one rows file
 

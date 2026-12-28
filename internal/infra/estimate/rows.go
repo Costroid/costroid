@@ -52,8 +52,9 @@ const (
 // its estimate is zero, and not one that is missing. A plan with no price has
 // no row only when Costroid does not know what one of its resources costs. The
 // first row of all counts the resources no price matched, the parts left out,
-// and the parts the change adds or changes that have no price, and says whether
-// an image that ran before the change was assumed.
+// and the parts the change adds or changes that have no price. It says what the
+// resources with no price after the change cost before it, as they have no row,
+// and whether an image that ran before the change was assumed.
 func (r *Result) Rows(o RowOptions) []focus.Row {
 	digest := sha256.Sum256(o.Plan)
 	standIn := strings.Join([]string{o.Source, o.Tags[focus.TagCommitSHA], o.Tags[focus.TagWorkflowRunID], hex.EncodeToString(digest[:]), r.BundleID}, ":")
@@ -73,10 +74,12 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 	}
 	var entries []entry
 	unmatched, leftOut, unpriced, assumedImage := 0, 0, 0, false
+	var lost decimal.Decimal
 	for _, resource := range r.Sorted() {
 		unpriced += len(resource.Unpriced)
 		if resource.Unsupported != "" {
 			unmatched++
+			lost = lost.Sub(resource.OneSided)
 			continue
 		}
 		leftOut += resource.Missed()
@@ -119,6 +122,7 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 	if len(entries) > 0 {
 		entries[0].notes.Resources, entries[0].notes.Unmatched, entries[0].notes.LeftOut = len(r.Resources), unmatched, leftOut
 		entries[0].notes.UnpricedChanges, entries[0].notes.AssumedImage = unpriced, assumedImage
+		entries[0].notes.LostPrior = lost
 		if r.PricesAge > focusfile.StaleWarning {
 			entries[0].notes.PricesAge = r.PricesAge
 		}

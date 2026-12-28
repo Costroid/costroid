@@ -58,7 +58,7 @@ jobs:
           persist-credentials: false
       # For Flux and for helmfile, where a command calls costroid itself.
       - if: contains(env.DEPLOYMENTS, 'costroid infra ')
-        uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+        uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         with:
           stage: install
       # Runs each command on the base commit and on the change. The runner has
@@ -98,7 +98,7 @@ jobs:
           exit "$failed"
       - name: Read the manifests
         if: always()
-        uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+        uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         with:
           stage: estimate
           manifests-before: ${{ runner.temp }}/before
@@ -119,7 +119,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+      - uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -141,7 +141,7 @@ jobs:
       # answers 403 and comment.show_cost cannot be read.
       contents: read
       pull-requests: write
-    uses: Costroid/costroid/.github/workflows/report.yml@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+    uses: Costroid/costroid/.github/workflows/report.yml@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
     with:
       # No agent runs here, so the report names none.
       agent-result: none

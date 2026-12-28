@@ -2,6 +2,32 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.75 (2026-12-29)
+
+### Fixed
+
+- A change that leaves nothing in the plan with a price, as when the only server moves to a type the price list does not hold, is told on the pull request. The comment and the check's title say what stood before the change and that what it does is not known, and the comment names the resources. Earlier versions said that there is no estimate, and not what stood. No row is written, and budgets and limits answer as they did.
+- `costroid --version` reads only the catalog release it prices with. It read all of them for one date, so each release of the catalog made it slower.
+- `costroid doctor`, run by a release newer than the one the workflow pins, says how to move the pin. It said to install the older release.
+
+## 1.0.0-alpha.74 (2026-12-29)
+
+### Before you move the pin
+
+- No amount after a change moves, and no budget or policy gives another answer. The words of the infrastructure estimate do, in the log and in the comment: where all that moves is parts with a price on one side of the change only, both say that what the change does is not known. A script that looks for "the change does not move the month" or "the change takes USD" can miss them.
+- The month before a change can be more than it was in the comment, because it now holds what a resource cost that has no price after the change. In the result object, `one_sided_change` holds the same amount.
+
+### Fixed
+
+- `costroid infra estimate`: a part that loses its price, as a server does that moves to a type the price list does not hold, is no longer read as money the change takes off the month. The line under the table states the rest of the change and names the difference that such parts make.
+- The comment no longer says that the change does not move the month where a changed part has no price. It says that what the change does is not known, and states the difference.
+- The comment's month before the change holds what a resource cost that has no price after it. Its total was too low, and differed from the one `costroid infra estimate` printed.
+- The comment names the part that a change takes away. Its row said `not-shown` in place of the name.
+- A part that waits for the usage file is listed with the whole unit of its price, as `USD 0.00304 per 10000 Units`. A unit of two words was shown as `not-shown`.
+- `costroid init` says how to set a first budget in a way that `costroid validate` accepts: uncomment `policy:` too, and state less than the cap. The README says the same.
+- `costroid init github --pr` says that the agent's review will be posted where the workflow it found turns that on, and how to leave it off.
+- `costroid init gitlab` says that the merge request's note does not show the agent's review, and where to read it. The README says that the copied recipe posts no review, and that the pull request which adds the patch shows no figure with the Claude GitHub App.
+
 ## 1.0.0-alpha.73 (2026-12-28)
 
 ### Before you move the pin
