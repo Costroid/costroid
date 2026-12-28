@@ -120,6 +120,9 @@ func TestInitPutsTheReviewToAPersonAlone(t *testing.T) {
 			if strings.Contains(unwrapped(output), reviewLeftOff) != test.said {
 				t.Errorf("what init says of the review:\n%s", output)
 			}
+			if strings.Contains(unwrapped(output), gitlabReview) != (name == "GitLab") {
+				t.Errorf("what init says of the review on GitLab:\n%s", output)
+			}
 		})
 	}
 	t.Run("--existing", func(t *testing.T) {
@@ -209,7 +212,7 @@ func TestInitPRKeepsTheAnswer(t *testing.T) {
 		}
 		other := map[string]string{"y\n": "n\n", "\n": "y\n"}[answer]
 		code, output := runPR(t, root, typing(t, other), "github", "--agent", "claude", "--pr", "--key-env", "TEST_AGENT_KEY")
-		if code != 0 || strings.Contains(output, "[y/N]") {
+		if code != 0 || strings.Contains(output, "[y/N]") || strings.Contains(output, reviewKeptOn) != (posts > 0) {
 			t.Fatalf("%q: exit %d:\n%s", answer, code, output)
 		}
 		if pushed := runGit(t, root, "show", "origin/try-costroid:"+checkWorkflow); strings.Count(pushed, postReviewInput) != posts {
