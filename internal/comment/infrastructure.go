@@ -956,6 +956,11 @@ func (i Input) severalProjects() bool {
 		for _, part := range i.EstimateNote.UnpricedChanges {
 			names[part.Project] = true
 		}
+		for _, lost := range i.EstimateNote.Lost {
+			for _, resource := range lost.Resources {
+				names[resource.Project] = true
+			}
+		}
 	}
 	for _, part := range i.noPriceNamed() {
 		names[part.Project] = true

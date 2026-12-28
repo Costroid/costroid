@@ -59,6 +59,9 @@ type telling struct {
 	// cluster says what the change asks of a Kubernetes cluster, empty where
 	// no manifests were read.
 	cluster string
+	// lost says what stood before a change that leaves nothing with a price,
+	// empty where that is not the one thing the report knows of the plan.
+	lost string
 	// unreadAlone says that what has no estimate are deployments whose manifests
 	// could not be read, and nothing else.
 	unreadAlone bool
@@ -95,6 +98,7 @@ func (i Input) telling() telling {
 		partial:         i.Ledger.partial(),
 		searches:        i.searches(),
 		cluster:         i.clusterTitle(),
+		lost:            i.lostTitle(),
 		unreadAlone:     i.lacksUnreadAlone(),
 		noPrice:         i.budgetNoPrice(),
 		ownBranch:       i.OwnBranch,

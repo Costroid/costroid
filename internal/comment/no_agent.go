@@ -54,7 +54,8 @@ func (b telling) estimateMissing(rule string) string {
 
 // noAgent is the sentence for a workflow that runs no agent, when no rule is
 // broken: the infrastructure rule the estimate stands within, else the
-// estimate itself with what the change moves, else what the change asks of a
+// estimate itself with what the change moves, else what stood before a change
+// that leaves nothing with a price, else what the change asks of a
 // Kubernetes cluster, else why there is no estimate.
 func (b telling) noAgent(said cut) string {
 	withheld := b.Amounts != amountsShown
@@ -66,6 +67,9 @@ func (b telling) noAgent(said cut) string {
 		if estimate.Reason != "" {
 			missing = b.why(estimate.Reason)
 		}
+	}
+	if b.lost != "" {
+		return b.lost
 	}
 	// An estimate that found nothing to price says less than what the change
 	// asks for, and so does one that lacks only deployments nobody could read,

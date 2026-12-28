@@ -620,6 +620,7 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		parts, _, _ := missingParts(result, flags.estimate.project)
 		note := focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf).WithMissing(parts)
 		note.Statement, note.Plan = planStatement(ci, flags.estimate, focusfile.NoPrice), planKind(options.Plan)
+		note = note.WithLost(lostPrices(result, flags.estimate.project))
 		return missing(note)
 	}
 	if of.billing == "" {
@@ -930,6 +931,21 @@ func partsWithNoPrice(r *estimate.Result, project string) []focusfile.NoPricePar
 		}
 	}
 	return parts
+}
+
+// lostPrices are the resources of a plan that nothing prices after the change
+// and that had a price before it, with what they cost in the month then.
+func lostPrices(r *estimate.Result, project string) (month, currency string, prior decimal.Decimal, resources []focusfile.LostResource) {
+	for _, resource := range r.Sorted() {
+		if len(resource.Before) == 0 {
+			continue
+		}
+		for _, part := range resource.Before {
+			prior = prior.Add(part.Cost)
+		}
+		resources = append(resources, focusfile.LostResource{Project: project, Resource: estimate.RowAddress(resource.Address)})
+	}
+	return r.Start.Format("2006-01"), "USD", prior, resources
 }
 
 // useMoves are the moves of the price of use as the note names them.

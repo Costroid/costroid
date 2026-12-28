@@ -136,6 +136,10 @@ type EstimateNote struct {
 	// Unchanged is what the workflow could have read and did not, because the
 	// change does not reach it. An earlier release passes over it.
 	Unchanged *Unchanged `json:"unchanged,omitempty"`
+	// Lost is what stood before a change that leaves nothing with a price, an
+	// entry for each month and currency. It stands beside an estimate that is
+	// missing. An earlier release passes over it.
+	Lost []Lost `json:"lost,omitempty"`
 }
 
 // Unchanged is what the month leaves out because the change does not reach it:
@@ -727,6 +731,7 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	}
 	both.UsageFiles, both.UsageFilesMore = u.usageFilesWith(later)
 	both.NoteParts = u.partsWith(later.NoteParts)
+	both.Lost = u.lostWith(later)
 	return both
 }
 
@@ -836,7 +841,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 			note.NoteParts = note.partsWith(*file.Beside)
 		}
 	case partsLeftOut:
-		if note.Reason != "" || file.Beside != nil || len(note.Projects)+note.ProjectsMore != 0 ||
+		if note.Reason != "" || file.Beside != nil || len(note.Projects)+note.ProjectsMore+len(note.Lost) != 0 ||
 			note.NoteParts.empty() && len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil && !note.Directory && note.Kubernetes == nil && note.Unchanged == nil {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
@@ -850,6 +855,14 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	}
 	if note.Kubernetes != nil {
 		if err := note.Kubernetes.Check(); err != nil {
+			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
+		}
+	}
+	if len(note.Lost) > maxLost {
+		return EstimateNote{}, errors.New("focusfile: the note states a cost before the change for too many months")
+	}
+	for _, lost := range note.Lost {
+		if err := lost.check(); err != nil {
 			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 		}
 	}

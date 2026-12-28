@@ -247,6 +247,8 @@ Nobody knows what the change does to a part that has a price on one side of it o
 USD 309.124 a month for 2026-12 (744 hours): what the change does to the USD 383.524 before it is not known, from price bundle 4de814805bbd1961. The difference, USD 74.40, is of parts with a price on one side of the change only.
 ```
 
+Where a change leaves nothing in the plan with a price, the estimate has no row. The comment then says [what stood before the change](policy.md#nothing-has-a-price-after-the-change), and names the resources.
+
 The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
 
 The month after the change is the month of what is used then, which can be the old version:
@@ -2411,7 +2413,7 @@ Infrastructure estimate: not available (the step before it failed or did not run
 
 On a pull request from the repository's own branch, the line does not name a fork.
 
-The note holds a reason from a closed list, the source and the project when `--project` names one. On a pull request whose estimate priced nothing it also holds [what Costroid Platform is told](export.md#an-estimate-that-priced-nothing), which names no resource. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+The note holds a reason from a closed list, the source and the project when `--project` names one. On a pull request whose estimate priced nothing it also holds [what Costroid Platform is told](export.md#an-estimate-that-priced-nothing), which names no resource. Where [nothing has a price after the change](policy.md#nothing-has-a-price-after-the-change), it holds what stood before. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
 
 ### Several estimates in one rows file
 

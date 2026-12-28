@@ -51,6 +51,7 @@ var documentedBlocks = map[place]held{
 	{"README.md", "Price a Terraform plan", "text"}:                                 {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
 	{"docs/infrastructure.md", "A first figure", "text"}:                            {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
 	{"docs/infrastructure.md", "A first figure", "hcl"}:                             {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
+	{"docs/policy.md", "Nothing has a price after the change", "markdown"}:          {test: "TestAPlanThatLosesEveryPriceIsTold", in: thisPackage},
 	{"docs/infrastructure.md", "What a change adds", "text"}:                        {test: "TestWhatLosesItsPriceIsNoSaving", in: thisPackage},
 	{"docs/infrastructure.md", "Estimate a Bicep or ARM deployment", "text"}:        {test: "TestTheBicepFigureOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
 	{"docs/infrastructure.md", "Estimate a Bicep or ARM deployment", "bicep"}:       {test: "TestTheBicepFigureOfTheDocsIsWhatTheCommandPrints", in: thisPackage},

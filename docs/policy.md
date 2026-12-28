@@ -116,11 +116,23 @@ policy:
 - Only what has a price on both sides of the change counts. A resource that the change creates cost nothing before it, and one it removes costs nothing after it, so both sides of those are known. When a part has a price on one side alone, as when an instance moves to a type the prices do not hold, it is left out of the increase on both sides.
 - The comment names what the increase leaves out, beside the verdict and never folded, as [`docs/infrastructure.md`](infrastructure.md#hold-what-a-change-adds) shows. The line counts two kinds: parts the change adds that have no price, and parts it changes that have a price on one side only. A part with no price before the change and none after it is not counted. Neither is a part charged only for its use, such as data transfer, for which the usage file states no quantity: the `Infrastructure figures` section lists those. The line names at most 5 parts, and the estimate's log names every one.
 - An increase over the amount fails the rule, or warns during the warn-only period. Parts with no price do not change the outcome: a change within the limit stays within it, and the line stands beside it.
-- An estimate in another currency, one for a period that is not a calendar month, and rows with no estimate conclude `unproven`, as under the budget. An estimate that does not state the cost before the change concludes `unproven` with reason `no_prior_cost`. `costroid infra estimate` and an HCP Terraform estimate state it, and a file you make yourself does not.
+- An estimate in another currency, one for a period that is not a calendar month, and rows with no estimate conclude `unproven`, as under the budget. So does a plan in which [nothing has a price after the change](#nothing-has-a-price-after-the-change). An estimate that does not state the cost before the change concludes `unproven` with reason `no_prior_cost`. `costroid infra estimate` and an HCP Terraform estimate state it, and a file you make yourself does not.
 - An estimate of a plan that [leaves resources out](infrastructure.md#a-plan-that-leaves-resources-out) does not say what the change adds to those. When the part it holds adds more than the amount, the rule fails and the title says `for part of the resources`. Otherwise it concludes `unproven` with reason `part_only`. An estimate of a CloudFormation change set, or of a Pulumi preview made without `--show-sames`, is judged as any other, because the resources it leaves out do not change.
 - A workflow step writes the estimate, so within the limit the rule concludes `unproven` with reason `unverified_rows`, and the check is `neutral`. No override record demotes the rule.
 
 The result names the limit as `limit_amount` and `limit_currency`. `increase_amount` is the largest increase the rule compared, below zero when the change takes cost off, and `unpriced_changes` counts the parts left out.
+
+### Nothing has a price after the change
+
+A change can leave nothing in the plan with a price, as when the only server moves to a type the price list does not hold. Nobody knows the month after such a change, so it has no estimate, and the budget and the limit on the increase both conclude `unproven` with reason `no_estimate`. The comment says what stood before the change, and names the first five resources that had a price:
+
+```markdown
+**No infrastructure estimate: USD 148.80 a month for 2026-12 stood before the change and nothing has a price after it, so what the change does to the month is not known.**
+
+1 resource had a price before the change and has none after it: `aws_autoscaling_group.web`.
+```
+
+The amount is no estimate, so no rule reads it, and no row holds it. Beside an agent's run or another project's estimate, the comment says the same in a line under its title.
 
 ## A repository's own pack
 
