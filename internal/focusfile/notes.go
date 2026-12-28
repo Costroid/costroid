@@ -20,11 +20,13 @@ const NotStated = notStated
 // back, so each has one fixed form. No name or id holds the separator
 // between notes, so none can add a note of its own.
 const (
-	projectNote        = "project "
-	priorNote          = "prior monthly cost "
-	changeNote         = "monthly change "
-	oneSidedNote       = "change priced on one side "
-	lostPriorNote      = "prior monthly cost of resources with no price after the change "
+	projectNote  = "project "
+	priorNote    = "prior monthly cost "
+	changeNote   = "monthly change "
+	oneSidedNote = "change priced on one side "
+	// lostPriorNote does not open as priorNote does: a release before
+	// 1.0.0-alpha.74 would read it as a prior cost it cannot make out.
+	lostPriorNote      = "cost before the change of resources with no price after it "
 	unpricedNote       = "changed parts with no price "
 	unmatchedNote      = "unmatched resources "
 	leftOutNote        = "components left out "
