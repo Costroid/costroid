@@ -1,21 +1,21 @@
 name: infra-goldens
 
-# The golden plans of costroid infra estimate are Terraform's. Once a week,
-# and by hand, OpenTofu plans each golden's main.tf again, and the job fails
-# when a resource change differs from the committed plan's, so a plan
-# OpenTofu writes is held to the same estimate. An Azure golden's provider
-# takes an unsigned token from scripts/infra-token, a golden that reads an image
-# of AWS an invented one from scripts/infra-images, which the script builds with
-# Go, and a Google golden's an invented access token, so no plan reads an
-# account. The same days, and on each pull request that changes a
-# mapping, the schema job reads the schemas of the pinned aws, azurerm and
-# google providers and fails when the attribute paths the mappings are
-# checked against differ from them, or when the tables of Pulumi's names differ
-# from what Pulumi's own files give. Only the weekly and manual runs check that
-# the dated tables are current, so a pull request never fails on the date. The
-# wrappers job runs the action's plan and estimate steps after
-# hashicorp/setup-terraform and opentofu/setup-opentofu, each with its wrapper,
-# on a saved plan. Each binary is pinned by its SHA-256, read from the
+# The golden plans of costroid infra estimate are Terraform's. Once a week, and
+# by hand, OpenTofu plans each golden's main.tf again, and the job fails when a
+# resource change differs from the committed plan's, so a plan OpenTofu writes
+# is held to the same estimate. An Azure golden's provider takes an unsigned
+# token from scripts/infra-token, a golden that reads an image of AWS an
+# invented one from scripts/infra-images, which the script builds with Go, and
+# a Google golden's an invented access token, so no plan reads an account. A
+# pull request plans the goldens it adds or changes. The same days, and on each
+# pull request that changes a mapping, the schema job reads the schemas of the
+# pinned aws, azurerm and google providers and fails when the attribute paths
+# the mappings are checked against differ from them, or when the tables of
+# Pulumi's names differ from what Pulumi's own files give. Only the weekly and
+# manual runs check that the dated tables are current, so a pull request never
+# fails on the date. The wrappers job runs the action's plan and estimate steps
+# after hashicorp/setup-terraform and opentofu/setup-opentofu, each with its
+# wrapper, on a saved plan. Each binary is pinned by its SHA-256, read from the
 # release's SHA256SUMS on the day it was pinned.
 
 on:
@@ -24,6 +24,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - internal/infra/estimate/testdata/plans/**
       - internal/infra/mappings/**
       - internal/infra/pulumi/**
       - scripts/infra-pulumi/**
@@ -31,6 +32,8 @@ on:
       - scripts/infra-schema/**
       - scripts/infra-schema.sh
       - scripts/infra-token/**
+      - scripts/infra-images/**
+      - scripts/infra-goldens.sh
       - action/add-infrastructure.sh
       - .github/workflows/infra-goldens.yml
 
@@ -51,15 +54,17 @@ env:
 
 jobs:
   opentofu:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: read
     steps:
+      # A pull request is checked out as its merge into the base, whose first
+      # parent is the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: ${{ env.GO_VERSION }}
@@ -72,7 +77,18 @@ jobs:
           unzip -q "$RUNNER_TEMP/$zip" tofu -d "$RUNNER_TEMP/tofu"
           echo "$RUNNER_TEMP/tofu" >> "$GITHUB_PATH"
       - name: Plan each golden with OpenTofu
+        if: github.event_name != 'pull_request'
         run: scripts/infra-goldens.sh tofu check
+      - name: Plan the goldens of the pull request with OpenTofu
+        if: github.event_name == 'pull_request'
+        run: |
+          plans=internal/infra/estimate/testdata/plans
+          git diff --name-only HEAD^1 HEAD -- "$plans" | cut -d/ -f6 | sort -u |
+            while read -r name; do
+              if [ -f "$plans/$name/main.tf" ]; then echo "$name"; fi
+            done > "$RUNNER_TEMP/goldens"
+          echo "The pull request adds or changes $(wc -l < "$RUNNER_TEMP/goldens") goldens."
+          xargs --no-run-if-empty scripts/infra-goldens.sh tofu check < "$RUNNER_TEMP/goldens"
 
   infra-schema:
     runs-on: ubuntu-24.04
