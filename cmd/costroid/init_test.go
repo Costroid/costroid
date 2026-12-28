@@ -1502,6 +1502,53 @@ func TestInitExistingSaysWhenTheFirstPullRequestShowsNoFigure(t *testing.T) {
 	}
 }
 
+// TestTheClosingWordsOfInitSetALimit does to the costroid.yml init writes what
+// the sentences about the first comment say, and nothing more.
+func TestTheClosingWordsOfInitSetALimit(t *testing.T) {
+	for name, test := range map[string]struct {
+		said, agent string
+		lines       map[string]string
+	}{
+		"a budget": {firstComment, "claude", map[string]string{
+			"# policy:": "policy:", `#   run_budget_usd: "5"`: "  run_budget_usd: 2",
+		}},
+		"a limit on the increase": {firstPlanComment, noAgent, map[string]string{
+			"# policy:": "policy:", "#   infrastructure_increase:": "  infrastructure_increase:", "#     amount:": "    amount: 200", "#     currency:": "    currency: USD",
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", test.agent); code != 0 || !strings.Contains(strings.Join(strings.Fields(stderr), " "), test.said) {
+				t.Fatalf("exit %d:\n%s", code, stderr)
+			}
+			file := filepath.Join(root, configFile)
+			lines := strings.Split(readFile(t, file), "\n")
+			// The two keys of the increase stand under other limits too, so
+			// they are taken from that one on.
+			from := 0
+			if at := slices.Index(lines, "#   infrastructure_increase:"); test.agent == noAgent {
+				from = at
+			}
+			for line, set := range test.lines {
+				start := from
+				if line == "# policy:" {
+					start = 0
+				}
+				at := slices.Index(lines[start:], line)
+				if at < 0 {
+					t.Fatalf("%s holds no line %q", configFile, line)
+				}
+				lines[start+at] = set
+			}
+			writeFile(t, file, strings.Join(lines, "\n"))
+			var stdout, stderr bytes.Buffer
+			if code := validateCommand(t.Context(), []string{file}, stdio{stdout: &stdout, stderr: &stderr}); code != 0 {
+				t.Errorf("exit %d: %s%s", code, stdout.String(), stderr.String())
+			}
+		})
+	}
+}
+
 // The first comment names no budget whatever the recipe's cap, because the
 // check reads costroid.yml from the base branch. init says so when it writes
 // the file, and not in a repository that holds one.

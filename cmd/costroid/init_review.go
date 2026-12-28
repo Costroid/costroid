@@ -17,6 +17,10 @@ const (
 	// reviewQuestion says what a yes shows, and to whom, before it is given.
 	reviewQuestion = "The agent reviews each push, and Costroid's comment says what the review cost. Should Costroid post the review too, as a second comment? On a public repository anyone can read it, and it can quote any file the agent read."
 	reviewLeftOff  = "The comment says what the agent's review cost and does not show the review. https://docs.costroid.com/review says how to post it as a second comment."
+	// gitlabReview is the same on GitLab, where Costroid posts no review.
+	gitlabReview = "The note says what the agent's review cost and does not show the review: that is in the log of the agent's job."
+	// reviewKeptOn is said where a later --pr does not ask again.
+	reviewKeptOn = "costroid: it posts the agent's review too: to leave the review off, run the same command with --force --post-review=false\n"
 )
 
 // errReviewUnanswered stops init where the question was put and no line came
