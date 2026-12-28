@@ -4,8 +4,6 @@ terraform {
   }
 }
 
-# The plan beside this file is written by hand, from the schema of azapi 2.14.0:
-# no run of the provider made it.
 # What the plan does not tell, or tells in a form no price reads, is named.
 provider "azapi" {
   subscription_id = "00000000-0000-0000-0000-000000000000"
@@ -36,7 +34,7 @@ resource "azapi_resource" "body_later" {
 
 resource "azapi_resource" "properties_later" {
   type      = "Microsoft.KeyVault/vaults@2023-07-01"
-  name      = "properties_later"
+  name      = "properties-later"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
   body = {
@@ -103,15 +101,6 @@ resource "azapi_resource" "new_sku" {
       }
     }
   }
-}
-
-# The first major version of the provider took the body as a text.
-resource "azapi_resource" "text_body" {
-  type      = "Microsoft.Network/bastionHosts@2024-05-01"
-  name      = "text_body"
-  parent_id = azapi_resource.main.id
-  location  = azapi_resource.main.location
-  body      = jsonencode({ sku = { name = "Basic" } })
 }
 
 resource "azapi_resource" "here" {
@@ -206,14 +195,13 @@ resource "azapi_resource" "template_later" {
 
 # A type with no translation yet.
 resource "azapi_resource" "unread" {
-  type      = "Microsoft.Purview/accounts@2021-12-01"
+  type      = "Microsoft.Purview/accounts@2021-07-01"
   name      = "unread"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
   body = {
-    sku = {
-      name     = "Standard"
-      capacity = 1
+    properties = {
+      publicNetworkAccess = "Enabled"
     }
   }
 }

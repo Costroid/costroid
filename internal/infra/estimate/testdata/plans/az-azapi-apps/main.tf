@@ -4,8 +4,6 @@ terraform {
   }
 }
 
-# The plan beside this file is written by hand, from the schema of azapi 2.14.0:
-# no run of the provider made it.
 provider "azapi" {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   tenant_id       = "00000000-0000-0000-0000-000000000000"
@@ -77,6 +75,12 @@ resource "azapi_resource" "edge" {
           name = "out"
           properties = {
             protocol = "All"
+            frontendIPConfigurations = [
+              { id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Network/loadBalancers/edge/frontendIPConfigurations/out" },
+            ]
+            backendAddressPool = {
+              id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Network/loadBalancers/edge/backendAddressPools/app"
+            }
           }
         },
       ]

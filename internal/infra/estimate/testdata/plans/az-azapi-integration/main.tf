@@ -4,8 +4,6 @@ terraform {
   }
 }
 
-# The plan beside this file is written by hand, from the schema of azapi 2.14.0:
-# no run of the provider made it.
 provider "azapi" {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   tenant_id       = "00000000-0000-0000-0000-000000000000"
@@ -23,6 +21,7 @@ resource "azapi_resource" "bus" {
   name      = "example-bus"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
+  schema_validation_enabled = false
   body = {
     sku = {
       name     = "premium"
@@ -150,7 +149,8 @@ resource "azapi_resource" "empty" {
   location  = azapi_resource.main.location
   body = {
     properties = {
-      osType = "Linux"
+      osType     = "Linux"
+      containers = []
       containerGroupProfile = {
         id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.ContainerInstance/containerGroupProfiles/small"
         revision = 1
@@ -340,6 +340,7 @@ resource "azapi_resource" "search" {
   name      = "example-search"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
+  schema_validation_enabled = false
   body = {
     sku = {
       name = "Standard"
@@ -450,7 +451,8 @@ resource "azapi_resource" "anywhere" {
   parent_id = azapi_resource.factory.id
   body = {
     properties = {
-      type = "Managed"
+      type           = "Managed"
+      typeProperties = {}
     }
   }
 }

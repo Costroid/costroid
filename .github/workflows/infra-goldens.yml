@@ -4,9 +4,10 @@ name: infra-goldens
 # and by hand, OpenTofu plans each golden's main.tf again, and the job fails
 # when a resource change differs from the committed plan's, so a plan
 # OpenTofu writes is held to the same estimate. An Azure golden's provider
-# takes an unsigned token from scripts/infra-token, which the script builds
-# with Go, and a Google golden's an invented access token, so no plan reads
-# an account. The same days, and on each pull request that changes a
+# takes an unsigned token from scripts/infra-token, a golden that reads an image
+# of AWS an invented one from scripts/infra-images, which the script builds with
+# Go, and a Google golden's an invented access token, so no plan reads an
+# account. The same days, and on each pull request that changes a
 # mapping, the schema job reads the schemas of the pinned aws, azurerm and
 # google providers and fails when the attribute paths the mappings are
 # checked against differ from them, or when the tables of Pulumi's names differ
@@ -52,7 +53,7 @@ jobs:
   opentofu:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:

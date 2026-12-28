@@ -4,8 +4,6 @@ terraform {
   }
 }
 
-# The plan beside this file is written by hand, from the schema of azapi 2.14.0:
-# no run of the provider made it.
 provider "azapi" {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   tenant_id       = "00000000-0000-0000-0000-000000000000"
@@ -302,6 +300,9 @@ resource "azapi_resource" "share" {
         datasourceType = "Microsoft.DBforMySQL/flexibleServers"
         resourceID     = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.DBforMySQL/flexibleServers/orders"
       }
+      policyInfo = {
+        policyId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.DataProtection/backupVaults/backup/backupPolicies/weekly"
+      }
     }
   }
 }
@@ -542,6 +543,11 @@ resource "azapi_resource" "lustre" {
     }
     properties = {
       storageCapacityTiB = 48
+      filesystemSubnet   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Network/virtualNetworks/shop/subnets/files"
+      maintenanceWindow = {
+        dayOfWeek    = "Sunday"
+        timeOfDayUTC = "02:00"
+      }
       hsm = {
         settings = {
           container        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Storage/storageAccounts/archive/blobServices/default/containers/cold"
@@ -554,7 +560,7 @@ resource "azapi_resource" "lustre" {
 
 # Later versions of the API have the SKU beside the properties.
 resource "azapi_resource" "stream" {
-  type      = "Microsoft.StreamAnalytics/streamingjobs@2020-03-01"
+  type      = "Microsoft.StreamAnalytics/streamingjobs@2021-10-01-preview"
   name      = "example-stream"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location

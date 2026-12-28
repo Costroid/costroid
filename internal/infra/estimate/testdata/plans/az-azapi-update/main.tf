@@ -5,7 +5,7 @@ terraform {
 }
 
 # The plan beside this file is written by hand, from the schema of azapi 2.14.0:
-# no run of the provider made it.
+# to plan an update, the provider reads the resource from Azure.
 # Every resource is there, and the change writes its body again.
 provider "azapi" {
   subscription_id = "00000000-0000-0000-0000-000000000000"

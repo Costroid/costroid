@@ -4,8 +4,6 @@ terraform {
   }
 }
 
-# The plan beside this file is written by hand, from the schema of azapi 2.14.0:
-# no run of the provider made it.
 provider "azapi" {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   tenant_id       = "00000000-0000-0000-0000-000000000000"
@@ -277,7 +275,7 @@ resource "azapi_resource" "secrets" {
       tenantId = "00000000-0000-0000-0000-000000000000"
       sku = {
         family = "A"
-        name   = "Premium"
+        name   = "premium"
       }
       enableRbacAuthorization = true
     }

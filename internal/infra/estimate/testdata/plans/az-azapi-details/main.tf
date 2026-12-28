@@ -4,8 +4,6 @@ terraform {
   }
 }
 
-# The plan beside this file is written by hand, from the schema of azapi 2.14.0:
-# no run of the provider made it.
 provider "azapi" {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   tenant_id       = "00000000-0000-0000-0000-000000000000"
@@ -250,6 +248,7 @@ resource "azapi_resource" "world" {
   name      = "example-world"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
+  schema_validation_enabled = false
   body = {
     kind = "GlobalDocumentDB"
     properties = {
@@ -742,7 +741,7 @@ resource "azapi_resource" "grown" {
 }
 
 resource "azapi_resource" "instance" {
-  type      = "Microsoft.Sql/managedInstances@2024-08-01-preview"
+  type      = "Microsoft.Sql/managedInstances@2024-11-01-preview"
   name      = "example-instance"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
@@ -780,7 +779,7 @@ resource "azapi_resource" "nights" {
 }
 
 resource "azapi_resource" "spread" {
-  type      = "Microsoft.Sql/managedInstances@2024-08-01-preview"
+  type      = "Microsoft.Sql/managedInstances@2024-11-01-preview"
   name      = "example-spread"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
@@ -798,7 +797,7 @@ resource "azapi_resource" "spread" {
 }
 
 resource "azapi_resource" "passive" {
-  type      = "Microsoft.Sql/managedInstances@2024-08-01-preview"
+  type      = "Microsoft.Sql/managedInstances@2024-11-01-preview"
   name      = "example-passive"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
@@ -815,7 +814,7 @@ resource "azapi_resource" "passive" {
 }
 
 resource "azapi_resource" "in_pool" {
-  type      = "Microsoft.Sql/managedInstances@2024-08-01-preview"
+  type      = "Microsoft.Sql/managedInstances@2024-11-01-preview"
   name      = "example-in-pool"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
@@ -832,7 +831,7 @@ resource "azapi_resource" "in_pool" {
 }
 
 resource "azapi_resource" "free_offer" {
-  type      = "Microsoft.Sql/managedInstances@2024-08-01-preview"
+  type      = "Microsoft.Sql/managedInstances@2024-11-01-preview"
   name      = "example-free"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
@@ -1007,6 +1006,7 @@ resource "azapi_resource" "domain" {
   type      = "Microsoft.Web/sites/hostNameBindings@2024-11-01"
   name      = "www.example.com"
   parent_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Web/sites/example"
+  schema_validation_enabled = false
   body = {
     properties = {
       sslState   = "ipbasedenabled"

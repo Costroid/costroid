@@ -416,6 +416,32 @@ func TestABodyThatLacksWhatAPriceNeedsSaysWhat(t *testing.T) {
 	}
 }
 
+// The provider took a body as the JSON text of an object before its version 2,
+// which takes an object alone, so no golden plan holds one.
+func TestABodyWrittenAsATextCostsWhatTheObjectDoes(t *testing.T) {
+	f := newFixture(t)
+	price := func(body string) Resource {
+		p, err := plan.Parse([]byte(`{"format_version": "1.2", "timestamp": "2026-12-15T12:00:00Z", "resource_changes": [{"address": "azapi_resource.jump", "mode": "managed",
+			"type": "azapi_resource", "name": "jump", "provider_name": "registry.terraform.io/azure/azapi", "change": {"actions": ["create"], "before": null,
+			"after": {"type": "Microsoft.Network/bastionHosts@2024-05-01", "location": "westeurope", "body": ` + body + `}, "after_unknown": {}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Resources[0]
+	}
+	object, text := price(`{"sku": {"name": "Basic"}}`), price(`"{\"sku\": {\"name\": \"Basic\"}}"`)
+	if len(text.After) == 0 || text.After[0].Quantity.String() != "744" || text.After[0].UnitPrice.String() != "0.253" {
+		t.Errorf("the text costs %s, want 744 hours of a Basic host at 0.253", costsOf(text))
+	}
+	if costsOf(text) != costsOf(object) {
+		t.Errorf("the text costs %s, and the object %s", costsOf(text), costsOf(object))
+	}
+}
+
 // costsOf writes what a resource's parts cost before and after the change.
 func costsOf(r Resource) string {
 	var out strings.Builder
