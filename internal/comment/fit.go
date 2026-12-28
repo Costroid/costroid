@@ -136,6 +136,23 @@ var trims = []func(*Input) bool{
 		return true
 	},
 	func(i *Input) bool {
+		if i.EstimateNote == nil {
+			return false
+		}
+		for n := range i.EstimateNote.Lost {
+			if len(i.EstimateNote.Lost[n].Resources) < 2 {
+				continue
+			}
+			copied := *i.EstimateNote
+			copied.Lost = slices.Clone(copied.Lost)
+			cutLast(&copied.Lost[n].Resources, &copied.Lost[n].More)
+			i.keepProjects()
+			i.EstimateNote = &copied
+			return true
+		}
+		return false
+	},
+	func(i *Input) bool {
 		return i.cutEarlier(func(left *BlockLeftOut) bool { return cutLast(&left.Parts, &left.PartsOmitted) })
 	},
 	func(i *Input) bool {
@@ -193,6 +210,25 @@ var trims = []func(*Input) bool{
 		copied := *i.EstimateNote
 		copied.NoPriceMore += len(copied.NoPrice)
 		copied.NoPrice = nil
+		i.keepProjects()
+		i.EstimateNote = &copied
+		return true
+	},
+	func(i *Input) bool {
+		if i.EstimateNote == nil {
+			return false
+		}
+		copied := *i.EstimateNote
+		copied.Lost = slices.Clone(copied.Lost)
+		named := 0
+		for n := range copied.Lost {
+			lost := &copied.Lost[n]
+			named += len(lost.Resources)
+			lost.Resources, lost.More = nil, lost.Count()
+		}
+		if named == 0 {
+			return false
+		}
 		i.keepProjects()
 		i.EstimateNote = &copied
 		return true

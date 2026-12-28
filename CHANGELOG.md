@@ -2,6 +2,12 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.75 (2026-12-29)
+
+### Fixed
+
+- A change that leaves nothing in the plan with a price, as when the only server moves to a type the price list does not hold, is told on the pull request. The comment and the check's title say what stood before the change and that what it does is not known, and the comment names the resources. Earlier versions said that there is no estimate, and not what stood. No row is written, and budgets and limits answer as they did.
+
 ## 1.0.0-alpha.74 (2026-12-29)
 
 ### Before you move the pin

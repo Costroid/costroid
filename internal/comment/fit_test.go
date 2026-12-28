@@ -146,6 +146,13 @@ func widestInput(t *testing.T) Input {
 		use.Moves = append(use.Moves, focusfile.UseMove{Project: project(n), Resource: address(n), Type: strings.Repeat("t", 64), Count: 1, Key: strings.Repeat("k", 64), Price: focusfile.UsePriceMoves, Percent: "99999", Least: "1"})
 	}
 	note.Use = use
+	for _, month := range []string{"2026-11", "2026-12", "2027-01"} {
+		lost := focusfile.Lost{Month: month, Currency: "USD", Prior: "123456789.123456789", More: 99999}
+		for n := range focusfile.MaxUnpriced {
+			lost.Resources = append(lost.Resources, focusfile.LostResource{Project: project(n), Resource: address(n)})
+		}
+		note.Lost = append(note.Lost, lost)
+	}
 	input.EstimateNote = note
 	input.Ledger, input.Lifetime = ledger, lifetime
 

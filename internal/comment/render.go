@@ -744,6 +744,7 @@ func (i Input) view() view {
 	} else {
 		result.setBeside("infrastructure estimate", earlier...)
 	}
+	result.InfrastructureLines = append(result.InfrastructureLines, i.lostLines(sentence, shown)...)
 	if last := i.lastEstimate(shown); last != "" {
 		result.InfrastructureLines = append(result.InfrastructureLines, last)
 	}

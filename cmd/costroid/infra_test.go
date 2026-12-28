@@ -1168,3 +1168,37 @@ func TestTheCommandForAMissingPlanEmptiesNoFile(t *testing.T) {
 		t.Errorf("the saved plan holds %q", got)
 	}
 }
+
+// TestAPlanThatLosesEveryPriceIsTold moves the one server group of a plan to a
+// type with no price. The estimate writes no row, so no limit and no ledger
+// reads a cost, and the comment and costroid policy say what stood before the
+// change, as the guide shows it.
+func TestAPlanThatLosesEveryPriceIsTold(t *testing.T) {
+	directory := t.TempDir()
+	rows := filepath.Join(directory, "rows.jsonl")
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", runningPlan(t, "asg-minimal", "aws_launch_template.web"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--out", rows)
+	if data, err := os.ReadFile(rows); err == nil && len(data) > 0 {
+		t.Errorf("the rows file holds %s", data)
+	}
+	if code != 0 || !strings.Contains(stderr, "No rows were added to") {
+		t.Errorf("exit %d, or the log does not say that no row was added:\n%s", code, stderr)
+	}
+	writeFile(t, rows, "")
+	comment, _ := previewed(t, rows)
+	shown := docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/policy.md", Heading: "Nothing has a price after the change", Language: "markdown"})
+	for _, line := range strings.Split(strings.TrimSpace(shown[0]), "\n") {
+		if !strings.Contains(comment, "\n"+line+"\n") {
+			t.Errorf("the guide shows %q, and the comment does not:\n%s", line, comment)
+		}
+	}
+	config := writeTemp(t, "costroid.yml", "policy:\n  infrastructure_increase:\n    amount: 1\n    currency: USD\n")
+	code, verdict, stderr := execute(t, "policy", "--rows", rows, "--config", config)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"the rows hold no infrastructure estimate, so the rule did not run", "USD 148.80 a month for 2026-12 stood before the change"} {
+		if !strings.Contains(verdict, want) {
+			t.Errorf("costroid policy does not say %q:\n%s", want, verdict)
+		}
+	}
+}
