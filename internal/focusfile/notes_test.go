@@ -126,12 +126,15 @@ func TestWhatLostItsPriceIsNoPartOfTheIncrease(t *testing.T) {
 	if read.LostPrior.String() != "223.2" || read.Prior == nil || read.Prior.String() != "100" || read.Increase().String() != "30.5" {
 		t.Errorf("%s reads back as %+v", text, read)
 	}
-	if text := (Notes{Prior: &prior, Change: &change}).DescribeName("a.b"); strings.Contains(text, "after the change") {
+	if text := (Notes{Prior: &prior, Change: &change}).DescribeName("a.b"); strings.Contains(text, lostPriorNote) {
 		t.Errorf("nothing lost its price, and the notes read %s", text)
 	}
+	if strings.HasPrefix(lostPriorNote, priorNote) {
+		t.Errorf("an earlier release reads %q as a prior cost", lostPriorNote)
+	}
 	for _, other := range []string{
-		"resource name a.b; prior monthly cost 100; monthly change 30.5; prior monthly cost of resources with no price after the change -5",
-		"resource name a.b; prior monthly cost of resources with no price after the change 5",
+		"resource name a.b; prior monthly cost 100; monthly change 30.5; cost before the change of resources with no price after it -5",
+		"resource name a.b; cost before the change of resources with no price after it 5",
 	} {
 		if read := ReadNotes(other); read.LostPrior.Sign() != 0 {
 			t.Errorf("%q reads as %s", other, read.LostPrior)
