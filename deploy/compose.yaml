@@ -38,7 +38,7 @@ services:
     networks: [ledger]
 
   costroid:
-    image: ${COSTROID_IMAGE:-ghcr.io/costroid/costroid:1.0.0-alpha.71}
+    image: ${COSTROID_IMAGE:-ghcr.io/costroid/costroid:1.0.0-alpha.73}
     build:
       context: ..
       args:

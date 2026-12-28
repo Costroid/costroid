@@ -105,8 +105,8 @@ steps:
       # The release to install, and the commit its tag names. Its binary is checked
       # against the release's SHA256SUMS, once cosign shows Costroid's release
       # workflow signed that file at this tag and this commit. Change both together.
-      COSTROID_VERSION: 1.0.0-alpha.71
-      COSTROID_COMMIT: 8b3841af1400f706d1a9a0f501dda4784908a986
+      COSTROID_VERSION: 1.0.0-alpha.73
+      COSTROID_COMMIT: 9da204980361fcdaea4560d56e445f6d05f60991
       # An https URL that holds a folder for each release, named by its tag, with
       # the release's files, cosign and Sigstore's trusted root. Set, the install
       # reads every file from there and reaches no other host.

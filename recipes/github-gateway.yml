@@ -51,7 +51,7 @@ jobs:
       id-token: write
     steps:
       - name: Install costroid
-        uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+        uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         with:
           stage: install
       - name: Register the run's key with its budget
@@ -92,7 +92,7 @@ jobs:
       id-token: write
     steps:
       - name: Install costroid
-        uses: Costroid/costroid/action@8b3841af1400f706d1a9a0f501dda4784908a986 # v1.0.0-alpha.71
+        uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
         with:
           stage: install
       - name: Delete the run's key
