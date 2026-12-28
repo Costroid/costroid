@@ -41,6 +41,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A Codex subagent that starts with its parent's history no longer counts the parent's responses twice.
 - A check that fails for the first time no longer warns that nobody has approved it.
 - A change to another machine image says when the plan does not hold the image that ran before. The estimate takes the old image to be like the new one, so a change from Linux to Windows read as no change in cost. The table notes it under each such resource, and the comment says it once beside the figure. The amounts are the same as before.
+- `costroid serve` takes the rows that `costroid infra estimate` writes. It refused such a row with 422 `ROW_INVALID`, and the whole file with it, the agent's rows too. Update the server before the jobs that send to it.
 - A row of an infrastructure estimate has a `ServiceSubcategory` that FOCUS defines under its `ServiceCategory`. Where the source states none, or one that FOCUS does not define there, it reads the category's own, such as `Other (Compute)`. It read `Other`, which FOCUS does not define.
 - Five modules moved, two of them for published faults. pgx 5.14.1 closes four, of which the one above can reach `costroid serve`. OPA 1.23.3 closes eight. Costroid's own rules meet none of them, and a policy pack of your own can: an object with lists as keys could lose a key.
 
