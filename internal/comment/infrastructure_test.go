@@ -321,6 +321,15 @@ func TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices(t *testing.T) {
 		!strings.Contains(body, "2 more parts are left out the same way, and the estimate's log names each.") {
 		t.Errorf("the list reads:\n%s", readable(body))
 	}
+	// A price list counts some units by the thousand, and names them in two words.
+	many := focusfile.LeftOut(estimateSource, []focusfile.MissingPart{{Resource: "azurerm_managed_disk.data", Part: "disk transactions", Key: "disk_transactions", Currency: "USD", UnitPrice: "0.00304", Unit: "10000 Units"}}, 0)
+	input.EstimateNote = &many
+	if body, err = Comment(input); err != nil {
+		t.Fatal(err)
+	}
+	if want := "- `azurerm_managed_disk.data`, disk transactions: `disk_transactions`, at USD 0.00304 per `10000 Units`.\n"; !strings.Contains(body, want) {
+		t.Errorf("the comment does not say\n%s\nand reads:\n%s", want, readable(body))
+	}
 	one := focusfile.LeftOut(estimateSource, parts[:1], 0)
 	input.EstimateNote = &one
 	if body, err = Comment(input); err != nil {
@@ -501,6 +510,28 @@ func readStated(t *testing.T, rows ...string) Infrastructure {
 	return ledger.Infrastructure
 }
 
+// TestAPartWithNoPriceLeavesTheChangeUnknown reads what the rows say of a change
+// that moves no part with a price on both sides of it. Beside a part that lost
+// its price, or never had one, nobody knows what it does to the month.
+func TestAPartWithNoPriceLeavesTheChangeUnknown(t *testing.T) {
+	const still, notKnown = "the change does not move the month, USD 60.00 for ", "what the change does to the month is not known, USD 60.00 for "
+	for name, c := range map[string]struct{ prior, change, line, before string }{
+		"nothing changes":                    {"60", "0", still, "Before the change the estimate was USD 60.00 a month."},
+		"a new part has no price":            {"60", "0; changed parts with no price 1", notKnown, "Before the change the estimate was USD 60.00 a month."},
+		"a part lost its price":              {"100", "-40; change priced on one side -40; changed parts with no price 1", notKnown, "Before the change the estimate was USD 100.00 a month. The difference, USD 40.00 a month, is of parts with a price on one side of the change only."},
+		"a resource lost its price":          {"60", "0; prior monthly cost of resources with no price after the change 40; changed parts with no price 1", notKnown, "Before the change the estimate was USD 100.00 a month. The difference, USD 40.00 a month, is of parts with a price on one side of the change only."},
+		"another part moves beside the last": {"50", "10; prior monthly cost of resources with no price after the change 40; changed parts with no price 1", "the change adds USD 10.00 a month, to USD 60.00 for ", "Before the change the estimate was USD 90.00 a month. The rest of the difference, USD 40.00 a month, is of parts with a price on one side of the change only, so what the change does to their cost is not known."},
+	} {
+		figure := readStated(t, statedRow("aws_instance.db", "60", c.prior, c.change)).Figures[0]
+		if line := figure.line(true); !strings.Contains(line, ": "+c.line) {
+			t.Errorf("%s: the line reads %q", name, line)
+		}
+		if stated := figure.statedLine(true); !strings.HasPrefix(stated, c.before+" ") {
+			t.Errorf("%s: the figures' paragraph reads %q", name, stated)
+		}
+	}
+}
+
 // TestTheResourcesTheChangeMovesMostComeFirst reads a plan of a hundred
 // resources, most of which the change leaves alone, and holds the table to
 // the ones it moves: the largest first, up or down, each with all its rows.
@@ -573,12 +604,12 @@ func TestTheTableNamesThePartOfEachRow(t *testing.T) {
 	part := func(meter string) string {
 		return strings.Replace(statedRow("aws_instance.db", "60", "", ""), `"ServiceName"`, `"SkuMeter":"`+meter+`","ServiceName"`, 1)
 	}
-	read := readStated(t, part("compute"), part("image volume io2 iops"), part(focusfile.NotStated), part("a|b"))
+	read := readStated(t, part("compute"), part("image volume io2 iops"), part(focusfile.NotStated), part("a|b"), part("provisioned iops, no longer used"), part("a|b, no longer used"), part(", no longer used"))
 	view := read.view(true, true, true, false)
-	if !view.ShowParts || len(view.Rows) != 4 {
+	if !view.ShowParts || len(view.Rows) != 7 {
 		t.Fatalf("the table holds %d rows and a column for the part: %v", len(view.Rows), view.ShowParts)
 	}
-	for n, want := range []string{"`compute`", "`image volume io2 iops`", notStatedCell, notShown.Code()} {
+	for n, want := range []string{"`compute`", "`image volume io2 iops`", notStatedCell, notShown.Code(), "`provisioned iops, no longer used`", notShown.Code(), notShown.Code()} {
 		if got := view.Rows[n].Part; got != want {
 			t.Errorf("row %d names the part %s, want %s", n+1, got, want)
 		}

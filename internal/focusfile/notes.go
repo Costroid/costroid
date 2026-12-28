@@ -24,6 +24,7 @@ const (
 	priorNote          = "prior monthly cost "
 	changeNote         = "monthly change "
 	oneSidedNote       = "change priced on one side "
+	lostPriorNote      = "prior monthly cost of resources with no price after the change "
 	unpricedNote       = "changed parts with no price "
 	unmatchedNote      = "unmatched resources "
 	leftOutNote        = "components left out "
@@ -50,6 +51,12 @@ func LeftMeter(component string) string { return component + noLongerUsed }
 
 // IsLeftMeter says that a SkuMeter is one LeftMeter writes.
 func IsLeftMeter(meter string) bool { return strings.HasSuffix(meter, noLongerUsed) }
+
+// CutLeftMeter is the component of a SkuMeter that LeftMeter wrote, and whether
+// it wrote it.
+func CutLeftMeter(meter string) (component string, left bool) {
+	return strings.CutSuffix(meter, noLongerUsed)
+}
 
 // StaleWarning and Stale are the days by which an estimate's prices may be
 // older than its plan before the comment says so, and before it says they
@@ -100,6 +107,10 @@ type Notes struct {
 	// side of the change only, so that nobody knows what the change does to
 	// their cost.
 	OneSided decimal.Decimal
+	// LostPrior is what the resources of the plan that have no price after the
+	// change cost before it. They have no row of their own, and neither Prior
+	// nor Change holds it.
+	LostPrior decimal.Decimal
 	// UnpricedChanges counts the parts the change adds or changes that have
 	// no price, or a price on one side only.
 	UnpricedChanges int
@@ -184,6 +195,9 @@ func (n Notes) describe(resource string) string {
 		if n.OneSided.Sign() != 0 {
 			notes = append(notes, oneSidedNote+n.OneSided.String())
 		}
+		if n.LostPrior.Sign() > 0 {
+			notes = append(notes, lostPriorNote+n.LostPrior.String())
+		}
 	}
 	if n.UnpricedChanges > 0 {
 		notes = append(notes, fmt.Sprintf("%s%d", unpricedNote, n.UnpricedChanges))
@@ -219,7 +233,7 @@ func (n Notes) describe(resource string) string {
 // read in its one form is left out, as text of the estimate's own.
 func ReadNotes(description string) Notes {
 	var notes Notes
-	var prior, change, oneSided *decimal.Decimal
+	var prior, change, oneSided, lostPrior *decimal.Decimal
 	for _, note := range strings.Split(description, noteSeparator) {
 		switch {
 		case note == currencyStatedNote:
@@ -232,6 +246,8 @@ func ReadNotes(description string) Notes {
 			notes.Covers = Narrower(notes.Covers, CoversPart)
 		case strings.HasPrefix(note, projectNote) && IsProjectName(strings.TrimPrefix(note, projectNote)):
 			notes.Project = strings.TrimPrefix(note, projectNote)
+		case strings.HasPrefix(note, lostPriorNote):
+			lostPrior = readSigned(strings.TrimPrefix(note, lostPriorNote), false)
 		case strings.HasPrefix(note, priorNote):
 			prior = readSigned(strings.TrimPrefix(note, priorNote), false)
 		case strings.HasPrefix(note, changeNote):
@@ -258,6 +274,9 @@ func ReadNotes(description string) Notes {
 		notes.Prior, notes.Change = prior, change
 		if oneSided != nil {
 			notes.OneSided = *oneSided
+		}
+		if lostPrior != nil {
+			notes.LostPrior = *lostPrior
 		}
 	}
 	return notes
