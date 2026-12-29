@@ -51,7 +51,8 @@ const (
 	refusedVariable      = "COSTROID_ARTIFACT_REFUSED"
 	refusedCountVariable = "COSTROID_ARTIFACT_REFUSED_COUNT"
 	// reportTimeout bounds every request of one report together, so a stalled
-	// host costs the job half a minute at most.
+	// host costs the job half a minute at most, and monthTimeout more where the
+	// month is read.
 	reportTimeout = 30 * time.Second
 	// settingsTimeout leaves the check time to post after a stalled read.
 	settingsTimeout = 8 * time.Second
@@ -1014,6 +1015,7 @@ func runReasonFor(state comment.State, reason reason.Reason, stderr io.Writer) r
 // the installation, the amounts setting, the policy's verdict and the check
 // run's id.
 func post(ctx context.Context, target reportTarget, input comment.Input, rows rowsFile, stderr io.Writer) (comment.Input, bool) {
+	whole := ctx
 	ctx, cancel := context.WithTimeout(ctx, reportTimeout)
 	defer cancel()
 	host, pull := target.host, resolveBaseHead(ctx, target.host, target.pull, stderr)
@@ -1044,11 +1046,42 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	}
 	// A recorded run's figures were spent on no commit of this pull request,
 	// so they join no total and no baseline.
-	var runs earlierRuns
+	var (
+		runs  earlierRuns
+		month *policy.Month
+		kept  *comment.BlockMonth
+		at    = time.Now()
+	)
 	if input.Recorded == nil {
+		var (
+			asked   = input
+			reading sync.WaitGroup
+			unread  error
+		)
+		months, lists := host.(scm.Month)
+		reads := lists && pull.pullRequest > 0 && sets(base, monthKeys)
+		if reads {
+			reading.Go(func() { month, kept, unread = readMonth(whole, months, asked, at) })
+		}
 		runs = readLifetime(ctx, host, pull, input, target.started, stderr)
+		if reads {
+			reading.Wait()
+			if unread != nil {
+				fmt.Fprintf(stderr, "costroid: warning: the month's total is missing or read in part: %v\n", unread)
+			}
+			// The month was read in a time of its own, so what follows keeps the
+			// time that was left before.
+			ends, _ := ctx.Deadline()
+			ctx, cancel = context.WithTimeout(whole, ends.Sub(at))
+			defer cancel()
+		}
 	}
 	input.Lifetime = runs.lifetime
+	// The check run's object states every amount. A total of the whole
+	// repository's month stays out of it where the comment withholds amounts.
+	if shown == comment.AmountsShown {
+		input.Month = kept
+	}
 	if input.Refused == nil {
 		input.Verdict = decideVerdict(ctx, host, verdictRequest{
 			commits:  commits,
@@ -1058,8 +1091,13 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 			state:    input.State,
 			earlier:  runs.earlier,
 			baseline: runs.baseline,
+			month:    month,
 			measured: measuredReports(runs.lifetime),
+			at:       at,
 		}, stderr)
+		if shown != comment.AmountsShown {
+			input.Verdict = withoutMonthCost(input.Verdict)
+		}
 		if target.started && runs.unread != nil && target.earlier.Estimated == 0 && len(input.Ledger.Infrastructure.Figures) == 0 && limitsInfrastructure(input.Verdict) {
 			fmt.Fprintf(stderr, "costroid: not posted: whether an infrastructure limit failed on an earlier commit could not be read: %s\n", cli.Plain(runs.unread))
 			return input, false
@@ -1079,6 +1117,21 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		cli.Say(stderr, "costroid: a fork's pull request gets a read-only token, so nothing was posted: %s says how its check is posted\n", forkCheckPage)
 	}
 	return input, unsaid == nil
+}
+
+// withoutMonthCost leaves what the month cost out of a verdict.
+func withoutMonthCost(verdict *policy.Verdict) *policy.Verdict {
+	if verdict == nil {
+		return nil
+	}
+	without := *verdict
+	without.Results = slices.Clone(verdict.Results)
+	for index := range without.Results {
+		if without.Results[index].Rule == policy.RuleMonthlyBudget {
+			without.Results[index].CostUSD = ""
+		}
+	}
+	return &without
 }
 
 // forbidden reports a post the host refused because the token may not write.

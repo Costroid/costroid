@@ -55,6 +55,11 @@ type Block struct {
 	// Lifetime is the pull request's total as the comment states it, null
 	// off a pull request and when amounts are withheld.
 	Lifetime *BlockLifetime `json:"lifetime"`
+	// Month is what the runs on the repository's pull requests cost in the
+	// calendar month, up to a check run, which the next report starts from.
+	// Only a result/0.33 object holds it, and none whose repository withholds
+	// amounts from its comment.
+	Month *BlockMonth `json:"month,omitempty"`
 	// AgentStated is the agent's own figure for the run, in its own unit,
 	// null when it states none and when amounts are withheld.
 	AgentStated *BlockAgentStated `json:"agent_stated"`
@@ -166,6 +171,27 @@ type BlockLifetime struct {
 	FiguresOmitted int                   `json:"figures_omitted"`
 	Capped         bool                  `json:"capped"`
 	Unread         int                   `json:"unread"`
+}
+
+// MonthPeriod is the form of a month's period, in UTC.
+const MonthPeriod = "2006-01"
+
+// BlockMonth is a month's total up to a check run.
+type BlockMonth struct {
+	// Period is the calendar month in UTC.
+	Period string `json:"period"`
+	// ListCostUSD is what the runs cost in USD at list, over every cost basis,
+	// and Reports counts them.
+	ListCostUSD string `json:"list_cost_usd"`
+	Reports     int    `json:"reports"`
+	// ThroughCheckRunID is the last check run the total reaches, and Through
+	// when it started.
+	ThroughCheckRunID int64  `json:"through_check_run_id"`
+	Through           string `json:"through"`
+	// OtherCurrency says a run recorded an amount in another currency, and
+	// InPart that a run could not be read. The total leaves both out.
+	OtherCurrency bool `json:"other_currency,omitempty"`
+	InPart        bool `json:"in_part,omitempty"`
 }
 
 // BlockLifetimeFigure is one line of the pull request's total. MayRepeat
@@ -323,10 +349,12 @@ func (i Input) result() (string, error) {
 // price of use or what the change asks of a cluster, 0.28 the projects whose
 // estimate is not available, 0.29 what a figure, an estimate, a cluster or a
 // receipt leaves out, 0.30 what was not read or is gone, 0.31 what the change does
-// not reach, and 0.32 what no price matched.
+// not reach, 0.32 what no price matched, and 0.33 the month's total.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV033):
+		block.Schema = schemaV033
 	case addedIn(addedValues("", block), schemaV032):
 		block.Schema = schemaV032
 	case addedIn(addedValues("", block), schemaV031):
@@ -435,6 +463,7 @@ func (i Input) fields() Block {
 		block.CheaperSettings, block.AvoidableCharges = i.CheaperSettings, i.AvoidableCharges
 		block.Cap = i.capCheck().block()
 		block.Lifetime = i.Lifetime.block()
+		block.Month = i.Month
 		if stated := i.agentStated(); stated != nil {
 			block.AgentStated = &BlockAgentStated{Unit: stated.Unit, Quantity: stated.Quantity, Source: stated.Source}
 		}
@@ -462,6 +491,8 @@ func (i Input) fields() Block {
 	}
 	block.Earlier = i.earlier.block()
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV033):
+		block.Schema = schemaV033
 	case addedIn(added, schemaV032):
 		block.Schema = schemaV032
 	case addedIn(added, schemaV031):
@@ -722,6 +753,11 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // 0.32 holds the fields of 0.31, with what 0.31 added only where the report
 // states it, and left_out.no_price. This release writes it for every object that
 // holds that one.
+//
+// 0.33 holds the fields of 0.32, with what 0.32 added only where the report
+// states it, the month's total that the report keeps for the next one, and what
+// monthly_budget answers: in_part and the reasons month_in_part and no_month.
+// This release writes it for every object that holds one of them.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -749,18 +785,19 @@ const (
 	schemaV030 = "costroid.result/0.30"
 	schemaV031 = "costroid.result/0.31"
 	schemaV032 = "costroid.result/0.32"
+	schemaV033 = "costroid.result/0.33"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032, schemaV033}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032, schemaV033}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -834,7 +871,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032, schemaV033:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -938,10 +975,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026 || block.Schema == schemaV027 || block.Schema == schemaV028 || block.Schema == schemaV029 || block.Schema == schemaV030 || block.Schema == schemaV031 || block.Schema == schemaV032) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026 || block.Schema == schemaV027 || block.Schema == schemaV028 || block.Schema == schemaV029 || block.Schema == schemaV030 || block.Schema == schemaV031 || block.Schema == schemaV032 || block.Schema == schemaV033) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030, schemaV031, schemaV032, schemaV033} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -994,7 +1031,7 @@ var (
 		{"rows_origin", schemaV015}, {"cache", schemaV017}, {"cache_omitted", schemaV017},
 		{"opportunities", schemaV019}, {"cheaper_settings", schemaV021}, {"avoidable_charges", schemaV023},
 		{"earlier", schemaV025}, {"price_of_use", schemaV027}, {"kubernetes", schemaV027},
-		{"left_out", schemaV029},
+		{"left_out", schemaV029}, {"month", schemaV033},
 	}
 )
 
@@ -1055,6 +1092,9 @@ func addedValues(object string, block Block) []addedValue {
 	}
 	if block.LeftOut != nil && object == "" {
 		found = append(found, addedValue{"the field left_out", schemaV029})
+	}
+	if block.Month != nil && object == "" {
+		found = append(found, addedValue{"the field month", schemaV033})
 	}
 	if block.LeftOut != nil && !figured(block.Estimates) {
 		found = append(found, addedValue{"the field left_out beside no figure", schemaV030})
@@ -1143,6 +1183,9 @@ func addedValues(object string, block Block) []addedValue {
 		if result.Reason == policy.ReasonChangesOnly || result.Reason == policy.ReasonPartOnly {
 			found = append(found, addedValue{"the reason " + result.Reason, schemaV021})
 		}
+		if result.Reason == policy.ReasonMonthInPart || result.Reason == policy.ReasonNoMonth {
+			found = append(found, addedValue{"the reason " + result.Reason, schemaV033})
+		}
 		if slices.Contains(reasonsAddedIn016, result.Reason) {
 			found = append(found, addedValue{"the reason " + result.Reason, schemaV016})
 		}
@@ -1165,6 +1208,7 @@ func addedValues(object string, block Block) []addedValue {
 			{"line", schemaV012, result.Line != 0}, {"demoted", schemaV014, result.Demoted != nil},
 			{"limit_amount", schemaV016, result.LimitAmount != ""}, {"limit_currency", schemaV016, result.LimitCurrency != ""},
 			{"increase_amount", schemaV020, result.IncreaseAmount != ""}, {"unpriced_changes", schemaV020, result.UnpricedChanges != 0},
+			{"in_part", schemaV033, result.InPart},
 		} {
 			if field.set {
 				found = append(found, addedValue{"the field policy.results." + field.name, field.version})
@@ -1228,7 +1272,7 @@ func (b Block) withoutAmounts() Block {
 		}
 	}
 	b.LeftOut = b.LeftOut.withoutAmounts()
-	b.Cap, b.Lifetime, b.AgentStated, b.CheaperSettings, b.AvoidableCharges, b.PriceOfUse = nil, nil, nil, nil, nil, nil
+	b.Cap, b.Lifetime, b.Month, b.AgentStated, b.CheaperSettings, b.AvoidableCharges, b.PriceOfUse = nil, nil, nil, nil, nil, nil, nil
 	b.Kubernetes = b.Kubernetes.WithoutAmounts()
 	b.Policy = blockVerdict(b.Policy, false)
 	b.Opportunities = b.Opportunities.WithoutAmounts()

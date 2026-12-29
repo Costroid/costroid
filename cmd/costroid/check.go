@@ -85,7 +85,8 @@ func postInputCheck(ctx context.Context, host scm.Reporter, input comment.Input,
 // earlier is what the pull request's earlier runs cost, nil when it was not
 // read, and then the pull request budget does not run. baseline is what the
 // agent's earlier runs cost, nil when they were not read, and then the
-// increase rules do not run. measured counts the pull request's reports with
+// increase rules do not run. month is what the month's runs cost, nil when it
+// was not read, and then the monthly budget does not run. measured counts the pull request's reports with
 // a measured figure, and at the twentieth the warn-only period ends.
 type verdictRequest struct {
 	commits policy.Commits
@@ -97,7 +98,10 @@ type verdictRequest struct {
 	state    comment.State
 	earlier  *policy.Lifetime
 	baseline *policy.Baseline
+	month    *policy.Month
 	measured int
+	// at is the instant the policy is evaluated at.
+	at time.Time
 	// offHead says the job reads nothing at the head, as a follow-up never
 	// does, so it does not compare the pack with the head's.
 	offHead bool
@@ -123,9 +127,10 @@ func decideVerdict(ctx context.Context, host scm.Reporter, request verdictReques
 		Config:               config,
 		Pack:                 pack,
 		Start:                request.start(ctx),
-		At:                   time.Now(),
+		At:                   request.at,
 		Baseline:             request.baseline,
 		Lifetime:             request.earlier,
+		Month:                request.month,
 		MeasuredPullRequests: request.measured,
 	})
 	if err != nil {

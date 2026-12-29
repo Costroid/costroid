@@ -474,6 +474,10 @@ func resultSentence(result policy.Result, joinable int, shown bool, bases addedB
 		if sentence := pullRequestSentence(result, shown, bases.total, request); sentence != "" {
 			return label + ": " + sentence
 		}
+	case result.Rule == policy.RuleMonthlyBudget:
+		if sentence := monthSentence(result, shown, request); sentence != "" {
+			return label + ": " + sentence
+		}
 	}
 	amounts := shown && result.CostUSD != "" && result.LimitUSD != ""
 	cost := Money(budgetCurrency, result.CostUSD) + atList(bases.run)
@@ -524,7 +528,7 @@ func packFaultSentence(result policy.Result) string {
 }
 
 // budgetRules are the rules that hold a figure to a USD budget or threshold.
-var budgetRules = []string{policy.RuleRunBudget, policy.RuleRunCostThreshold, policy.RulePullRequestBudget}
+var budgetRules = []string{policy.RuleRunBudget, policy.RuleRunCostThreshold, policy.RulePullRequestBudget, policy.RuleMonthlyBudget}
 
 // neutralClause ends the line of a rule whose limit holds, on rows that cannot
 // let it pass: only the agent's job wrote them, or a ledger that checked them
@@ -698,6 +702,49 @@ func pullRequestSentence(result policy.Result, shown bool, bases []string, reque
 		return "this check read no total for the " + request + "'s earlier runs, so the rule did not run."
 	case policy.ReasonRepeatPossible:
 		return "the " + request + "'s total may count a report twice, so it cannot show the budget broken or kept."
+	}
+	return ""
+}
+
+// monthRuns names the runs a month's total adds up.
+func monthRuns(request string) string {
+	return "this month's runs on " + request + "s (UTC)"
+}
+
+// monthCost is a month's total as a sentence states it. It adds every cost
+// basis, and it is the least the month can have cost where part of it was not
+// read.
+func monthCost(result policy.Result) string {
+	cost := Money(budgetCurrency, result.CostUSD) + atList(nil)
+	if result.InPart {
+		return "at least " + cost
+	}
+	return cost
+}
+
+// monthSentence states the month's total against the monthly budget, or is
+// empty for a reason every rule states alike.
+func monthSentence(result policy.Result, shown bool, request string) string {
+	amounts := shown && result.CostUSD != "" && result.LimitUSD != ""
+	runs := monthRuns(request)
+	switch result.Reason {
+	case policy.ReasonOverLimit:
+		if amounts {
+			return fmt.Sprintf("%s over %s is over the %s budget.", monthCost(result), runs, Money(budgetCurrency, result.LimitUSD))
+		}
+		return runs + " are over the budget. " + totalBases(nil)
+	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
+		if amounts {
+			return fmt.Sprintf("%s over %s is within the %s budget%s.", monthCost(result), runs, Money(budgetCurrency, result.LimitUSD), neutralClause(result.Reason))
+		}
+		return runs + " are within the budget" + neutralClause(result.Reason) + ". " + totalBases(nil)
+	case policy.ReasonMonthInPart:
+		if amounts {
+			return fmt.Sprintf("%s over %s is within the %s budget, but part of the month could not be read, so this rule cannot pass.", monthCost(result), runs, Money(budgetCurrency, result.LimitUSD))
+		}
+		return "part of the month could not be read, so " + runs + " cannot show the budget kept."
+	case policy.ReasonNoMonth:
+		return "this check read no total for " + runs + ", so the rule did not run."
 	}
 	return ""
 }

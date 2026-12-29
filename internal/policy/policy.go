@@ -119,6 +119,9 @@ const (
 	ReasonNoBaseline       = "no_baseline"
 	ReasonNoLifetime       = "no_lifetime"
 	ReasonRepeatPossible   = "repeat_possible"
+	// ReasonNoLedger is what releases before this one said of every monthly
+	// budget. The pack returns it no more, and an object that states it is
+	// still read.
 	ReasonNoLedger         = "no_ledger"
 	ReasonOutsideAllowlist = "model_outside_allowlist"
 	ReasonUnreadableModel  = "unreadable_model"
@@ -146,6 +149,11 @@ const (
 	// out resources of the plan, which is within the limit and does not say
 	// what those cost or what the change adds to them.
 	ReasonPartOnly = "part_only"
+	// ReasonMonthInPart is the monthly budget beside a month's total that is
+	// within it and leaves out what could not be read.
+	ReasonMonthInPart = "month_in_part"
+	// ReasonNoMonth is the monthly budget where nothing of the month was read.
+	ReasonNoMonth = "no_month"
 )
 
 var outcomes = []string{Pass, Warn, Fail, Unproven}
@@ -156,7 +164,7 @@ var reasons = []string{
 	ReasonOverBaseline, ReasonNoBaseline, ReasonNoLifetime, ReasonRepeatPossible,
 	ReasonNoLedger, ReasonOutsideAllowlist, ReasonUnreadableModel, ReasonOnAllowlist,
 	ReasonUnmeasuredSpend, ReasonNoRunRows, ReasonNoEstimate, ReasonOtherPeriod,
-	ReasonNoPriorCost, ReasonChangesOnly, ReasonPartOnly,
+	ReasonNoPriorCost, ReasonChangesOnly, ReasonPartOnly, ReasonMonthInPart, ReasonNoMonth,
 }
 
 // Request is everything one evaluation reads. The pack reads no clock, so At
@@ -173,6 +181,9 @@ type Request struct {
 	// Lifetime is what the pull request's earlier runs cost. Nil, the pull
 	// request budget cannot run.
 	Lifetime *Lifetime
+	// Month is what the month's runs on pull requests cost. Nil, the monthly
+	// budget cannot run.
+	Month *Month
 	// MeasuredPullRequests counts the repository's pull requests with a
 	// measured cost. At WarnOnlyPullRequests the warn-only period ends. A
 	// count can only end the period early, so an unverified one is safe.
@@ -233,8 +244,12 @@ type Result struct {
 	// LimitPercent is the increase over the baseline a run may reach, in
 	// percent.
 	LimitPercent string `json:"limit_percent,omitempty"`
-	// CostUSD is the run's USD cost, or the pull request's for pr_budget.
+	// CostUSD is the run's USD cost, the pull request's for pr_budget, or the
+	// month's for monthly_budget.
 	CostUSD string `json:"cost_usd,omitempty"`
+	// InPart says that the month monthly_budget was held to leaves out what
+	// could not be read, so it cost at least CostUSD.
+	InPart bool `json:"in_part,omitempty"`
 	// BaselineUSD is the median the increase rules compare the run with.
 	BaselineUSD string `json:"baseline_usd,omitempty"`
 	// P95USD is the P95 of the baseline run_p95 holds the run to, present
@@ -553,7 +568,7 @@ func ledgerUsage(lines []LedgerLine) Usage {
 
 // annotate orders the results and adds the figures each was held to: the
 // run's USD cost, the baseline's median, or its P95 and its runs, the pull
-// request's total, what the change adds to an infrastructure estimate, and
+// request's total, the month's, what the change adds to an infrastructure estimate, and
 // the models off the allowlist.
 func annotate(results []Result, request Request, settings Settings) []Result {
 	slices.SortFunc(results, func(a, b Result) int {
@@ -563,12 +578,14 @@ func annotate(results []Result, request Request, settings Settings) []Result {
 	for index := range results {
 		result := &results[index]
 		switch {
-		case result.Reason == ReasonNoBaseline || result.Reason == ReasonNoLifetime || result.Reason == ReasonNoRunRows:
+		case result.Reason == ReasonNoBaseline || result.Reason == ReasonNoLifetime || result.Reason == ReasonNoMonth || result.Reason == ReasonNoRunRows:
 			// A rule that compared nothing was held to no figure.
 		case slices.Contains(runCostRules, result.Rule) && found:
 			result.CostUSD = cost.String()
 		case result.Rule == RulePullRequestBudget && request.Lifetime != nil:
 			result.CostUSD = request.Lifetime.total(request.Usage).String()
+		case result.Rule == RuleMonthlyBudget && request.Month != nil && result.Reason != ReasonNoMonth:
+			result.CostUSD, result.InPart = request.Month.USD.String(), request.Month.InPart
 		case result.Rule == RuleInfrastructureIncrease:
 			increaseFigures(result, request.Usage.Estimates)
 		case result.Rule == RuleModelAllowlist && result.Reason == ReasonOutsideAllowlist:

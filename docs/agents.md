@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.32`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.32). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.33`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.33). An object states its own version in `schema`.
 
 ## Where the object is
 

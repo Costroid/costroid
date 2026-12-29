@@ -128,7 +128,7 @@ func TestResultV020SchemaCopyMatchesItsDigest(t *testing.T) {
 	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), blockKeysBefore021(); !slices.Equal(fromSchema, fromBlock) {
 		t.Errorf("Block's keys %v, the schema's %v", fromBlock, fromSchema)
 	}
-	if fromCode, fromSchema := jsonKeys(reflect.TypeFor[policy.Result]()), slices.Sorted(maps.Keys(document.Defs.Policy.Properties.Results.Items.Properties)); !slices.Equal(fromCode, fromSchema) {
+	if fromCode, fromSchema := slices.DeleteFunc(jsonKeys(reflect.TypeFor[policy.Result]()), func(key string) bool { return slices.Contains(resultKeysAddedIn033, key) }), slices.Sorted(maps.Keys(document.Defs.Policy.Properties.Results.Items.Properties)); !slices.Equal(fromCode, fromSchema) {
 		t.Errorf("a policy result: the code writes %v, result/v0.20 states %v", fromCode, fromSchema)
 	}
 }

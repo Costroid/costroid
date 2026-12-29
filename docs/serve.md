@@ -290,7 +290,7 @@ The answer holds `budget`, as the per-PR view has it, and the verdict under `pol
 - `evidence` names what stands behind token-verified spend: `agent_counts`, `gateway_measured` or `reconciled`. Only the last two let a budget rule or `model_allowlist` pass. On `agent_counts`, such a rule that would pass concludes `unproven` with reason `unmeasured_spend`, because the token counts and the model names are the agent's job's own.
 - `pr_budget` is held to the larger of the rows' USD list cost and the gateway's count, on any basis. Only `gateway_measured` and `reconciled` let it pass.
 - The answer covers the whole pull request, never one run. `run_budget`, `run_cost_threshold`, `run_increase`, `run_increase_percent` and `run_p95` conclude `unproven` with reason `no_run_rows`, whatever stands behind the spend.
-- `monthly_budget` concludes `unproven` with reason `no_ledger`, because the pack reads no month to date yet.
+- `monthly_budget` concludes `unproven` with reason `no_month`, because the pack reads no month to date yet.
 
 Over a limit, the agent's own counts are enough: a rule that fails on them fails here too.
 

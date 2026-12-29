@@ -23,11 +23,11 @@ import (
 const timeForm = "%s takes a time in RFC 3339, such as 2026-11-21T09:00:00Z, not %q"
 
 type policyFlags struct {
-	rows                            rowsFile
-	config, pack, history, baseline string
-	start                           policy.Start
-	at                              time.Time
-	json                            bool
+	rows                                   rowsFile
+	config, pack, history, baseline, month string
+	start                                  policy.Start
+	at                                     time.Time
+	json                                   bool
 	// warnings takes a warning, on the stderr the flags were parsed with.
 	warnings io.Writer
 }
@@ -39,6 +39,7 @@ func parsePolicy(args []string, stdout, stderr io.Writer) (policyFlags, error) {
 	pack := set.String("pack", "", "the policy pack policy_pack names, as the base branch holds it; the path it names, beside --config, when empty")
 	earlier := set.String("history", "", "the result objects of the pull request's earlier check runs, one per line")
 	baseline := set.String("baseline", "", "the result objects of the check runs on the merged pull requests' heads, one per line")
+	month := set.String("month", "", "the result objects of the month's check runs on every pull request, one per line")
 	added := set.String("workflow-added", "", "when the workflow reached the base branch, as RFC 3339")
 	at := set.String("at", "", "the time of the check, as RFC 3339; now when empty")
 	asJSON := set.Bool("json", false, "print the verdict as the machine block carries it")
@@ -48,7 +49,7 @@ func parsePolicy(args []string, stdout, stderr io.Writer) (policyFlags, error) {
 	if *rows == "" || set.NArg() > 0 {
 		return policyFlags{}, errors.New("policy needs --rows and takes no argument")
 	}
-	flags := policyFlags{rows: rowsFile{path: *rows}, config: *config, pack: *pack, history: *earlier, baseline: *baseline, at: time.Now(), json: *asJSON, warnings: stderr}
+	flags := policyFlags{rows: rowsFile{path: *rows}, config: *config, pack: *pack, history: *earlier, baseline: *baseline, month: *month, at: time.Now(), json: *asJSON, warnings: stderr}
 	if *added != "" {
 		start, err := time.Parse(time.RFC3339, *added)
 		if err != nil {
@@ -159,12 +160,15 @@ func errPackNamesNone(config string) error {
 	return fmt.Errorf("--pack names a policy pack, and %s names none in %s", config, policy.PackKey)
 }
 
-// besideRecording refuses --history and --baseline beside the demo's recorded
-// run. Each reads this run among a pull request's or a base branch's runs,
-// and a recording joins no pull request's total and no baseline.
+// besideRecording refuses --history, --baseline and --month beside the demo's
+// recorded run. Each reads this run among a pull request's, a base branch's or
+// a month's runs, and a recording joins no total and no baseline.
 func (f policyFlags) besideRecording() error {
-	if f.history == "" && f.baseline == "" || !holdsRecording(f.rows) {
+	if f.history == "" && f.baseline == "" && f.month == "" || !holdsRecording(f.rows) {
 		return nil
+	}
+	if f.history == "" && f.baseline == "" {
+		return fmt.Errorf("--month adds this run to the month's runs, and %s holds the demo's recorded run, which no pull request spent: leave --month out", f.rows)
 	}
 	if f.history != "" {
 		return fmt.Errorf("--history adds this run to a pull request's earlier runs, and %s holds the demo's recorded run, which no pull request spent: leave --history out", f.rows)
@@ -221,6 +225,7 @@ func offlineCheck(ctx context.Context, flags policyFlags) (policy.Verdict, earli
 		At:                   flags.at,
 		Baseline:             runs.baseline,
 		Lifetime:             runs.earlier,
+		Month:                runs.month,
 		MeasuredPullRequests: measuredReports(runs.lifetime),
 	})
 	return verdict, runs, usage.Recording, err
@@ -249,16 +254,16 @@ func offlinePack(flags policyFlags, config policy.ConfigFile) (policy.Pack, erro
 // would differ from the one it gave.
 var errHistoryIsNoBaseline = errors.New("--history gives no baseline: run_increase, run_increase_percent and run_p95 read the merged pull requests' check runs, which --baseline names")
 
-// historyOf reads --history and --baseline as the report reads the pull
-// request's check runs and the merged pull requests', with the rows as this
-// run's report. Without a flag its part is not read, and the rules that read
+// historyOf reads --history, --baseline and --month as the report reads the
+// pull request's check runs, the merged pull requests' and the month's, with
+// the rows as this run's report. Without a flag its part is not read, and the rules that read
 // it do not run. A baseline file whose part cannot be read is left out, as
 // the report leaves out the baseline, and a warning says so.
 func historyOf(ctx context.Context, flags policyFlags, config policy.ConfigFile) (earlierRuns, error) {
-	if flags.history == "" && flags.baseline == "" {
+	if flags.history == "" && flags.baseline == "" && flags.month == "" {
 		return earlierRuns{}, nil
 	}
-	if flags.baseline == "" && readsBaseline(config) {
+	if flags.history != "" && flags.baseline == "" && readsBaseline(config) {
 		return earlierRuns{}, errHistoryIsNoBaseline
 	}
 	rows, err := readHeldRows(flags.rows)
@@ -278,6 +283,17 @@ func historyOf(ctx context.Context, flags policyFlags, config policy.ConfigFile)
 		if runs.lifetime, runs.earlier, err = pullRunsOf(ctx, &fileHistory{checks}, 0, historyFileCommit, own); err != nil {
 			return earlierRuns{}, err
 		}
+	}
+	if flags.month != "" {
+		checks, err := readCheckFile(flags.month, "--month")
+		if err != nil {
+			return earlierRuns{}, err
+		}
+		month, err := history.MonthOf(checks, own)
+		if err != nil {
+			return earlierRuns{}, err
+		}
+		runs.month = &month
 	}
 	if flags.baseline != "" {
 		checks, err := readCheckFile(flags.baseline, "--baseline")

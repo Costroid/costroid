@@ -89,6 +89,20 @@ func verdictOver(t *testing.T, usage policy.Usage, config string, trust policy.T
 // read of earlier runs.
 func rulesVerdict(t *testing.T, config policy.ConfigFile, at time.Time, baseline *policy.Baseline, earlier *policy.Lifetime) *policy.Verdict {
 	t.Helper()
+	return verdictBeside(t, policy.Request{Config: config, At: at, Baseline: baseline, Lifetime: earlier})
+}
+
+// monthVerdict holds the golden rows to a monthly budget beside a month that was
+// read.
+func monthVerdict(t *testing.T, budget string, month policy.Month) *policy.Verdict {
+	t.Helper()
+	config := policy.ConfigFile{Data: []byte("policy:\n  monthly_budget_usd: \"" + budget + "\"\n"), Found: true}
+	return verdictBeside(t, policy.Request{Config: config, At: afterPeriod, Month: &month})
+}
+
+// verdictBeside judges the golden rows beside what the request states.
+func verdictBeside(t *testing.T, request policy.Request) *policy.Verdict {
+	t.Helper()
 	data, err := os.ReadFile(goldenRowsFile)
 	if err != nil {
 		t.Fatal(err)
@@ -97,16 +111,9 @@ func rulesVerdict(t *testing.T, config policy.ConfigFile, at time.Time, baseline
 	if err != nil {
 		t.Fatal(err)
 	}
-	config.Ref, config.FromBase = exampleBase, true
-	verdict, err := policy.Evaluate(context.Background(), policy.Request{
-		Usage:    usage,
-		Trust:    policy.Unverified,
-		Config:   config,
-		Start:    policy.Start{At: goldenStart},
-		At:       at,
-		Baseline: baseline,
-		Lifetime: earlier,
-	})
+	request.Config.Ref, request.Config.FromBase = exampleBase, true
+	request.Usage, request.Trust, request.Start = usage, policy.Unverified, policy.Start{At: goldenStart}
+	verdict, err := policy.Evaluate(context.Background(), request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -610,6 +617,22 @@ func buildGoldenStates(t *testing.T) map[string]Input {
 	overPullRequest.Lifetime = &Lifetime{Figures: []LifetimeFigure{{Currency: "USD", Basis: "list_equivalent", Cost: decimal.MustParse("0.00323945"), Reports: 2}}}
 	states["pull-request-budget-over"] = overPullRequest
 	states["monthly-budget-not-decided"] = withVerdict(t, rulesVerdict(t, settings("policy:\n  monthly_budget_usd: \"100\"\n"), insidePeriod, nil, nil))
+	// The month to date is read. The object keeps what the next report starts
+	// from, and a copy that withholds amounts keeps none of it.
+	kept := &BlockMonth{Period: afterPeriod.Format(MonthPeriod), ListCostUSD: "6", Reports: 3, ThroughCheckRunID: 1000, Through: afterPeriod.Add(-time.Hour).Format(time.RFC3339)}
+	for name, read := range map[string]struct {
+		month policy.Month
+		kept  *BlockMonth
+	}{
+		"monthly-budget-over":         {policy.Month{USD: decimal.MustParse("7.5"), Trust: policy.Unverified}, kept},
+		"monthly-budget-within":       {policy.Month{USD: decimal.MustParse("6.5"), Trust: policy.Unverified}, kept},
+		"monthly-budget-read-in-part": {policy.Month{USD: decimal.MustParse("6.5"), InPart: true, Trust: policy.Unverified}, nil},
+	} {
+		input := withVerdict(t, monthVerdict(t, "7", read.month))
+		input.Month = read.kept
+		states[name] = input
+	}
+	states["monthly-budget-over-withheld"] = withheld(states["monthly-budget-over"])
 	states["model-off-list"] = withVerdict(t, rulesVerdict(t, settings("policy:\n  models:\n    - gpt-*\n"), insidePeriod, nil, nil))
 	// Two rules fail: the sentence names the first the pack lists, and the
 	// other follows in the body.

@@ -21,7 +21,7 @@ import (
 // only the Go code sets. result/v0.16 adds the rule infrastructure_budget and
 // its two reasons, which the default pack returns, and result/v0.20 the rule
 // infrastructure_increase and its reason. result/v0.21 adds two reasons of
-// the first.
+// the first, and result/v0.33 two of the rule monthly_budget.
 var (
 	resultSchema     = filepath.Join("..", "comment", "testdata", "result.schema.json")
 	resultSchemaV011 = filepath.Join("..", "comment", "testdata", "result-v0.11.schema.json")
@@ -29,6 +29,7 @@ var (
 	resultSchemaV016 = filepath.Join("..", "comment", "testdata", "result-v0.16.schema.json")
 	resultSchemaV020 = filepath.Join("..", "comment", "testdata", "result-v0.20.schema.json")
 	resultSchemaV021 = filepath.Join("..", "comment", "testdata", "result-v0.21.schema.json")
+	resultSchemaV033 = filepath.Join("..", "comment", "testdata", "result-v0.33.schema.json")
 )
 
 // infrastructureReasons are the reasons result/v0.16, result/v0.20 and
@@ -37,6 +38,9 @@ var (
 	infrastructureReasons = []string{ReasonNoEstimate, ReasonOtherPeriod, ReasonNoPriorCost, ReasonChangesOnly, ReasonPartOnly}
 	infrastructureRules   = []string{RuleInfrastructureBudget, RuleInfrastructureIncrease}
 )
+
+// monthReasons are the reasons result/v0.33 added.
+var monthReasons = []string{ReasonMonthInPart, ReasonNoMonth}
 
 // without is list with the values of drop taken out.
 func without(list, drop []string) []string {
@@ -86,19 +90,21 @@ func readResultLists(t *testing.T, path string) resultLists {
 }
 
 // TestReasonsListEveryReasonTheResultCanHold holds the reasons the engine
-// takes from the default pack equal to the reasons result/v0.21 lists beside
+// takes from the default pack equal to the reasons result/v0.33 lists beside
 // the customer_pack reasons, and to every Reason constant of this package's
 // source, so a reason the Go code sets is one the result can hold. Without
-// the reasons of the two infrastructure rules, they are the reasons result/v0.9 and
+// the reasons of a month and of the two infrastructure rules, they are the reasons result/v0.9 and
 // result/v0.11 list, and with customer_pack's, the reasons result/v0.12
 // lists.
 func TestReasonsListEveryReasonTheResultCanHold(t *testing.T) {
 	v09, v011, v012 := readResultLists(t, resultSchema), readResultLists(t, resultSchemaV011), readResultLists(t, resultSchemaV012)
 	v016, v020, v021 := readResultLists(t, resultSchemaV016), readResultLists(t, resultSchemaV020), readResultLists(t, resultSchemaV021)
-	held := slices.Sorted(slices.Values(without(reasons, infrastructureReasons)))
 	every := slices.Sorted(slices.Values(append(slices.Clone(reasons), customerPackReasons...)))
+	v033 := every
+	every = without(every, monthReasons)
+	held := without(every, slices.Concat(infrastructureReasons, customerPackReasons))
 	before := without(every, infrastructureReasons)
-	if compacted := slices.Compact(slices.Clone(every)); len(compacted) != len(every) {
+	if compacted := slices.Compact(slices.Clone(v033)); len(compacted) != len(v033) {
 		t.Errorf("the reasons list a reason twice: %q", every)
 	}
 	for _, list := range []struct {
@@ -111,7 +117,8 @@ func TestReasonsListEveryReasonTheResultCanHold(t *testing.T) {
 		{"result/v0.16's policy.results[].reason", without(every, []string{ReasonNoPriorCost, ReasonChangesOnly, ReasonPartOnly}), v016.reasons},
 		{"result/v0.20's policy.results[].reason", without(every, []string{ReasonChangesOnly, ReasonPartOnly}), v020.reasons},
 		{"result/v0.21's policy.results[].reason", every, v021.reasons},
-		{"the Reason constants of the source", every, reasonConstants(t)},
+		{"result/v0.33's policy.results[].reason", v033, readResultLists(t, resultSchemaV033).reasons},
+		{"the Reason constants of the source", v033, reasonConstants(t)},
 	} {
 		want := slices.Sorted(slices.Values(list.want))
 		if len(want) == 0 {

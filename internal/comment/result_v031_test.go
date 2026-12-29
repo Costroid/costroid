@@ -55,8 +55,8 @@ func TestResultV031SchemaCopyMatchesItsDigest(t *testing.T) {
 		"what the change does not reach":  {reflect.TypeFor[focusfile.Unchanged](), document.Defs["leftOut"].under(t, "unchanged")},
 		"a deployment, as result/v0.30's": {reflect.TypeFor[focusfile.Deployment](), document.Defs["deployment"]},
 	} {
-		// result/v0.32 added no_price.
-		fromCode := slices.DeleteFunc(jsonKeys(c.code), func(key string) bool { return key == "no_price" })
+		// result/v0.32 added no_price, and 0.33 month.
+		fromCode := slices.DeleteFunc(jsonKeys(c.code), func(key string) bool { return key == "no_price" || key == "month" })
 		if fromSchema := c.schema.keys(); !slices.Equal(fromCode, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.31 states %v", name, fromCode, fromSchema)
 		}

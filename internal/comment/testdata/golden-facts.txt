@@ -5793,7 +5793,7 @@ monthly-budget-not-decided	4450
 monthly-budget-not-decided	5.00
 monthly-budget-not-decided	8
 monthly-budget-not-decided	List-equivalent, not billed
-monthly-budget-not-decided	Monthly budget: the month to date comes only from a ledger, and this check has none, so the rule did not run.
+monthly-budget-not-decided	Monthly budget: this check read no total for this month's runs on pull requests (UTC), so the rule did not run.
 monthly-budget-not-decided	Not decided: the monthly budget could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
 monthly-budget-not-decided	USD 0.0000008
 monthly-budget-not-decided	USD 0.000136
@@ -5833,6 +5833,227 @@ monthly-budget-not-decided	`input_uncached`
 monthly-budget-not-decided	`output`
 monthly-budget-not-decided	`reasoning_output`
 monthly-budget-not-decided	| client-side estimate, can pass the cap |
+monthly-budget-over	0.0000008
+monthly-budget-over	0.000136
+monthly-budget-over	0.00015605
+monthly-budget-over	0.000436875
+monthly-budget-over	0.00089
+monthly-budget-over	0.001619725
+monthly-budget-over	0.01
+monthly-budget-over	0.10
+monthly-budget-over	0.125
+monthly-budget-over	0.20
+monthly-budget-over	0.50
+monthly-budget-over	121
+monthly-budget-over	15605
+monthly-budget-over	19
+monthly-budget-over	2026-12-23
+monthly-budget-over	272
+monthly-budget-over	3495
+monthly-budget-over	4.998380275
+monthly-budget-over	4450
+monthly-budget-over	5.00
+monthly-budget-over	7.00
+monthly-budget-over	7.50
+monthly-budget-over	8
+monthly-budget-over	List-equivalent, not billed
+monthly-budget-over	Over budget: this month's runs on pull requests (UTC) cost USD 7.50 at list (every basis together), over the USD 7.00 monthly budget.
+monthly-budget-over	USD 0.0000008
+monthly-budget-over	USD 0.000136
+monthly-budget-over	USD 0.00015605
+monthly-budget-over	USD 0.000436875
+monthly-budget-over	USD 0.00089
+monthly-budget-over	USD 0.001619725
+monthly-budget-over	USD 0.01
+monthly-budget-over	USD 0.10
+monthly-budget-over	USD 0.125
+monthly-budget-over	USD 0.20
+monthly-budget-over	USD 0.50
+monthly-budget-over	USD 4.998380275
+monthly-budget-over	USD 5.00
+monthly-budget-over	USD 7.00
+monthly-budget-over	USD 7.50
+monthly-budget-over	](https://app.costroid.com/?installation=github%3A58120394)
+monthly-budget-over	](https://docs.costroid.com/accuracy)
+monthly-budget-over	](https://docs.costroid.com/approval)
+monthly-budget-over	](https://docs.costroid.com/export)
+monthly-budget-over	](https://docs.costroid.com/policy)
+monthly-budget-over	](https://github.com/example/widgets/actions/runs/19203384756)
+monthly-budget-over	`0.4.9`
+monthly-budget-over	`9f2c6e1`
+monthly-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+monthly-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+monthly-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+monthly-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+monthly-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+monthly-budget-over	`anthropic:informational:cached_input_reported`
+monthly-budget-over	`anthropic:informational:reasoning_output`
+monthly-budget-over	`cache_read`
+monthly-budget-over	`cache_write_1h`
+monthly-budget-over	`cache_write_5m`
+monthly-budget-over	`cached_input_reported`
+monthly-budget-over	`claude-code`
+monthly-budget-over	`claude-haiku-5-5`
+monthly-budget-over	`costroid.yml`
+monthly-budget-over	`input_uncached`
+monthly-budget-over	`output`
+monthly-budget-over	`reasoning_output`
+monthly-budget-over	| client-side estimate, can pass the cap |
+monthly-budget-over-withheld	19
+monthly-budget-over-withheld	2026-12-23
+monthly-budget-over-withheld	List-equivalent, not billed
+monthly-budget-over-withheld	Over budget: this month's runs on pull requests (UTC) are over the monthly budget, priced at list. Amounts are withheld here.
+monthly-budget-over-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+monthly-budget-over-withheld	](https://docs.costroid.com/accuracy)
+monthly-budget-over-withheld	](https://docs.costroid.com/approval)
+monthly-budget-over-withheld	](https://docs.costroid.com/export)
+monthly-budget-over-withheld	](https://docs.costroid.com/policy)
+monthly-budget-over-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+monthly-budget-over-withheld	`0.4.9`
+monthly-budget-over-withheld	`9f2c6e1`
+monthly-budget-over-withheld	`cache_read`
+monthly-budget-over-withheld	`cache_write_1h`
+monthly-budget-over-withheld	`cache_write_5m`
+monthly-budget-over-withheld	`cached_input_reported`
+monthly-budget-over-withheld	`claude-code`
+monthly-budget-over-withheld	`claude-haiku-5-5`
+monthly-budget-over-withheld	`comment.show_cost: false`
+monthly-budget-over-withheld	`costroid.yml`
+monthly-budget-over-withheld	`input_uncached`
+monthly-budget-over-withheld	`output`
+monthly-budget-over-withheld	`reasoning_output`
+monthly-budget-over-withheld	| client-side estimate, can pass the cap |
+monthly-budget-read-in-part	0.0000008
+monthly-budget-read-in-part	0.000136
+monthly-budget-read-in-part	0.00015605
+monthly-budget-read-in-part	0.000436875
+monthly-budget-read-in-part	0.00089
+monthly-budget-read-in-part	0.001619725
+monthly-budget-read-in-part	0.01
+monthly-budget-read-in-part	0.10
+monthly-budget-read-in-part	0.125
+monthly-budget-read-in-part	0.20
+monthly-budget-read-in-part	0.50
+monthly-budget-read-in-part	121
+monthly-budget-read-in-part	15605
+monthly-budget-read-in-part	19
+monthly-budget-read-in-part	2026-12-23
+monthly-budget-read-in-part	272
+monthly-budget-read-in-part	3495
+monthly-budget-read-in-part	4.998380275
+monthly-budget-read-in-part	4450
+monthly-budget-read-in-part	5.00
+monthly-budget-read-in-part	6.50
+monthly-budget-read-in-part	7.00
+monthly-budget-read-in-part	8
+monthly-budget-read-in-part	List-equivalent, not billed
+monthly-budget-read-in-part	Monthly budget: at least USD 6.50 at list (every basis together) over this month's runs on pull requests (UTC) is within the USD 7.00 budget, but part of the month could not be read, so this rule cannot pass.
+monthly-budget-read-in-part	Not decided: part of the month could not be read, so the monthly budget could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+monthly-budget-read-in-part	USD 0.0000008
+monthly-budget-read-in-part	USD 0.000136
+monthly-budget-read-in-part	USD 0.00015605
+monthly-budget-read-in-part	USD 0.000436875
+monthly-budget-read-in-part	USD 0.00089
+monthly-budget-read-in-part	USD 0.001619725
+monthly-budget-read-in-part	USD 0.01
+monthly-budget-read-in-part	USD 0.10
+monthly-budget-read-in-part	USD 0.125
+monthly-budget-read-in-part	USD 0.20
+monthly-budget-read-in-part	USD 0.50
+monthly-budget-read-in-part	USD 4.998380275
+monthly-budget-read-in-part	USD 5.00
+monthly-budget-read-in-part	USD 6.50
+monthly-budget-read-in-part	USD 7.00
+monthly-budget-read-in-part	](https://app.costroid.com/?installation=github%3A58120394)
+monthly-budget-read-in-part	](https://docs.costroid.com/accuracy)
+monthly-budget-read-in-part	](https://docs.costroid.com/export)
+monthly-budget-read-in-part	](https://docs.costroid.com/policy)
+monthly-budget-read-in-part	](https://github.com/example/widgets/actions/runs/19203384756)
+monthly-budget-read-in-part	`0.4.9`
+monthly-budget-read-in-part	`9f2c6e1`
+monthly-budget-read-in-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+monthly-budget-read-in-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+monthly-budget-read-in-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+monthly-budget-read-in-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+monthly-budget-read-in-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+monthly-budget-read-in-part	`anthropic:informational:cached_input_reported`
+monthly-budget-read-in-part	`anthropic:informational:reasoning_output`
+monthly-budget-read-in-part	`cache_read`
+monthly-budget-read-in-part	`cache_write_1h`
+monthly-budget-read-in-part	`cache_write_5m`
+monthly-budget-read-in-part	`cached_input_reported`
+monthly-budget-read-in-part	`claude-code`
+monthly-budget-read-in-part	`claude-haiku-5-5`
+monthly-budget-read-in-part	`costroid.yml`
+monthly-budget-read-in-part	`input_uncached`
+monthly-budget-read-in-part	`output`
+monthly-budget-read-in-part	`reasoning_output`
+monthly-budget-read-in-part	| client-side estimate, can pass the cap |
+monthly-budget-within	0.0000008
+monthly-budget-within	0.000136
+monthly-budget-within	0.00015605
+monthly-budget-within	0.000436875
+monthly-budget-within	0.00089
+monthly-budget-within	0.001619725
+monthly-budget-within	0.01
+monthly-budget-within	0.10
+monthly-budget-within	0.125
+monthly-budget-within	0.20
+monthly-budget-within	0.50
+monthly-budget-within	121
+monthly-budget-within	15605
+monthly-budget-within	19
+monthly-budget-within	2026-12-23
+monthly-budget-within	272
+monthly-budget-within	3495
+monthly-budget-within	4.998380275
+monthly-budget-within	4450
+monthly-budget-within	5.00
+monthly-budget-within	6.50
+monthly-budget-within	7.00
+monthly-budget-within	8
+monthly-budget-within	List-equivalent, not billed
+monthly-budget-within	USD 0.0000008
+monthly-budget-within	USD 0.000136
+monthly-budget-within	USD 0.00015605
+monthly-budget-within	USD 0.000436875
+monthly-budget-within	USD 0.00089
+monthly-budget-within	USD 0.001619725
+monthly-budget-within	USD 0.01
+monthly-budget-within	USD 0.10
+monthly-budget-within	USD 0.125
+monthly-budget-within	USD 0.20
+monthly-budget-within	USD 0.50
+monthly-budget-within	USD 4.998380275
+monthly-budget-within	USD 5.00
+monthly-budget-within	USD 6.50
+monthly-budget-within	USD 7.00
+monthly-budget-within	Within budget, by the job's own figures: this month's runs on pull requests (UTC) cost USD 6.50 at list (every basis together) of the USD 7.00 monthly budget. Nothing outside the job checked the figures, so the check is neutral.
+monthly-budget-within	](https://app.costroid.com/?installation=github%3A58120394)
+monthly-budget-within	](https://docs.costroid.com/accuracy)
+monthly-budget-within	](https://docs.costroid.com/export)
+monthly-budget-within	](https://docs.costroid.com/policy)
+monthly-budget-within	](https://github.com/example/widgets/actions/runs/19203384756)
+monthly-budget-within	`0.4.9`
+monthly-budget-within	`9f2c6e1`
+monthly-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+monthly-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+monthly-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+monthly-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+monthly-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+monthly-budget-within	`anthropic:informational:cached_input_reported`
+monthly-budget-within	`anthropic:informational:reasoning_output`
+monthly-budget-within	`cache_read`
+monthly-budget-within	`cache_write_1h`
+monthly-budget-within	`cache_write_5m`
+monthly-budget-within	`cached_input_reported`
+monthly-budget-within	`claude-code`
+monthly-budget-within	`claude-haiku-5-5`
+monthly-budget-within	`costroid.yml`
+monthly-budget-within	`input_uncached`
+monthly-budget-within	`output`
+monthly-budget-within	`reasoning_output`
+monthly-budget-within	| client-side estimate, can pass the cap |
 neutral-shown	0.0000008
 neutral-shown	0.000136
 neutral-shown	0.00015605

@@ -283,6 +283,9 @@ type Input struct {
 	// Lifetime is the pull request's total, nil off a pull request. It is
 	// withheld with the amounts.
 	Lifetime *Lifetime
+	// Month is the month's total that the next report starts from, nil when
+	// there is none to keep. It is withheld with the amounts.
+	Month *BlockMonth
 	// AgentStated is the agent's own figure for the run, in its own unit, nil
 	// when it states none. It is shown on a line of its own, never added to
 	// an amount, and withheld with the amounts. A unit or a source outside the

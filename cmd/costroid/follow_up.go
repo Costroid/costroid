@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Costroid/costroid/internal/accuracy"
 	"github.com/Costroid/costroid/internal/catalog"
@@ -329,6 +330,7 @@ func postFollowUp(ctx context.Context, host scm.Reporter, pull pullContext, work
 		},
 		rows:    rows,
 		state:   input.State,
+		at:      time.Now(),
 		offHead: true,
 	}, stderr)
 	if fork {

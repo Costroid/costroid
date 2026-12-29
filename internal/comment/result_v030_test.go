@@ -53,7 +53,7 @@ func TestResultV030SchemaCopyMatchesItsDigest(t *testing.T) {
 		code   []string
 		schema schemaKeys
 	}{
-		"the object":                   {jsonKeys(reflect.TypeFor[Block]()), document.schemaKeys},
+		"the object":                   {keysBeforeV033(), document.schemaKeys},
 		"what the estimates leave":     {jsonKeys(reflect.TypeFor[BlockLeftOut]()), document.Defs["leftOut"]},
 		"a deployment":                 {jsonKeys(reflect.TypeFor[focusfile.Deployment]()), document.Defs["deployment"]},
 		"a release without its values": {release, document.Defs["valuesNotRead"]},

@@ -2,6 +2,19 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.77 (2026-12-30)
+
+### Before you move the pin
+
+- `policy.monthly_budget_usd` is answered. A repository that set it had a rule that never ran, and now a pull request fails once the month's runs pass the amount. The month's total then stands in every check and comment, which everybody can read on a public repository.
+
+### Added
+
+- `monthly_budget` answers on a GitHub pull request with no server. The report adds up the month's runs on every pull request of the repository, this run included, from the check runs that earlier reports posted. Over the budget it warns during the warn-only period, then fails. Within it, the check stays neutral, because the agent's own job wrote the figures. A month that cannot be read whole never passes, and still fails when what was read is over. [`docs/policy.md`](docs/policy.md#the-monthly-budget) says what counts, how much is read and what can be missed.
+- The result object is `costroid.result/0.33` when it states a month: `month` holds the total up to a check run, so that the next report reads only what came after.
+- `costroid policy --month` reads the month's result objects from a file.
+- `costroid init` writes `monthly_budget_usd` into `costroid.yml` again, commented out.
+
 ## 1.0.0-alpha.76 (2026-12-29)
 
 ### Before you move the pin

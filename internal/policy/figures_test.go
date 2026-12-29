@@ -177,7 +177,7 @@ func TestADemotionIsKeptOnlyWhenItMoved(t *testing.T) {
 func TestABaselineIsAnAmountALedgerHolds(t *testing.T) {
 	below := decimal.Decimal{}.Sub(decimal.MustParse("0.01"))
 	for text, held := range map[string]bool{"0": true, "99999999999999999999999999.999999999999": true, "100000000000000000000000000": false, "0.0000000000001": false} {
-		if got := holdable(decimal.MustParse(text)); got != held {
+		if got := Holdable(decimal.MustParse(text)); got != held {
 			t.Errorf("%s is held: %t, want %t", text, got, held)
 		}
 	}

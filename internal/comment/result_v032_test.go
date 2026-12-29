@@ -52,7 +52,7 @@ func TestResultV032SchemaCopyMatchesItsDigest(t *testing.T) {
 		code   []string
 		schema schemaKeys
 	}{
-		"the object":                {jsonKeys(reflect.TypeFor[Block]()), document.schemaKeys},
+		"the object":                {keysBeforeV033(), document.schemaKeys},
 		"what the estimates leave":  {jsonKeys(reflect.TypeFor[BlockLeftOut]()), document.Defs["leftOut"]},
 		"what no price matched":     {jsonKeys(reflect.TypeFor[BlockNoPrice]()), document.Defs["noPrice"]},
 		"a part that none matched":  {named, document.Defs["partWithNoPrice"]},

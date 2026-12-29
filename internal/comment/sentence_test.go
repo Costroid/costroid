@@ -184,6 +184,7 @@ func TestVerdictSentenceFitsTheStatusLimit(t *testing.T) {
 	}{
 		{policy.Fail, policy.ReasonOverLimit, nil}, {policy.Warn, policy.ReasonOverLimit, nil}, {policy.Pass, policy.ReasonWithinLimit, nil},
 		{policy.Unproven, policy.ReasonUnverifiedRows, nil}, {policy.Unproven, policy.ReasonNoLedger, nil}, {policy.Unproven, policy.ReasonNoBaseline, nil},
+		{policy.Unproven, policy.ReasonMonthInPart, nil}, {policy.Unproven, policy.ReasonNoMonth, nil},
 		{policy.Warn, policy.ReasonOverLimit, demotion},
 	}
 	// A figure is a sum of rows, and so are a pull request's total and a
@@ -199,7 +200,7 @@ func TestVerdictSentenceFitsTheStatusLimit(t *testing.T) {
 				result := policy.Result{
 					Rule: rule, Outcome: outcome.outcome, Reason: outcome.reason, LimitUSD: limit, CostUSD: sum, BaselineUSD: sum,
 					LimitPercent: strings.Repeat("9", 40), Models: []string{"a", "b"}, P95USD: sum, LimitFactor: "9999.999999999999", BaselineRuns: &runs,
-					Demoted: outcome.demoted,
+					Demoted: outcome.demoted, InPart: rule == policy.RuleMonthlyBudget,
 				}
 				shown := worstCase(t, figures, result)
 				onGitLab, onFork := asGitLab(shown), shown.OnForkRows()
@@ -218,7 +219,7 @@ func TestVerdictSentenceFitsTheStatusLimit(t *testing.T) {
 						t.Errorf("%s %s over %d figures: the cut dropped the state: %s", rule, outcome.outcome, figures, sentence)
 					}
 					first, basis := "XAA "+sum+" at list (List-equivalent, not billed)", "priced at list (List-equivalent, not billed)"
-					if strings.Contains(sentence, " request's runs") {
+					if strings.Contains(sentence, " request's runs") || strings.Contains(sentence, "this month's runs") {
 						first, basis = "USD "+sum+" at list (every basis together)", "priced at list"
 					}
 					names := strings.Contains(sentence, first)

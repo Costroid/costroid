@@ -268,8 +268,7 @@ func TestInitRefusesARecipeThatBreaksARule(t *testing.T) {
 }
 
 // TestInitConfigNamesEverySchemaKey holds the costroid.yml init writes to the
-// schema: every key a rule or the comment reads, at its depth, commented out,
-// and no key whose rule reads a figure no check receives.
+// schema: every key a rule or the comment reads, at its depth, commented out.
 func TestInitConfigNamesEverySchemaKey(t *testing.T) {
 	settings, err := commentedConfig(releaseBuildPin, nil)
 	if err != nil {
@@ -280,31 +279,22 @@ func TestInitConfigNamesEverySchemaKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	count := 0
-	var walk func(node map[string]any, path string, depth int)
-	walk = func(node map[string]any, path string, depth int) {
+	var walk func(node map[string]any, depth int)
+	walk = func(node map[string]any, depth int) {
 		properties, _ := node["properties"].(map[string]any)
 		for name, child := range properties {
 			if depth == 0 && slices.Contains(reservedKeys, name) {
 				continue
 			}
 			line := "\n# " + strings.Repeat("  ", depth) + name + ":"
-			if slices.Contains(unreadKeys, path+name) {
-				if strings.Contains(string(settings), line) {
-					t.Errorf("costroid.yml names %s, which no check reads yet", path+name)
-				}
-				continue
-			}
 			count++
 			if !strings.Contains(string(settings), line) {
 				t.Errorf("costroid.yml lacks %q", line)
 			}
-			walk(child.(map[string]any), path+name+".", depth+1)
+			walk(child.(map[string]any), depth+1)
 		}
 	}
-	walk(schema, "", 0)
-	if strings.Contains(string(settings), "monthly_budget_usd") {
-		t.Error("costroid.yml names policy.monthly_budget_usd, whose rule reads a month to date no check receives")
-	}
+	walk(schema, 0)
 	if count < 10 {
 		t.Fatalf("read %d keys from the schema", count)
 	}

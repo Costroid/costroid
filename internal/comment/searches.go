@@ -238,7 +238,9 @@ func (s Searches) took(cost, limit decimal.Decimal) bool {
 func (s Searches) broke(result policy.Result) bool {
 	cost, err := decimal.Parse(result.CostUSD)
 	limit, held := costLimit(result)
-	return broken(result) && err == nil && held && s.took(cost, limit)
+	// A total that leaves something out says nothing of what it was without
+	// the searches.
+	return broken(result) && !result.InPart && err == nil && held && s.took(cost, limit)
 }
 
 // costLimit is the amount a rule let a cost reach: the one it states, or what
@@ -256,7 +258,7 @@ func costLimit(result policy.Result) (decimal.Decimal, bool) {
 		return amounts, true
 	}
 	switch result.Rule {
-	case policy.RuleRunBudget, policy.RuleRunCostThreshold, policy.RulePullRequestBudget:
+	case policy.RuleRunBudget, policy.RuleRunCostThreshold, policy.RulePullRequestBudget, policy.RuleMonthlyBudget:
 		if of, ok := parsed(result.LimitUSD); ok {
 			return of[0], true
 		}
