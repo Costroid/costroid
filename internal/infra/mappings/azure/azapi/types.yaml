@@ -1920,7 +1920,7 @@ types:
       - when: {properties.containerType: stated}
         reason: it is a container of a kind other than a storage account's, which is not read yet
     settings:
-      recovery_vault_name: {parent: true}
+      recovery_vault_name: {parent: true, to: azurerm_recovery_services_vault}
   Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers/protectedItems:
     kinds:
       - {as: azurerm_backup_protected_vm, when: {properties.protectedItemType: [Microsoft.Compute/virtualMachines, AzureIaaSVMProtectedItem]}}
@@ -1928,7 +1928,7 @@ types:
       - when: {properties.protectedItemType: stated}
         reason: it protects something other than a VM or a file share, whose price is not read yet
     settings:
-      recovery_vault_name: {parent: true}
+      recovery_vault_name: {parent: true, to: azurerm_recovery_services_vault}
   Microsoft.RecoveryServices/vaults/backupPolicies:
     as: azurerm_backup_policy_vm
   Microsoft.RecoveryServices/vaults/backupResourceGuardProxies:

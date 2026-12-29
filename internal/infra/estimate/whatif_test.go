@@ -177,3 +177,42 @@ func TestTheTwoFormsOfAWhatIfReadAlike(t *testing.T) {
 		t.Errorf("the untouched resource is not counted: %v", err)
 	}
 }
+
+// TestABackupOfAWhatIfReadsItsVault prices the backups of a VM in a vault
+// the deployment makes. The redundancy of the vault is in the name of their
+// price, and only the vault states it.
+func TestABackupOfAWhatIfReadsItsVault(t *testing.T) {
+	f := newFixture(t)
+	const vault = whatIfGroup + "/providers/Microsoft.RecoveryServices/vaults/safe"
+	create := func(id, name, properties string) string {
+		return fmt.Sprintf(`{"changeType": "Create", "resourceId": %q, "symbolicName": %q, "after": {"id": %q, "location": "westeurope", "properties": %s}}`, id, name, id, properties)
+	}
+	const items = "/backupFabrics/Azure/protectionContainers/"
+	file, err := usage.Parse([]byte(`version: 1
+resources:
+  azurerm_backup_protected_vm: {protected_gb: 100, backup_gb: 200}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for redundancy, name := range map[string]string{"LocallyRedundant": "LRS", "GeoRedundant": "GRS"} {
+		result := estimateOf(t, f, whatIf(
+			create(vault, "safe", fmt.Sprintf(`{"redundancySettings": {"standardTierStorageRedundancy": %q, "crossRegionRestore": "Disabled"}}`, redundancy)),
+			create(vault+items+"iaasvmcontainer;web/protectedItems/vm;web", "web", `{"protectedItemType": "Microsoft.Compute/virtualMachines"}`),
+		), file)
+		found := false
+		for _, resource := range result.Resources {
+			for _, part := range resource.After {
+				if part.Component == "backup storage" {
+					found = true
+					if part.Quantity.String() != "200" || !strings.Contains(part.SkuPriceID, "Standard "+name+" Data Stored") {
+						t.Errorf("%s: %+v", redundancy, part)
+					}
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: no price of the backups: %s", redundancy, summary(result))
+		}
+	}
+}
