@@ -1,22 +1,36 @@
 VERSION ?= dev
 COMMIT ?= $(shell git rev-parse HEAD 2>/dev/null)
-# What one package's tests may take. go test stops them after 10 minutes unless
-# told, and cmd/costroid takes 6 to 10 on a runner of 4 cores.
+# What one process of a package's tests may take.
 TEST_TIMEOUT ?= 20m
+# The two packages whose tests take as long as all the others together. ci runs
+# them on a machine of their own.
+COMMAND = github.com/Costroid/costroid/cmd/costroid
+ESTIMATE = github.com/Costroid/costroid/internal/infra/estimate
 GOFILES_CHECK = test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
 
-.PHONY: check test check-short bench-view bench-ingest fuzz fixture build image notice pin e2e e2e-bite lint lint-vulnerabilities lint-shell lint-workflows lint-deadcode
+.PHONY: check test test-static test-long test-rest check-short bench-view bench-ingest fuzz fixture build image notice pin e2e e2e-bite lint lint-vulnerabilities lint-shell lint-workflows lint-deadcode
 
 # Runs everything, with Postgres in Docker. A missing Docker fails this target.
 check: test
 	$(MAKE) bench-view
 
 # Runs check without the timing gate, which CI runs as a job of its own.
-test:
+test: test-static test-long test-rest
+
+test-static:
 	@$(GOFILES_CHECK)
 	go vet -tags e2e ./...
 	staticcheck -tags e2e ./...
-	go test -count=1 -timeout $(TEST_TIMEOUT) ./...
+
+# The command's tests run one after another in a process, so testparts runs
+# several. Those of the estimate use every core by themselves.
+test-long:
+	go run ./scripts/testparts -timeout $(TEST_TIMEOUT) $(COMMAND)
+	go test -count=1 -timeout $(TEST_TIMEOUT) $(ESTIMATE)
+
+# Every package but the two of test-long.
+test-rest:
+	go run ./scripts/testparts -except $(COMMAND),$(ESTIMATE) -timeout $(TEST_TIMEOUT) ./...
 
 # Runs everything that needs no Docker.
 check-short:
@@ -89,7 +103,7 @@ image:
 # Brings the Compose stack up, walks the recorded run through every step and
 # tears it down. It needs Docker, and it stays out of check.
 e2e:
-	go test -tags e2e -count=1 -timeout 15m ./e2e
+	go test -tags e2e -count=1 -v -timeout 15m ./e2e
 
 .PHONY: install-walk
 

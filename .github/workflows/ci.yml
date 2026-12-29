@@ -13,7 +13,14 @@ env:
   HELM_VERSION: v4.3.1
 
 jobs:
-  check:
+  # The tests of the command and of the infrastructure estimate take as long as
+  # all the others together, so the checks run on two machines. make test is
+  # both parts.
+  check-part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [long, rest]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -27,32 +34,54 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: ${{ env.GO_VERSION }}
+      - name: Run the tests of the two long packages
+        if: matrix.part == 'long'
+        run: make test-long
       - name: Install staticcheck
+        if: matrix.part == 'rest'
         run: go install "honnef.co/go/tools/cmd/staticcheck@$STATICCHECK_VERSION"
-      - name: Run the checks
-        run: make test
+      - name: Run the static checks and the tests of every other package
+        if: matrix.part == 'rest'
+        run: make test-static test-rest
       # A branch can hold releases that are not out yet. The log names them.
       - name: Name the releases that wait for their tags
+        if: matrix.part == 'rest'
         run: go test -count=1 -v -run '^TestChangelogMatchesTags$' ./internal/recipelint
       - name: Lint the recipes
+        if: matrix.part == 'rest'
         run: go run ./cmd/costroid lint-recipes recipes action/action.yml
       - name: Validate an example configuration
+        if: matrix.part == 'rest'
         run: |
           printf 'comment:\n  show_cost: false\n' > costroid.yml
           go run ./cmd/costroid validate costroid.yml
 
+  check:
+    needs: check-part
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every part passed
+        env:
+          RESULT: ${{ needs.check-part.result }}
+        run: |
+          echo "The parts ended with: $RESULT"
+          [ "$RESULT" = success ]
+
   # The tests of the infrastructure estimate and those of the command each take
-  # as long under the race detector as all the others together, so each has a
-  # runner of its own. The command's passed the 25 minutes a package has, so
-  # they are split by the first letter of a test's name. The second half skips
-  # the pattern that the first half runs, so no test is in neither.
+  # longer under the race detector than all the others together, so each has two
+  # machines. testparts gives a machine every second test, and fails when one of
+  # them did not run. The command's tests run one after another in a process, so
+  # it starts several. Those of the estimate use every core by themselves.
   race-part:
     strategy:
       fail-fast: false
       matrix:
-        part: [estimate, command-1, command-2, rest]
+        part: [command-1, command-2, estimate-1, estimate-2, rest]
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -63,27 +92,17 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
       - name: Run the tests under the race detector
-        # The race detector slows internal/run's property test past Go's
-        # 10-minute default; it reads every recording line by line.
         env:
           PART: ${{ matrix.part }}
         run: |
           estimate=github.com/Costroid/costroid/internal/infra/estimate
           command=github.com/Costroid/costroid/cmd/costroid
-          half='^Test[A-E]'
-          select=()
+          raced() { go run ./scripts/testparts -race -short -timeout 25m "$@"; }
           case $PART in
-            estimate) packages=$estimate ;;
-            command-1) packages=$command select=(-run "$half") ;;
-            command-2) packages=$command select=(-skip "$half") ;;
-            rest)
-              all=$(go list ./...)
-              packages=$(grep -vxF -e "$estimate" -e "$command" <<<"$all")
-              [ "$(wc -l <<<"$packages")" -eq "$(($(wc -l <<<"$all") - 2))" ]
-              ;;
+            command-*) raced -part "${PART#*-}/2" "$command" ;;
+            estimate-*) raced -processes 1 -part "${PART#*-}/2" "$estimate" ;;
+            rest) raced -except "$command,$estimate" ./... ;;
           esac
-          # shellcheck disable=SC2086 # one argument for each package
-          go test -short -race -count=1 -timeout 25m "${select[@]}" $packages
 
   race:
     needs: race-part
@@ -99,8 +118,8 @@ jobs:
           echo "The parts ended with: $RESULT"
           [ "$RESULT" = success ]
 
-  # A price shard must be the same bytes on every architecture. The check job
-  # runs this test on amd64 inside make test; this job runs it on arm64. Both
+  # A price shard must be the same bytes on every architecture. The check-part
+  # jobs run these tests on amd64; this job runs it on arm64. Both
   # hold the shards to the same kept hashes.
   price-shards-arm64:
     runs-on: ubuntu-24.04-arm
