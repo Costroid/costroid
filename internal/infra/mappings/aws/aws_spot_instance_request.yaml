@@ -116,6 +116,10 @@ sources:
     retrieved: 2026-12-29
     for: an instance that states no tenancy takes that of its VPC
     quote: "For `dedicated`, instances are launched as dedicated tenancy instances by default."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html
+    retrieved: 2026-12-29
+    for: an instance that asks for shared hardware does not get it in a VPC of dedicated tenancy
+    quote: "so that all instances in the VPC run as Dedicated Instances"
 usage:
   spot_price_percent:
     kind: number
@@ -202,9 +206,11 @@ let:
   volume_throughput_or_included: 'attr("ebs_block_device[each].throughput", 125)'
   volume_throughput: 'attr("ebs_block_device[each].throughput")'
   # The fee of a Region is counted once among all that need it.
-  # What states no tenancy takes that of its VPC.
+  # What states no tenancy takes that of its VPC, and so does what asks for
+  # shared hardware: a VPC of dedicated tenancy has none.
   of_vpc: 'ref_state("subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" ? ref_attr("subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") : "default"'
-  tenancy: attr("tenancy", of_vpc)
+  asked_tenancy: attr("tenancy", of_vpc)
+  tenancy: 'asked_tenancy == "default" ? of_vpc : asked_tenancy'
   fee_group: 'tenancy == "dedicated" ? "dedicated" : ""'
 # An instance that states no zone runs in that of its subnet.
 location: 'known("availability_zone") || known_later("availability_zone") || !configured("subnet_id") ? location("availability_zone") : location_of_subnets("subnet_id")'

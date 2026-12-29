@@ -110,6 +110,60 @@ resource "aws_spot_fleet_request" "alone" {
   }
 }
 
+# These ask for shared hardware too, and get none.
+resource "aws_instance" "shared" {
+  ami           = "ami-0123456789abcdef0"
+  instance_type = "m7i.large"
+  subnet_id     = aws_subnet.third.id
+  tenancy       = "default"
+}
+
+resource "aws_spot_instance_request" "shared" {
+  ami           = "ami-0123456789abcdef0"
+  instance_type = "m7i.large"
+  subnet_id     = aws_subnet.third.id
+  tenancy       = "default"
+}
+
+resource "aws_spot_fleet_request" "shared" {
+  iam_fleet_role  = "arn:aws:iam::123456789012:role/fleet"
+  target_capacity = 2
+
+  launch_specification {
+    ami               = "ami-0123456789abcdef0"
+    instance_type     = "m7i.large"
+    placement_tenancy = "default"
+    subnet_id         = aws_subnet.third.id
+  }
+}
+
+resource "aws_launch_template" "shared" {
+  image_id      = "ami-0123456789abcdef0"
+  instance_type = "m7i.large"
+
+  placement {
+    tenancy = "default"
+  }
+}
+
+resource "aws_ec2_fleet" "shared" {
+  launch_template_config {
+    launch_template_specification {
+      launch_template_id = aws_launch_template.shared.id
+      version            = "1"
+    }
+
+    override {
+      subnet_id = aws_subnet.third.id
+    }
+  }
+
+  target_capacity_specification {
+    default_target_capacity_type = "on-demand"
+    total_target_capacity        = 2
+  }
+}
+
 # The rest are priced as on shared hardware, and say so.
 resource "aws_batch_compute_environment" "alone" {
   name = "alone"

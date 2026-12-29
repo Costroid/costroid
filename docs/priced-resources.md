@@ -746,7 +746,7 @@ A plan reads the image of today. Where a change moves to a newer image, the plan
 
 ## The Region fee of Dedicated Instances
 
-An `aws_instance`, `aws_spot_instance_request`, `aws_ec2_fleet` or `aws_spot_fleet_request` that states no tenancy has that of its VPC. In a VPC of the plan with `instance_tenancy = "dedicated"` it is priced as a Dedicated Instance. So are the instances of an `aws_autoscaling_group` whose subnets are in such a VPC, whatever its template or launch configuration asks for, unless that is a Dedicated Host.
+An `aws_instance`, `aws_spot_instance_request`, `aws_ec2_fleet` or `aws_spot_fleet_request` that states no tenancy, or `default`, has that of its VPC. In a VPC of the plan with `instance_tenancy = "dedicated"` it is priced as a Dedicated Instance. So are the instances of an `aws_autoscaling_group` whose subnets are in such a VPC, whatever its template or launch configuration asks for, unless that is a Dedicated Host.
 
 The nodes of an EKS node group and of EKS Auto Mode, and the instances of AWS Batch, Amazon EMR, Elastic Beanstalk and a Lambda capacity provider, are priced as on shared hardware. In a VPC of dedicated tenancy they cost more, and the estimate names it as `dedicated tenancy` among what it leaves out.
 

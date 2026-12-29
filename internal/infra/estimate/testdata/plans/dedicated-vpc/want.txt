@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 10637.34
+month 2026-12, 744 hours; before 0, after 11306.94
 aws_autoscaling_group.alone
   after compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
   after dedicated region fee: 744 Hours x 1.5 USD = 1116 USD, EUC1SKU0091.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
@@ -26,6 +26,11 @@ aws_batch_compute_environment.alone
   left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
   left out dedicated tenancy: The instances run as Dedicated Instances, as their VPC or their launch template asks for it. They are priced as on shared hardware, which costs less, and AWS's hourly fee for a Region with Dedicated Instances is left out.
 aws_ec2_fleet.alone
+  after compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  priced on aws_autoscaling_group.alone, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_ec2_fleet.shared
   after compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
@@ -80,6 +85,12 @@ aws_emr_instance_group.alone
   after root volumes: 30 GB-Months x 0.08 USD = 2.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
   left out dedicated tenancy: The instances run as Dedicated Instances, as their VPC is of dedicated tenancy. They are priced as on shared hardware, which costs less, and AWS's hourly fee for a Region with Dedicated Instances is left out.
+aws_instance.shared
+  after compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  priced on aws_autoscaling_group.alone, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
 aws_lambda_capacity_provider.alone
   after compute: 100 Hours x 0.1 USD = 10 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 100, from the usage file's aws_lambda_capacity_provider.alone
   after management fee: 100 Hours x 0.2422 USD = 24.22 USD, LEPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 100, from the usage file's aws_lambda_capacity_provider.alone
@@ -90,11 +101,26 @@ aws_launch_configuration.shared
   free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
 aws_launch_template.plain
   priced on aws_autoscaling_group.alone, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+aws_launch_template.shared
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
 aws_spot_fleet_request.alone
   after spot compute: 2232 Hours x 0.15 USD = 334.8 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
   left out root volume: root_volume_type is not set in the usage file, and the price depends on it
   note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  priced on aws_autoscaling_group.alone, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_spot_fleet_request.shared
+  after spot compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  priced on aws_autoscaling_group.alone, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_spot_instance_request.shared
+  after spot compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
   priced on aws_autoscaling_group.alone, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
 aws_subnet.alone[0]
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

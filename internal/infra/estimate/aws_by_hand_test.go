@@ -55,6 +55,11 @@ func TestAWSsChargesByHand(t *testing.T) {
 			"aws_autoscaling_group.configured": "111.6",
 			"aws_ec2_fleet.alone":              "223.2",
 			"aws_spot_fleet_request.alone":     "334.8",
+			// The same for those that ask for shared hardware.
+			"aws_instance.shared":              "111.6",
+			"aws_spot_instance_request.shared": "111.6",
+			"aws_ec2_fleet.shared":             "223.2",
+			"aws_spot_fleet_request.shared":    "223.2",
 		},
 	} {
 		dir := filepath.Join("testdata", "plans", golden)
@@ -107,6 +112,33 @@ func TestWhatRunsInADedicatedVPCSaysSo(t *testing.T) {
 	for _, part := range resourceOf(t, result, "aws_autoscaling_group.main").After {
 		if part.Component == "dedicated region fee" {
 			t.Error("a group in a VPC of the usual kind pays the fee of Dedicated Instances")
+		}
+	}
+}
+
+// TestATemplateOfSharedHardwareGetsNoneInADedicatedVPC prices an instance whose
+// launch template states the tenancy, in a VPC of the usual kind and in one of
+// dedicated tenancy: 744 hours of an m7i.large at 0.1 and at 0.15.
+func TestATemplateOfSharedHardwareGetsNoneInADedicatedVPC(t *testing.T) {
+	f := newFixture(t)
+	for tenancy, want := range map[string]string{"default": "74.4", "dedicated": "111.6"} {
+		result := estimateOf(t, f, planText(
+			planning{"aws_vpc.main", "create", "", `{"instance_tenancy": "` + tenancy + `"}`, `{"id": true}`, `{"instance_tenancy": {}}`},
+			planning{"aws_subnet.main", "create", "", `{"availability_zone": "eu-central-1a"}`, `{"id": true, "vpc_id": true}`, `{"vpc_id": {"references": ["aws_vpc.main.id", "aws_vpc.main"]}}`},
+			planning{"aws_launch_template.main", "create", "", `{"instance_type": "m7i.large", "placement": [{"tenancy": "default"}]}`, `{"id": true, "latest_version": true}`, `{"instance_type": {}}`},
+			planning{"aws_instance.main", "create", "", `{"launch_template": [{"version": "$Latest"}]}`, `{"id": true, "subnet_id": true, "tenancy": true, "launch_template": [{"id": true}]}`,
+				`{"subnet_id": {"references": ["aws_subnet.main.id", "aws_subnet.main"]}, "launch_template": [{"id": {"references": ["aws_launch_template.main.id", "aws_launch_template.main"]}, "version": {}}]}`},
+		), &usage.File{})
+		found := false
+		for _, part := range resourceOf(t, result, "aws_instance.main").After {
+			if part.Component == "compute" {
+				if found = true; part.Cost.String() != want {
+					t.Errorf("in a VPC of tenancy %s the instance costs %s a month, want %s", tenancy, part.Cost, want)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("in a VPC of tenancy %s the instance has no price: %v", tenancy, leftOutOf(resourceOf(t, result, "aws_instance.main")))
 		}
 	}
 }

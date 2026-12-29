@@ -40,6 +40,10 @@ sources:
     retrieved: 2026-12-29
     for: an instance that states no tenancy takes that of its VPC
     quote: "For `dedicated`, instances are launched as dedicated tenancy instances by default."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html
+    retrieved: 2026-12-29
+    for: an instance that asks for shared hardware does not get it in a VPC of dedicated tenancy
+    quote: "so that all instances in the VPC run as Dedicated Instances"
   - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-central-1/index.csv
     retrieved: 2026-12-25
     for: the fee of Dedicated Instances, once for each hour of a Region that runs any, on its own usage type
@@ -152,12 +156,13 @@ let:
   size_kept: '!from_spec && ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") != "known" && !ref_known_later("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") && beneath.size() > 0'
   iops_kept: 'same_type && ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") != "known" && !ref_known_later("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
   throughput_kept: 'same_type && ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") != "known" && !ref_known_later("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
-  # What states no tenancy takes that of its VPC.
+  # What states no tenancy takes that of its VPC, and so does what asks for
+  # shared hardware: a VPC of dedicated tenancy has none.
   of_vpc: 'ref_state("launch_specification[].subnet_id > aws_subnet.vpc_id or launch_template_config[].overrides[].subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" ? ref_attr("launch_specification[].subnet_id > aws_subnet.vpc_id or launch_template_config[].overrides[].subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") : "default"'
-  tenancies: 'values("launch_specification[].placement_tenancy").map(t, t == "" ? of_vpc : string(t))'
+  tenancies: 'values("launch_specification[].placement_tenancy").map(t, string(t) in ["", "default"] ? of_vpc : string(t))'
   one_tenancy: 'tenancies.all(t, t == tenancies[0])'
-  asked_tenancy: 'from_spec ? (!one_tenancy ? "default" : tenancies.size() == specs.size() ? tenancies[0] : of_vpc) : ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "placement[0].tenancy") in ["unset", "unresolved"] ? of_vpc : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "placement[0].tenancy")'
-  tenancy: 'asked_tenancy == "" ? "default" : asked_tenancy'
+  asked_tenancy: 'from_spec ? (one_tenancy && tenancies.size() == specs.size() ? tenancies[0] : of_vpc) : ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "placement[0].tenancy") in ["unset", "unresolved"] ? of_vpc : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "placement[0].tenancy")'
+  tenancy: 'from_spec && !one_tenancy ? "default" : asked_tenancy in ["", "default"] ? of_vpc : asked_tenancy'
   # The fee of a Region is counted once among all that need it.
   fee_group: 'tenancy == "dedicated" && instances > 0 ? "dedicated" : ""'
 location: region()
