@@ -1,5 +1,4 @@
-// Package revert reads which merged pull requests a merged pull request says
-// it reverted, from the words that git, GitHub and GitLab write by
+// Package revert reads which merged pull requests another one says it reverts, from the words that git, GitHub and GitLab write by
 // themselves. It compares no code: what it finds is the pull request's own
 // word.
 package revert

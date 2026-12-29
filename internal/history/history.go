@@ -530,8 +530,6 @@ func Total(reports []Report) ([]comment.LifetimeFigure, error) {
 	for _, sum := range sums {
 		figures = append(figures, *sum)
 	}
-	slices.SortFunc(figures, func(a, b comment.LifetimeFigure) int {
-		return cmp.Or(cmp.Compare(a.Currency, b.Currency), cmp.Compare(a.Basis, b.Basis))
-	})
+	slices.SortFunc(figures, byCurrencyAndBasis)
 	return figures, nil
 }

@@ -325,6 +325,10 @@ type Input struct {
 	// and receipts in the result object, and nothing else reads it.
 	ReceiptsAsked bool
 	Receipt       *Receipt
+	// Reverted are the merged pull requests this one says it reverts, with
+	// what their own reports recorded. It is one line on the surfaces that
+	// show amounts, and nothing else reads it.
+	Reverted []Reverted
 	// Accuracy is the record of Costroid's own accuracy test the release
 	// carries, nil for none. On a report with figures, the folded details end
 	// on one line about it. No sentence, conclusion, output or block reads it.
@@ -685,6 +689,9 @@ type view struct {
 	// small figure of the run alone would mislead where most of the work is
 	// done elsewhere.
 	Receipt string
+	// Reverted says what the pull requests this one reverts cost, empty for
+	// none. It stands in the open, last under the run's own cost.
+	Reverted string
 	// Accuracy is the accuracy line, empty without a record or a figure. It
 	// is the last of the Details, and on a job summary that folds none, the
 	// summary's last line.
@@ -775,6 +782,7 @@ func (i Input) view() view {
 	result.PayLess = slices.Concat(i.cheaperParagraphs(shown), i.avoidableParagraphs(shown))
 	result.PayLessSummary = i.payLessSummary(len(result.PayLess))
 	result.Receipt = i.receiptLine(shown)
+	result.Reverted = i.revertedLine(shown)
 	if shown && i.capCheck().passed() {
 		result.PastCap = i.capLine()
 	}

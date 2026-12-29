@@ -44,6 +44,7 @@ func widestInput(t *testing.T) Input {
 		Sessions: 999999, FirstDay: "2026-11-18", LastDay: "2026-11-20",
 	})
 	input.Reconciliations = nil
+	input.Reverted = []Reverted{{PullRequest: 999999, AtLeast: true, Costs: []RevertedCost{{Currency: "USD", Cost: most}}}}
 	input.AgentStated = &adapter.Stated{Unit: "usd", Quantity: widestAmount, Source: "opencode"}
 	lifetime := &Lifetime{Capped: true, Unread: 9}
 	ledger := Ledger{

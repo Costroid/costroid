@@ -29,6 +29,9 @@ func (g *GitHub) MergedPull(ctx context.Context, number int) (MergedPull, bool, 
 		Number         int        `json:"number"`
 		MergedAt       *time.Time `json:"merged_at"`
 		MergeCommitSHA string     `json:"merge_commit_sha"`
+		Title          string     `json:"title"`
+		Body           *string    `json:"body"`
+		Head           headCommit `json:"head"`
 	}
 	err := g.do(ctx, http.MethodGet, g.repo("/pulls/"+strconv.Itoa(number)), nil, &answer)
 	if absent(err) || err == nil && answer.MergedAt == nil {
@@ -40,7 +43,10 @@ func (g *GitHub) MergedPull(ctx context.Context, number int) (MergedPull, bool, 
 	if answer.Number != number {
 		return MergedPull{}, false, fmt.Errorf("scm: the answer for pull request %d names number %d", number, answer.Number)
 	}
-	return MergedPull{Number: number, MergedAt: answer.MergedAt.UTC(), MergeCommitSHA: answer.MergeCommitSHA}, true, nil
+	return MergedPull{
+		Number: number, MergedAt: answer.MergedAt.UTC(), MergeCommitSHA: answer.MergeCommitSHA,
+		Title: answer.Title, Body: textOf(answer.Body), HeadSHA: answer.Head.SHA,
+	}, true, nil
 }
 
 // PullsWith is mergedPullsWith, with none for a commit GitHub does not know.
