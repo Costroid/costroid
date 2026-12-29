@@ -25,7 +25,7 @@ jobs:
       # Reads the pull request's head, author and reviews.
       pull-requests: read
     steps:
-      - uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
+      - uses: Costroid/costroid/action@9ba3c01397f5dbf33f9a87a3c9619e7453d32d55 # v1.0.0-alpha.76
         with:
           stage: install
       - name: Post the check with the approval

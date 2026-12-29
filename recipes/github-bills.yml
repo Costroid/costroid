@@ -51,7 +51,7 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             api.anthropic.com:443
             app.costroid.com:443
-      - uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
+      - uses: Costroid/costroid/action@9ba3c01397f5dbf33f9a87a3c9619e7453d32d55 # v1.0.0-alpha.76
         with:
           stage: install
       - name: Bring the bill
@@ -87,7 +87,7 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             api.openai.com:443
             app.costroid.com:443
-      - uses: Costroid/costroid/action@9da204980361fcdaea4560d56e445f6d05f60991 # v1.0.0-alpha.73
+      - uses: Costroid/costroid/action@9ba3c01397f5dbf33f9a87a3c9619e7453d32d55 # v1.0.0-alpha.76
         with:
           stage: install
       - name: Bring the bill
