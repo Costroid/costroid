@@ -340,7 +340,7 @@ func isHardenRunner(uses *yaml.Node) bool {
 }
 
 // blocks reports whether a harden-runner step is in block mode. An empty
-// policy is block, the default of the action's input at v2.22.3.
+// policy is block, the default of the action's input at v2.24.1.
 func blocks(with *yaml.Node) bool {
 	policy := scalarField(with, "egress-policy")
 	return policy == "" || policy == "block"
@@ -350,7 +350,7 @@ func blocks(with *yaml.Node) bool {
 // with its fix, or returns nil. Audit mode blocks no call. Block mode with no
 // list allows GitHub's own hosts alone. A line break in the list hides the
 // hosts on either side of it, because harden-runner's agent splits the list on
-// spaces alone (step-security/agent v0.18.0, config.go, parseEndpoints).
+// spaces alone (step-security/agent v0.18.2, config.go, parseEndpoints).
 func egressGap(step *yaml.Node) (*yaml.Node, string) {
 	with := field(step, "with")
 	if policy := field(with, "egress-policy"); policy != nil && policy.Value == "audit" {

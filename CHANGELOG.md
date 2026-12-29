@@ -7,6 +7,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - The action installs cosign 3.1.5 to check the release, in place of 3.0.6. It runs `sigstore/cosign-installer` v4.1.4, so an organization that allows actions by commit has to allow `881c63bd87e38389154debd8331404ce7ca8a3ab`.
+- The recipes and `costroid init` write `step-security/harden-runner` v2.24.1, in place of v2.22.3. A workflow that you already have goes on as it is. An organization that allows actions by commit has to allow `2729a7c62761011636927c1fdd6ae297c79cf96c` before it takes the new one.
 
 ### Fixed
 
