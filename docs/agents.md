@@ -457,7 +457,9 @@ sha256sum costroid-rows.jsonl
 
 Reports with the same `rows_sha256` count once. An object older than `result/v0.6` states no digest, so it counts once per check run, and `may_repeat` is `true` when such a report shares a total with another. `figures` holds at most 10 totals, and `figures_omitted` counts the rest. `capped` is `true` when GitHub listed 250 commits, its limit, so a later commit can be missing. `unread` counts the check runs whose object could not be read or added up.
 
-`lifetime` is null off a pull request, on GitLab, when a commit's check runs could not be read, and in a comment's copy that withholds amounts. Any job of the repository can post a check run named `costroid`, so the total is a claim, never a measurement.
+On GitLab the total adds up the runs that [Costroid's note lists](policy.md#earlier-runs-on-gitlab). The note says when earlier runs can be missing from it, and the object does not.
+
+`lifetime` is null off a pull request, on Azure Repos, when a commit's check runs or the note could not be read, and in a comment's copy that withholds amounts. Any job of the repository can post a check run named `costroid`, so the total is a claim, never a measurement.
 
 ## When there are no figures
 

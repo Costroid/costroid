@@ -1052,6 +1052,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		kept  *comment.BlockMonth
 		at    = time.Now()
 	)
+	noted := newNotedRuns(host, pull, input)
 	if input.Recorded == nil {
 		var (
 			asked   = input
@@ -1059,11 +1060,19 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 			unread  error
 		)
 		months, lists := host.(scm.Month)
-		reads := lists && pull.pullRequest > 0 && sets(base, monthKeys)
-		if reads {
+		reads := (lists || noted != nil) && pull.pullRequest > 0 && sets(base, monthKeys)
+		if reads && lists {
 			reading.Go(func() { month, kept, unread = readMonth(whole, months, asked, at) })
 		}
-		runs = readLifetime(ctx, host, pull, input, target.started, stderr)
+		if noted != nil {
+			runs = noted.readPull(ctx, pull, base, stderr)
+		} else {
+			runs = readLifetime(ctx, host, pull, input, target.started, stderr)
+		}
+		if reads && noted != nil {
+			// The notes are asked for in turn, and at is known by now.
+			month, unread = noted.readMonth(whole, base)
+		}
 		if reads {
 			reading.Wait()
 			if unread != nil {
@@ -1082,6 +1091,11 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	if shown == comment.AmountsShown {
 		input.Month = kept
 	}
+	// Where no check run lasts, the warn-only period ends by enforce alone.
+	measured := measuredReports(runs.lifetime)
+	if noted != nil {
+		measured = 0
+	}
 	if input.Refused == nil {
 		input.Verdict = decideVerdict(ctx, host, verdictRequest{
 			commits:  commits,
@@ -1092,7 +1106,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 			earlier:  runs.earlier,
 			baseline: runs.baseline,
 			month:    month,
-			measured: measuredReports(runs.lifetime),
+			measured: measured,
 			at:       at,
 		}, stderr)
 		if shown != comment.AmountsShown {
@@ -1111,7 +1125,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input, unchecked := postInputCheck(ctx, host, input, stderr)
 	var unsaid error
 	if pull.pullRequest > 0 {
-		unsaid = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, stderr)
+		unsaid = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, noted, stderr)
 	}
 	if pull.fork && forbidden(unchecked) && forbidden(unsaid) {
 		cli.Say(stderr, "costroid: a fork's pull request gets a read-only token, so nothing was posted: %s says how its check is posted\n", forkCheckPage)
@@ -1244,7 +1258,7 @@ func resolveSettings(ctx context.Context, host scm.Reporter, ref string, stderr 
 
 // postComment posts a report's comment. One that is not posted ends as a line on
 // stderr and the error.
-func postComment(ctx context.Context, host scm.Reporter, input comment.Input, lifetime *comment.Lifetime, pullRequest int, stderr io.Writer) error {
+func postComment(ctx context.Context, host scm.Reporter, input comment.Input, lifetime *comment.Lifetime, pullRequest int, noted *notedRuns, stderr io.Writer) error {
 	body, err := comment.CommentWithLifetime(input, lifetime)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
@@ -1269,6 +1283,9 @@ func postComment(ctx context.Context, host scm.Reporter, input comment.Input, li
 		upsert = func(ctx context.Context, pullRequest int, marker, body string) error {
 			return threads.UpsertThread(ctx, pullRequest, marker, body, input.Conclusion() == policy.Failure)
 		}
+	}
+	if noted != nil {
+		upsert = func(ctx context.Context, _ int, marker, body string) error { return noted.write(ctx, marker, body) }
 	}
 	if err := upsert(ctx, pullRequest, comment.Marker, body); err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))

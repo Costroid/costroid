@@ -41,9 +41,16 @@ Any other exit code fails the pipeline while the gate is on. The template's inst
 - A rule that fails while the warn-only period runs. Step 1 ends the period.
 - A run within every limit. The agent's job wrote the rows, and a figure from them can show that a run went over a limit, never that it stayed under one. So with the template a run within its budget concludes `neutral`, not `success`, and its job shows a warning. [`docs/policy.md`](policy.md#from-the-rules-to-the-conclusion) has the table. An infrastructure plan is `neutral` too, and where the project runs no agent its job [passes with no warning](gitlab-infrastructure.md#the-exit-code-of-the-report).
 - No rule set in `costroid.yml`.
+- A rule against earlier runs that found too few of them, or a total that could not be read whole. [The next section](#budgets-over-more-than-one-run) says where they come from.
 - A report that could not reach GitLab: no token, no merge request, or a fork's pipeline. It posts nothing, has no verdict, and exits 3. A line above the last one says why.
 
 The verdict does not wait on the note. When GitLab refuses the note, the report still exits on its verdict.
+
+## Budgets over more than one run
+
+`pr_budget_usd`, `max_increase_usd`, `max_increase_percent`, `max_p95_factor` and `monthly_budget_usd` work here as on GitHub, with the same token. Costroid's note lists the runs reported on its merge request in a last line that GitLab does not show, and the report reads those lists. [`docs/policy.md`](policy.md#earlier-runs-on-gitlab) says what each rule reads and what it cannot see.
+
+Do not delete the note or its last line. The runs it lists then stop counting.
 
 ## What a merge request can change
 
@@ -69,7 +76,13 @@ On 2026-12-07 a second run used the same two images and GitLab Runner's helper i
 - The mirror served cosign, `SHA256SUMS`, its signature, the trusted root and the binary to each job, and nothing else.
 - The report's job reached GitLab over HTTPS, posted one note, and exited 1 on the recorded run's USD 0.0391529. The pipeline failed.
 
-Neither run covered:
+On 2026-12-29 a third run used the first run's two images and layout, and held the budgets over several runs. The base branch's `costroid.yml` set `pr_budget_usd: 0.07`, `monthly_budget_usd: 0.1` and `enforce: true`. Every run handed on the recorded rows of USD 0.0391529 again, under row ids of its commit.
+
+- The second run of a merge request failed on the merge request budget, with the first run read from Costroid's own note.
+- The next run, on another merge request, failed on the monthly budget, with the runs of the first merge request counted.
+- After both budgets were raised to USD 9 and the first merge request had merged with three runs, the P95 rule found those three. It needs 20. The note stated USD 0.1957645 for the month's five runs.
+
+None of the runs covered:
 
 - An agent. The agent's job copied recorded rows, `cmd/costroid/demo/rows.jsonl`, instead of running Claude Code or Codex, so the agent's own install from npm did not run either.
 - gitlab.com: its shared runners, its Free tier's token rules, and the namespace id the comment's account link names there.

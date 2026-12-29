@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Costroid/costroid/internal/vcs"
@@ -44,6 +45,10 @@ type GitLab struct {
 	header  string
 	tokens  TokenSource
 	client  *http.Client
+
+	mu sync.Mutex
+	// user is the token's own user, 0 until the host was asked.
+	user int64
 }
 
 // NewGitLab returns the adapter. The token never travels over plain HTTP,
@@ -97,10 +102,11 @@ func (g *GitLab) UpdateCheck(context.Context, int64, CheckRun) error {
 }
 
 type gitLabNote struct {
-	ID     int64  `json:"id"`
-	Body   string `json:"body"`
-	System bool   `json:"system"`
-	Author struct {
+	ID        int64     `json:"id"`
+	Body      string    `json:"body"`
+	System    bool      `json:"system"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Author    struct {
 		ID int64 `json:"id"`
 	} `json:"author"`
 }
@@ -109,14 +115,10 @@ type gitLabNote struct {
 // user wrote qualifies, because a note's author carries no bot field. A failed
 // search posts nothing, so a merge request never holds a second note.
 func (g *GitLab) UpsertComment(ctx context.Context, mergeRequest int, marker, body string) error {
-	author, err := g.currentUser(ctx)
-	if err != nil {
-		return err
-	}
-	id, err := g.findNote(ctx, mergeRequest, author, marker)
-	if err != nil {
-		return err
-	}
+	return g.RewriteNote(ctx, mergeRequest, marker, func(Note) string { return body })
+}
+
+func (g *GitLab) writeNote(ctx context.Context, mergeRequest int, id int64, body string) error {
 	content := struct {
 		Body string `json:"body"`
 	}{Body: body}
@@ -130,15 +132,17 @@ func (g *GitLab) UpsertComment(ctx context.Context, mergeRequest int, marker, bo
 // HasComment reports whether the token's own user wrote a note that opens with
 // marker, as UpsertComment finds one. It writes nothing.
 func (g *GitLab) HasComment(ctx context.Context, mergeRequest int, marker string) (bool, error) {
-	author, err := g.currentUser(ctx)
-	if err != nil {
-		return false, err
-	}
-	id, err := g.findNote(ctx, mergeRequest, author, marker)
-	return id != 0, err
+	note, err := g.NoteOn(ctx, mergeRequest, marker)
+	return note.Found, err
 }
 
+// currentUser is the token's own user, asked once.
 func (g *GitLab) currentUser(ctx context.Context) (int64, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.user != 0 {
+		return g.user, nil
+	}
 	var user struct {
 		ID int64 `json:"id"`
 	}
@@ -148,28 +152,38 @@ func (g *GitLab) currentUser(ctx context.Context) (int64, error) {
 	if user.ID <= 0 {
 		return 0, errors.New("scm: the user answer states no id")
 	}
-	return user.ID, nil
+	g.user = user.ID
+	return g.user, nil
 }
 
 // findNote reads the oldest notes first, because the sticky note is early and
-// system notes make a merge request's list long.
-func (g *GitLab) findNote(ctx context.Context, mergeRequest int, author int64, marker string) (int64, error) {
+// system notes make a merge request's list long. The id is 0 when author wrote
+// none that opens with marker.
+func (g *GitLab) findNote(ctx context.Context, mergeRequest int, author int64, marker string) (int64, Note, error) {
+	var found Note
 	for page := 1; page <= maxCommentPages; page++ {
 		var notes []gitLabNote
+		dated := &datedAnswer{body: &notes}
 		path := g.projectPath(fmt.Sprintf("/merge_requests/%d/notes?sort=asc&order_by=created_at&per_page=%d&page=%d", mergeRequest, commentsPerPage, page))
-		if err := g.do(ctx, http.MethodGet, path, nil, &notes); err != nil {
-			return 0, err
+		if err := g.do(ctx, http.MethodGet, path, nil, dated); err != nil {
+			return 0, Note{}, err
 		}
+		found.ReadAt = dated.date
 		for _, note := range notes {
-			if !note.System && note.Author.ID == author && strings.HasPrefix(note.Body, marker) {
-				return note.ID, nil
+			switch {
+			case !note.opens(marker):
+			case note.Author.ID == author:
+				found.Found, found.Body, found.UpdatedAt = true, note.Body, note.UpdatedAt.UTC()
+				return note.ID, found, nil
+			case note.UpdatedAt.After(found.OthersUpdatedAt):
+				found.OthersUpdatedAt = note.UpdatedAt.UTC()
 			}
 		}
 		if len(notes) < commentsPerPage {
-			return 0, nil
+			return 0, found, nil
 		}
 	}
-	return 0, fmt.Errorf("scm: merge request %d holds more than %d notes", mergeRequest, maxCommentPages*commentsPerPage)
+	return 0, Note{}, fmt.Errorf("scm: merge request %d holds more than %d notes", mergeRequest, maxCommentPages*commentsPerPage)
 }
 
 // BranchHead reads the commit at the head of a branch through the repository
@@ -227,6 +241,7 @@ func (g *GitLab) Visibility(ctx context.Context) (Visibility, error) {
 type gitLabMergeRequest struct {
 	IID             int        `json:"iid"`
 	State           string     `json:"state"`
+	TargetBranch    string     `json:"target_branch"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 	ClosedAt        *time.Time `json:"closed_at"`
 	MergedAt        *time.Time `json:"merged_at"`

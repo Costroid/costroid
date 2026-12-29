@@ -1,6 +1,7 @@
 package scmtest
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -34,7 +35,13 @@ type Note struct {
 	Body     string
 	AuthorID int64
 	System   bool
+	// Request is the merge request it is on, GitLabRequest for zero.
+	Request int
+	// UpdatedAt is when it last changed.
+	UpdatedAt time.Time
 }
+
+func (n Note) on() int { return cmp.Or(n.Request, GitLabRequest) }
 
 // GitLab is one project on a fake GitLab REST API v4. Its routes and answers
 // follow docs.gitlab.com as read on November 1, 2026. e2e/gitlab runs the
@@ -71,7 +78,9 @@ type GitLab struct {
 	// ListDate, when set, is the Date header of each answer of the project's
 	// list of merge requests, GitLab's own clock.
 	ListDate time.Time
-	nextID   int64
+	// ListFails, when set, is the status of each answer of that list.
+	ListFails int
+	nextID    int64
 }
 
 // MergeRequest is a merge request as GitLab's API states one. An empty commit
@@ -84,6 +93,8 @@ type MergeRequest struct {
 	// Commits are the commits of its branch, its head aside.
 	Commits     []string
 	Description string
+	// Target is the branch it merges into, main for none.
+	Target string
 	// UpdatedAt and ClosedAt are what the project's list states. A zero
 	// UpdatedAt is the instant it merged or closed, and a zero ClosedAt null.
 	UpdatedAt, ClosedAt time.Time
@@ -167,7 +178,8 @@ func (s *GitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *GitLab) route(w http.ResponseWriter, r *http.Request, path string, body []byte) {
-	notes := fmt.Sprintf("/merge_requests/%d/notes", GitLabRequest)
+	own := fmt.Sprintf("/merge_requests/%d", GitLabRequest)
+	on, note, noted := notesOf(path)
 	switch {
 	case path == "/merge_requests" && r.Method == http.MethodGet:
 		s.listMerges(w, r)
@@ -175,15 +187,15 @@ func (s *GitLab) route(w http.ResponseWriter, r *http.Request, path string, body
 		s.readMerges(w, r, jobTokenRead.FindStringSubmatch(path))
 	case path == "" && r.Method == http.MethodGet:
 		s.readProject(w)
-	case path == strings.TrimSuffix(notes, "/notes") && r.Method == http.MethodGet:
+	case path == own && r.Method == http.MethodGet:
 		s.readRequest(w)
 	case strings.HasPrefix(path, "/repository/commits/") && strings.HasSuffix(path, "/statuses") && r.Method == http.MethodGet:
 		s.listStatuses(w, r)
-	case path == notes && r.Method == http.MethodGet:
-		s.listNotes(w, r)
-	case path == notes && r.Method == http.MethodPost:
-		s.createNote(w, body)
-	case strings.HasPrefix(path, notes+"/") && r.Method == http.MethodPut:
+	case noted && note == "" && r.Method == http.MethodGet:
+		s.listNotes(w, r, on)
+	case noted && note == "" && r.Method == http.MethodPost:
+		s.createNote(w, on, body)
+	case noted && note != "" && r.Method == http.MethodPut:
 		s.updateNote(w, path, body)
 	case strings.HasPrefix(path, "/repository/files/") && r.Method == http.MethodGet:
 		s.readFile(w, r)
@@ -192,6 +204,18 @@ func (s *GitLab) route(w http.ResponseWriter, r *http.Request, path string, body
 	default:
 		s.message(w, http.StatusNotFound, "404 Not Found")
 	}
+}
+
+// notesPath is the notes of a merge request, or one of them.
+var notesPath = regexp.MustCompile(`^/merge_requests/([0-9]+)/notes(?:/([0-9]+))?$`)
+
+func notesOf(path string) (request int, note string, noted bool) {
+	parts := notesPath.FindStringSubmatch(path)
+	if parts == nil {
+		return 0, "", false
+	}
+	request, err := strconv.Atoi(parts[1])
+	return request, parts[2], err == nil
 }
 
 func (s *GitLab) answer(w http.ResponseWriter, status int, value any) {
@@ -216,14 +240,15 @@ func (s *GitLab) noteAnswer(note Note) map[string]any {
 		},
 		"system":        note.System,
 		"noteable_type": "MergeRequest",
-		"noteable_iid":  GitLabRequest,
+		"noteable_iid":  note.on(),
+		"updated_at":    note.UpdatedAt.UTC().Format(gitLabInstant),
 		"internal":      false,
 	}
 }
 
 // listNotes pages as GitLab does: at most 100 at a time, newest first unless
 // the request asks for sort=asc.
-func (s *GitLab) listNotes(w http.ResponseWriter, r *http.Request) {
+func (s *GitLab) listNotes(w http.ResponseWriter, r *http.Request, on int) {
 	query := r.URL.Query()
 	size, err := strconv.Atoi(query.Get("per_page"))
 	if err != nil {
@@ -234,7 +259,7 @@ func (s *GitLab) listNotes(w http.ResponseWriter, r *http.Request) {
 		page = 1
 	}
 	size = min(size, gitLabMaxPage)
-	ordered := slices.Clone(s.Notes)
+	ordered := slices.DeleteFunc(slices.Clone(s.Notes), func(note Note) bool { return note.on() != on })
 	if query.Get("sort") != "asc" {
 		slices.Reverse(ordered)
 	}
@@ -256,9 +281,10 @@ func noteBody(body []byte) string {
 	return request.Body
 }
 
-func (s *GitLab) createNote(w http.ResponseWriter, body []byte) {
+func (s *GitLab) createNote(w http.ResponseWriter, on int, body []byte) {
 	s.nextID++
-	note := Note{ID: s.nextID, Body: noteBody(body), AuthorID: s.UserID}
+	note := Note{ID: s.nextID, Body: noteBody(body), AuthorID: s.UserID, Request: on, UpdatedAt: time.Now()}
+	s.touch(on)
 	s.Notes = append(s.Notes, note)
 	s.answer(w, http.StatusCreated, s.noteAnswer(note))
 }
@@ -279,11 +305,22 @@ func (s *GitLab) updateNote(w http.ResponseWriter, path string, body []byte) {
 			s.message(w, http.StatusForbidden, "403 Forbidden")
 			return
 		}
-		s.Notes[index].Body = noteBody(body)
+		s.Notes[index].Body, s.Notes[index].UpdatedAt = noteBody(body), time.Now()
+		s.touch(s.Notes[index].on())
 		s.answer(w, http.StatusOK, s.noteAnswer(s.Notes[index]))
 		return
 	}
 	s.message(w, http.StatusNotFound, "404 Not found")
+}
+
+// touch dates a merge request's last change now, as a write of a note on it does.
+// GitLab leaves out a change within a minute of the last one.
+func (s *GitLab) touch(on int) {
+	for index := range s.Merges {
+		if s.Merges[index].Number == on {
+			s.Merges[index].UpdatedAt = time.Now()
+		}
+	}
 }
 
 // readFile answers as the repository files API does for one file. The API
@@ -376,8 +413,16 @@ var jobTokenRead = regexp.MustCompile(`^/(?:repository/commits/([0-9a-f]{40})/me
 // listMerges answers a page of the project's merge requests in one state, the
 // latest change first, as GitLab orders them by updated_at.
 func (s *GitLab) listMerges(w http.ResponseWriter, r *http.Request) {
+	if s.ListFails != 0 {
+		w.WriteHeader(s.ListFails)
+		return
+	}
 	query := r.URL.Query()
-	after, err := time.Parse(time.RFC3339, query.Get("updated_after"))
+	var after time.Time
+	var err error
+	if since := query.Get("updated_after"); since != "" {
+		after, err = time.Parse(time.RFC3339, since)
+	}
 	if err != nil || query.Get("order_by") != "updated_at" || query.Get("sort") != "desc" {
 		s.message(w, http.StatusBadRequest, "400 Bad request")
 		return
@@ -391,7 +436,8 @@ func (s *GitLab) listMerges(w http.ResponseWriter, r *http.Request) {
 		return m.ClosedAt
 	}
 	held := slices.DeleteFunc(slices.Clone(s.Merges), func(m MergeRequest) bool {
-		return m.State != query.Get("state") || changed(m).Before(after)
+		state, target := query.Get("state"), query.Get("target_branch")
+		return state != "all" && m.State != state || target != "" && cmp.Or(m.Target, "main") != target || changed(m).Before(after)
 	})
 	slices.SortStableFunc(held, func(a, b MergeRequest) int { return changed(b).Compare(changed(a)) })
 	listed := []map[string]any{}
@@ -465,6 +511,6 @@ func (m MergeRequest) answer() map[string]any {
 	}
 	return map[string]any{
 		"iid": m.Number, "state": m.State, "sha": m.Head, "description": optional(m.Description), "project_id": 4242, "target_project_id": 4242,
-		"merge_commit_sha": optional(m.MergeCommitSHA), "squash_commit_sha": optional(m.SquashCommitSHA),
+		"target_branch": cmp.Or(m.Target, "main"), "merge_commit_sha": optional(m.MergeCommitSHA), "squash_commit_sha": optional(m.SquashCommitSHA),
 	}
 }

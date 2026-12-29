@@ -892,7 +892,9 @@
       "why": "Reads the token's own user, so only a note that user wrote is ever edited.",
       "by": [
         "scm.GitLab.UpsertComment",
-        "scm.GitLab.HasComment"
+        "scm.GitLab.HasComment",
+        "scm.GitLab.NoteOn",
+        "scm.GitLab.RewriteNote"
       ],
       "commands": [
         "costroid report",
@@ -915,11 +917,13 @@
       "permissions": {
         "api": "read"
       },
-      "what": "the merge request's notes",
-      "why": "Finds the note Costroid posted earlier, so it is edited and never posted twice.",
+      "what": "the notes on the merge request, and on the merge requests a rule counts",
+      "why": "Finds the note Costroid posted earlier, so it is edited and never posted twice. Under `pr_budget`, a rule against earlier runs or `monthly_budget`, reads the runs that Costroid's notes list, on other merge requests too.",
       "by": [
         "scm.GitLab.UpsertComment",
-        "scm.GitLab.HasComment"
+        "scm.GitLab.HasComment",
+        "scm.GitLab.NoteOn",
+        "scm.GitLab.RewriteNote"
       ],
       "commands": [
         "costroid report",
@@ -945,7 +949,8 @@
       "what": "Costroid's note",
       "why": "Posts Costroid's note on the merge request when it holds none.",
       "by": [
-        "scm.GitLab.UpsertComment"
+        "scm.GitLab.UpsertComment",
+        "scm.GitLab.RewriteNote"
       ],
       "commands": [
         "costroid report",
@@ -971,7 +976,8 @@
       "what": "Costroid's note",
       "why": "Edits the note the same user posted earlier, and no other.",
       "by": [
-        "scm.GitLab.UpsertComment"
+        "scm.GitLab.UpsertComment",
+        "scm.GitLab.RewriteNote"
       ],
       "commands": [
         "costroid report",
@@ -1097,11 +1103,14 @@
         "api": "read"
       },
       "what": "the project's merge requests",
-      "why": "Reads which merge requests merged, closed without a merge or opened again since a sweep began, under the job's own `CI_JOB_TOKEN`.",
+      "why": "Reads which merge requests merged, closed without a merge or opened again since a sweep began, under the job's own `CI_JOB_TOKEN`. `costroid report` lists those merged into the target branch when a rule compares the run with earlier ones, and those that changed in the month under `monthly_budget`.",
       "by": [
-        "scm.GitLab.PullsChangedSince"
+        "scm.GitLab.PullsChangedSince",
+        "scm.GitLab.PullsUpdatedSince",
+        "scm.GitLab.MergedInto"
       ],
       "commands": [
+        "costroid report",
         "costroid merged"
       ],
       "source": {
@@ -3290,6 +3299,7 @@
             "gitlab-list-notes",
             "gitlab-create-note",
             "gitlab-update-note",
+            "gitlab-list-merge-requests",
             "gitlab-get-branch",
             "gitlab-read-file",
             "gitlab-get-project"
