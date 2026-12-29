@@ -2874,7 +2874,10 @@
           "level": "read",
           "calls": [
             "list-comments",
+            "get-pull-request",
             "list-pull-requests",
+            "list-pull-commits",
+            "list-pull-files",
             "list-commit-pulls"
           ],
           "steps": []
@@ -3381,7 +3384,8 @@
           "calls": [
             "gitlab-get-merge-request",
             "gitlab-list-merge-requests",
-            "gitlab-list-commit-merge-requests"
+            "gitlab-list-commit-merge-requests",
+            "gitlab-get-commit"
           ],
           "steps": []
         }
