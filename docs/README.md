@@ -25,6 +25,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`usage-file.md`](usage-file.md): state what a plan cannot, such as the gigabytes a gateway carries, with every key the file takes.
 - [`savings.md`](savings.md): find what would cost less in the infrastructure that already runs, from its Terraform state.
 - [`receipt.md`](receipt.md): show your own Claude Code sessions on the pull request, apart from the run's cost.
+- [`sessions.md`](sessions.md): add up what your own Claude Code and Codex sessions cost, by week, model and branch.
 - [`configuration.md`](configuration.md): the keys of `costroid.yml`.
 - [`security.md`](security.md): what a fork's pull request and a branch can reach.
 - [`permissions.md`](permissions.md): what each recipe and the GitHub App can read and change on GitHub or GitLab.

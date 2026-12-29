@@ -16,6 +16,7 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid receipt status` | Whether receipts are on in the clone, each file that holds something of it, and the comment's address |
 | `costroid receipt off` | The address of each receipt left on your pull requests |
 | `costroid receipt post --claude-code` | The line for the person, as the JSON object Claude Code reads from a hook |
+| `costroid sessions` | What the machine's past sessions cost, by week, by model and by branch |
 | `costroid version` | The release and the catalog |
 | `costroid result` | The check's result |
 | `costroid run` | The agent's own output. At a terminal, its answer |
@@ -85,6 +86,7 @@ Two lines stay under `--quiet`, because the command then waits on a person: the 
 | `costroid merged` | `costroid.merged/0.1`, one object per fact sent, one a line. `--dry-run` prints `costroid.merged-fact/0.1`, one per fact it would send, then `costroid.merged-closure/0.1`, one per closure | [`export.md`](export.md) |
 | `costroid egress report` | `costroid.egress/0.1`: the counters | [`ledger.md`](ledger.md) |
 | `costroid infra savings` | `costroid.savings/0.1`: what the resources of a state cost and the settings that cost less, with exact amounts. | [`savings.md`](savings.md) |
+| `costroid sessions` | `costroid.sessions/0.1`: what the machine's past sessions cost, with exact amounts, and names only with `--names` | [`sessions.md`](sessions.md) |
 | `costroid doctor` | `costroid.doctor/0.1` | This page |
 | `costroid lint`, `costroid lint-recipes` | `costroid.lint/0.1` | This page |
 | `costroid validate` | `costroid.validate/0.2` | This page |

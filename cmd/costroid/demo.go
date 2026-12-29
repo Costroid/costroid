@@ -366,7 +366,6 @@ func plainText(text string) string {
 // in a cell.
 func alignedTable(lines []string) string {
 	var rows [][]string
-	var widths []int
 	for _, line := range lines {
 		cells := strings.Split(strings.Trim(line, "| "), " | ")
 		if strings.Trim(strings.Join(cells, ""), "-: ") == "" {
@@ -374,12 +373,22 @@ func alignedTable(lines []string) string {
 		}
 		for column, cell := range cells {
 			cells[column] = plainText(cell)
+		}
+		rows = append(rows, cells)
+	}
+	return alignedRows(rows)
+}
+
+// alignedRows lays out rows of cells in columns two spaces apart.
+func alignedRows(rows [][]string) string {
+	var widths []int
+	for _, cells := range rows {
+		for column, cell := range cells {
 			if column == len(widths) {
 				widths = append(widths, 0)
 			}
-			widths[column] = max(widths[column], utf8.RuneCountInString(cells[column]))
+			widths[column] = max(widths[column], utf8.RuneCountInString(cell))
 		}
-		rows = append(rows, cells)
 	}
 	out := make([]string, len(rows))
 	for index, cells := range rows {

@@ -19,6 +19,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - `costroid policy --month` reads the month's result objects from a file.
 - On GitLab, `pr_budget`, `run_increase`, `run_increase_percent`, `run_p95` and `monthly_budget` answer on a merge request. Costroid's note lists the merge request's runs in a last line that GitLab does not show, and the report reads those lists. The token and its scope stay as they are. [`docs/policy.md`](docs/policy.md#earlier-runs-on-gitlab) says what differs from GitHub.
 - `costroid init` writes `monthly_budget_usd` into `costroid.yml` again, commented out.
+- `costroid sessions` says what your own Claude Code and Codex sessions on this machine cost at list prices, by week, by model and by branch, for the last eight weeks or the days you name. It counts a request once, also where a forked session's file repeats it, reads no prompt or answer and sends nothing. `--plan` says that a subscription covered the sessions, and `--json` prints one object. [`docs/sessions.md`](docs/sessions.md) says how a session is split and what is left out.
 - `costroid mcp` has a fifth tool, `change_cost`: a coding agent prices its change to the infrastructure before the pull request, and hears fine, warn or stop by the base branch's `costroid.yml`. [`docs/agents.md`](docs/agents.md#price-a-change-before-the-pull-request) sets it up in Claude Code, Codex and OpenCode.
 
 ### Fixed

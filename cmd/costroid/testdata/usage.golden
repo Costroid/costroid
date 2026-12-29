@@ -11,6 +11,7 @@ On your machine
   infra     price a Terraform plan
   policy    give the verdict offline
   receipt   price your own sessions
+  sessions  price your past weeks
   validate  check costroid.yml
   version   print the release
 

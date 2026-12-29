@@ -11,9 +11,9 @@ On your machine                       In a workflow job
   infra     price a Terraform plan      follow-up     post a fork's check
   policy    give the verdict offline    approve       post an approved check
   receipt   price your own sessions     review        post the agent's answer
-  validate  check costroid.yml          result        print a check's result
-  version   print the release           mcp           answer an agent over MCP
-                                        lint-recipes  check Costroid's recipes
+  sessions  price your past weeks       result        print a check's result
+  validate  check costroid.yml          mcp           answer an agent over MCP
+  version   print the release           lint-recipes  check Costroid's recipes
 
 To a platform or a provider           For a ledger of your own
   export     send or convert rows       reconcile  compare with a provider
