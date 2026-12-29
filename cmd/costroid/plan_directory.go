@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -141,13 +140,15 @@ var errNoPlans = errors.New("holds no plan: write one for each project, as terra
 
 // neededBy joins the prices the plans of a directory need, sorted, each once.
 // A plan that cannot be read needs none, and its estimate says why.
-func (d plansFound) neededBy(usagePath string, moment time.Time, stderr io.Writer) []estimate.Need {
+func (d plansFound) neededBy(ask estimateAsk, stderr io.Writer) []estimate.Need {
 	joined := map[estimate.Need]bool{}
 	for _, project := range d.projects {
 		if project.file == "" {
 			continue
 		}
-		of, err := needsOf(project.file, project.usage(usagePath), moment, stderr)
+		own := ask
+		own.planPath, own.usagePath = project.file, project.usage(ask.usagePath)
+		of, err := needsOf(own, stderr)
 		if err != nil {
 			fmt.Fprintf(stderr, "costroid: warning: project %s: %v\n", project.name, err)
 			continue
@@ -192,9 +193,9 @@ func estimatePlans(ctx context.Context, ask estimateAsk, flags ingestRunFlags, s
 		return sayNothingToPrice(focusfile.NotAvailableFor(source, focusfile.ReasonNoProject), flags, stderr)
 	}
 	if ask.pricesDir == "" {
-		needs := found.neededBy(ask.usagePath, ask.moment, io.Discard)
+		needs := found.neededBy(ask, io.Discard)
 		if len(needs) > 0 {
-			if ask.built, err = pricesForPlan(ctx, needs, ask.now, stderr); err != nil {
+			if ask.built, err = ask.prices(ctx, needs, stderr); err != nil {
 				return unread(focusfile.ReasonPricesNotBuilt, err)
 			}
 		}

@@ -557,9 +557,54 @@ When the agent has ended, `state` reads `ended`. The run's last write states the
 
 ## Ask from inside a run
 
-`costroid mcp` answers the Model Context Protocol on standard input and output, so an agent can ask what its run has cost while it works. Its four tools only read: `run_status` reads the status file above, `pull_result` reads the result object of the newest `costroid` check on a pull request's head commit, `policy_check` gives the verdict `costroid policy` gives, and `ledger_pull` reads a pull request's total from a ledger you host. Every amount is a decimal string beside its currency. `policy_check` reads files inside the repository `costroid mcp` was started in, or inside its directory outside a repository, and refuses a rows file, a `costroid.yml` or a policy pack anywhere else, through a symbolic link too. Its verdict judges the rows that are there: only `costroid policy` says that [another infrastructure estimate is missing](policy.md#check-a-verdict-offline). `claude mcp add costroid -- costroid mcp` adds it to Claude Code.
+`costroid mcp` answers the Model Context Protocol on standard input and output, so an agent can ask what its run has cost while it works. Its tools only read: `run_status` reads the status file above, `pull_result` reads the result object of the newest `costroid` check on a pull request's head commit, `policy_check` gives the verdict `costroid policy` gives, and `ledger_pull` reads a pull request's total from a ledger you host. Every amount is a decimal string beside its currency. `policy_check` reads files inside the repository `costroid mcp` was started in, or inside its directory outside a repository, and refuses a rows file, a `costroid.yml` or a policy pack anywhere else, through a symbolic link too. Its verdict judges the rows that are there: only `costroid policy` says that [another infrastructure estimate is missing](policy.md#check-a-verdict-offline). `claude mcp add costroid -- costroid mcp` adds it to Claude Code.
 
 `pull_result` reads GitHub with `GITHUB_TOKEN`, and the repository from `--repo`, else `GITHUB_REPOSITORY`. `ledger_pull` asks the `costroid serve` that `--ledger` names, with `COSTROID_LEDGER_TOKEN` as its bearer: an ingest key, or a CI job's OIDC token. `--ledger` is `https`, or `http` on a loopback address. The agent names a pull request and never a host, so no token goes to a host the command line did not name.
+
+## Price a change before the pull request
+
+The fifth tool of `costroid mcp`, `change_cost`, tells an agent what its change to the infrastructure costs a month while the change is still on its machine. It takes the file that [`costroid infra estimate`](infrastructure.md) reads: a Terraform or OpenTofu plan as JSON, a what-if of Azure, a CloudFormation change set or a Pulumi preview. For Kubernetes it takes the manifests of both sides. In the repository, build the prices once and add the server:
+
+```sh
+terraform plan -out=plan.bin && terraform show -json plan.bin > plan.json
+costroid infra estimate --plan plan.json   # keeps the prices; change_cost opens no connection
+claude mcp add costroid -- costroid mcp    # Claude Code
+codex mcp add costroid -- costroid mcp     # Codex
+opencode mcp add costroid -- costroid mcp  # OpenCode 2
+```
+
+Then ask the agent: `Plan this change, price it with costroid, and tell me before you open the pull request if it says warn or stop.` The description of the tool tells the agent when to ask, how to make the file and to leave the file out of the commit.
+
+This is part of the answer for [the first figure](infrastructure.md#a-first-figure) of the infrastructure guide, where `costroid.yml` on the base branch enforces a budget of USD 250 a month and an increase of USD 100:
+
+```json
+{
+  "means": "An estimate at list price, not a bill. The costroid check on the pull request decides.",
+  "month": {"period": "2026-12", "currency": "USD", "basis": "estimate", "before": "0.00", "after": "135.102", "change": "135.102"},
+  "verdict": {
+    "word": "stop",
+    "why": "The change passes a limit, so the check fails on it.",
+    "limits": [
+      {"rule": "infrastructure_budget", "currency": "USD", "limit": "250.00", "held": "135.102", "left": "114.898"},
+      {"rule": "infrastructure_increase", "currency": "USD", "limit": "100.00", "held": "135.102", "over_by": "35.102"}
+    ]
+  }
+}
+```
+
+| Word | Meaning |
+| --- | --- |
+| `fine` | What has a price is within each infrastructure limit and passes the policy pack. `no_price` names each part that no figure holds. |
+| `warn` | The change passes a limit in the warn-only period, the pack warns, or something keeps a limit from being judged: a project with no estimate, a file that leaves resources out, or more parts with no price than the answer names. |
+| `stop` | A limit or the pack fails, so the check on the pull request fails. |
+| `null` | There is nothing to judge by: `costroid.yml` sets no [infrastructure limit](infrastructure.md#the-policy), or it does not read, or the clone holds no copy of the base branch. `why` says which. |
+
+- The amounts are those of `costroid infra estimate`, in the digits the comment shows, and the verdict is that of `costroid policy`.
+- `costroid.yml` is read at the base branch as the clone last fetched it, so an edit in the change does not move its own limit. `verdict.config` names the branch and the commit. The check on the pull request reads the newest one.
+- `changes` names the ten resources that move the month most, `needs_usage` the parts that wait for a line in the [usage file](usage-file.md), and `cheaper_settings` the [settings that cost less](infrastructure.md#cheaper-settings).
+- The prices are those that `costroid infra estimate` kept on the machine in the last 7 days, and `prices.read_on` says from which day. Where a change needs others, the tool refuses and gives the command that builds them. `costroid mcp --prices DIR` reads a [price build of your own](prices.md). The agent cannot name one.
+- The tool runs no Terraform. It runs `git` to read the clone, with every connection of `git` turned off. A file outside the repository is refused, through a symbolic link too.
+- A resource can be called anything, so a name in a plan can be written to steer the agent that reads it. Names stand in fields of their own and in no sentence, a name with a space or another character that no address holds reads `not-shown`, and no name changes the word. A refusal that can quote the file says so and puts its reason in quotation marks. The check on the pull request still decides.
 
 ## In a workflow
 

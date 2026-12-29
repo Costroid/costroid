@@ -104,8 +104,9 @@ type Plan struct {
 	expressions map[string]map[string]json.RawMessage
 	// directory is where the .tf files of the plan are, empty where that is not
 	// told, and written the configuration in them, read once it is asked.
-	directory string
-	written   *Plan
+	// within bounds which of those files are read, empty where nothing does.
+	directory, within string
+	written           *Plan
 	// listed counts the blocks its configuration lists by their path, and
 	// unlisted holds, by a resource's number, the blocks that stand though its
 	// configuration does not list them.
@@ -394,6 +395,13 @@ func Parse(data []byte) (*Plan, error) { return ParseBeside(data, "") }
 // ParseBeside is Parse for a plan whose .tf files are in directory, which are
 // read for a plan that leaves the configuration out.
 func ParseBeside(data []byte, directory string) (*Plan, error) {
+	return ParseWithin(data, directory, "")
+}
+
+// ParseWithin is ParseBeside for a caller that may read nothing outside within:
+// a module's files that lie elsewhere are not read. An empty within bounds
+// nothing.
+func ParseWithin(data []byte, directory, within string) (*Plan, error) {
 	if len(data) > MaxBytes {
 		return nil, fmt.Errorf("the plan is over %d bytes", MaxBytes)
 	}
@@ -419,7 +427,7 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 		return nil, errors.New("the plan holds more than one JSON value: give the output of one terraform show -json")
 	}
 	p := newPlan()
-	p.directory = directory
+	p.directory, p.within = directory, within
 	if doc.FormatVersion == "" && doc.RedactedVersion != "" {
 		doc.FormatVersion = doc.RedactedVersion
 		p.gaps = &gaps{redacted: true, answers: map[question]string{}}
@@ -438,7 +446,7 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 		return nil, errors.New("the file is a state, which holds what runs and no change. This command takes a plan, and costroid infra savings reads a state")
 	}
 	if p.gaps != nil {
-		if err := p.gaps.read(directory, &doc.Configuration); err != nil {
+		if err := p.gaps.read(directory, within, &doc.Configuration); err != nil {
 			return nil, err
 		}
 	}

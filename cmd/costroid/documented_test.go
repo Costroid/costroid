@@ -61,6 +61,7 @@ var documentedBlocks = map[place]held{
 	{"docs/agents.md", "Read the cap", "json"}:                                      {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Read the pull request's total", "json"}:                     {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Read the run's status", "json"}:                             {test: "TestAgentsPageStatusExampleIsWhatTheRunWrites", in: "internal/run"},
+	{"docs/agents.md", "Price a change before the pull request", "json"}:            {test: "TestTheAgentsPageShowsWhatChangeCostAnswers", in: thisPackage},
 	{"docs/approval.md", "What the check shows", "text"}:                            {test: "TestApprovalPageQuotesTheApprovedSentence", in: "internal/comment"},
 	{"docs/bases.md", "Web searches", "text"}:                                       {test: thisTest, in: "internal/comment"},
 	{"docs/catalog.md", "A price that ended", "text"}:                               {test: "TestVersionWarnsOfEachPriceThatEnded", in: thisPackage},

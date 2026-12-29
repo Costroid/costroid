@@ -866,8 +866,9 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 	if err != nil {
 		return nil, fmt.Errorf("--for-plan: %w", err)
 	}
+	ask := estimateAsk{planPath: planPath, usagePath: usagePath, moment: moment}
 	if !info.IsDir() {
-		return needsOf(planPath, usagePath, moment, stderr)
+		return needsOf(ask, stderr)
 	}
 	found, err := readPlanDirectory(planPath)
 	if err == nil && len(found.projects) == 0 && !found.reported {
@@ -876,16 +877,17 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 	if err != nil {
 		return nil, fmt.Errorf("--for-plan: %w", err)
 	}
-	return found.neededBy(usagePath, moment, stderr), nil
+	return found.neededBy(ask, stderr), nil
 }
 
-// needsOf is what one plan needs at the moment.
-func needsOf(planPath, usagePath string, moment time.Time, stderr io.Writer) ([]estimate.Need, error) {
+// needsOf is what one plan needs at the moment it is asked of.
+func needsOf(ask estimateAsk, stderr io.Writer) ([]estimate.Need, error) {
+	planPath := ask.planPath
 	data, err := os.ReadFile(planPath)
 	if err != nil {
 		return nil, fmt.Errorf("--for-plan: %w", err)
 	}
-	p, err := parsePlan(planPath, data)
+	p, err := parsePlan(planPath, data, ask.within)
 	if errors.Is(err, plan.ErrUnchanged) {
 		cli.Say(stderr, "costroid: the change set %s holds no change, so no prices were built\n", planPath)
 		return nil, nil
@@ -897,11 +899,11 @@ func needsOf(planPath, usagePath string, moment time.Time, stderr io.Writer) ([]
 	if err != nil {
 		return nil, err
 	}
-	file, err := readUsage(usageFile(usagePath, planPath), set)
+	file, err := readUsage(usageFile(ask.usagePath, planPath), set)
 	if err != nil {
 		return nil, err
 	}
-	needs, unmapped, err := estimate.Needs(p, set, file, moment)
+	needs, unmapped, err := estimate.Needs(p, set, file, ask.moment)
 	if err != nil {
 		return nil, err
 	}

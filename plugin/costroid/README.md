@@ -7,7 +7,7 @@ It holds:
 - the `costroid` skill, the same text `costroid init --skills` writes;
 - `/costroid:status`, what the `costroid run` that started the agent has spent so far, its cap and what is left;
 - `/costroid:result NUMBER`, the result object of the newest `costroid` check run on a pull request;
-- the MCP server `costroid mcp`, with four tools that only read.
+- the MCP server `costroid mcp`, whose tools only read. In a release that has it, `change_cost` prices an infrastructure change before the pull request.
 
 ## Install
 

@@ -19,6 +19,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/mcpserver"
 	"github.com/Costroid/costroid/internal/server"
 	"github.com/Costroid/costroid/internal/status"
@@ -91,7 +92,7 @@ func callText(t *testing.T, session *mcp.ClientSession, name string, arguments a
 	return answer
 }
 
-func TestStdioServerListsFourReadOnlyTools(t *testing.T) {
+func TestStdioServerListsFiveReadOnlyTools(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "costroid")
 	if output, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v: %s", err, output)
@@ -119,7 +120,7 @@ func TestStdioServerListsFourReadOnlyTools(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if want := []string{"ledger_pull", "policy_check", "pull_result", "run_status"}; !slices.Equal(names, want) {
+	if want := []string{"change_cost", "ledger_pull", "policy_check", "pull_result", "run_status"}; !slices.Equal(names, want) {
 		t.Errorf("the binary lists %v, want %v", names, want)
 	}
 }
@@ -298,7 +299,7 @@ func serveLedger(t *testing.T) string {
 
 // moneyKeys name every field of any answer that holds an amount. The ones
 // that end in _usd name their currency; the others sit beside a currency.
-var moneyKeys = []string{"list_cost", "effective_cost", "amount", "cost", "remainder", "overshoot", "gateway_usd", "limit_usd", "cost_usd", "baseline_usd"}
+var moneyKeys = []string{"list_cost", "effective_cost", "amount", "cost", "remainder", "overshoot", "gateway_usd", "limit_usd", "cost_usd", "baseline_usd", "change", "limit", "held", "left", "over_by", "unit_price", "month_less"}
 
 // checkAmounts holds every amount under value to a decimal string, or null,
 // beside its currency, and counts them.
@@ -348,13 +349,16 @@ func TestAmountsAreDecimalStrings(t *testing.T) {
 	t.Setenv(status.FileVariable, statusPath)
 	t.Setenv(ledgerTokenVariable, ledgerKey)
 	root, rows := inRepository(t)
-	session := serveMCP(t, "--ledger", serveLedger(t))
+	session := serveMCP(t, "--ledger", serveLedger(t), "--prices", estimatetest.Bundle(t))
 	config := filepath.Join(root, "base.yml")
+	copyInto(t, examplePlan("cheaper-settings"), "plan.json")
+	writeFile(t, configFile, costLimits)
 	writeFile(t, config, "policy:\n  run_budget_usd: \"0.001\"\n  max_run_cost_usd: \"1\"\n")
 	for tool, arguments := range map[string]map[string]any{
 		mcpserver.RunStatus:   {},
 		mcpserver.PullResult:  {"pull_request": 7},
 		mcpserver.PolicyCheck: {"rows": rows, "config": config},
+		mcpserver.ChangeCost:  {"plan": "plan.json", "at": costAt},
 		mcpserver.LedgerPull:  {"pull_request": 7},
 	} {
 		decoder := json.NewDecoder(strings.NewReader(callText(t, session, tool, arguments)))

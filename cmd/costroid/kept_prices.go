@@ -99,6 +99,40 @@ func (k keptPrices) removeOld(now time.Time) {
 	}
 }
 
+// priceSource finds the prices of the needs, where nobody named a bundle.
+type priceSource func(ctx context.Context, needs []estimate.Need, now func() time.Time, stderr io.Writer) (*prices.Bundle, error)
+
+// errNotKept says that no estimate kept the prices of the needs in time.
+var errNotKept = errors.New("no prices are kept for it")
+
+// pricesKept is the priceSource that opens no connection: the prices that
+// infra estimate kept today for the same needs, or else on the newest day that
+// is not older than keptFor. The estimate may have had a Google key that this
+// environment lacks, or lacked one that it has.
+func pricesKept(_ context.Context, needs []estimate.Need, now func() time.Time, _ io.Writer) (*prices.Bundle, error) {
+	started := now()
+	kept, err := keptPricesOf(needs, started)
+	if err != nil {
+		return nil, err
+	}
+	keys := []string{kept.key, needsKey(needs, true), needsKey(needs, false)}
+	for _, key := range keys {
+		kept.key = key
+		if bundle, ok := kept.bundleOf(kept.day); ok {
+			return bundle, nil
+		}
+	}
+	for _, key := range keys {
+		kept.key = key
+		for _, day := range kept.earlier(started) {
+			if bundle, ok := kept.bundleOf(day); ok {
+				return bundle, nil
+			}
+		}
+	}
+	return nil, errNotKept
+}
+
 // pricesForPlan answers the prices a plan needs when --prices names none:
 // those kept today, or else a new build, which it keeps. When the price list
 // does not answer, those kept on an earlier day stand in. It says on stderr
