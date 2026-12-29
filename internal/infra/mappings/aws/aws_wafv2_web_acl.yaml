@@ -87,8 +87,9 @@ let:
   ddos: '"AWSManagedRulesAntiDDoSRuleSet" in managed'
   targeted: '"TARGETED" in values("rule[].statement[].managed_rule_group_statement[].managed_rule_group_configs[].aws_managed_rules_bot_control_rule_set[].inspection_level")'
   capacity: 'usage("capacity_units", 1500)'
-  # A web ACL is protected when each resource it is associated with is.
-  shielded: 'usage_stated("shield_protected") ? usage("shield_protected") == "yes" : shared("", "aws_cloudfront_distribution", "web_acl_id", "", "aws_shield_protection", "resource_arn") || shared("", "aws_wafv2_web_acl_association", "web_acl_arn", "resource_arn", "aws_shield_protection", "resource_arn")'
+  # A web ACL is protected when each resource it is associated with is: the
+  # distributions that name it, and what its associations name.
+  shielded: 'usage_stated("shield_protected") ? usage("shield_protected") == "yes" : shared("", "aws_cloudfront_distribution or aws_wafv2_web_acl_association", "web_acl_id or web_acl_arn", " or resource_arn", "aws_shield_protection", "resource_arn")'
   shield_here: 'in_plan("aws_shield_protection") > 0 || in_plan("aws_shield_subscription") > 0'
 location: 'attr("scope") == "CLOUDFRONT" ? "aws-other" : region()'
 bill_id:

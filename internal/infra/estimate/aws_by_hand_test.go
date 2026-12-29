@@ -6,6 +6,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/usage"
 )
 
 // TestAWSsChargesByHand holds the month of each resource to a figure worked
@@ -112,4 +113,39 @@ func TestAWSsChargesFollowTheirSettings(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestShieldCoversAWebACLWhoseEveryResourceItProtects prices a web ACL of a
+// distribution and of an Amplify app, its rule and its rule group, with a
+// protection of the one, of the other and of both.
+func TestShieldCoversAWebACLWhoseEveryResourceItProtects(t *testing.T) {
+	f := newFixture(t)
+	arnOf := func(address string) string { return `{"references": ["` + address + `.arn", "` + address + `"]}` }
+	const acl, site, app = "aws_wafv2_web_acl.main", "aws_cloudfront_distribution.site", "aws_amplify_app.app"
+	protection := func(name, of string) planning {
+		return planning{"aws_shield_protection." + name, "create", "", `{"name": "main"}`, `{"resource_arn": true}`, `{"resource_arn": ` + arnOf(of) + `}`}
+	}
+	for name, c := range map[string]struct {
+		protections []planning
+		included    bool
+	}{
+		"the distribution alone": {[]planning{protection("site", site)}, false},
+		"the app alone":          {[]planning{protection("app", app)}, false},
+		"both":                   {[]planning{protection("site", site), protection("app", app)}, true},
+	} {
+		result := estimateOf(t, f, planText(append(c.protections,
+			planning{acl, "create", "", `{"name": "main", "scope": "CLOUDFRONT"}`, `{"arn": true}`, `{"name": {}}`},
+			planning{"aws_wafv2_web_acl_rule.main", "create", "", `{"name": "main", "priority": 1}`, `{"web_acl_arn": true}`, `{"web_acl_arn": ` + arnOf(acl) + `}`},
+			planning{"aws_wafv2_web_acl_rule_group_association.main", "create", "", `{"rule_name": "main", "priority": 2}`, `{"web_acl_arn": true}`, `{"web_acl_arn": ` + arnOf(acl) + `}`},
+			planning{site, "create", "", `{"enabled": true}`, `{"arn": true, "web_acl_id": true}`, `{"web_acl_id": ` + arnOf(acl) + `}`},
+			planning{app, "create", "", `{"name": "main"}`, `{"arn": true}`, `{"name": {}}`},
+			planning{"aws_wafv2_web_acl_association.main", "create", "", `{}`, `{"web_acl_arn": true, "resource_arn": true}`,
+				`{"web_acl_arn": ` + arnOf(acl) + `, "resource_arn": ` + arnOf(app) + `}`},
+		)...), &usage.File{})
+		for _, address := range []string{acl, "aws_wafv2_web_acl_rule.main", "aws_wafv2_web_acl_rule_group_association.main"} {
+			if reason := leftOutOf(resourceOf(t, result, address))["included in shield advanced"]; (reason != "") != c.included {
+				t.Errorf("a protection of %s: %s is included: %v, want %v", name, address, reason != "", c.included)
+			}
+		}
+	}
 }

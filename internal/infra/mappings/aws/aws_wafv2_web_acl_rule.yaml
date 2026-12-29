@@ -45,8 +45,9 @@ let:
   atp: '"AWSManagedRulesATPRuleSet" in managed'
   acfp: '"AWSManagedRulesACFPRuleSet" in managed'
   ddos: '"AWSManagedRulesAntiDDoSRuleSet" in managed'
-  # A web ACL is protected when each resource it is associated with is.
-  shielded: 'usage_stated("shield_protected") ? usage("shield_protected") == "yes" : shared("web_acl_arn > aws_wafv2_web_acl", "aws_cloudfront_distribution", "web_acl_id", "", "aws_shield_protection", "resource_arn") || shared("web_acl_arn > aws_wafv2_web_acl", "aws_wafv2_web_acl_association", "web_acl_arn", "resource_arn", "aws_shield_protection", "resource_arn")'
+  # A web ACL is protected when each resource it is associated with is: the
+  # distributions that name it, and what its associations name.
+  shielded: 'usage_stated("shield_protected") ? usage("shield_protected") == "yes" : shared("web_acl_arn > aws_wafv2_web_acl", "aws_cloudfront_distribution or aws_wafv2_web_acl_association", "web_acl_id or web_acl_arn", " or resource_arn", "aws_shield_protection", "resource_arn")'
   shield_here: 'in_plan("aws_shield_protection") > 0 || in_plan("aws_shield_subscription") > 0'
 location: '(known("web_acl_arn") ? attr("web_acl_arn").contains(":global/") : ref_attr("web_acl_arn", "aws_wafv2_web_acl", "scope", "REGIONAL") == "CLOUDFRONT") ? "aws-other" : region()'
 not_priced:

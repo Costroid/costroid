@@ -25,6 +25,9 @@ const sharedPlan = `{"format_version": "1.2",
  {"address": "aws_vpc.own", "mode": "managed", "type": "aws_vpc", "change": {"actions": ["create"], "after": {"tenancy": "dedicated"}, "after_unknown": {"id": true}}},
  {"address": "aws_subnet.own", "mode": "managed", "type": "aws_subnet", "change": {"actions": ["create"], "after": {}, "after_unknown": {"id": true, "vpc": true}}},
  {"address": "aws_subnet.elsewhere", "mode": "managed", "type": "aws_subnet", "change": {"actions": ["create"], "after": {"vpc": "vpc-1"}, "after_unknown": {"id": true}}},
+ {"address": "aws_site.guarded", "mode": "managed", "type": "aws_site", "change": {"actions": ["create"], "after": {}, "after_unknown": {"arn": true, "acl": true}}},
+ {"address": "aws_site.bare", "mode": "managed", "type": "aws_site", "change": {"actions": ["create"], "after": {}, "after_unknown": {"arn": true, "acl": true}}},
+ {"address": "aws_protection.site", "mode": "managed", "type": "aws_protection", "change": {"actions": ["create"], "after": {}, "after_unknown": {"of": true}}},
  {"address": "aws_box.own", "mode": "managed", "type": "aws_box", "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnet": true}}},
  {"address": "aws_box.elsewhere", "mode": "managed", "type": "aws_box", "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnet": true}}},
  {"address": "aws_box.loose", "mode": "managed", "type": "aws_box", "change": {"actions": ["create"], "after": {"subnet": "subnet-1"}, "after_unknown": {}}}
@@ -49,6 +52,9 @@ const sharedPlan = `{"format_version": "1.2",
  {"address": "aws_vpc.own", "mode": "managed", "type": "aws_vpc", "name": "own"},
  {"address": "aws_subnet.own", "mode": "managed", "type": "aws_subnet", "name": "own", "expressions": {"vpc": {"references": ["aws_vpc.own.id", "aws_vpc.own"]}}},
  {"address": "aws_subnet.elsewhere", "mode": "managed", "type": "aws_subnet", "name": "elsewhere", "expressions": {"vpc": {"constant_value": "vpc-1"}}},
+ {"address": "aws_site.guarded", "mode": "managed", "type": "aws_site", "name": "guarded", "expressions": {"acl": {"references": ["aws_acl.both.arn", "aws_acl.both"]}}},
+ {"address": "aws_site.bare", "mode": "managed", "type": "aws_site", "name": "bare", "expressions": {"acl": {"references": ["aws_acl.one.arn", "aws_acl.one"]}}},
+ {"address": "aws_protection.site", "mode": "managed", "type": "aws_protection", "name": "site", "expressions": {"of": {"references": ["aws_site.guarded.arn", "aws_site.guarded"]}}},
  {"address": "aws_box.own", "mode": "managed", "type": "aws_box", "name": "own", "expressions": {"subnet": {"references": ["aws_subnet.own.id", "aws_subnet.own"]}}},
  {"address": "aws_box.elsewhere", "mode": "managed", "type": "aws_box", "name": "elsewhere", "expressions": {"subnet": {"references": ["aws_subnet.elsewhere.id", "aws_subnet.elsewhere"]}}},
  {"address": "aws_box.loose", "mode": "managed", "type": "aws_box", "name": "loose", "expressions": {"subnet": {"constant_value": "subnet-1"}}}
@@ -76,6 +82,26 @@ func TestSharedSaysWhetherAnotherTypeNamesAllThatAResourceIsFor(t *testing.T) {
 		if got := p.Shared(at(tc.of), tc.from, "aws_acl_association", "acl", "resource", "aws_protection", "of"); got != tc.want {
 			t.Errorf("%s from %q: %v, want %v", tc.of, tc.from, got, tc.want)
 		}
+	}
+	// Two types together: what each of them refers to counts. The site of both is
+	// protected and one of its balancers is not, the balancer of one is protected
+	// and its site is not, and the ACL of a text alone is not told.
+	for _, address := range []string{"aws_acl.both", "aws_acl.one", "aws_acl.none", "aws_acl.text"} {
+		for _, order := range [][3]string{
+			{"aws_site or aws_acl_association", "acl or acl", " or resource"},
+			{"aws_acl_association or aws_site", "acl or acl", "resource or "},
+		} {
+			if p.Shared(at(address), "", order[0], order[1], order[2], "aws_protection", "of") {
+				t.Errorf("%s is shared by %s", address, order[0])
+			}
+		}
+	}
+	if !p.Shared(at("aws_acl.both"), "", "aws_site", "acl", "", "aws_protection", "of") {
+		t.Error("the one site of the ACL of both is protected")
+	}
+	// Where nothing of one type refers to it, the other type decides.
+	if !p.Shared(at("aws_lb.a"), "", "aws_acl_association or aws_box", "resource or subnet", "acl or ", "aws_site", "acl") {
+		t.Error("each ACL of the balancer has a site, and no box refers to it")
 	}
 	// With no way through, the other type names the referring resource itself.
 	if !p.Shared(at("aws_vpc.own"), "", "aws_subnet", "vpc", "", "aws_box", "subnet") {

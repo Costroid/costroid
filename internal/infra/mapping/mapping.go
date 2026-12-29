@@ -44,7 +44,8 @@
 // shared(from, type, path, through, other, other_path) says whether each
 // resource of the type that refers to this one refers to what a resource of
 // other refers to as well, as the load balancers of a web ACL that Shield
-// protects, and in_plan(type) counts the plan's resources of a type. The path
+// protects; "a or b" at type, path and through asks it of two types together.
+// in_plan(type) counts the plan's resources of a type. The path
 // of a reference may go through other resources, as
 // subnet_id > aws_subnet.vpc_id.
 // month_days() is the days of the month priced, for a
@@ -1383,7 +1384,7 @@ const (
 	refAttrFunction = "ref_attr"
 	// alternative parts the paths of a ref_attr or a ref_state whose resource
 	// may name the other in one of several attributes.
-	alternative = " or "
+	alternative = plan.Alternative
 	refText     = "ref_attr_text"
 	refNumber   = "ref_attr_number"
 	refBool     = "ref_attr_bool"
@@ -1475,6 +1476,8 @@ const (
 	// each load balancer a web ACL is associated with is one that Shield
 	// protects. An empty through is the referring resource itself. from is ""
 	// for this resource, or leads to another, as "web_acl_arn > aws_wafv2_web_acl".
+	// Several types, each with its path and through, stand apart by " or ", and
+	// all that refers to this one must then be shared.
 	sharedFunction = "shared"
 	sharedTrue     = "shared_true"
 	// in_plan(type) counts the resources of the type that the plan holds, on
@@ -2340,14 +2343,26 @@ func sharedMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 				return nil, err
 			}
 		}
-		if _, _, _, err := ofReferrer(eh, schema, sharedFunction, append(slices.Clone(args[1:3]), args[2])); err != nil {
-			return nil, err
-		}
-		if through, err := literal(eh, sharedFunction, args[3:]); err != nil {
-			return nil, err
-		} else if through != "" {
-			if _, _, _, err := ofReferrer(eh, schema, sharedFunction, []ast.Expr{args[1], args[3], args[3]}); err != nil {
+		var several [3][]string
+		for i := range several {
+			text, err := literal(eh, sharedFunction, args[1+i:])
+			if err != nil {
 				return nil, err
+			}
+			if several[i] = strings.Split(text, plan.Alternative); len(several[i]) != len(several[0]) {
+				return nil, eh.NewError(args[1+i].ID(), sharedFunction+" takes a path and a through for each of its types")
+			}
+		}
+		for i, resourceType := range several[0] {
+			asked := []string{several[1][i]}
+			if through := several[2][i]; through != "" {
+				asked = append(asked, through)
+			}
+			for _, path := range asked {
+				at := eh.NewLiteral(types.String(path))
+				if _, _, _, err := ofReferrer(eh, schema, sharedFunction, []ast.Expr{eh.NewLiteral(types.String(resourceType)), at, at}); err != nil {
+					return nil, err
+				}
 			}
 		}
 		if _, _, _, err := ofReferrer(eh, schema, sharedFunction, []ast.Expr{args[4], args[5], args[5]}); err != nil {

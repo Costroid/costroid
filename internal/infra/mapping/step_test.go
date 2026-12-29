@@ -55,13 +55,15 @@ func TestSharedAndInPlanAskThePlan(t *testing.T) {
 		}
 	}
 	for call, want := range map[string]string{
-		`shared("pool", "example_disk", "pool", "", "example_pool", "network")`:                "takes a path and the type it leads to",
-		`shared("size > example_pool", "example_disk", "pool", "", "example_pool", "network")`: "no text attribute size that refers to a resource",
-		`shared("", "example_nope", "pool", "", "example_pool", "network")`:                    "schema.json holds no type example_nope",
-		`shared("", "example_disk", "size", "", "example_pool", "network")`:                    "no text attribute size of example_disk that refers to a resource",
-		`shared("", "example_disk", "pool", "size", "example_pool", "network")`:                "no text attribute size of example_disk that refers to a resource",
-		`shared("", "example_disk", "pool", "", "example_pool", "width")`:                      "no text attribute width of example_pool that refers to a resource",
-		`in_plan("example_nope") > 0`:                                                          "schema.json holds no type example_nope",
+		`shared("pool", "example_disk", "pool", "", "example_pool", "network")`:                         "takes a path and the type it leads to",
+		`shared("size > example_pool", "example_disk", "pool", "", "example_pool", "network")`:          "no text attribute size that refers to a resource",
+		`shared("", "example_nope", "pool", "", "example_pool", "network")`:                             "schema.json holds no type example_nope",
+		`shared("", "example_disk", "size", "", "example_pool", "network")`:                             "no text attribute size of example_disk that refers to a resource",
+		`shared("", "example_disk", "pool", "size", "example_pool", "network")`:                         "no text attribute size of example_disk that refers to a resource",
+		`shared("", "example_disk", "pool", "", "example_pool", "width")`:                               "no text attribute width of example_pool that refers to a resource",
+		`shared("", "example_disk or example_disk", "pool", "", "example_pool", "network")`:             "takes a path and a through for each of its types",
+		`shared("", "example_disk or example_disk", "pool or size", " or ", "example_pool", "network")`: "no text attribute size of example_disk that refers to a resource",
+		`in_plan("example_nope") > 0`: "schema.json holds no type example_nope",
 	} {
 		if _, err := load(t, testMapping(`where: {Kind: '`+call+` ? "a" : "b"'}`, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", call, err, want)

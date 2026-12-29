@@ -1374,11 +1374,18 @@ func (p *Plan) ReferencedReferrers(r Resource, path, resourceType, other, otherP
 // Through parts the steps of a path that goes from one resource to the next.
 const Through = " > "
 
+// Alternative parts the attributes, or the types, of which any may be meant.
+const Alternative = " or "
+
 // Shared says whether what the resources of resourceType that refer to r at
 // path refer to at through, in each of them, is also what a resource of other
 // refers to at otherPath, as the load balancers a web ACL is associated with
 // are each one that a protection names. An empty through is the referrer
-// itself. It is false when there is none, and when the plan does not tell.
+// itself. Several types, each with a path and a through, stand apart by
+// Alternative, and what any of them refers to counts: a web ACL that protects
+// a distribution and, through an association, an app is not shared when a
+// protection names the distribution alone. It is false when there is none, and
+// when the plan does not tell.
 //
 // With from it asks for the resource that from leads to, as web_acl_arn >
 // aws_wafv2_web_acl.
@@ -1388,18 +1395,25 @@ func (p *Plan) Shared(r Resource, from, resourceType, path, through, other, othe
 		in, found, _, ok := p.referenced(r, from[:at], from[at+len(Through):], true)
 		return ok && in.Shared(found, "", resourceType, path, through, other, otherPath)
 	}
-	found, known := p.ReferrerResources(r, resourceType, path)
-	return known && len(found) > 0 && !slices.ContainsFunc(found, func(between Resource) bool {
-		target, ok := between, true
-		if through != "" {
-			target, _, ok = p.meant(between, through, "", true)
+	paths, throughs, some := strings.Split(path, Alternative), strings.Split(through, Alternative), false
+	for i, resourceType := range strings.Split(resourceType, Alternative) {
+		found, known := p.ReferrerResources(r, resourceType, paths[i])
+		if !known || slices.ContainsFunc(found, func(between Resource) bool {
+			target, ok := between, true
+			if throughs[i] != "" {
+				target, _, ok = p.meant(between, throughs[i], "", true)
+			}
+			if !ok {
+				return true
+			}
+			count, known := p.Referring(target, other, otherPath)
+			return !known || count == 0
+		}) {
+			return false
 		}
-		if !ok {
-			return true
-		}
-		count, known := p.Referring(target, other, otherPath)
-		return !known || count == 0
-	})
+		some = some || len(found) > 0
+	}
+	return some
 }
 
 // ReferrerAddresses answers the addresses of the resources Referrers
