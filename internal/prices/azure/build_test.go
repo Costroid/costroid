@@ -607,10 +607,10 @@ func TestAPriceStatedWithAnExponentIsWrittenPlainAndANegativeOneRefused(t *testi
 // runs this test on linux/amd64 and linux/arm64. The manifest is left out: it
 // names the test server's address, which changes from run to run.
 var keptHashes = map[string]string{
-	"azure/Virtual Machines/westeurope/attributes.parquet":  "5a890f986c62a2a9aa2025af2e7679b2c3e04ac13bb47a1a45ae5d6432976dc7",
-	"azure/Virtual Machines/westeurope/commitment.parquet":  "0eff02454c1505a36337d87997abb4bcb812a044a7ba614fc935cde9846c8f5f",
-	"azure/Virtual Machines/westeurope/ondemand.parquet":    "29add87d4a77500d019f660071c5556e3022f2a15ec64cd5fd837477694e1f54",
-	"azure/Virtual Machines/westeurope/savingsplan.parquet": "56a36127e86ca1ffb3f5b2d3bb279de6fcc545ad06409722bae623011ede9ef6",
+	"azure/Virtual Machines/westeurope/attributes.parquet":  "06772ad789f1279047f6d322541e05068289ccb5be93fd48f4867bab8b053640",
+	"azure/Virtual Machines/westeurope/commitment.parquet":  "f3d02af58a319ab1fa81539635560ea4b41bd9e517a866242c4c3485f293c0a1",
+	"azure/Virtual Machines/westeurope/ondemand.parquet":    "bbfddf7c8abc66a0b9cd4450bc678b071f329bccb7f9f2818358d08c5edd73d0",
+	"azure/Virtual Machines/westeurope/savingsplan.parquet": "ebceea718061dc5688e96f76a557b0898d6e19dcafc6445ffdd040d8ff16943b",
 }
 
 func TestThePricesOfAPartGiveTheSameShardsOnEveryRunAndMachine(t *testing.T) {

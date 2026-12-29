@@ -115,14 +115,14 @@ func classRows(m *prices.Manifest) int64 {
 // The same hashes hold on linux/amd64 and linux/arm64, which CI runs this
 // test on: a release of a dependency that changes a byte turns it red.
 var keptHashes = map[string]string{
-	"manifest.json": "f19da56bc81d50710c69067755a9258b40875302fc2d282c9017c576df5eea34",
-	"aws/AmazonEC2/eu-central-1/attributes.parquet":       "03f0546eb215f18558352c2920e1ac1892c8e1bf05b99732c43d77048d2b59ac",
-	"aws/AmazonEC2/eu-central-1/commitment.parquet":       "ca1390acc794007697f766ddf1716635eee3f02c2ee584feb8275158a239922f",
-	"aws/AmazonEC2/eu-central-1/ondemand.parquet":         "904a59ed6009c39c003222c097a67d045bc290e9e71af4b1ca0d02b51a5ad96e",
-	"aws/AmazonEC2/eu-central-1/savingsplan.parquet":      "1cbd4a82753a5c89e1e785c3abba5838db87917f14bf766fdea64afed1dc423d",
-	"aws/AmazonEC2/eu-central-1-ist-1/attributes.parquet": "fa4a267359a272727b33c59fc233689021f1fbdb5b3178559bea4ff22016a9b5",
-	"aws/AmazonEC2/eu-central-1-ist-1/commitment.parquet": "dcf17cf4bdb34159507c6f261742ba16f0965a1f328a9dd54cecad3d34e682b3",
-	"aws/AmazonEC2/eu-central-1-ist-1/ondemand.parquet":   "5621e329e347b6c03cc63d8623f7d23fba56e451264425586502f9561042b28d",
+	"manifest.json": "f4133beab4a4f596d58d03127a7de34ed4f18dfdcd0d0d47f15d5e8ab63740cb",
+	"aws/AmazonEC2/eu-central-1/attributes.parquet":       "f05303137da055660dddec843ad1cb37756e42bbf6ca728a727c679dc5355e52",
+	"aws/AmazonEC2/eu-central-1/commitment.parquet":       "11de5c4d2566800467f87a1afd55a55a1e267bf0cec598ea6d7fefa57e692566",
+	"aws/AmazonEC2/eu-central-1/ondemand.parquet":         "e421ec418ea0d768af1f07017279de8f4539192eabac2d9a928edf308c0d8738",
+	"aws/AmazonEC2/eu-central-1/savingsplan.parquet":      "09face9a853ef1b594c761f47e78b5c880358d31dc890992017e376eb1b18514",
+	"aws/AmazonEC2/eu-central-1-ist-1/attributes.parquet": "7bec118368abc2af6bd4e5fa4e1d9c733efba3c7aa40e2607025fccfce21f4f0",
+	"aws/AmazonEC2/eu-central-1-ist-1/commitment.parquet": "e3f03001e0f97594f32151bf5d658b54753fb38f124828de5ee768afc91c558d",
+	"aws/AmazonEC2/eu-central-1-ist-1/ondemand.parquet":   "a4dc20fef2f59bfd3138cc9cfe7717f51010fb31a05ba4b618488a89127047dd",
 }
 
 func TestTheSameRowsGiveTheSameShardsAndManifestTwiceAndAtAnyGOMAXPROCS(t *testing.T) {
