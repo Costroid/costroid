@@ -262,6 +262,7 @@ func (i Input) WithStanding(standing []Failed) Input {
 var unjudged = []string{
 	policy.ReasonNoRows, policy.ReasonNoRunRows, policy.ReasonNoEstimate, policy.ReasonNoBaseline, policy.ReasonNoLifetime,
 	policy.ReasonNoLedger, policy.ReasonOtherPeriod, policy.ReasonOtherCurrency, policy.ReasonNoPriorCost,
+	policy.ReasonNoMonth, policy.ReasonMonthInPart,
 }
 
 // Judges reports a verdict that held a figure to each of the rules, or whose

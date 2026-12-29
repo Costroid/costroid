@@ -423,9 +423,25 @@ type estimateAsk struct {
 	now                                      func() time.Time
 	// built holds the prices of every plan of a directory, nil for one plan.
 	built *prices.Bundle
+	// source finds the prices the plan needs where pricesDir names none: nil
+	// builds them, as pricesForPlan does.
+	source priceSource
+	// within is the directory that holds every file the estimate opens beside the
+	// plan, empty where any may be opened.
+	within string
+	// seen, when set, is given each result as it is left beside the rows.
+	seen func(options estimate.Options, result *estimate.Result, project string)
 	// severalRead says that the usage file at usagePath, or at the working
 	// directory, is that of other plans too, whose resources it may name.
 	severalRead bool
+}
+
+// prices finds the prices of the needs, where pricesDir names none.
+func (a estimateAsk) prices(ctx context.Context, needs []estimate.Need, stderr io.Writer) (*prices.Bundle, error) {
+	if a.source != nil {
+		return a.source(ctx, needs, a.now, stderr)
+	}
+	return pricesForPlan(ctx, needs, a.now, stderr)
 }
 
 // estimatePlan prices one plan.
@@ -454,8 +470,8 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 	case err != nil:
 		return err
 	}
-	of := estimated{path: ask.planPath, plan: data, shape: ask.shape, billing: ask.billing}
-	p, err := parsePlan(ask.planPath, data)
+	of := estimated{path: ask.planPath, plan: data, shape: ask.shape, billing: ask.billing, seen: ask.seen}
+	p, err := parsePlan(ask.planPath, data, ask.within)
 	if errors.Is(err, plan.ErrUnchanged) {
 		return sayUnchanged(ask.planPath, flags, stdout, stderr)
 	}
@@ -494,7 +510,7 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 	if ask.built != nil {
 		bundle = ask.built
 	} else if ask.pricesDir == "" {
-		if bundle, err = pricesForPlan(ctx, needs, ask.now, stderr); err != nil {
+		if bundle, err = ask.prices(ctx, needs, stderr); err != nil {
 			reason = focusfile.ReasonPricesNotBuilt
 			return err
 		}
@@ -581,6 +597,8 @@ type estimated struct {
 	usage string
 	// use is what the change does to the price of the use left out.
 	use []focusfile.UseMove
+	// seen, when set, is given the result as it is left beside the rows.
+	seen func(options estimate.Options, result *estimate.Result, project string)
 }
 
 // planStatement says what the plan of an estimate that priced no part came to, for
@@ -600,6 +618,9 @@ func planStatement(ci cicontext.Context, of estimateFlags, outcome string) *focu
 // beside it. Where Costroid knows the cost of no resource, it leaves the note
 // that there is no estimate.
 func leaveEstimate(options estimate.Options, result *estimate.Result, of estimated, flags ingestRunFlags, stderr io.Writer) error {
+	if of.seen != nil {
+		of.seen(options, result, flags.estimate.project)
+	}
 	source := flags.estimate.source
 	missing := func(note focusfile.EstimateNote) error {
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), flags.out)
@@ -749,8 +770,9 @@ func sayPreview(stderr io.Writer, p *plan.Plan) {
 
 // parsePlan reads the plan at path. Terraform saves a plan that ended in an
 // error, as one does with no credentials for the provider, and its JSON then
-// names no resource: read as a plan, it would say that nothing costs money.
-func parsePlan(path string, data []byte) (*plan.Plan, error) {
+// names no resource: read as a plan, it would say that nothing costs money. No
+// file outside within is opened beside it, where within is set.
+func parsePlan(path string, data []byte, within string) (*plan.Plan, error) {
 	if bytes.HasPrefix(data, []byte("PK\x03\x04")) {
 		// terraform plan -out writes a zip archive.
 		written := planJSON(path)
@@ -764,7 +786,7 @@ func parsePlan(path string, data []byte) (*plan.Plan, error) {
 		}
 		return nil, fmt.Errorf("plan %s is the saved plan itself, and this command reads its JSON: %s, then name %s", path, showCommand(path, written), written)
 	}
-	p, err := plan.ParseBeside(data, filepath.Dir(path))
+	p, err := plan.ParseWithin(data, filepath.Dir(path), within)
 	if err != nil {
 		return nil, fmt.Errorf("plan %s: %w", path, err)
 	}

@@ -20,8 +20,9 @@ const DemotionTerm = 30 * 24 * time.Hour
 
 // demotable says, for every rule Costroid has, whether its record can demote
 // it. The six rules that hold a cost to a limit can be. The model allowlist
-// names what may run, not what a run costs, the monthly budget and attribution
-// never fail, and customer_pack says why a repository's own pack gave no
+// names what may run, not what a run costs. The monthly budget fails on what
+// every pull request spent, so an approval of one says nothing of the budget.
+// Attribution never fails, and customer_pack says why a repository's own pack gave no
 // results. A rule this list does not name, such as a customer pack's own, is
 // never demoted.
 var demotable = map[string]bool{

@@ -180,7 +180,7 @@ func TestToolsListIsReadOnly(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if want := []string{LedgerPull, PolicyCheck, PullResult, RunStatus}; !slices.Equal(names, want) {
+	if want := []string{ChangeCost, LedgerPull, PolicyCheck, PullResult, RunStatus}; !slices.Equal(names, want) {
 		t.Errorf("the server lists %v, want %v", names, want)
 	}
 }

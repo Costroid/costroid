@@ -1,8 +1,9 @@
 // Package mcpserver answers the Model Context Protocol over one connection, so
-// an agent can ask what its run has cost while it works. Its four tools only
-// read: the run's status file, the newest check run on a pull request, the
-// policy over a rows file, and a ledger's view of a pull request. Every amount
-// in an answer is a decimal string beside its currency.
+// an agent can ask what its run has cost while it works, and what its change
+// will cost. Its five tools only read: the run's status file, the newest check
+// run on a pull request, the policy over a rows file, the price of a plan, and a
+// ledger's view of a pull request. Every amount in an answer is a decimal string
+// beside its currency.
 package mcpserver
 
 import (
@@ -31,6 +32,7 @@ const (
 	RunStatus   = "run_status"
 	PullResult  = "pull_result"
 	PolicyCheck = "policy_check"
+	ChangeCost  = "change_cost"
 	LedgerPull  = "ledger_pull"
 )
 
@@ -43,6 +45,8 @@ type Options struct {
 	Result func(ctx context.Context, number int) (history.Posted, error)
 	// Policy gives the verdict costroid policy gives on the same request.
 	Policy func(ctx context.Context, request PolicyRequest) (policy.Verdict, error)
+	// Cost prices the change in a file and holds it to costroid.yml.
+	Cost func(ctx context.Context, request CostRequest) (CostAnswer, error)
 	// Ledger is the costroid serve the person named, nil for none.
 	Ledger *Ledger
 }
@@ -82,7 +86,7 @@ type resultAnswer struct {
 
 var errNoPullRequest = errors.New("pull_request must be a pull request's number, 1 or more")
 
-// New returns the server with its four tools.
+// New returns the server with its five tools.
 func New(options Options) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: Name, Version: options.Version}, &mcp.ServerOptions{
 		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
@@ -102,6 +106,7 @@ func New(options Options) *mcp.Server {
 			"Name the base branch's costroid.yml, which the check reads. "+
 			"The answer is the verdict costroid policy --json prints, without its schema and rows_origin keys. Amounts are decimal strings in USD."),
 		options.policyCheck)
+	mcp.AddTool(server, readTool(ChangeCost, false, changeCostSays), options.changeCost)
 	mcp.AddTool(server, readTool(LedgerPull, true,
 		"One pull request in the costroid serve ledger this server was started with: its totals per currency and cost basis, its budget spend and its lines. "+
 			"Amounts are decimal strings beside their currency."),

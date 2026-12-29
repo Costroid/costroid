@@ -76,7 +76,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
+    "pack_sha256": "607cf834f754152df00d7fa66bf2e12705255b04c89246a55378d747f45adfe1",
     "config_sha256": "23ffc23d33325c2069a27c071a7ab8ae69ff6689a285b79723763aab950a4d00",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

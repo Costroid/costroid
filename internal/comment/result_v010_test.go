@@ -198,7 +198,7 @@ func TestMachineBlockStatesEveryEstimateFigureOrCountsIt(t *testing.T) {
 // TestResultWithoutAnEstimateIsWhatItWas holds every golden state that states
 // no estimate, and holds no value only result/v0.11, result/v0.12,
 // result/v0.13, result/v0.14, result/v0.15, result/v0.19, result/v0.20,
-// result/v0.22 or result/v0.23 defines, to result/v0.9:
+// result/v0.22, result/v0.23 or result/v0.33 defines, to result/v0.9:
 // its schema string, no estimates field, and the copied 0.9 schema. A note
 // whose reason is off the closed list states no line, so it states no
 // estimate either. The states of result/v0.21 are read by their own test.
@@ -217,7 +217,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			}
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) || input.AvoidableCharges != nil || addedIn025(input) || addedIn026(input) {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) || input.AvoidableCharges != nil || addedIn025(input) || addedIn026(input) || addedIn033(input) {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -407,7 +407,7 @@ func keysBeforeV027() []string {
 // keysBeforeV029 are the keys of Block without left_out, which only result/v0.29
 // holds.
 func keysBeforeV029() []string {
-	return keysWithoutLeftOut(reflect.TypeFor[Block]())
+	return slices.DeleteFunc(keysBeforeV033(), func(key string) bool { return key == "left_out" })
 }
 
 // keysWithoutLeftOut are the JSON keys of a part of the object, sorted, without
@@ -416,6 +416,12 @@ func keysWithoutLeftOut(of reflect.Type) []string {
 	keys := slices.DeleteFunc(jsonKeys(of), func(key string) bool { return key == "left_out" || key == "web_searches_left_out" })
 	slices.Sort(keys)
 	return keys
+}
+
+// keysBeforeV033 are the keys of Block without month, which only result/v0.33
+// holds.
+func keysBeforeV033() []string {
+	return slices.DeleteFunc(jsonKeys(reflect.TypeFor[Block]()), func(key string) bool { return key == "month" })
 }
 
 // TestWithheldBlockCarriesNoEstimateAmount withholds amounts as

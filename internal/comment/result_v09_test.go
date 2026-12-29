@@ -329,6 +329,7 @@ func TestNewPolicyRulesValidateAgainstV09(t *testing.T) {
 		At:       time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC),
 		Baseline: &policy.Baseline{Runs: 12, MedianUSD: decimal.MustParse("0.001"), Trust: policy.Unverified},
 		Lifetime: &policy.Lifetime{USD: decimal.MustParse("0.002"), Trust: policy.Unverified},
+		Month:    &policy.Month{USD: decimal.MustParse("0.004"), Trust: policy.Unverified},
 	})
 	if err != nil {
 		t.Fatal(err)

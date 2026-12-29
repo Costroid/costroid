@@ -29,6 +29,12 @@
 #   lifetime    present when the pull request's earlier runs were read: its
 #               trust, total_usd with this run included, may_repeat and
 #               other_currency.
+#   month       present when the month's runs on pull requests were read: its
+#               trust, total_usd with this run included, in_part, true when
+#               the total leaves out what could not be read, and
+#               other_currency, unattributed, true when the ledger attributed
+#               not every row of it, and unmeasured, true when neither a
+#               gateway's count nor a provider's report stands behind them all.
 #   warn_only   true while a rule that fails must warn instead.
 package costroid
 
@@ -65,10 +71,9 @@ results contains result if {
 	result := object.union({"rule": "pr_budget", "limit_usd": limit}, pull_request(limit))
 }
 
-# The month to date comes only from a ledger, and no ledger reaches the pack
-# yet, so this rule never compares.
-results contains {"rule": "monthly_budget", "limit_usd": limit, "outcome": "unproven", "reason": "no_ledger"} if {
+results contains result if {
 	limit := input.settings.monthly_budget_usd
+	result := object.union({"rule": "monthly_budget", "limit_usd": limit}, month(limit))
 }
 
 results contains result if {
@@ -121,6 +126,27 @@ pull_request(limit) := {"outcome": "unproven", "reason": "no_lifetime"} if {
 
 pull_request_within := {"outcome": "unproven", "reason": "other_currency"} if {
 	input.lifetime.other_currency
+} else := within_limit
+
+# A run with no rows added nothing to the month, so the month's total never
+# fails its pull request. A total read in part can only read low: over the
+# budget it is over, and within it, it proves nothing.
+month(limit) := {"outcome": "unproven", "reason": "no_month"} if {
+	not input.month
+} else := {"outcome": "unproven", "reason": "no_rows"} if {
+	input.rows == 0
+} else := broken("over_limit") if {
+	costroid.compare_decimal(input.month.total_usd, limit) > 0
+} else := {"outcome": "unproven", "reason": "month_in_part"} if {
+	input.month.in_part
+} else := {"outcome": "unproven", "reason": "other_currency"} if {
+	input.month.other_currency
+} else := kept(both(input.month.trust), month_within)
+
+month_within := {"outcome": "unproven", "reason": "unattributed_rows"} if {
+	input.month.unattributed
+} else := {"outcome": "unproven", "reason": "unmeasured_spend"} if {
+	input.month.unmeasured
 } else := within_limit
 
 # The infrastructure budget states its own currency and a monthly amount, so

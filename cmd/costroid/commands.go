@@ -966,7 +966,7 @@ policy keys of the costroid.yml named, which should be the base branch's.`,
 	Usage: []string{
 		"costroid policy --rows rows.jsonl [--config costroid.yml] [--pack FILE]",
 		"                [--history earlier.jsonl] [--baseline merged.jsonl]",
-		"                [--workflow-added T] [--at T] [--json]",
+		"                [--workflow-added T] [--at T] [--json] [--month month.jsonl]",
 	},
 	Examples: []string{
 		"costroid policy --rows rows.jsonl",
@@ -981,6 +981,7 @@ policy keys of the costroid.yml named, which should be the base branch's.`,
 		{"--pack FILE", "the policy pack costroid.yml names, as the base branch holds it"},
 		{"--history FILE", "the result objects of the pull request's earlier check runs, one per line"},
 		{"--baseline FILE", "the result objects of the check runs on the merged pull requests' heads, one per line"},
+		{"--month FILE", "the result objects of the month's check runs on every pull request, one per line"},
 		{"--workflow-added T", "when the workflow reached the base branch, as RFC 3339"},
 		{"--at T", "the time of the check, as RFC 3339; now when empty"},
 		{"--json", "print the verdict as the machine block carries it"},
@@ -988,8 +989,8 @@ policy keys of the costroid.yml named, which should be the base branch's.`,
 	Sections: []cli.Section{
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, policy reads the rows from standard input. It reads the rows
 costroid demo --out writes as a run's rows, and says on standard error that
-they are the demo's recorded run. Beside them it refuses --history and
---baseline.`)}},
+they are the demo's recorded run. Beside them it refuses --history,
+--baseline and --month.`)}},
 		{Heading: "The policy pack", Body: []cli.Block{cli.Text(`--pack names the file of the policy pack its policy_pack names, as the base
 branch holds it. Without --pack, the path policy_pack names is read from the
 directory that holds the costroid.yml named.`)}},
@@ -998,7 +999,9 @@ one per line, each with its check_run_id: the pull request's total is read
 from them as the report reads it. --baseline names, in the same form, the
 result objects of the check runs on the heads of the pull requests merged
 into the base branch: the agent's baseline is read from them. --history
-without --baseline is refused when a rule reads a baseline.`)}},
+without --baseline is refused when a rule reads a baseline. --month names, in
+the same form, the result objects of the calendar month's check runs on every
+pull request: the month's total is read from them.`)}},
 		{Heading: "The warn-only period", Body: []cli.Block{cli.Text(`--workflow-added
 and --at state when the workflow reached the base branch and when the check
 ran, both as RFC 3339. Without --workflow-added the warn-only period has not

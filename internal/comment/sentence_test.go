@@ -184,6 +184,7 @@ func TestVerdictSentenceFitsTheStatusLimit(t *testing.T) {
 	}{
 		{policy.Fail, policy.ReasonOverLimit, nil}, {policy.Warn, policy.ReasonOverLimit, nil}, {policy.Pass, policy.ReasonWithinLimit, nil},
 		{policy.Unproven, policy.ReasonUnverifiedRows, nil}, {policy.Unproven, policy.ReasonNoLedger, nil}, {policy.Unproven, policy.ReasonNoBaseline, nil},
+		{policy.Unproven, policy.ReasonMonthInPart, nil}, {policy.Unproven, policy.ReasonNoMonth, nil},
 		{policy.Warn, policy.ReasonOverLimit, demotion},
 	}
 	// A figure is a sum of rows, and so are a pull request's total and a
@@ -199,7 +200,7 @@ func TestVerdictSentenceFitsTheStatusLimit(t *testing.T) {
 				result := policy.Result{
 					Rule: rule, Outcome: outcome.outcome, Reason: outcome.reason, LimitUSD: limit, CostUSD: sum, BaselineUSD: sum,
 					LimitPercent: strings.Repeat("9", 40), Models: []string{"a", "b"}, P95USD: sum, LimitFactor: "9999.999999999999", BaselineRuns: &runs,
-					Demoted: outcome.demoted,
+					Demoted: outcome.demoted, InPart: rule == policy.RuleMonthlyBudget,
 				}
 				shown := worstCase(t, figures, result)
 				onGitLab, onFork := asGitLab(shown), shown.OnForkRows()
@@ -218,7 +219,7 @@ func TestVerdictSentenceFitsTheStatusLimit(t *testing.T) {
 						t.Errorf("%s %s over %d figures: the cut dropped the state: %s", rule, outcome.outcome, figures, sentence)
 					}
 					first, basis := "XAA "+sum+" at list (List-equivalent, not billed)", "priced at list (List-equivalent, not billed)"
-					if strings.Contains(sentence, " request's runs") {
+					if strings.Contains(sentence, " request's runs") || strings.Contains(sentence, "this month's runs") {
 						first, basis = "USD "+sum+" at list (every basis together)", "priced at list"
 					}
 					names := strings.Contains(sentence, first)
@@ -465,9 +466,9 @@ func TestAmountsShowTwoDecimalsAndEveryDigit(t *testing.T) {
 		"5": "5.00", "0": "0.00", "0.1": "0.10", "180.1": "180.10", "0.25": "0.25", "0.001619725": "0.001619725",
 		"-3": "-3.00", "1234567903.128456789012": "1234567903.128456789012", "96413207": "96413207.00",
 	} {
-		got := places(exact)
+		got := Places(exact)
 		if got != want || !strings.HasPrefix(got, exact) || strings.Trim(strings.TrimPrefix(got, exact), ".0") != "" {
-			t.Errorf("places(%q) = %q, want %q: only zeros may follow the exact string", exact, got, want)
+			t.Errorf("Places(%q) = %q, want %q: only zeros may follow the exact string", exact, got, want)
 		}
 		if Money("USD", exact) != "USD "+want {
 			t.Errorf("Money(USD, %q) = %q", exact, Money("USD", exact))
@@ -497,7 +498,7 @@ func TestAmountsShowTwoDecimalsAndEveryDigit(t *testing.T) {
 			if !strings.Contains(r.comment, `"list_cost": "`+exact+`"`) {
 				t.Errorf("%s: the machine block lost the exact amount %s", name, exact)
 			}
-			if shown := figure.Currency + " " + places(exact); !strings.Contains(readable(r.comment), "| "+shown) {
+			if shown := figure.Currency + " " + Places(exact); !strings.Contains(readable(r.comment), "| "+shown) {
 				t.Errorf("%s: the comment's table does not show %s", name, shown)
 			}
 		}

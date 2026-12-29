@@ -310,12 +310,15 @@
       "path": "/graphql",
       "access": "read",
       "permissions": {
+        "checks": "read",
         "pull-requests": "read"
       },
-      "what": "the heads that force pushes replaced, and who last edited the author's receipt",
-      "why": "Reads which commits a force push took out of the pull request, so its total holds the runs reported on them. Where receipts are on, reads a receipt's comment that was edited: its text, when it was last edited and by whom, so an edit by anyone but its author is refused. It is a GraphQL query, which is posted and changes nothing.",
+      "what": "the heads that force pushes replaced, the month's `costroid` check runs, and who last edited the author's receipt",
+      "why": "Reads which commits a force push took out of the pull request, so its total holds the runs reported on them. Where `monthly_budget_usd` is set, reads which pull requests changed this month and the results earlier reports posted on them. Where receipts are on, reads a receipt's comment that was edited: its text, when it was last edited and by whom, so an edit by anyone but its author is refused. Each is a GraphQL query, which is posted and changes nothing.",
       "by": [
+        "scm.GitHub.CheckRunsOfPulls",
         "scm.GitHub.LastEdit",
+        "scm.GitHub.PullsUpdatedSince",
         "scm.GitHub.ReplacedCommits"
       ],
       "commands": [
@@ -325,7 +328,7 @@
         "kind": "run",
         "run": "51433854108",
         "read": "2026-12-23",
-        "says": "On a public repository, the job's token read a comment's last editor and the time of its last edit with pull-requests: read alone, with checks: write, contents: read and pull-requests: write, and with no permission at all. A recorded GitHub Actions run 51604455420, on 2026-12-24, read the head before each force push with checks, contents and pull-requests: read. A private repository was not asked."
+        "says": "On a public repository, the job's token read a comment's last editor and the time of its last edit with pull-requests: read alone, with checks: write, contents: read and pull-requests: write, and with no permission at all. A recorded GitHub Actions run 51604455420, on 2026-12-24, read the head before each force push with checks, contents and pull-requests: read. On a private repository, the recorded GitHub Actions run 52508217250, on 2026-12-29, read the check runs of 200 pull requests with checks: write, which holds checks: read, and pull-requests: read."
       }
     },
     {
@@ -1799,7 +1802,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -1882,7 +1886,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -1966,7 +1971,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2049,7 +2055,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2132,7 +2139,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2215,7 +2223,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2299,7 +2308,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2382,7 +2392,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2465,7 +2476,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2548,7 +2560,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2859,7 +2872,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -2943,7 +2957,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -3027,7 +3042,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -3111,7 +3127,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },
@@ -3224,7 +3241,8 @@
           "calls": [
             "create-check-run",
             "update-check-run",
-            "list-check-runs"
+            "list-check-runs",
+            "read-comment-editor"
           ],
           "steps": []
         },

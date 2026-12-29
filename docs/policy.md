@@ -12,7 +12,7 @@ The `costroid` check concludes `success`, `neutral` or `failure` from a policy. 
 | `run_increase_percent` | `policy.max_increase_percent` | The run's cost at list, in USD, against the median of this agent's runs on merged pull requests plus the percent set |
 | `run_p95`              | `policy.max_p95_factor`       | The run's cost at list, in USD, against the factor set times the P95 of this agent's latest 20 runs on merged pull requests |
 | `pr_budget`            | `policy.pr_budget_usd`        | The pull request's total at list, in USD, over every basis, this run included, against the budget |
-| `monthly_budget`       | `policy.monthly_budget_usd`   | The repository's month to date, in USD, against the budget. It reads a ledger only |
+| `monthly_budget`       | `policy.monthly_budget_usd`   | The runs on the repository's pull requests in the calendar month, in UTC, at list, in USD, over every basis, this run included, against the budget |
 | `infrastructure_budget` | `policy.infrastructure_budget` | Each infrastructure estimate for a calendar month, in the currency the setting states, against its amount. It reads estimate rows alone, never the agent's |
 | `infrastructure_increase` | `policy.infrastructure_increase` | What the change adds to each of those estimates, against its amount. |
 | `model_allowlist`      | `policy.models`               | Each row's `costroid/model` tag against the list |
@@ -31,7 +31,7 @@ Five rules read figures from outside the run. One that is set and lacks its figu
 | `run_increase`, `run_increase_percent` | The median of 10 or more runs of the same agent on the pull requests merged into the base branch, from their check runs | `costroid report` reads it on a GitHub pull request, and `costroid policy --baseline` from a file. With fewer runs, off a pull request, on GitLab, or when any part of it cannot be read, both conclude `unproven` with reason `no_baseline` |
 | `run_p95`                              | The P95 of the latest 20 runs of the same agent on the pull requests merged into the base branch, from their check runs | Read as the median rules read their baseline. With fewer than 20 runs, or where they conclude `no_baseline`, it concludes `unproven` with reason `no_baseline` |
 | `pr_budget`                            | The total of the pull request's earlier runs, from their check runs | `costroid report` reads it on a GitHub pull request, and `costroid policy --history` from a file. Off a pull request, on GitLab, under `costroid policy` without `--history`, or when a commit's check runs cannot be read, it concludes `unproven` with reason `no_lifetime` |
-| `monthly_budget`                       | The repository's month to date, from a ledger                 | No ledger reaches the check, so it concludes `unproven` with reason `no_ledger`        |
+| `monthly_budget`                       | The total of the month's runs on the repository's pull requests, from their check runs | `costroid report` reads it on a GitHub pull request, and `costroid policy --month` from a file. Off a pull request, on GitLab, on a fork's own run that `costroid follow-up` reports, under `costroid policy` without `--month`, or when nothing could be read, it concludes `unproven` with reason `no_month`. Read in part, with reason `month_in_part` |
 
 `pr_budget` runs when `costroid report` posts on a GitHub pull request. The report reads the `costroid` check runs on every commit of the pull request, those that a force push took out of it included, adds up the figures in USD of every basis, and adds this run's rows. A figure in another currency is left out of the total, and the rule then cannot pass. An earlier report with this run's `rows_sha256` is this run reported again and is left out, and a repeated `rows_sha256` counts once. The comment states the same total under the figures, per currency and basis. In the Tokenomics Foundation's terms it is the pull request's cost per task, every attempt counted ([`docs/terms.md`](terms.md#cost-per-task-every-attempt-counted)).
 
@@ -75,6 +75,47 @@ policy:
 - The P95 is the nearest-rank P95: the cost at rank ⌈n × 95 / 100⌉, counted from 1. For every n below 20 that rank is n, the highest cost, so one costly run would set the limit. Of 20 runs it is the 19th, and the window holds no more. So the rule needs all 20 runs. With fewer it does not run: it concludes `unproven` with reason `no_baseline`, and `baseline_runs` counts the runs it found. It never passes on a short history.
 - Within the limit, it passes only when this run's rows and the baseline were both checked against a token, as the median rules do. On the Action path it concludes `unproven` at best.
 - It sits beside the median rules. They are independent, read one baseline, and can all be set. `run_increase` and `run_increase_percent` ask whether a run is far from a typical run, and need 10 runs. `run_p95` asks whether a run costs more than nearly every earlier run, and needs 20. A verdict lists it after `run_increase_percent` and before `pr_budget`, so when it fails beside a median rule the sentence names the median rule.
+
+## The monthly budget
+
+`monthly_budget` holds the runs on the repository's pull requests in one calendar month, added up, to one amount. The month is UTC's. It needs no server: the report reads what earlier reports posted in their `costroid` check runs.
+
+```yaml
+policy:
+  monthly_budget_usd: 200
+```
+
+The comment says "on pull requests" beside the figure, because it is not the repository's whole bill. A run on a branch with no pull request, on a schedule or on a developer's machine posts no `costroid` check on a pull request, and the total does not hold it.
+
+What counts:
+
+- Every run whose first check run started in the month, on any pull request of the repository, open, merged or closed, into any branch. A run counts once, whatever reports it again: reports with the same `rows_sha256` are one run, at the larger cost they state.
+- The commits that a force push took out of a pull request count too, those behind the replaced head included.
+- A run on a fork's pull request counts when this repository's own workflow ran it, because it spent this repository's key. A run of the fork's own workflow, which `costroid follow-up` reports, spent the fork's key and does not count. `follow-up` reads no month either, so there the rule concludes `unproven` with reason `no_month`.
+- Figures in USD of every basis are added. A figure in another currency is left out, and the rule then cannot pass.
+- An infrastructure estimate, a recorded run and a receipt never count.
+
+Over the budget the rule warns during the warn-only period, then fails, and it keeps failing for every later run of the month until the budget is raised on the base branch or the next month begins. A reviewer can approve one commit, as [`docs/approval.md`](approval.md) says.
+
+Any job of the repository that may write check runs can post one named `costroid`, or change one, so the total is unverified, as the pull request's is. It can show the month over its budget, never within it.
+
+`costroid serve` answers the same rule from its own ledger, and there it can pass: [`docs/serve.md`](serve.md#the-month-to-date) says when. The report never asks it.
+
+### A month that is not read whole
+
+A total that leaves something out can only read low. If it is over the budget all the same, the rule warns or fails. If it is not, the rule concludes `unproven` with reason `month_in_part`, and the comment says so. That happens when a check run of the month cannot be read, has not completed or states no `rows_sha256`, when GitHub does not answer for a part within 20 seconds, when more than 1,000 pull requests changed since the month was last kept, or when no month was kept yet and a pull request has more than 250 commits. A warning in the job's log says what GitHub did not answer.
+
+Three cases are missed without a word. A run that is started again, on a pull request that has not changed since and is not one of the 100 that changed last, can be missing. So can a run more than 20 commits behind a head that a force push replaced. Two reports at the same moment do not see each other: the next one counts both.
+
+### What the report keeps
+
+A report writes the month's total in its check run, up to the newest check run that is at least 10 minutes old, as `month` of [the result object](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.33). The next report starts from there and reads only the pull requests that changed after it. The kept total is a claim like any other, so of several the report takes the largest.
+
+A total that is wrong therefore stands until the month ends: one that a job forged, or one with a run priced by mistake. The rule then fails on every pull request. Raise `monthly_budget_usd` above that total on the base branch, or [approve the commit](approval.md) that has to merge.
+
+A usual report makes about six requests for it, and one more for every ten pull requests that changed in the last hour. The first report of a month, and one that finds no kept total, reads every pull request that changed in the month, ten in a request. GitHub gives the workflows of a repository 1,000 points an hour for such requests. A usual report takes about 11 of them, and a whole read about 6 for every ten pull requests, so 600 for 1,000. The permissions the recipes give the `report` job are enough.
+
+**The month's total is in every check and comment of the repository.** On a public repository everybody can read it. Set `comment.show_cost: false` to keep it out of both: the sentence then says over or within, without the amount. No total is kept then, so each report reads the whole month again. In a repository where hundreds of pull requests change in a month, that can use up the hour's points, and the rule then concludes `unproven`.
 
 ## The infrastructure budget
 
@@ -214,7 +255,7 @@ In the warn-only period a pack's `fail` warns, as Costroid's own rules do. The v
 | `input.lifetime` | `trust`, `total_usd`, `may_repeat` and `other_currency`, when the pull request's earlier runs were read |
 | `input.results` | Costroid's own results: `rule`, `outcome` and `reason`, so a pack can fail a run whose budget could not pass |
 
-A pack sees no estimate row and neither infrastructure setting. The results of `infrastructure_budget` and `infrastructure_increase` reach it in `input.results`.
+A pack sees no estimate row and neither infrastructure setting. The results of `infrastructure_budget` and `infrastructure_increase` reach it in `input.results`. It sees no total of the month either: `monthly_budget`'s result reaches it the same way.
 
 A pack never sees a row or a tag, a path, a branch, a commit, the pull request's number, title or author, a reviewer, a credential, the head's `costroid.yml`, whether the warn-only period runs, or the time.
 
@@ -254,7 +295,7 @@ Who wrote the rows decides what a rule can conclude. A row whose run identity no
 | Over the limit, or a model off the list     | Warns during the warn-only period, then fails                              | Warns during the warn-only period, then fails                                 |
 | No rows reached the check                   | Cannot pass                                                                | Cannot pass                                                                   |
 
-The earlier runs behind a baseline or a pull request's total carry a trust of their own. A rule that reads them passes only when they and this run's rows were both checked against a token. A baseline or a total that the agents' jobs wrote can show a run over its limit, never within it.
+The earlier runs behind a baseline, a pull request's total or a month's carry a trust of their own. A rule that reads them passes only when they and this run's rows were both checked against a token. A baseline or a total that the agents' jobs wrote can show a run over its limit, never within it.
 
 | Outcome of `attribution`                         | Rows the agent's job wrote | Rows a ledger checked |
 | ------------------------------------------------ | -------------------------- | --------------------- |
@@ -358,7 +399,7 @@ A cost rule whose failures reviewers approve more than one time in five warns wh
 - **What it does.** The rule's `fail` becomes `warn`. Its reason stays its own, such as `over_limit`, and `demoted` beside it states `approved`, `failing` and `until`. The check concludes `neutral`, or `failure` when another rule fails. A demoted rule never concludes `success`.
 - **How long.** 30 days from the verdict that first crossed the threshold. That time is kept once, so the demotion neither ends early nor moves as the window rolls.
 - **Re-arming.** At the end of the 30 days; at once when the rule's limit changes on the base branch, because the record is of that limit; and at once under `auto_demote: false`. After a re-arm the window starts empty, so 10 new failing pull requests come before another demotion.
-- **Which rules.** `run_budget`, `run_cost_threshold`, `run_increase`, `run_increase_percent`, `run_p95` and `pr_budget` can be demoted. Never `model_allowlist`, `customer_pack` or a rule of the repository's own pack. Demotion runs on Costroid's own results before the pack's are joined, so a pack's failure is never demoted.
+- **Which rules.** `run_budget`, `run_cost_threshold`, `run_increase`, `run_increase_percent`, `run_p95` and `pr_budget` can be demoted. Never `monthly_budget`, which fails on what every pull request spent, nor `model_allowlist`, `customer_pack` or a rule of the repository's own pack. Demotion runs on Costroid's own results before the pack's are joined, so a pack's failure is never demoted.
 - **Which rules are demoted in practice.** A rule is demoted only where it fails at `serve`, and of the six only `pr_budget` can fail there. `serve`'s answer covers a pull request, not one run, so it concludes each of the five run rules `unproven` with reason `no_run_rows`, whatever stands behind the spend, the gateway's attested count included: none of them fails, is recorded or is demoted. `pr_budget` fails at `serve` on the agent's own counts when they show the pull request over its budget, and on the gateway's attested count when that count does, since the rule is held to the larger of the rows' USD list cost and the count. It passes only on the gateway's attested count or a provider's report.
 
 Demotion is on unless the base branch turns it off. The key is read at the base, as every setting is, so a pull request cannot turn it on for itself:
@@ -411,7 +452,7 @@ The check run's machine block carries the verdict under `policy`. It records eac
 }
 ```
 
-A result can carry `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd`, which are amounts, `limit_percent`, `limit_factor`, `baseline_runs`, and `models`, the models off the list. `cost_usd` is the run's cost, except under `pr_budget`, where it is the pull request's total. `p95_usd`, `limit_factor` and `baseline_runs` are `run_p95`'s alone. `limit_amount` and `limit_currency` are those of `infrastructure_budget` and `infrastructure_increase` alone, an amount and the currency it is in. `increase_amount`, in that currency, and `unpriced_changes`, a count, are `infrastructure_increase`'s alone. The comment's copy of the block drops `limit_usd`, `cost_usd`, `baseline_usd`, `p95_usd`, `limit_amount` and `increase_amount` when it withholds amounts, and keeps `limit_currency` and `unpriced_changes`. The check run's block keeps them. The block's `schema` names [the version of the contract](https://github.com/Costroid/costroid-schemas/tree/main/result) that defines it. The action's `conclusion` output carries the check's conclusion, and its `result` output the whole object.
+A result can carry `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd`, which are amounts, `limit_percent`, `limit_factor`, `baseline_runs`, and `models`, the models off the list. `cost_usd` is the run's cost, except under `pr_budget`, where it is the pull request's total, and under `monthly_budget`, where it is the month's. `in_part` is `monthly_budget`'s alone, `true` where that total leaves something out. `p95_usd`, `limit_factor` and `baseline_runs` are `run_p95`'s alone. `limit_amount` and `limit_currency` are those of `infrastructure_budget` and `infrastructure_increase` alone, an amount and the currency it is in. `increase_amount`, in that currency, and `unpriced_changes`, a count, are `infrastructure_increase`'s alone. The comment's copy of the block drops `limit_usd`, `cost_usd`, `baseline_usd`, `p95_usd`, `limit_amount` and `increase_amount` when it withholds amounts, and keeps `limit_currency` and `unpriced_changes`. The check run's block keeps them, except `cost_usd` of `monthly_budget`: the whole month's cost is in neither copy then. The block's `schema` names [the version of the contract](https://github.com/Costroid/costroid-schemas/tree/main/result) that defines it. The action's `conclusion` output carries the check's conclusion, and its `result` output the whole object.
 
 ## The engine
 
@@ -458,6 +499,21 @@ gh api 'repos/OWNER/REPO/pulls?state=closed&base=main&sort=updated&direction=des
 costroid policy --rows rows.jsonl --config base.yml --history earlier.jsonl --baseline merged.jsonl
 ```
 
-Beside the rows `costroid demo --out` writes, `--history` and `--baseline` are refused: a recording joins no pull request's total and no baseline.
+`--month` takes the result objects of the month's check runs on every pull request, in the same form, and the command adds them up as the report does. Without it `monthly_budget` concludes `unproven` with reason `no_month`. The command counts every object in the file, so collect those that started in the month and leave out what a fork's own workflow reported, which is a fork's object with `ci_run` null. This collects the objects on the last commit of each pull request that changed since the first of the month:
+
+```sh
+export START=$(date -u +%Y-%m-01T00:00:00Z)
+gh api --paginate 'repos/OWNER/REPO/pulls?state=all&sort=updated&direction=desc&per_page=100' \
+  --jq '.[] | select(.updated_at >= env.START) | .head.sha' |
+  while read -r sha; do
+    gh api "repos/OWNER/REPO/commits/$sha/check-runs?check_name=costroid&filter=all&per_page=100" \
+      --jq '.check_runs[] | select(.status == "completed" and .app.slug == "github-actions" and .started_at >= env.START) | .output.text | ltrimstr("```json\n") | rtrimstr("\n```") | fromjson | tojson'
+  done > month.jsonl
+costroid policy --rows rows.jsonl --config base.yml --month month.jsonl
+```
+
+A pull request's earlier commits are not in that file, so its total can be lower than the report's.
+
+Beside the rows `costroid demo --out` writes, `--history`, `--baseline` and `--month` are refused: a recording joins no total and no baseline.
 
 It exits 0 on `success` or `neutral`, 1 on `failure`, 2 when its command line is wrong, and 125 when it cannot read a file.

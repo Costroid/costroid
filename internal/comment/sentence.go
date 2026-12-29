@@ -516,6 +516,8 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 		kept.closing = uncheckedClosing
 	case result.Rule == policy.RuleRunP95 && result.Reason == policy.ReasonNoBaseline:
 		return b.undecided(fmt.Sprintf("the P95 limit needs %d earlier runs of this agent and %d reached the check, so the rule did not run", policy.MinP95Runs, baselineRuns(result)), said)
+	case result.Reason == policy.ReasonMonthInPart:
+		return b.undecided("part of the month could not be read, so the monthly budget could not be checked", said)
 	case result.Rule == policy.RuleCustomerPack:
 		return b.undecided(b.packUnproven(result), said)
 	case b.unestimated(result):
@@ -605,6 +607,12 @@ func (b telling) against(result policy.Result, said cut, over bool) (figure, lim
 			return "this " + b.request + "'s runs are " + standingWord(over) + " the " + noun + ", priced at list", ""
 		}
 		return "this " + b.request + "'s runs cost " + Money(budgetCurrency, result.CostUSD) + atList(b.totalBases()), heldTo(result.LimitUSD, noun, over)
+	case policy.RuleMonthlyBudget:
+		runs := monthRuns(b.request)
+		if !shown || result.CostUSD == "" || result.LimitUSD == "" {
+			return runs + " are " + standingWord(over) + " the " + noun + ", priced at list", ""
+		}
+		return runs + " cost " + monthCost(result), heldTo(result.LimitUSD, noun, over)
 	}
 	switch {
 	case !shown:

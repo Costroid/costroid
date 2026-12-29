@@ -249,7 +249,7 @@ func TestThreeTriggers(t *testing.T) {
 			{Usage: usageOf(t, line{"USD", "900", "", nil}), Config: limits, Baseline: short},
 		} {
 			verdict := evaluate(t, request)
-			want := map[string]string{RuleRunIncrease: ReasonNoBaseline, RuleRunIncreasePercent: ReasonNoBaseline, RulePullRequestBudget: ReasonNoLifetime, RuleMonthlyBudget: ReasonNoLedger}
+			want := map[string]string{RuleRunIncrease: ReasonNoBaseline, RuleRunIncreasePercent: ReasonNoBaseline, RulePullRequestBudget: ReasonNoLifetime, RuleMonthlyBudget: ReasonNoMonth}
 			for rule, reason := range want {
 				if got := result(t, verdict, rule); got.Outcome != Unproven || got.Reason != reason || got.CostUSD != "" || got.BaselineUSD != "" {
 					t.Errorf("%s: %+v", rule, got)
@@ -260,13 +260,40 @@ func TestThreeTriggers(t *testing.T) {
 			}
 		}
 	})
-	t.Run("a monthly budget needs a ledger on either path", func(t *testing.T) {
-		for _, trust := range []Trust{Unverified, TokenVerified} {
-			for _, cost := range []string{"99", "100", "101"} {
-				verdict := evaluate(t, Request{Usage: verifiedUsage(t, "USD", cost, "m"), Trust: trust, Config: config("policy:\n  monthly_budget_usd: 100\n  enforce: true\n")})
-				if got := result(t, verdict, RuleMonthlyBudget); got.Outcome != Unproven || got.Reason != ReasonNoLedger || got.LimitUSD != "100" {
-					t.Errorf("%s USD %s: %+v", trust, cost, got)
-				}
+	t.Run("a monthly budget holds the month's total", func(t *testing.T) {
+		seven := config("policy:\n  monthly_budget_usd: 7\n  enforce: true\n")
+		run := verifiedUsage(t, "USD", "1.50", "m")
+		euros := Usage{Rows: 1, Currencies: []CurrencyUsage{{Currency: "EUR", ListCost: mustAmount(t, "1"), Rows: 1}}}
+		for name, c := range map[string]struct {
+			usage                 Usage
+			trust                 Trust
+			evidence              Evidence
+			month                 *Month
+			outcome, reason, cost string
+		}{
+			"over":                          {run, Unverified, "", &Month{USD: mustAmount(t, "7.5")}, Fail, ReasonOverLimit, "7.5"},
+			"at the budget":                 {run, Unverified, "", &Month{USD: mustAmount(t, "7")}, Unproven, ReasonUnverifiedRows, "7"},
+			"under, on check runs":          {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "6.5")}, Unproven, ReasonUnverifiedRows, "6.5"},
+			"under, on a ledger's rows":     {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "6.5"), Trust: TokenVerified}, Pass, ReasonWithinLimit, "6.5"},
+			"under, on the agent's counts":  {run, TokenVerified, AgentCounts, &Month{USD: mustAmount(t, "6.5"), Trust: TokenVerified}, Unproven, ReasonUnmeasuredSpend, "6.5"},
+			"a part that is over":           {run, Unverified, "", &Month{USD: mustAmount(t, "7.01"), InPart: true}, Fail, ReasonOverLimit, "7.01"},
+			"a part that is under":          {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "2"), InPart: true, Trust: TokenVerified}, Unproven, ReasonMonthInPart, "2"},
+			"another currency in the month": {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "2"), OtherCurrency: true, Trust: TokenVerified}, Unproven, ReasonOtherCurrency, "2"},
+			"this run in another currency":  {euros, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "2"), Trust: TokenVerified}, Unproven, ReasonOtherCurrency, "2"},
+			"over, and this run has no row": {Usage{}, Unverified, "", &Month{USD: mustAmount(t, "9")}, Unproven, ReasonNoRows, "9"},
+			"a row nobody attributed":       {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "2"), Trust: TokenVerified, Unattributed: true}, Unproven, ReasonUnattributedRows, "2"},
+			"a row nobody measured":         {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "2"), Trust: TokenVerified, Unmeasured: true}, Unproven, ReasonUnmeasuredSpend, "2"},
+			"over, though nobody measured":  {run, TokenVerified, AgentCounts, &Month{USD: mustAmount(t, "8"), Unattributed: true, Unmeasured: true}, Fail, ReasonOverLimit, "8"},
+			"nothing read":                  {run, TokenVerified, GatewayMeasured, nil, Unproven, ReasonNoMonth, ""},
+			"a total below zero":            {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "1").Sub(mustAmount(t, "2"))}, Unproven, ReasonNoMonth, ""},
+		} {
+			verdict := evaluate(t, Request{Usage: c.usage, Trust: c.trust, Evidence: c.evidence, Config: seven, Month: c.month})
+			got := result(t, verdict, RuleMonthlyBudget)
+			if got.Outcome != c.outcome || got.Reason != c.reason || got.CostUSD != c.cost || got.LimitUSD != "7" || got.InPart != (c.month != nil && c.month.InPart) {
+				t.Errorf("%s: %+v", name, got)
+			}
+			if want := map[string]string{Fail: Failure, Pass: Success, Unproven: Neutral}[c.outcome]; verdict.Conclusion != want {
+				t.Errorf("%s: concluded %s, want %s", name, verdict.Conclusion, want)
 			}
 		}
 	})

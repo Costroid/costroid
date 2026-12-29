@@ -185,7 +185,9 @@ func widestInput(t *testing.T) Input {
 	for n := range 32 {
 		verdict.Pack.Results = append(verdict.Pack.Results, policy.PackResult{Rule: strings.Repeat("r", 61) + fmt.Sprintf("%02d", n), Outcome: policy.PackFail, Reason: strings.Repeat("e", 63), Message: strings.Repeat("m", 160)})
 	}
+	verdict.Results = append(slices.Clone(verdict.Results), policy.Result{Rule: policy.RuleMonthlyBudget, Outcome: policy.Fail, Reason: policy.ReasonOverLimit, LimitUSD: widestAmount, CostUSD: widestAmount, InPart: true})
 	input.Verdict = &verdict
+	input.Month = &BlockMonth{Period: "2026-12", ListCostUSD: widestAmount, Reports: 999999, ThroughCheckRunID: 1<<53 - 1, Through: "2026-12-31T23:59:59Z", OtherCurrency: true, InPart: true}
 	return input
 }
 
@@ -206,7 +208,7 @@ func blockOf(t *testing.T, text string) Block {
 // What is cut is counted. The verdict and the money are what they would be with
 // room for all of it.
 func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
-	schema := compileSchemaFile(t, resultV032SchemaPath)
+	schema := compileSchemaFile(t, resultV033SchemaPath)
 	widest := widestInput(t)
 	for _, host := range []string{AccountGitHub, AccountGitLab, AccountAzure} {
 		for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
@@ -234,7 +236,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 			}
 			before, after := blockOf(t, whole.Text), blockOf(t, check.Text)
 			if check.Title != whole.Title || !strings.Contains(body, whole.Title) ||
-				!reflect.DeepEqual(before.Figures, after.Figures) || !reflect.DeepEqual(before.Estimates, after.Estimates) || !reflect.DeepEqual(before.Lifetime, after.Lifetime) ||
+				!reflect.DeepEqual(before.Figures, after.Figures) || !reflect.DeepEqual(before.Estimates, after.Estimates) || !reflect.DeepEqual(before.Lifetime, after.Lifetime) || !reflect.DeepEqual(before.Month, after.Month) ||
 				!reflect.DeepEqual(before.Policy, after.Policy) || !reflect.DeepEqual(before.Receipts, after.Receipts) || !reflect.DeepEqual(before.Cap, after.Cap) {
 				t.Errorf("%s, amounts %v: a cut changes the verdict or an amount", host, amounts)
 			}
@@ -269,7 +271,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 				}
 			}
 			if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-				t.Errorf("%s, amounts %v: the object breaks result/v0.32: %v", host, amounts, err)
+				t.Errorf("%s, amounts %v: the object breaks result/v0.33: %v", host, amounts, err)
 			}
 			apart := "has no room in this comment. `costroid report --json` prints it."
 			if host == AccountGitHub {
@@ -286,7 +288,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 // earlier one said its estimates leave out to the limit, with every list of both
 // at its longest. What the earlier one names gives way to its count.
 func TestAReportThatKeepsAnEarlierOneFits(t *testing.T) {
-	schema := compileSchemaFile(t, resultV032SchemaPath)
+	schema := compileSchemaFile(t, resultV033SchemaPath)
 	note := widestInput(t).EstimateNote
 	for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
 		planned := noAgentStates(t)["no-agent-no-estimate"]
@@ -320,7 +322,7 @@ func TestAReportThatKeepsAnEarlierOneFits(t *testing.T) {
 			t.Errorf("amounts %v: the object reads of the price of use %+v", amounts, use)
 		}
 		if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-			t.Errorf("amounts %v: the object breaks result/v0.32: %v", amounts, err)
+			t.Errorf("amounts %v: the object breaks result/v0.33: %v", amounts, err)
 		}
 		if len(earlier.LeftOut.Parts) != focusfile.MaxMissing || len(earlier.LeftOut.NoPrice.Named) != focusfile.MaxUnpriced || len(earlier.Use.Moves) != focusfile.MaxUseMoves {
 			t.Error("the cut wrote to the input it was given")

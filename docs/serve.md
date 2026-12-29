@@ -290,7 +290,18 @@ The answer holds `budget`, as the per-PR view has it, and the verdict under `pol
 - `evidence` names what stands behind token-verified spend: `agent_counts`, `gateway_measured` or `reconciled`. Only the last two let a budget rule or `model_allowlist` pass. On `agent_counts`, such a rule that would pass concludes `unproven` with reason `unmeasured_spend`, because the token counts and the model names are the agent's job's own.
 - `pr_budget` is held to the larger of the rows' USD list cost and the gateway's count, on any basis. Only `gateway_measured` and `reconciled` let it pass.
 - The answer covers the whole pull request, never one run. `run_budget`, `run_cost_threshold`, `run_increase`, `run_increase_percent` and `run_p95` conclude `unproven` with reason `no_run_rows`, whatever stands behind the spend.
-- `monthly_budget` concludes `unproven` with reason `no_ledger`, because the pack reads no month to date yet.
+- `monthly_budget` is held to [the month to date](#the-month-to-date) over every pull request of the repository, as this ledger holds it.
+
+### The month to date
+
+When `costroid.yml` sets `policy.monthly_budget_usd`, the verdict reads the ledger's rows of the repository's pull requests whose charge began in the calendar month, in UTC. A row that names no pull request is not among them, and an infrastructure estimate never is.
+
+- The figure is the larger of the rows' USD list cost and the gateway's count, as `pr_budget`'s is. The count adds up, each key once, the attested spend of the keys those rows name, and of the keys attested in the month for a pull request, whether a row of it arrived or not. A key counts whole in each month that holds a row of it, so a run across the month's end can count in both.
+- Over the budget the rule fails on whatever the figure rests on. It passes only when the ledger verified and attributed every row of the month, each is in USD, and the gateway's count or a provider's report stands behind them all. Otherwise it concludes `unproven`: `unverified_rows` beside a row an ingest key sent, `unmeasured_spend` while one run's key holds no count. So on a repository where a run is always under way, it can fail and seldom passes.
+- A run whose rows never reached this ledger, and whose key no run attested, is not in the figure. `costroid report` adds up check runs instead, so the two can differ.
+- The rule is never demoted: it fails on what every pull request spent, and an approval of one says nothing of the others.
+
+Only a verdict under a monthly budget reads the month. On 2026-12-29 the read of a repository with 50,000 rows in the month, on a ledger of 1,100,000, took 0.24 to 0.66 seconds on 4 cores. Migration 0017 adds the index it uses. Building it holds new rows back until it is done, which took 0.6 seconds on 1,000,000 rows.
 
 Over a limit, the agent's own counts are enough: a rule that fails on them fails here too.
 

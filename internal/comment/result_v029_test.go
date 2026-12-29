@@ -96,9 +96,9 @@ func TestResultV029SchemaCopyMatchesItsDigest(t *testing.T) {
 			slices.Sort(fromCode)
 		}
 		// result/v0.30 added the releases without their values, and gone, and
-		// 0.31 unchanged, and 0.32 no_price.
+		// 0.31 unchanged, 0.32 no_price, and 0.33 month.
 		fromCode = slices.DeleteFunc(fromCode, func(key string) bool {
-			return strings.HasPrefix(key, "values_not_read") || strings.HasPrefix(key, "sources_not_read") || key == "gone" || key == "unchanged" || key == "no_price"
+			return strings.HasPrefix(key, "values_not_read") || strings.HasPrefix(key, "sources_not_read") || key == "gone" || key == "unchanged" || key == "no_price" || key == "month"
 		})
 		if fromSchema := of.schema.keys(); !slices.Equal(fromCode, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.29 states %v", name, fromCode, fromSchema)

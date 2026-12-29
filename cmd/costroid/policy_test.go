@@ -91,7 +91,7 @@ func TestPolicyEndsOnTheVerdictSentence(t *testing.T) {
 			"Warn-only: for 7 days from the commit that adds the workflow to the base branch, a rule that fails warns, and no such commit is read here. Add enforce: true under policy in costroid.yml to enforce now.\n"},
 		"under the budget": {"policy:\n  run_budget_usd: \"5\"\n  monthly_budget_usd: \"100\"\n",
 			"Within budget, by the job's own figures: " + figure + " of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.",
-			"Monthly budget: the month to date comes only from a ledger, and this check has none, so the rule did not run.\n"},
+			"Monthly budget: this check read no total for this month's runs on pull requests (UTC), so the rule did not run.\n"},
 		"no policy": {"comment:\n  show_cost: true\n", "No budget set: " + figure + ". No rule decides this check.", ""},
 	} {
 		t.Run(name, func(t *testing.T) {

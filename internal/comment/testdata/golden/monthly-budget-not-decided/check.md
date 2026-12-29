@@ -8,7 +8,7 @@ Not decided: the monthly budget could not be checked. This run cost USD 0.001619
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Monthly budget: the month to date comes only from a ledger, and this check has none, so the rule did not run.
+Monthly budget: this check read no total for this month's runs on pull requests (UTC), so the rule did not run.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
@@ -48,7 +48,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.33",
   "conclusion": "neutral",
   "state": "reported",
   "agent_error": null,
@@ -113,7 +113,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
+    "pack_sha256": "607cf834f754152df00d7fa66bf2e12705255b04c89246a55378d747f45adfe1",
     "config_sha256": "88e785fff131d6c3a42b3619975c4e08213c8ecb8c72f704109cb48585aa5ae7",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -129,7 +129,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       {
         "rule": "monthly_budget",
         "outcome": "unproven",
-        "reason": "no_ledger",
+        "reason": "no_month",
         "limit_usd": "100"
       }
     ],

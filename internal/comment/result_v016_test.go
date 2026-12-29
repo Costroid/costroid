@@ -68,7 +68,9 @@ func TestResultV016SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.Contains(string(document.Properties["schema"]), `"`+schemaV016+`"`) {
 		t.Errorf("the schema names %s, Block emits %q", document.Properties["schema"], schemaV016)
 	}
-	if fromCode, fromSchema := slices.DeleteFunc(jsonKeys(reflect.TypeFor[policy.Result]()), func(key string) bool { return slices.Contains(resultKeysAddedIn020, key) }), slices.Sorted(maps.Keys(document.Defs.Policy.Properties.Results.Items.Properties)); !slices.Equal(fromCode, fromSchema) {
+	if fromCode, fromSchema := slices.DeleteFunc(jsonKeys(reflect.TypeFor[policy.Result]()), func(key string) bool {
+		return slices.Contains(resultKeysAddedIn020, key) || slices.Contains(resultKeysAddedIn033, key)
+	}), slices.Sorted(maps.Keys(document.Defs.Policy.Properties.Results.Items.Properties)); !slices.Equal(fromCode, fromSchema) {
 		t.Errorf("a policy result: the code writes %v, result/v0.16 states %v", fromCode, fromSchema)
 	}
 }

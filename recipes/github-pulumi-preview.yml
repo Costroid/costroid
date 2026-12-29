@@ -43,7 +43,7 @@ jobs:
       # installs from registry.npmjs.org. For Python, put pypi.org and
       # files.pythonhosted.org there. The last one is AWS's API and its price
       # list.
-      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           disable-telemetry: true

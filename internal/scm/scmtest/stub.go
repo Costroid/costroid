@@ -87,6 +87,10 @@ type Check struct {
 	Summary    string
 	Text       string
 	App        string
+	// StartedAt is when GitHub started the check run, and Running that it has
+	// not ended. The GraphQL API's answers state both.
+	StartedAt time.Time
+	Running   bool
 }
 
 // CommitStatus is a status some tool left on a commit, in its host's own word.
@@ -144,10 +148,14 @@ type Stub struct {
 	// list changes while it is read.
 	PullsAnswered func(stub *Stub, answered int)
 	pullLists     int
-	Private       *bool
-	Requests      []string
-	Head          string
-	Author        string
+	// PullsRefused, when set, says whether a GraphQL query of the check runs
+	// of so many pull requests is answered 502, as GitHub answers one that
+	// takes too long.
+	PullsRefused func(pulls int) bool
+	Private      *bool
+	Requests     []string
+	Head         string
+	Author       string
 	// HeadBranch and HeadRepository are the pull request's head branch and
 	// the owner/name it is in, which its answer names when set.
 	HeadBranch     string
@@ -335,7 +343,10 @@ func (s *Stub) postCheck(w http.ResponseWriter, body []byte) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return
 	}
-	check := Check{s.next(), request.Name, request.HeadSHA, request.Conclusion, request.Output.Title, request.Output.Summary, request.Output.Text, s.App}
+	check := Check{
+		ID: s.next(), Name: request.Name, HeadSHA: request.HeadSHA, Conclusion: request.Conclusion, Title: request.Output.Title,
+		Summary: request.Output.Summary, Text: request.Output.Text, App: s.App, StartedAt: time.Now().UTC(),
+	}
 	s.Checks = append(s.Checks, check)
 	w.WriteHeader(http.StatusCreated)
 	s.answer(w, map[string]any{"id": check.ID, "app": map[string]string{"slug": s.App}})
@@ -679,7 +690,7 @@ func accountOf(login string) account {
 	return account{login, kind}
 }
 
-// answerQuery answers a GraphQL query for one comment by its node id as
+// answerQuery answers a GraphQL query, and one for a comment by its node id as
 // GitHub does: a comment no one edited has no time and no editor, an App is
 // named without the [bot] of its login, and an id that names nothing answers
 // 200 with a null node and an error.
@@ -693,6 +704,19 @@ func (s *Stub) answerQuery(w http.ResponseWriter, body []byte) {
 	}
 	if err := json.Unmarshal(body, &request); err != nil || !strings.HasPrefix(request.Query, "query") {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	var month monthRequest
+	if err := json.Unmarshal(body, &month); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	switch {
+	case strings.Contains(request.Query, "field: UPDATED_AT"):
+		s.answerUpdatedPulls(w, month)
+		return
+	case askedPulls.MatchString(request.Query):
+		s.answerPullChecks(w, month)
 		return
 	}
 	if strings.Contains(request.Query, "HEAD_REF_FORCE_PUSHED_EVENT") {

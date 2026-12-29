@@ -1,6 +1,6 @@
 ---
 name: costroid
-description: Reads what an agent's run on a pull request cost and how the costroid check concluded. Use it to answer what a run has spent so far, what is left of its cap, or whether the costroid check passed, from the run's status file while the run works and from the check run's result object after it. It never estimates what a change or a run will cost, and it never reads the pull request comment.
+description: Reads what an agent's run on a pull request cost and how the costroid check concluded. Use it to answer what a run has spent so far, what is left of its cap, or whether the costroid check passed, from the run's status file while the run works and from the check run's result object after it. It also says how to price an infrastructure change before the pull request, with costroid mcp connected. It never estimates what a run will cost, and it never reads the pull request comment.
 ---
 
 # Costroid
@@ -27,6 +27,10 @@ conclusion is the check's result: success, neutral or failure. Exit code 1 means
 
 With costroid mcp connected, its tools run_status and pull_result return the same two objects.
 
+## Before the pull request
+
+With costroid mcp connected, its tool change_cost prices a change to Terraform, OpenTofu, Bicep, CloudFormation, Pulumi or Kubernetes files, and answers fine, warn or stop by the base branch's costroid.yml. Its description says which file to make first. Report the word, the month before and after, and each part under no_price. On stop, show it to the person before you open the pull request. An older costroid has no such tool.
+
 ## How to state a figure
 
 - Quote each amount as the decimal string it is, with its currency and its cost_basis beside it. Never round it or convert it.
@@ -36,4 +40,4 @@ With costroid mcp connected, its tools run_status and pull_result return the sam
 
 ## When not to use it
 
-It never estimates what a change, a prompt or a run will cost before it runs. It never reads the pull request comment, whose copy can withhold amounts on a public repository.
+It never estimates what a prompt or a run will cost before it runs. It never reads the pull request comment, whose copy can withhold amounts on a public repository.

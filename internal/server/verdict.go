@@ -314,6 +314,10 @@ func (s *Server) handleVerdict(w http.ResponseWriter, r *http.Request) {
 		request.Record, reach = s.verdictRecord(who.tenant, read, pr, base)
 	}
 	request.Evidence, request.MeasuredUSD = evidenceOf(budget), measured.usd
+	if request.Month, err = s.monthToDate(r.Context(), who.tenant, read, config, request.At); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	if request.Pack.Read() {
 		release, admitted := admitPack(r.Context())
 		if !admitted {
@@ -439,6 +443,26 @@ func readPack(ctx context.Context, base baseRead, reach overrideReach) policy.Pa
 		return policy.Pack{}
 	}
 	return policy.ReadPack(ctx, base.host, base.config)
+}
+
+// monthToDate reads the calendar month of at, in UTC, over the repository's
+// pull requests, where config sets a budget for it. A ledger that keeps no
+// gateway's spend has none to state.
+func (s *Server) monthToDate(ctx context.Context, tenant store.TenantID, repo store.Repo, config policy.ConfigFile, at time.Time) (*policy.LedgerMonth, error) {
+	if !config.SetsMonthlyBudget() {
+		return nil, nil
+	}
+	at = at.UTC()
+	start := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, time.UTC)
+	spend, err := s.Ledger.PullRequestsSpend(ctx, tenant, repo, start, start.AddDate(0, 1, 0))
+	if err != nil {
+		return nil, fmt.Errorf("server: read the month to date: %w", err)
+	}
+	measured := measuredSpend{}
+	if s.Spend != nil {
+		measured = measuredSpend{kept: true, rows: spend.GatewayRows, usd: spend.GatewayUSD}
+	}
+	return &policy.LedgerMonth{Lines: ledgerLines(spend.Lines), Evidence: evidenceOf(budgetOf(spend.Lines, measured)), MeasuredUSD: measured.usd}, nil
 }
 
 // evidenceOf names what stands behind the budget's spend, for the pack.

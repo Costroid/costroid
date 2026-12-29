@@ -197,5 +197,8 @@ func packInput(request Request, settings Settings, warnOnly bool) map[string]any
 	if lifetime := lifetimeInput(request.Lifetime, request.Usage); lifetime != nil {
 		input["lifetime"] = lifetime
 	}
+	if month := monthInput(request.Month); month != nil {
+		input["month"] = month
+	}
 	return input
 }

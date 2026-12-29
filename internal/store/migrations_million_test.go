@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"io/fs"
+	"regexp"
 	"testing"
 	"time"
 
@@ -16,6 +17,12 @@ import (
 // rowTables are the tables of rows a migration may add a column to.
 var rowTables = []string{"focus_rows", "credential_attestations", "credential_spend", "failing_verdicts", "rule_demotions", "request_write_ids"}
 
+// monthMigration is the migration that indexes the month to date.
+const monthMigration = "0017_month_to_date.sql"
+
+// scans is what rowTablesReading says of a table's sequential scans.
+var scans = regexp.MustCompile(`, [0-9]+ sequential scans`)
+
 // TestTheOwnerAndRepositoryIDMigrationsRewriteNoRowOfAMillion seeds a ledger
 // of a million rows once, as the release before owner ids left it, bound by
 // login, and walks it across the migrations since, each in a subtest named
@@ -25,7 +32,8 @@ var rowTables = []string{"focus_rows", "credential_attestations", "credential_sp
 // TestTheRepositoryIdMigrationRewritesNoRowOfAMillion. Across each, every
 // table of rows keeps its file, so none was rewritten, and its count of
 // sequential scans, so none was read whole, and the ledger keeps its million
-// rows. Each logs the time its migration took.
+// rows. Each logs the time its migration took. 0017 builds an index of the
+// month to date, so it reads focus_rows, and rewrites none either.
 func TestTheOwnerAndRepositoryIDMigrationsRewriteNoRowOfAMillion(t *testing.T) {
 	db := storetest.Empty(t)
 	ctx := context.Background()
@@ -59,7 +67,8 @@ func TestTheOwnerAndRepositoryIDMigrationsRewriteNoRowOfAMillion(t *testing.T) {
 		through   fs.FS
 	}{
 		{ownerBindingMigration, migrationsBefore(t, repositoryIDMigration)},
-		{repositoryIDMigration, migrations.Files},
+		{repositoryIDMigration, migrationsBefore(t, monthMigration)},
+		{monthMigration, migrations.Files},
 	} {
 		passed := t.Run(step.migration, func(t *testing.T) {
 			before := rowTablesReading(t, super, db)
@@ -68,7 +77,11 @@ func TestTheOwnerAndRepositoryIDMigrationsRewriteNoRowOfAMillion(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Logf("%s took %s on 1000000 rows", step.migration, time.Since(started).Round(time.Millisecond))
-			if after := rowTablesReading(t, super, db); after != before {
+			after := rowTablesReading(t, super, db)
+			if step.migration == monthMigration {
+				before, after = scans.ReplaceAllString(before, ""), scans.ReplaceAllString(after, "")
+			}
+			if after != before {
 				t.Fatalf("%s rewrote or read a table of rows:\n%s\nwas\n%s", step.migration, after, before)
 			}
 			var rows int

@@ -3,7 +3,7 @@
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Monthly budget: the month to date comes only from a ledger, and this check has none, so the rule did not run.
+Monthly budget: this check read no total for this month's runs on pull requests (UTC), so the rule did not run.
 
 ### Costroid
 
@@ -50,7 +50,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.33",
   "check_run_id": 16873409921,
   "conclusion": "neutral",
   "state": "reported",
@@ -116,7 +116,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
+    "pack_sha256": "607cf834f754152df00d7fa66bf2e12705255b04c89246a55378d747f45adfe1",
     "config_sha256": "88e785fff131d6c3a42b3619975c4e08213c8ecb8c72f704109cb48585aa5ae7",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -132,7 +132,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
       {
         "rule": "monthly_budget",
         "outcome": "unproven",
-        "reason": "no_ledger",
+        "reason": "no_month",
         "limit_usd": "100"
       }
     ],

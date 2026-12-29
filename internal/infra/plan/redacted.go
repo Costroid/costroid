@@ -82,12 +82,13 @@ func (g *gaps) meet(why string) {
 	}
 }
 
-// read takes the configuration from the .tf files in directory.
-func (g *gaps) read(directory string, into *configuration) error {
+// read takes the configuration from the .tf files in directory, and opens none
+// outside within where that is set.
+func (g *gaps) read(directory, within string, into *configuration) error {
 	if directory == "" {
 		return errors.New("it is the redacted plan of HCP Terraform, which holds no configuration, and is read from a file that lies beside the .tf files")
 	}
-	files, err := tffiles.Read(directory)
+	files, err := tffiles.Read(directory, within)
 	if errors.Is(err, tffiles.ErrNone) {
 		return errors.New("it is the redacted plan of HCP Terraform, which holds no configuration: write it into the directory of the .tf files it was made of")
 	} else if err != nil {

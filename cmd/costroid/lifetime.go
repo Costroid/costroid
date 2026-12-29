@@ -20,6 +20,14 @@ import (
 // keep time to post.
 const lifetimeTimeout = 6 * time.Second
 
+// monthTimeout bounds the reading of the month's check runs, which a report
+// asks for beside the pull request's own. A month of 1,000 pull requests is
+// about a hundred queries, ten at once.
+const monthTimeout = 20 * time.Second
+
+// monthKeys are the settings of the rule that reads the month.
+var monthKeys = []string{"monthly_budget_usd"}
+
 // baselineKeys are the settings of the rules that read a baseline, as
 // costroid.yml names them under policy.
 var baselineKeys = []string{"max_increase_usd", "max_increase_percent", "max_p95_factor"}
@@ -32,6 +40,9 @@ type earlierRuns struct {
 	lifetime *comment.Lifetime
 	earlier  *policy.Lifetime
 	baseline *policy.Baseline
+	// month is the month's total, this run's report included. A report reads it
+	// apart, in a time of its own.
+	month *policy.Month
 	// standing are the failures that earlier reports on the head posted and
 	// no later one cleared, for a report that no person's words started.
 	standing []comment.Failed
@@ -142,9 +153,30 @@ func baselineOf(reports []history.Report, own history.Report) (*policy.Baseline,
 	return policy.BaselineOf(costs, policy.Unverified), nil
 }
 
-// readsBaseline says whether the file sets a rule that reads a baseline. A
-// file that cannot be read or parsed runs no rule.
-func readsBaseline(config policy.ConfigFile) bool {
+// readMonth reads what the runs on the repository's pull requests cost in the
+// calendar month of at, with input's run, and the part of it that the next
+// report starts from. What it cannot read leaves the total in part or out, and
+// the error says why, so the rule never passes on it.
+func readMonth(ctx context.Context, months scm.Month, input comment.Input, at time.Time) (*policy.Month, *comment.BlockMonth, error) {
+	ctx, cancel := context.WithTimeout(ctx, monthTimeout)
+	defer cancel()
+	own, err := ownReport(input)
+	if err != nil {
+		return nil, nil, err
+	}
+	read, err := history.ReadMonth(ctx, months, at, own)
+	if err != nil && !read.Total.InPart {
+		return nil, nil, err
+	}
+	return &read.Total, read.Kept, err
+}
+
+// readsBaseline says whether the file sets a rule that reads a baseline.
+func readsBaseline(config policy.ConfigFile) bool { return sets(config, baselineKeys) }
+
+// sets says whether the file sets one of the amounts keys name. A file that
+// cannot be read or parsed runs no rule.
+func sets(config policy.ConfigFile, keys []string) bool {
 	if config.Unread != nil || !config.Found {
 		return false
 	}
@@ -152,7 +184,7 @@ func readsBaseline(config policy.ConfigFile) bool {
 	if err != nil {
 		return false
 	}
-	return slices.ContainsFunc(baselineKeys, func(key string) bool {
+	return slices.ContainsFunc(keys, func(key string) bool {
 		_, set := settings.Amounts[key]
 		return set
 	})

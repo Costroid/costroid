@@ -25,10 +25,12 @@ var maxBaselineUSD = decimal.MustParse("99999999999999999999999999.999999999999"
 // usable reports a baseline whose median and P95 are amounts a ledger holds.
 // Any other is none.
 func usable(baseline *Baseline) bool {
-	return baseline != nil && holdable(baseline.MedianUSD) && holdable(baseline.P95USD)
+	return baseline != nil && Holdable(baseline.MedianUSD) && Holdable(baseline.P95USD)
 }
 
-func holdable(amount decimal.Decimal) bool {
+// Holdable reports an amount a ledger holds, at most numeric(38, 12) and never
+// below zero.
+func Holdable(amount decimal.Decimal) bool {
 	return amount.Sign() >= 0 && amount.Scale() <= focus.MaxScale && amount.Cmp(maxBaselineUSD) <= 0
 }
 
@@ -60,6 +62,28 @@ type Lifetime struct {
 	// Trust is who vouches for those runs' rows. Only a token-verified
 	// lifetime can show that a pull request stayed within its budget.
 	Trust Trust
+}
+
+// Month is what the runs on the repository's pull requests cost in one
+// calendar month, in UTC.
+type Month struct {
+	// USD is their USD total at list over every cost basis, the run the check
+	// is about included. It is never negative.
+	USD decimal.Decimal
+	// InPart says USD leaves out what could not be read, so it can only read
+	// low.
+	InPart bool
+	// OtherCurrency says a run of the month recorded an amount in another
+	// currency, which USD leaves out.
+	OtherCurrency bool
+	// Trust is who vouches for those runs' rows. Only a token-verified month
+	// can show that the repository stayed within its budget.
+	Trust Trust
+	// Unattributed says that the ledger attributed not every row of the month,
+	// and Unmeasured that neither a gateway's count nor a provider's report
+	// stands behind them all. Only a ledger says either, and with one of them
+	// the month cannot show that the repository stayed within its budget.
+	Unattributed, Unmeasured bool
 }
 
 // baselineInput is the baseline as the pack reads it: its trust, its runs,
@@ -102,6 +126,21 @@ func lifetimeInput(lifetime *Lifetime, usage Usage) map[string]any {
 		"total_usd":      lifetime.total(usage).String(),
 		"may_repeat":     lifetime.MayRepeat,
 		"other_currency": lifetime.OtherCurrency,
+	}
+}
+
+// monthInput is the month's total as the pack reads it.
+func monthInput(month *Month) map[string]any {
+	if month == nil || month.USD.Sign() < 0 {
+		return nil
+	}
+	return map[string]any{
+		"trust":          string(trusted(month.Trust)),
+		"total_usd":      month.USD.String(),
+		"in_part":        month.InPart,
+		"other_currency": month.OtherCurrency,
+		"unattributed":   month.Unattributed,
+		"unmeasured":     month.Unmeasured,
 	}
 }
 

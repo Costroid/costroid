@@ -558,6 +558,17 @@ func (c ConfigFile) PackPath() string {
 	return settings.Pack
 }
 
+// SetsMonthlyBudget says whether the file sets a budget for the month. A file
+// that cannot be read or parsed sets none.
+func (c ConfigFile) SetsMonthlyBudget() bool {
+	settings, err := c.settings()
+	if err != nil {
+		return false
+	}
+	_, set := settings.Amounts[keyMonthlyBudget]
+	return set
+}
+
 // Pack is the customer pack a costroid.yml names, as one commit holds it, or
 // as a file offline. Only ReadPack and PackFromFile make one that holds
 // bytes, and each records the costroid.yml it was read for, so a pack read

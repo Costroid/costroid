@@ -29,7 +29,7 @@ const maxManifests = 64 << 20
 
 // infraManifests says what a change to Kubernetes manifests asks of the
 // cluster, from the manifests as they are rendered before it and after it.
-func infraManifests(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) (failed error) {
+func infraManifests(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("infra manifests", flag.ContinueOnError)
 	before := set.String("before", "", "")
 	after := set.String("after", "", "")
@@ -47,16 +47,40 @@ func infraManifests(ctx context.Context, args []string, now func() time.Time, st
 	case *before == "" || *after == "":
 		return mistaken(errors.New("infra manifests needs --before and --after, each a file of manifests or a directory with one for each deployment"))
 	}
-	paths, err := deploymentFiles(*before, *after, focusfile.ProjectName(*project))
+	failed := compareManifests(ctx, manifestsAsk{
+		before: *before, after: *after, project: *project, billed: *billed, pricesDir: *pricesDir, config: configFile, now: now, source: pricesForPlan,
+	}, *out, stdout, stderr)
+	if errors.Is(failed, errNamedDirectory) || errors.Is(failed, errOneDirectory) {
+		return mistaken(failed)
+	}
+	return failed
+}
+
+// manifestsAsk is what a comparison of manifests reads, as the flags of the
+// command say it.
+type manifestsAsk struct {
+	before, after, project, billed, pricesDir string
+	// config is the costroid.yml that states the clusters.
+	config string
+	now    func() time.Time
+	// source finds the prices of a node that pricesDir does not hold.
+	source priceSource
+}
+
+// compareManifests says what the change asks of each deployment, and leaves the
+// note of it beside the rows at out where that is set.
+func compareManifests(ctx context.Context, ask manifestsAsk, out string, stdout, stderr io.Writer) (failed error) {
+	project := focusfile.ProjectName(ask.project)
+	paths, err := deploymentFiles(ask.before, ask.after, project)
 	if errors.Is(err, errNamedDirectory) || errors.Is(err, errOneDirectory) {
-		return mistaken(err)
+		return err
 	}
 	// What the change asks for is said whether or not it can be priced.
-	pricing, unpriced := pricingOf(*billed, *pricesDir, now, stderr)
+	pricing, unpriced := pricingOf(ask, stderr)
 	defer func() { failed = errors.Join(failed, unpriced) }()
 	var deployments []focusfile.Deployment
 	if err != nil {
-		deployments = []focusfile.Deployment{{Name: focusfile.ProjectName(*project), Unread: true}}
+		deployments = []focusfile.Deployment{{Name: project, Unread: true}}
 	}
 	for _, path := range paths {
 		d, unread := readDeployment(ctx, path, pricing)
@@ -65,7 +89,7 @@ func infraManifests(ctx context.Context, args []string, now func() time.Time, st
 		}
 		deployments = append(deployments, d)
 	}
-	if *out == "" {
+	if out == "" {
 		if err != nil {
 			return err
 		}
@@ -82,11 +106,11 @@ func infraManifests(ctx context.Context, args []string, now func() time.Time, st
 			note = note.With(focusfile.NotAvailable(focusfile.DefaultSource).OfProject(cmp.Or(d.Name, focusfile.UnnamedDeployment)))
 		}
 	}
-	if earlier := readEstimateNote(rowsFile{path: *out}, stderr); earlier != nil {
+	if earlier := readEstimateNote(rowsFile{path: out}, stderr); earlier != nil {
 		note = earlier.With(note)
 	}
 	// The report reads the note of a rows file that is there, an empty one too.
-	return errors.Join(err, putEstimateNote(*out, note), appendRows(*out, nil))
+	return errors.Join(err, putEstimateNote(out, note), appendRows(out, nil))
 }
 
 // deploymentPaths are the files of one deployment.
@@ -193,15 +217,16 @@ type pricing struct {
 	nodes     *nodePrices
 }
 
-// pricingOf reads the clusters that costroid.yml in the working directory
-// states. No directory asks for no plan.
-func pricingOf(directory, pricesDir string, now func() time.Time, stderr io.Writer) (pricing, error) {
+// pricingOf reads the clusters that costroid.yml states. No directory asks for
+// no plan.
+func pricingOf(ask manifestsAsk, stderr io.Writer) (pricing, error) {
+	directory := ask.billed
 	if directory != "" {
 		if held, err := os.ReadDir(directory); err == nil && len(held) > 0 {
 			return pricing{}, fmt.Errorf("--billed names %s, which holds files already: name a new directory, or the estimate prices those too", directory)
 		}
 	}
-	file := policy.ConfigFromFile(configFile)
+	file := policy.ConfigFromFile(ask.config)
 	if file.Unread != nil {
 		return pricing{}, fmt.Errorf("%s could not be read: %w", configFile, file.Unread)
 	}
@@ -215,10 +240,10 @@ func pricingOf(directory, pricesDir string, now func() time.Time, stderr io.Writ
 	if len(clusters) == 0 && directory != "" {
 		cli.Say(stderr, "costroid: note: %s states no cluster under kubernetes, so volumes and load balancers are not priced\n", configFile)
 	}
-	on := &nodePrices{at: now(), now: now, stderr: stderr}
-	if pricesDir != "" {
-		if on.bundle, err = prices.Open(pricesDir, nil); err != nil {
-			return pricing{}, fmt.Errorf("prices %s: %w", pricesDir, err)
+	on := &nodePrices{source: ask.source, at: ask.now(), now: ask.now, stderr: stderr}
+	if ask.pricesDir != "" {
+		if on.bundle, err = prices.Open(ask.pricesDir, nil); err != nil {
+			return pricing{}, fmt.Errorf("prices %s: %w", ask.pricesDir, err)
 		}
 	}
 	return pricing{directory, clusters, on}, nil

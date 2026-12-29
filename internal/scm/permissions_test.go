@@ -150,6 +150,8 @@ func walks() map[string]func(context.Context, *walker) {
 	}
 	thread := `{"value":[{"id":4,"status":"active","comments":[{"id":1,"commentType":"text","content":"` + walkMarker + `"}]}]}`
 	forcePushes := `{"data":{"repository":{"pullRequest":{"baseRefOid":"` + walkCommit + `","timelineItems":{"nodes":[{"beforeCommit":{"oid":"` + walkCommit + `"}}]}}}}}`
+	updatedPulls := `{"data":{"repository":{"pullRequests":{"pageInfo":{},"nodes":[]}}}}`
+	pullChecks := `{"data":{"repository":{"p3":{"commits":{"nodes":[]},"timelineItems":{"nodes":[]}}}}}`
 	checkRuns := `{"total_count":0,"check_runs":[]}`
 	own := `[{"id":5,"body":"` + walkMarker + `","user":{"login":"github-actions[bot]"}}]`
 	return map[string]func(context.Context, *walker){
@@ -200,8 +202,12 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.PullCommits":       gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _, _ = g.PullCommits(ctx, 3) }),
 		"scm.GitHub.ReplacedCommits":   gh(forcePushes, func(ctx context.Context, g *scm.GitHub) { _, _, _ = g.ReplacedCommits(ctx, 3) }),
 		"scm.GitHub.CheckRuns":         gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.CheckRuns(ctx, walkCommit, "costroid") }),
-		"scm.GitHub.HeadCheckRuns":     gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.HeadCheckRuns(ctx, walkCommit, "costroid") }),
-		"scm.GitHub.MergedInto":        gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedInto(ctx, "main", 5) }),
+		"scm.GitHub.PullsUpdatedSince": gh(updatedPulls, func(ctx context.Context, g *scm.GitHub) { _, _, _ = g.PullsUpdatedSince(ctx, time.Time{}, 1) }),
+		"scm.GitHub.CheckRunsOfPulls": gh(pullChecks, func(ctx context.Context, g *scm.GitHub) {
+			_, _ = g.CheckRunsOfPulls(ctx, []int{3}, "costroid", scm.Whole, time.Time{})
+		}),
+		"scm.GitHub.HeadCheckRuns": gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.HeadCheckRuns(ctx, walkCommit, "costroid") }),
+		"scm.GitHub.MergedInto":    gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedInto(ctx, "main", 5) }),
 		"scm.GitHub.PullsChangedSince": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
 			_, _ = g.PullsChangedSince(ctx, "closed", time.Time{})
 		}),

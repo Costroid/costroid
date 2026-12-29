@@ -117,7 +117,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
+    "pack_sha256": "607cf834f754152df00d7fa66bf2e12705255b04c89246a55378d747f45adfe1",
     "config_sha256": "d8f8a89a2b4272b72dd9cd10cf184fea35e83e2b157766770f41415466736aeb",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

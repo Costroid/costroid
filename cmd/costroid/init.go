@@ -343,11 +343,6 @@ type agentAction struct {
 // nothing from, so the costroid.yml init writes leaves them out.
 var reservedKeys = []string{"budget_owner", "assumptions", "catalog", "agents"}
 
-// unreadKeys are keys below the top level, by their dotted path, whose rule
-// reads a figure no check receives yet, so the costroid.yml init writes
-// leaves them out as well.
-var unreadKeys = []string{"policy.monthly_budget_usd"}
-
 var (
 	releaseVersion   = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$`)
 	fullSHA          = regexp.MustCompile(`^[0-9a-f]{40}$`)
@@ -2453,9 +2448,6 @@ var shownValues = map[string]struct{ value, note string }{
 
 func writeCommentedKey(text *strings.Builder, property schemaProperty, parent string, depth int) {
 	path := parent + property.name
-	if slices.Contains(unreadKeys, path) {
-		return
-	}
 	indent := strings.Repeat("  ", depth)
 	prefix := "# "
 	if depth > 0 {

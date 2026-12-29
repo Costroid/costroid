@@ -6,7 +6,18 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
+- `policy.monthly_budget_usd` is answered. A repository that set it had a rule that never ran, and now a pull request fails once the month's runs pass the amount. The month's total then stands in every check and comment, which everybody can read on a public repository.
 - The action installs cosign 3.1.5 to check the release, in place of 3.0.6. It runs `sigstore/cosign-installer` v4.1.4, so an organization that allows actions by commit has to allow `881c63bd87e38389154debd8331404ce7ca8a3ab`.
+- The recipes and `costroid init` write `step-security/harden-runner` v2.24.1, in place of v2.22.3. A workflow that you already have goes on as it is. An organization that allows actions by commit has to allow `2729a7c62761011636927c1fdd6ae297c79cf96c` before it takes the new one.
+
+### Added
+
+- `monthly_budget` answers on a GitHub pull request with no server. The report adds up the month's runs on every pull request of the repository, this run included, from the check runs that earlier reports posted. Over the budget it warns during the warn-only period, then fails. Within it, the check stays neutral, because the agent's own job wrote the figures. A month that cannot be read whole never passes, and still fails when what was read is over. [`docs/policy.md`](docs/policy.md#the-monthly-budget) says what counts, how much is read and what can be missed.
+- `costroid serve` answers `monthly_budget` in its own verdict from the rows its ledger holds of the month, and there the rule can pass. [`docs/serve.md`](docs/serve.md#the-month-to-date) says when. Migration 0017 adds one index. Building it holds new rows back until it is done: 0.6 seconds on 1,000,000 rows on 2026-12-29.
+- The result object is `costroid.result/0.33` when it states a month: `month` holds the total up to a check run, so that the next report reads only what came after.
+- `costroid policy --month` reads the month's result objects from a file.
+- `costroid init` writes `monthly_budget_usd` into `costroid.yml` again, commented out.
+- `costroid mcp` has a fifth tool, `change_cost`: a coding agent prices its change to the infrastructure before the pull request, and hears fine, warn or stop by the base branch's `costroid.yml`. [`docs/agents.md`](docs/agents.md#price-a-change-before-the-pull-request) sets it up in Claude Code, Codex and OpenCode.
 
 ### Fixed
 

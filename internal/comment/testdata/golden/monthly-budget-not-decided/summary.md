@@ -2,7 +2,7 @@
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Monthly budget: the month to date comes only from a ledger, and this check has none, so the rule did not run.
+Monthly budget: this check read no total for this month's runs on pull requests (UTC), so the rule did not run.
 
 ### Costroid
 

@@ -19,6 +19,7 @@ type nodePrices struct {
 	// bundle holds the prices to read first, and is nil where there is none. A
 	// node it has no prices for is priced from its provider's list.
 	bundle *prices.Bundle
+	source priceSource
 	at     time.Time
 	now    func() time.Time
 	stderr io.Writer
@@ -55,7 +56,7 @@ func (p *nodePrices) price(ctx context.Context, named nodes.Named) (*focusfile.N
 		}
 		options.Bundle = p.bundle
 		if !holds(p.bundle, needs) {
-			if options.Bundle, err = pricesForPlan(ctx, needs, p.now, p.stderr); err != nil {
+			if options.Bundle, err = p.source(ctx, needs, p.now, p.stderr); err != nil {
 				return nil, err
 			}
 		}
