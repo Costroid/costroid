@@ -24,7 +24,7 @@ these third-party Go modules, each under its own licence:
   github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761             MIT
   github.com/jackc/pgx/v5 v5.14.1                                               MIT
   github.com/jackc/puddle/v2 v2.2.4                                             MIT
-  github.com/klauspost/compress v1.20.5                                         Apache-2.0 AND BSD-3-Clause AND MIT
+  github.com/klauspost/compress v1.21.0                                         Apache-2.0 AND BSD-3-Clause AND MIT
   github.com/lestrrat-go/blackmagic v1.0.4                                      MIT
   github.com/lestrrat-go/dsig v1.4.0                                            MIT
   github.com/lestrrat-go/httpcc v1.0.1                                          MIT
@@ -36,7 +36,7 @@ these third-party Go modules, each under its own licence:
   github.com/open-policy-agent/opa v1.23.3                                      Apache-2.0 AND BSD-3-Clause
   github.com/parquet-go/bitpack v1.1.1                                          Apache-2.0
   github.com/parquet-go/jsonlite v1.5.7                                         MIT
-  github.com/parquet-go/parquet-go v0.33.1                                      Apache-2.0 AND MIT
+  github.com/parquet-go/parquet-go v0.34.1                                      Apache-2.0 AND MIT
   github.com/pierrec/lz4/v4 v4.1.35                                             BSD-2-Clause AND BSD-3-Clause
   github.com/santhosh-tekuri/jsonschema/v6 v6.0.3                               Apache-2.0
   github.com/segmentio/asm v1.2.1                                               MIT-0
@@ -1085,7 +1085,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-github.com/klauspost/compress v1.20.5
+github.com/klauspost/compress v1.21.0
 
 File: LICENSE
 Licence: Apache-2.0 AND BSD-3-Clause AND MIT
@@ -2023,7 +2023,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-github.com/parquet-go/parquet-go v0.33.1
+github.com/parquet-go/parquet-go v0.34.1
 
 File: LICENSE
 Licence: Apache-2.0

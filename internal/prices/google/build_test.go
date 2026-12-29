@@ -444,10 +444,10 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 // runs this test on linux/amd64 and linux/arm64. The manifest is left out: it
 // names the test server's address, which changes from run to run.
 var keptHashes = map[string]string{
-	"google/Compute Engine/europe-west1/attributes.parquet": "0c676e0ed6070e77e9783a44a882f21b8ccc0cdd9d035ce4ca851258684c75b0",
-	"google/Compute Engine/europe-west1/ondemand.parquet":   "0c95d8cb97120d58a47d6780d09807a812b271918f9e7817f5632221a65614e5",
-	"google/Compute Engine/europe-west3/attributes.parquet": "6a097b8ec9aa95bc47a430712adc5d142d7dca8acf5e09ee97141424d1d99ea9",
-	"google/Compute Engine/europe-west3/ondemand.parquet":   "cedc69a517b86c4bdba8c2910cbae3d1067ddede2d8049c1a003c32bf3d14fd8",
+	"google/Compute Engine/europe-west1/attributes.parquet": "68563b87a04b3d2eda33c3c41a9595563c035f516d37d9f57975539d5633ceef",
+	"google/Compute Engine/europe-west1/ondemand.parquet":   "11a619e4ba76bcc979474de3b1688ed680011d1f2571debff400e6f6dbb3a39c",
+	"google/Compute Engine/europe-west3/attributes.parquet": "9a3e9ac2992a4803ba237cfee11c1b45e6c99d8caba9de9efbe521c040f6b2c3",
+	"google/Compute Engine/europe-west3/ondemand.parquet":   "e97743910c4d16c2f9f36f7293e210106b3203c5b210108f92234c57b57691f1",
 }
 
 // TestTheSameSKUsGiveTheSameShardsTwiceAndAtAnyGOMAXPROCS builds one
