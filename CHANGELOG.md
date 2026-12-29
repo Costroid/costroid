@@ -2,6 +2,12 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.78 (2026-12-31)
+
+### Fixed
+
+- `costroid receipt` on the branch of a forked Claude Code session. The fork's file repeats the first session's requests, and the receipt counted them again. It now starts where the fork began, so it can come to less than before, and to less than the whole conversation. The earlier requests stay in the receipt of the branch they were made on. `costroid receipt --last` does the same, where the file says that another session made a request. Claude Code 2.1.358 says it. [`docs/receipt.md`](docs/receipt.md#print-a-receipt) says what counts when the first session's file is gone.
+
 ## 1.0.0-alpha.77 (2026-12-30)
 
 ### Before you move the pin

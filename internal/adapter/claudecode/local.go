@@ -24,6 +24,8 @@ type LocalRequest struct {
 	Version string
 	Dir     string
 	Branch  string
+	// copied says that another session made the request.
+	copied bool
 }
 
 // LocalSessions is what ReadLocalSessions found.
@@ -53,6 +55,10 @@ var projectName = regexp.MustCompile(`[^A-Za-z0-9]`)
 // session whose files hold a line it cannot read is left out whole, and
 // counted.
 //
+// A session begun as a fork of another starts with copies of its lines under
+// the fork's branch. A request that two sessions hold counts once, as ReadPast
+// counts it.
+//
 // A request the files hold no time for takes the first or last time its
 // session states. Writes whose lifetime a line does not state are taken as
 // one hour's, the rule for a session that states no API key.
@@ -61,25 +67,36 @@ func ReadLocalSessions(configDir string, roots []string) (LocalSessions, error) 
 	if err != nil {
 		return LocalSessions{}, err
 	}
+	written := map[string]time.Time{}
+	for _, file := range files {
+		if written[file], err = lastWritten(file); err != nil {
+			return LocalSessions{}, err
+		}
+	}
+	slices.SortStableFunc(files, func(a, b string) int { return written[a].Compare(written[b]) })
 	found := LocalSessions{Above: map[string]int{}}
+	fromAbove := map[string]bool{}
+	var requests []LocalRequest
 	for _, file := range files {
 		above := beganAbove(file, roots)
 		if above && !cameTo(file, roots) {
 			continue
 		}
-		requests, err := readLocalSession(file)
+		session, err := readLocalSession(file)
 		if err != nil {
 			found.Unread++
 			continue
 		}
 		found.Read++
 		if above {
-			// What it did before it came is no work of this repository's.
-			requests = slices.DeleteFunc(requests, func(request LocalRequest) bool { return !adapter.Inside(request.Dir, roots) })
+			fromAbove[sessionOf(file)] = true
 			found.Above[beganIn(file)]++
 		}
-		found.Requests = append(found.Requests, requests...)
+		requests = append(requests, session...)
 	}
+	requests = once(requests, func(r LocalRequest) (string, bool) { return r.ID, r.copied })
+	// What a session from above did before it came is no work of this repository's.
+	found.Requests = slices.DeleteFunc(requests, func(r LocalRequest) bool { return fromAbove[r.Session] && !adapter.Inside(r.Dir, roots) })
 	return found, nil
 }
 
@@ -107,7 +124,8 @@ func ReadLastLocal(configDir string, roots []string) (last adapter.LocalSession,
 	return last, found, unread, nil
 }
 
-// readWhole is one session with all its requests. It is not found when none of
+// readWhole is one session with all the requests it made: one it copied from
+// the session it is a fork of is that session's. It is not found when none of
 // them was made under roots.
 func readWhole(file adapter.LocalFile, roots []string) (adapter.LocalSession, bool, error) {
 	local, err := readLocalSession(file.Path)
@@ -117,6 +135,7 @@ func readWhole(file adapter.LocalFile, roots []string) (adapter.LocalSession, bo
 		}
 		return adapter.LocalSession{}, false, err
 	}
+	local = slices.DeleteFunc(local, func(request LocalRequest) bool { return request.copied })
 	if !slices.ContainsFunc(local, func(request LocalRequest) bool { return adapter.Inside(request.Dir, roots) }) {
 		return adapter.LocalSession{}, false, nil
 	}
@@ -267,7 +286,7 @@ func readLocalSession(file string) ([]LocalRequest, error) {
 			continue
 		}
 		where := builder.places[request.ID]
-		requests = append(requests, LocalRequest{Request: request, Session: sessionOf(file), Version: facts.version, Dir: where.dir, Branch: where.branch})
+		requests = append(requests, LocalRequest{Request: request, Session: sessionOf(file), Version: facts.version, Dir: where.dir, Branch: where.branch, copied: where.copied})
 	}
 	return requests, nil
 }
