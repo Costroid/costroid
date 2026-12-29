@@ -1495,7 +1495,11 @@ func (p *Plan) refer(asked question) *answer {
 			// Each item of a list of texts may name a resource, as a NAT
 			// gateway's nat_ips names its addresses, in a block or not:
 			// count each item that names one.
-			targets, ok := p.targets(other, strings.ReplaceAll(list, "[].", "."))
+			named := strings.ReplaceAll(list, "[].", ".")
+			targets, ok := p.targets(other, named)
+			if !ok && p.namesOther(other, named, asked.to) {
+				continue
+			}
 			if !ok {
 				return nil
 			}
@@ -1535,7 +1539,7 @@ func (p *Plan) refer(asked question) *answer {
 				case ok && !p.adds(found, other, asked.path, target, byKey):
 					return nil
 				case ok:
-				case !p.resolves(other, refs, asked.to):
+				case !p.resolves(other, refs, asked.to) && !p.namesOther(other, key, asked.to):
 					// The instance names a resource or a value the plan
 					// passes in that it does not resolve to one resource.
 					return nil
@@ -1549,10 +1553,94 @@ func (p *Plan) refer(asked question) *answer {
 			return nil
 		case ok:
 		case p.names(other, asked.path) && !p.resolves(other, p.refs(other, key), asked.to):
-			return nil
+			if p.namesOther(other, key, asked.to) {
+				continue
+			}
+			r, there := p.stating(other, asked.path, asked.to)
+			if !there || !p.adds(found, other, asked.path, r, false) {
+				return nil
+			}
 		}
 	}
 	return found
+}
+
+// namesOther says the attribute at path of r, whose expression the plan does
+// not follow to a resource, has a known value that names none of resourceType:
+// the id of a load balancer made elsewhere, in a variable or a local value. A
+// text made of what the apply tells is itself not known until then, so a known
+// one can name a resource of the plan only by a value the plan knows.
+func (p *Plan) namesOther(r Resource, path, resourceType string) bool {
+	if r.Azure != nil || p.links[r.n].told(path) {
+		return false
+	}
+	steps := strings.Split(path, ".")
+	values, later := valuesAt(r.After.value, r.After.unknown, steps)
+	if _, hidden := valuesAt(r.After.value, r.After.sensitive, steps); later || hidden {
+		return false
+	}
+	return len(values) > 0 && !slices.ContainsFunc(values, func(value any) bool {
+		text, isText := value.(string)
+		return !isText || slices.ContainsFunc(p.ofType[resourceType], func(other Resource) bool { return other.nameIn(text) })
+	})
+}
+
+// stating answers the one resource of resourceType whose id is the value the
+// plan knows of the attribute at path of r.
+func (p *Plan) stating(r Resource, path, resourceType string) (found Resource, ok bool) {
+	value, err := r.After.Get(path)
+	text, _ := value.Raw.(string)
+	if err != nil || value.State != Known || value.Sensitive || text == "" || r.Azure != nil || p.links[r.n].told(path) {
+		return Resource{}, false
+	}
+	for _, other := range p.ofType[resourceType] {
+		id, err := other.After.Get("id")
+		own, _ := id.Raw.(string)
+		if err != nil || id.State != Known || plainID(own) != plainID(text) {
+			continue
+		}
+		if ok {
+			return Resource{}, false
+		}
+		found, ok = other, true
+	}
+	return found, ok
+}
+
+// places are the attributes that say where a resource is, which an id states of
+// every resource there.
+var places = []string{"account_id", "location", "project", "region", "resource_group_id", "resource_group_name", "zone"}
+
+// nameIn says a text has, as a word of its own, a text that r states of itself:
+// its name, its id or any other but its place.
+func (r Resource) nameIn(text string) bool {
+	attributes, _ := r.After.value.(map[string]any)
+	text = strings.ToLower(text)
+	for name, value := range attributes {
+		if own, _ := value.(string); own != "" && !slices.Contains(places, name) && hasWord(text, strings.ToLower(own)) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasWord says word stands in text with no letter, digit, dash or underscore
+// beside it.
+func hasWord(text, word string) bool {
+	inWord := func(b byte) bool {
+		return b == '-' || b == '_' || '0' <= b && b <= '9' || 'a' <= b && b <= 'z'
+	}
+	for at := 0; ; at++ {
+		next := strings.Index(text[at:], word)
+		if next < 0 {
+			return false
+		}
+		at += next
+		end := at + len(word)
+		if (at == 0 || !inWord(text[at-1])) && (end == len(text) || !inWord(text[end])) {
+			return true
+		}
+	}
 }
 
 // adds records that from refers to the resource to by the attribute at path,

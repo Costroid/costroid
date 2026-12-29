@@ -442,3 +442,22 @@ func TestAStandardDatabricksWorkspaceSaysThatTheTierHasEnded(t *testing.T) {
 		t.Errorf("premium: %q", got)
 	}
 }
+
+// TestARuleOfABalancerElsewhereCountsForNoneOfThePlan prices a load balancer
+// beside rules of two others, whose ids a variable and a local value hold. A
+// rule whose id has the name of the plan's own may be one of its rules.
+func TestARuleOfABalancerElsewhereCountsForNoneOfThePlan(t *testing.T) {
+	const balancer = "azurerm_lb.web rules"
+	priced, left := azurePriced(t, "az-lb-elsewhere", nil)
+	if got := priced[balancer]; got.Quantity.String() != "744" || got.Quality.String() != "complete" {
+		t.Errorf("%+v, %q", got, left[balancer])
+	}
+	priced, left = azurePriced(t, "az-lb-elsewhere", func(change map[string]any) {
+		if change["address"] == "azurerm_lb_rule.shared" {
+			change["change"].(map[string]any)["after"].(map[string]any)["loadbalancer_id"] = whatIfGroup + "/providers/Microsoft.Network/loadBalancers/web"
+		}
+	})
+	if got, ok := priced[balancer]; ok || left[balancer] == "" {
+		t.Errorf("with a rule that may be of it: %+v, %q", got, left[balancer])
+	}
+}

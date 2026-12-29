@@ -214,3 +214,35 @@ func TestALaunchTemplateIsReadAsTheOnlyOneOfItsModule(t *testing.T) {
 		}
 	}
 }
+
+// TestAKnownValueThatNamesNoResourceOfThePlanRefersToNone reads the id of a
+// load balancer that a variable or a local value holds. One made elsewhere is
+// told apart from the plan's own by what it says, and where the two could be
+// one, or its text is not to be read, the plan does not tell.
+func TestAKnownValueThatNamesNoResourceOfThePlanRefersToNone(t *testing.T) {
+	const web = "/subscriptions/s/resourceGroups/web/providers/Microsoft.Network/loadBalancers/shop"
+	for name, tc := range map[string]struct {
+		balancer, rule, unknown string
+		want                    int
+		told                    bool
+	}{
+		"of another load balancer":            {`{"name": "shop"}`, `{"id": "` + strings.Replace(web, "/shop", "/other", 1) + `"}`, `{}`, 0, true},
+		"of one whose name holds the name":    {`{"name": "shop"}`, `{"id": "` + web + `-old"}`, `{}`, 0, true},
+		"in the group of the plan's":          {`{"name": "shop", "resource_group_name": "web"}`, `{"id": "` + strings.Replace(web, "/shop", "/other", 1) + `"}`, `{}`, 0, true},
+		"of the name of the plan's":           {`{"name": "shop"}`, `{"id": "` + web + `"}`, `{}`, 0, false},
+		"of the name in capitals":             {`{"name": "shop"}`, `{"id": "` + strings.ToUpper(web) + `"}`, `{}`, 0, false},
+		"the id the plan knows":               {`{"name": "shop", "id": "` + web + `"}`, `{"id": "` + web + `"}`, `{}`, 1, true},
+		"another id, of a name that is alike": {`{"name": "shop", "id": "` + web + `"}`, `{"id": "` + strings.Replace(web, "/web/", "/old/", 1) + `"}`, `{}`, 0, false},
+		"not known":                           {`{"name": "shop"}`, `{}`, `{"id": true}`, 0, false},
+	} {
+		for _, expression := range []string{"local.shared", "var.shared"} {
+			p := planOf(t, "", `{"resources": [{"address": "azurerm_lb.web", "expressions": {}}, {"address": "azurerm_lb_rule.r", "expressions": {"loadbalancer_id": {"references": ["`+expression+`"]}}}]}`,
+				[3]string{"azurerm_lb.web", tc.balancer, `{}`},
+				[3]string{"azurerm_lb_rule.r", strings.Replace(tc.rule, `"id"`, `"loadbalancer_id"`, 1), strings.Replace(tc.unknown, `"id"`, `"loadbalancer_id"`, 1)})
+			got, told := p.Referring(resourceAt(t, p, "azurerm_lb.web"), "azurerm_lb_rule", "loadbalancer_id")
+			if got != tc.want || told != tc.told {
+				t.Errorf("%s, by %s: %d, %v, want %d, %v", name, expression, got, told, tc.want, tc.told)
+			}
+		}
+	}
+}

@@ -1,0 +1,15 @@
+month 2026-12, 744 hours; before 0, after 36.9024
+azurerm_lb.web
+  after rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB
+  left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
+azurerm_lb_rule.partner
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
+azurerm_lb_rule.shared
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
+azurerm_lb_rule.web
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
+azurerm_public_ip.web
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
