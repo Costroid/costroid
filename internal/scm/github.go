@@ -420,15 +420,12 @@ func (g *GitHub) ownLogin() string {
 }
 
 func (g *GitHub) findComment(ctx context.Context, pullRequest int, marker string) (int64, error) {
-	login := g.ownLogin()
-	if login == "" {
-		var err error
-		if login, err = g.askLogin(ctx); err != nil {
-			return 0, err
-		}
+	login, err := g.ownAccount(ctx)
+	if err != nil {
+		return 0, err
 	}
 	var found int64
-	err := g.eachComment(ctx, pullRequest, func(comment issueComment) bool {
+	err = g.eachComment(ctx, pullRequest, func(comment issueComment) bool {
 		if strings.EqualFold(comment.User.Login, login) && strings.HasPrefix(comment.Body, marker) {
 			found = comment.ID
 			return false
@@ -1221,30 +1218,45 @@ func (g *GitHub) checkRuns(ctx context.Context, sha, name string, pages int) ([]
 // review states no time.
 func (g *GitHub) Reviews(ctx context.Context, number int) ([]Review, error) {
 	var reviews []Review
-	for page := 1; page <= maxReviewPages; page++ {
-		var answer []struct {
-			ID   int64 `json:"id"`
-			User *struct {
-				Login string `json:"login"`
-			} `json:"user"`
-			State       string    `json:"state"`
-			CommitID    string    `json:"commit_id"`
-			SubmittedAt time.Time `json:"submitted_at"`
+	err := g.eachReview(ctx, number, func(listed listedReview) {
+		review := Review{ID: listed.ID, State: strings.ToUpper(listed.State), CommitID: listed.CommitID, SubmittedAt: listed.SubmittedAt}
+		if listed.User != nil {
+			review.Reviewer = listed.User.Login
 		}
+		reviews = append(reviews, review)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return reviews, nil
+}
+
+type listedReview struct {
+	ID   int64 `json:"id"`
+	User *struct {
+		Login string `json:"login"`
+	} `json:"user"`
+	State       string    `json:"state"`
+	Body        string    `json:"body"`
+	CommitID    string    `json:"commit_id"`
+	SubmittedAt time.Time `json:"submitted_at"`
+}
+
+// eachReview hands each review of the pull request to visit, and errs where
+// there are more of them than it reads.
+func (g *GitHub) eachReview(ctx context.Context, number int, visit func(listedReview)) error {
+	for page := 1; page <= maxReviewPages; page++ {
+		var answer []listedReview
 		query := url.Values{"per_page": {strconv.Itoa(reviewsPerPage)}, "page": {strconv.Itoa(page)}}
 		if err := g.do(ctx, http.MethodGet, g.repo(fmt.Sprintf("/pulls/%d/reviews?%s", number, query.Encode())), nil, &answer); err != nil {
-			return nil, err
+			return err
 		}
 		for _, listed := range answer {
-			review := Review{ID: listed.ID, State: strings.ToUpper(listed.State), CommitID: listed.CommitID, SubmittedAt: listed.SubmittedAt}
-			if listed.User != nil {
-				review.Reviewer = listed.User.Login
-			}
-			reviews = append(reviews, review)
+			visit(listed)
 		}
 		if len(answer) < reviewsPerPage {
-			return reviews, nil
+			return nil
 		}
 	}
-	return nil, fmt.Errorf("scm: pull request %d has more than %d reviews", number, maxReviewPages*reviewsPerPage)
+	return fmt.Errorf("scm: pull request %d has more than %d reviews", number, maxReviewPages*reviewsPerPage)
 }

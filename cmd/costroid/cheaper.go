@@ -96,10 +96,17 @@ func cheaperRules() ([]opportunity.CheaperRule, error) {
 	}
 	rules := make([]opportunity.CheaperRule, 0, len(carried))
 	for _, rule := range carried {
+		var suggests *opportunity.Suggests
+		if rule.Suggest {
+			suggests = &opportunity.Suggests{Type: rule.Type, To: rule.Set[0].To}
+			for _, setting := range rule.Set {
+				suggests.Paths = append(suggests.Paths, setting.Path)
+			}
+		}
 		rules = append(rules, opportunity.CheaperRule{
 			Name: rule.Name, Page: rule.Page, Read: rule.Read,
 			Keeps: rule.Keeps, Down: rule.Down, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
-			Does: rule.Apply.Does, Steps: rule.Apply.Steps, Before: rule.Apply.Before, Look: rule.Look.Why, ApplyPage: cmp.Or(rule.Apply.Page, rule.Look.Page),
+			Does: rule.Apply.Does, Steps: rule.Apply.Steps, Before: rule.Apply.Before, Look: rule.Look.Why, ApplyPage: cmp.Or(rule.Apply.Page, rule.Look.Page), Suggests: suggests,
 		})
 	}
 	return rules, nil

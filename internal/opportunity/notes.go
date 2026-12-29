@@ -178,7 +178,7 @@ func (n Notes) EveryCheaperSetting(rules []CheaperRule, leftOut func(address str
 func (n Notes) cheaperSettings(rules []CheaperRule, leftOut func(address string) bool, most int) *CheaperFound {
 	found := &CheaperFound{Entries: []CheaperEntry{}}
 	for _, note := range n {
-		note.addCheaper(found, rules, leftOut)
+		n.addCheaper(note, found, rules, leftOut)
 	}
 	slices.SortStableFunc(found.Entries, func(a, b CheaperEntry) int {
 		// Two currencies have no order, so each stands apart.

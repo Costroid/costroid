@@ -13,6 +13,9 @@
 # be done first, and also lists the settings the provider refuses the change
 # without. A rule with look in place of apply gives a resource that runs no
 # figure, because the change can lose data or needs what a state does not hold.
+#
+# suggest lets a report offer the settings as a suggestion on the line of the
+# pull request, for a rule that leaves nothing to check or to do first.
 schema: costroid.cheaper/v1
 rules:
   # gp3 comes with 3,000 IOPS and 125 MiB/s, and gp2 gives 3 IOPS a GiB, with
@@ -31,6 +34,7 @@ rules:
     page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
     read: 2026-12-21
     running: same
+    suggest: true
     apply: &apply_ebs
       when: at_once
       does: The volume can stay in use. On an instance type of a previous generation AWS can need the instance stopped or the volume detached.
@@ -47,6 +51,7 @@ rules:
     page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
     read: 2026-12-21
     running: same
+    suggest: true
     apply: *apply_ebs
     stack_replaces: true
   # Terraform replaces an instance that runs for such a change. Several

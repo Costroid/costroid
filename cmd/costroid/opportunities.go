@@ -71,7 +71,7 @@ func namesOpportunities(ci cicontext.Context, stderr io.Writer) bool {
 
 // writeOpportunityNote leaves the note beside the rows, with those of the
 // other plans whose rows are in the file.
-func writeOpportunityNote(flags ingestRunFlags, options estimate.Options, result *estimate.Result, plan []byte, named bool) error {
+func writeOpportunityNote(flags ingestRunFlags, options estimate.Options, result *estimate.Result, of estimated, named bool) error {
 	touches, err := result.Touched(options, opportunity.MaxAsked)
 	if err != nil {
 		return err
@@ -81,8 +81,11 @@ func writeOpportunityNote(flags ingestRunFlags, options estimate.Options, result
 		return err
 	}
 	note := opportunityNote(result, touches, named)
-	note.Plan, note.Project = planDigest(plan), flags.estimate.project
+	note.Plan, note.Project = planDigest(of.plan), flags.estimate.project
 	note.Cheaper, note.Avoidable = cheaperNote(offers), avoidableNote(result.Avoidable(options))
+	if of.alone && asksSuggestions() {
+		placeOffers(&note, options.Plan, of.path)
+	}
 	path := opportunityNotePath(flags.out)
 	earlier, err := parseOpportunityNotes(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

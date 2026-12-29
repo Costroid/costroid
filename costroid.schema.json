@@ -44,6 +44,11 @@
               }
             }
           ]
+        },
+        "suggestions": {
+          "description": "Whether a report on GitHub also offers such a setting as a suggestion on the changed line of a .tf file, for a person to accept. An open suggestion holds a merge back where the branch asks for resolved conversations.",
+          "default": false,
+          "type": "boolean"
         }
       }
     },

@@ -27,6 +27,9 @@ type Config struct {
 	// CheaperExcept are the addresses its except list leaves out.
 	CheaperSettingsOff bool
 	CheaperExcept      []string
+	// Suggestions is true when comment.suggestions asks for a suggestion on
+	// the line that a cheaper setting changes.
+	Suggestions bool
 }
 
 // CheaperLeftOut says whether the file leaves the cheaper settings of a
@@ -62,7 +65,7 @@ var reservedKeys = map[string]bool{
 // The policy's own parser names its keys, so the two never drift apart.
 var knownKeys = map[string]map[string]bool{
 	"":         {"comment": true, "policy": true, "approval": true, policy.PackKey: true, "prices": true, "workload": true, "kubernetes": true},
-	"comment":  {"show_cost": true, "receipts": true, "opportunities": true, "cheaper_settings": true},
+	"comment":  {"show_cost": true, "receipts": true, "opportunities": true, "cheaper_settings": true, "suggestions": true},
 	"prices":   {"models": true},
 	"policy":   keySet(policy.Keys()),
 	"approval": keySet(policy.ApprovalKeys()),
@@ -130,6 +133,14 @@ func ParseConfig(data []byte) (Config, []string, error) {
 		warnings = append(warnings, fmt.Sprintf("costroid: warning: no cheaper setting is stated: %s", strings.TrimPrefix(err.Error(), "comment: ")))
 	}
 	config.CheaperSettingsOff, config.CheaperExcept = except == nil, except
+	// Suggestions are made only where the file asks for them.
+	if section := child(&root, "comment"); section != nil && child(section, "suggestions") != nil {
+		config.Suggestions, word, err = readSwitch(&root, "suggestions")
+		warnings = append(warnings, word...)
+		if err != nil {
+			warnings = append(warnings, fmt.Sprintf("costroid: warning: no suggestion is made: %s", strings.TrimPrefix(err.Error(), "comment: ")))
+		}
+	}
 	return config, warnings, nil
 }
 

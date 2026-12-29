@@ -278,8 +278,7 @@ func isOverride(name string) bool {
 	return name == "override.tf" || strings.HasSuffix(name, "_override.tf")
 }
 
-// parseFile parses one file, once its tokens show that it is not too deep, and
-// answers its size.
+// parseFile parses one file and answers its size.
 func parseFile(path string) (*hclsyntax.Body, int, error) {
 	if strings.HasSuffix(path, ".json") {
 		return nil, 0, errJSON
@@ -288,21 +287,9 @@ func parseFile(path string) (*hclsyntax.Body, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	start := hcl.Pos{Line: 1, Column: 1}
-	tokens, diagnostics := hclsyntax.LexConfig(data, "", start)
-	if diagnostics.HasErrors() {
-		return nil, 0, errNotHCL
-	}
-	if err := bounded(tokens); err != nil {
+	body, err := parseText(data)
+	if err != nil {
 		return nil, 0, err
-	}
-	file, diagnostics := hclsyntax.ParseConfig(data, "", start)
-	if diagnostics.HasErrors() {
-		return nil, 0, errNotHCL
-	}
-	body, ok := file.Body.(*hclsyntax.Body)
-	if !ok {
-		return nil, 0, errNotHCL
 	}
 	return body, len(data), nil
 }

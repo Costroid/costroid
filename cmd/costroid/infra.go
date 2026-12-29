@@ -410,6 +410,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		}
 		return estimatePlans(ctx, ask, flags, stdout, stderr)
 	}
+	ask.alone = true
 	return estimatePlan(ctx, ask, flags, stdout, stderr)
 }
 
@@ -434,6 +435,8 @@ type estimateAsk struct {
 	// severalRead says that the usage file at usagePath, or at the working
 	// directory, is that of other plans too, whose resources it may name.
 	severalRead bool
+	// alone says that the plan is the one the command names, and no other's.
+	alone bool
 }
 
 // prices finds the prices of the needs, where pricesDir names none.
@@ -470,7 +473,7 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 	case err != nil:
 		return err
 	}
-	of := estimated{path: ask.planPath, plan: data, shape: ask.shape, billing: ask.billing, seen: ask.seen}
+	of := estimated{path: ask.planPath, plan: data, shape: ask.shape, billing: ask.billing, seen: ask.seen, alone: ask.alone}
 	p, err := parsePlan(ask.planPath, data, ask.within)
 	if errors.Is(err, plan.ErrUnchanged) {
 		return sayUnchanged(ask.planPath, flags, stdout, stderr)
@@ -597,6 +600,8 @@ type estimated struct {
 	usage string
 	// use is what the change does to the price of the use left out.
 	use []focusfile.UseMove
+	// alone says that the plan is the one the command names, and no other's.
+	alone bool
 	// seen, when set, is given the result as it is left beside the rows.
 	seen func(options estimate.Options, result *estimate.Result, project string)
 }
@@ -679,7 +684,7 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		// Nothing needed a price, so no setting and no opportunity has one.
 		return nil
 	}
-	if err := writeOpportunityNote(flags, options, result, of.plan, namesOpportunities(ci, stderr)); err != nil {
+	if err := writeOpportunityNote(flags, options, result, of, namesOpportunities(ci, stderr)); err != nil {
 		// The rows stand without it: the report then reads no opportunity.
 		fmt.Fprintf(stderr, "costroid: warning: the report will read no savings opportunity: %v\n", err)
 	}

@@ -864,6 +864,26 @@ func (o Object) Get(path string) (Value, error) {
 	return found, nil
 }
 
+// Names says whether the attributes have one at path, with or without a value.
+// A plan names every attribute of a resource that its provider's release knows.
+func (o Object) Names(path string) bool {
+	steps, err := parsePath(path)
+	if err != nil || len(steps) == 0 || steps[len(steps)-1].key == "" {
+		return false
+	}
+	last := len(steps) - 1
+	for _, side := range []any{o.value, o.unknown} {
+		for _, step := range steps[:last] {
+			side = descend(side, step)
+		}
+		attributes, _ := side.(map[string]any)
+		if _, named := attributes[steps[last].key]; named {
+			return true
+		}
+	}
+	return false
+}
+
 // at is Get for the steps of a path, but for what the change takes out.
 func (o Object) at(path string, steps []step) Value {
 	value, unknown, sensitive := o.value, o.unknown, o.sensitive

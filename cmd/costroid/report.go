@@ -1027,8 +1027,10 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	shown, settings := resolveSettings(ctx, host, pull.settingsRef(), stderr)
 	input.Amounts = shown
 	found := func() *opportunity.Found { return nil }
+	var planned []string
 	if input.Refused == nil && input.Recorded == nil {
 		notes := readOpportunityNotes(rows, stderr)
+		planned = plannedDirectories(notes)
 		found = askOpportunities(ctx, target, pull, settings, notes, stderr)
 		input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
 		input.AvoidableCharges = readAvoidableCharges(notes, settings, stderr)
@@ -1126,6 +1128,9 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	var unsaid error
 	if pull.pullRequest > 0 {
 		unsaid = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, noted, stderr)
+	}
+	if suggestionsAsked(target, pull, settings, input) {
+		suggest(ctx, host, pull, input, planned, stderr)
 	}
 	if pull.fork && forbidden(unchecked) && forbidden(unsaid) {
 		cli.Say(stderr, "costroid: a fork's pull request gets a read-only token, so nothing was posted: %s says how its check is posted\n", forkCheckPage)
