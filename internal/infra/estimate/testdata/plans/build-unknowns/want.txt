@@ -21,11 +21,14 @@ google_cloudbuild_worker_pool.unnamed
   unsupported: machine type: The plan names no machine type that Google's page has a price for, so the builds of the pool are not priced
   left out machine type: The plan names no machine type that Google's page has a price for, so the builds of the pool are not priced.
 google_clouddeploy_delivery_pipeline.target
+  note on builds: Cloud Build charges for the minutes in which it renders and deploys a release, and Cloud Storage for the manifests. The plan states neither, and they are not priced here.
   note on single target: Google charges nothing for a pipeline to one target.
 google_clouddeploy_delivery_pipeline.two
+  note on builds: Cloud Build charges for the minutes in which it renders and deploys a release, and Cloud Storage for the manifests. The plan states neither, and they are not priced here.
   note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
 google_clouddeploy_delivery_pipeline.zoned
   after pipeline: 1 Units x 7.8 USD = 7.8 USD, C713-5DA8-2F9E1 in global, defaulted_attribute: suspended defaulted to false
+  note on builds: Cloud Build charges for the minutes in which it renders and deploys a release, and Cloud Storage for the manifests. The plan states neither, and they are not priced here.
   note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
 google_compute_network.seed
   free: https://cloud.google.com/vpc/pricing

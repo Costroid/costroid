@@ -48,6 +48,10 @@ sources:
     retrieved: 2026-12-20
     for: an address in use on a standard VM has one free hour a month for each billing account
     quote: 'This free usage is limited to one hour per month per account.'
+  - url: https://docs.cloud.google.com/dataproc/docs/concepts/configuring-clusters/sole-tenant-nodes
+    retrieved: 2026-12-29
+    for: every node of a cluster that names a node group runs on its sole-tenant nodes
+    quote: "Each cluster's master, worker, and secondary worker instances will be created within this sole-tenant node group."
 location: region()
 usage:
   external_ip_addresses:
@@ -67,6 +71,7 @@ let:
   w_count: 'known("cluster_config[0].worker_config[0].num_instances") || known_later("cluster_config[0].worker_config[0].num_instances") ? attr("cluster_config[0].worker_config[0].num_instances") : single ? attr("cluster_config[0].worker_config[0].num_instances", 0) : attr("cluster_config[0].worker_config[0].num_instances", 2, "Dataproc makes two workers when the plan names no number")'
   x_count: 'known_later("cluster_config[0].preemptible_worker_config[0].num_instances") ? attr("cluster_config[0].preemptible_worker_config[0].num_instances") : attr("cluster_config[0].preemptible_worker_config[0].num_instances", 0)'
   spot: '(known_later("cluster_config[0].preemptible_worker_config[0].preemptibility") ? attr("cluster_config[0].preemptible_worker_config[0].preemptibility") : attr("cluster_config[0].preemptible_worker_config[0].preemptibility", "PREEMPTIBLE")) != "NON_PREEMPTIBLE"'
+  sole: 'known("cluster_config[0].gce_cluster_config[0].node_group_affinity") && attr("cluster_config[0].gce_cluster_config[0].node_group_affinity", []).size() > 0'
   internal: 'attr("cluster_config[0].gce_cluster_config[0].internal_ip_only", false)'
   m_sold: 'compute && !flexible && m_type in table("shapes") && !m_type.startsWith("m2-")'
   w_sold: 'compute && !flexible && w_count > 0 && w_type in table("shapes") && !w_type.startsWith("m2-")'
@@ -77,6 +82,10 @@ not_priced:
     charge: fixed
     when: 'known("cluster_config[0].auxiliary_node_groups") && attr("cluster_config[0].auxiliary_node_groups", []).size() > 0'
     reason: The cluster has a group of nodes that run the drivers of its jobs. Their VMs and disks are not priced here.
+  - name: sole tenant nodes
+    when: sole
+    elsewhere: true
+    reason: A cluster on sole-tenant nodes is billed through them, which google_compute_node_group prices. The vCPUs and memory of its masters and workers are not priced again here.
   - name: virtual cluster
     when: '!compute'
     reason: A cluster on Google Kubernetes Engine pays a fee for each vCPU of the node pools it runs on, which the plan does not state. The node pools are priced on their own resources.
@@ -98,7 +107,7 @@ not_priced:
     reason: The cluster scales with load by its policy. It is priced at the nodes the plan states, and nodes added past them are not priced.
   - name: sustained use discount
     note: true
-    when: 'compute && !flexible && told && [m_type, w_count > 0 ? w_type : m_type].exists(t, ["n1", "n2", "n2d", "c2", "m1"].exists(s, t.startsWith(s + "-")))'
+    when: 'compute && !flexible && !sole && told && [m_type, w_count > 0 ? w_type : m_type].exists(t, ["n1", "n2", "n2d", "c2", "m1"].exists(s, t.startsWith(s + "-")))'
     reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: external ip free hour
     note: true
@@ -114,7 +123,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'm_sold'
+    when: 'm_sold && !sole'
     where_starts:
       description: '(m_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[m_type in table("core_sku") ? m_type : m_type.split("-")[0]])'
     where_not_ending:
@@ -127,7 +136,7 @@ components:
     class: ondemand
     category: Compute
     unit: GiB-Hours
-    when: 'm_sold'
+    when: 'm_sold && !sole'
     where_starts:
       description: '(m_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[m_type in table("ram_sku") ? m_type : m_type.split("-")[0]])'
     where_not_ending:
@@ -162,7 +171,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'w_sold'
+    when: 'w_sold && !sole'
     where_starts:
       description: '(w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[w_type in table("core_sku") ? w_type : w_type.split("-")[0]])'
     where_not_ending:
@@ -175,7 +184,7 @@ components:
     class: ondemand
     category: Compute
     unit: GiB-Hours
-    when: 'w_sold'
+    when: 'w_sold && !sole'
     where_starts:
       description: '(w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[w_type in table("ram_sku") ? w_type : w_type.split("-")[0]])'
     where_not_ending:
@@ -210,7 +219,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'x_sold'
+    when: 'x_sold && !sole'
     where_starts:
       description: '(spot ? "Spot Preemptible " : "") + (w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[w_type in table("core_sku") ? w_type : w_type.split("-")[0]])'
     where_not_ending:
@@ -223,7 +232,7 @@ components:
     class: ondemand
     category: Compute
     unit: GiB-Hours
-    when: 'x_sold'
+    when: 'x_sold && !sole'
     where_starts:
       description: '(spot ? "Spot Preemptible " : "") + (w_type.split("-")[0] == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[w_type in table("ram_sku") ? w_type : w_type.split("-")[0]])'
     where_not_ending:

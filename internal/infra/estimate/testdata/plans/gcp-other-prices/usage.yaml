@@ -1,0 +1,13 @@
+version: 1
+resources:
+  google_vertex_ai_index.archive:
+    built_gb: 100
+    streamed_gb: 20
+  google_datastream_stream.spanner:
+    cdc_gb: 2600
+  google_datastream_stream.postgres:
+    cdc_gb: 100
+  google_storage_bucket.folders:
+    storage_gb: 50
+    class_a_operations: 10000
+    class_b_operations: 40000

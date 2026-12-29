@@ -36,8 +36,23 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'AlloyDB "AlloyDB Instance vCPU Cores in Frankfurt", "AlloyDB Instance RAM Usage in Frankfurt", "AlloyDB Instance vCPU Cores for C4 LSSD instances in Frankfurt", "AlloyDB Instance RAM for Z3 Highmem Standard LSSD instances in Frankfurt"'
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-29
+    for: extended support is charged on top of an instance
+    quote: "Extended support is priced per vCPU per hour and charged for every second that an instance is running. Extended support is charged in addition to regular instance pricing."
+  - url: https://docs.cloud.google.com/alloydb/docs/db-version-policies
+    retrieved: 2026-12-29
+    for: the day the extended support of each major version starts, February 1 of 2027 for 14 and a year later for each one after it
+    quote: "PostgreSQL 14 | December 12, 2022 | Not applicable | February 1, 2027 | February 1, 2030"
 location: 'ref_state("cluster", "google_alloydb_cluster", "location") != "unresolved" ? ref_attr("cluster", "google_alloydb_cluster", "location") : attr("cluster").split("/")[3]'
 tables:
+  extended_support_starts:
+    description: The moment each major version's extended support starts.
+    values:
+      POSTGRES_14: "2027-02-01T00:00:00Z"
+      POSTGRES_15: "2028-02-01T00:00:00Z"
+      POSTGRES_16: "2029-02-01T00:00:00Z"
+      POSTGRES_17: "2030-02-01T00:00:00Z"
   cores:
     description: The name Google's price list gives the vCPUs of each machine series.
     values:
@@ -72,7 +87,12 @@ let:
   series: 'machine.startsWith("n2-highmem-") || machine.startsWith("c4a-highmem-") ? "n2" : machine.startsWith("c4-highmem-") ? "c4" : machine.startsWith("z") ? machine.split("-")[0] + "-" + machine.split("-")[3] : "other"'
   vcpus: 'int(machine.split("-")[2])'
   nodes: 'attr("instance_type") == "READ_POOL" ? attr("read_pool_config[0].node_count") : (stands("availability_type") ? attr("availability_type") : "REGIONAL") == "ZONAL" ? 1 : 2'
+  version: 'ref_state("cluster", "google_alloydb_cluster", "database_version") == "known" ? ref_attr("cluster", "google_alloydb_cluster", "database_version") : ""'
 not_priced:
+  - name: extended support
+    charge: fixed
+    when: 'version in table("extended_support_starts") && month_hours_from(timestamp(table("extended_support_starts")[version])) > 0 && runs'
+    reason: Google charges for each vCPU of an instance on a major version in extended support, on top of the instance. It is not priced here.
   - name: free trial
     note: true
     when: 'trial'

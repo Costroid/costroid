@@ -41,6 +41,10 @@ let:
   vcpus: 'int(table("shapes")[machine].split(" ")[0])'
   memory: 'int(table("shapes")[machine].split(" ")[1])'
 not_priced:
+  - name: external ip addresses
+    charge: fixed
+    when: '!attr("host[0].gce_instance[0].disable_public_ip_addresses", false)'
+    reason: Each VM of the pool and of a workstation that runs has an external address unless disable_public_ip_addresses is true. Google charges for it by the hour, and it is not priced here.
   - name: machine type
     when: '!known_later("host[0].gce_instance[0].machine_type") && !shaped'
     instead_of: [pool vcpus, pool memory, vcpus, memory, management fee]

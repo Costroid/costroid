@@ -18,6 +18,7 @@ google_memorystore_instance.type
 google_redis_cluster.type
   unsupported: nodes: node_type is not known until apply, and the mapping gives no default; data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced
   left out nodes: node_type is not known until apply, and the mapping gives no default
+  note on names on the bill: Google bills a Redis Cluster under SKUs of Cloud Memorystore for Redis. The estimate reads those of Memorystore for Valkey, which cost the same in us-central1.
   left out data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.
 terraform_data.known_later
   free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

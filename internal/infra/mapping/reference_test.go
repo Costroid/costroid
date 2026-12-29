@@ -70,10 +70,11 @@ func TestRefAttrReadsTheReferencedResourceAndNeverGuesses(t *testing.T) {
 		}
 	}
 	for fields, want := range map[string]string{
-		`where: {Kind: 'ref_attr("size", "example_pool", "tier", "x")'}`:  "no text attribute size that refers to a resource",
-		`where: {Kind: 'ref_attr("pool", "example_nope", "tier", "x")'}`:  "schema.json holds no type example_nope: add it to scripts/infra-schema.sh",
-		`where: {Kind: 'ref_attr("pool", "example_pool", "width", "x")'}`: "no matching overload for 'ref_attr_number'",
-		`where: {Kind: 'ref_attr("pool", "example_pool", "nope", "x")'}`:  "no text, number, bool or list attribute nope of example_pool",
+		`where: {Kind: 'ref_attr("size", "example_pool", "tier", "x")'}`:            "no text attribute size that refers to a resource",
+		`where: {Kind: 'ref_attr("block[0].subnet", "example_pool", "tier", "x")'}`: "block[0].subnet names one instance of a block",
+		`where: {Kind: 'ref_attr("pool", "example_nope", "tier", "x")'}`:            "schema.json holds no type example_nope: add it to scripts/infra-schema.sh",
+		`where: {Kind: 'ref_attr("pool", "example_pool", "width", "x")'}`:           "no matching overload for 'ref_attr_number'",
+		`where: {Kind: 'ref_attr("pool", "example_pool", "nope", "x")'}`:            "no text, number, bool or list attribute nope of example_pool",
 	} {
 		if _, err := load(t, testMapping(fields, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", fields, err, want)

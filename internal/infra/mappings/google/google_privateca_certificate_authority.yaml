@@ -16,12 +16,23 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Certificate Authority Service "Monthly Active CA (DevOps)", "Monthly Active CA (Enterprise)"'
+  - url: https://docs.cloud.google.com/certificate-authority-service/docs/certificate-authority-states
+    retrieved: 2026-12-29
+    for: a subordinate authority that awaits its activation is not billed, and an enabled, disabled or staged one is
+    quote: 'created in the `AWAITING_USER_ACTIVATION` state'
 location: '"global"'
 let:
   pooled: 'ref_state("pool", "google_privateca_ca_pool", "tier") != "unresolved"'
+  # A subordinate authority waits for its certificate. The state of one that
+  # was activated by hand tells it.
+  waits: 'attr("type", "SELF_SIGNED") == "SUBORDINATE" && !configured("pem_ca_certificate") && !configured("subordinate_config") && (!known("state") || attr("state") in ["", "AWAITING_USER_ACTIVATION"])'
 not_priced:
+  - name: activation
+    note: true
+    when: waits
+    reason: Google charges nothing for a subordinate authority until it is activated, and deletes it after 30 days without. The month's fee starts when the plan states pem_ca_certificate or subordinate_config.
   - name: tier
-    when: '!pooled'
+    when: '!pooled && !waits'
     reason: The tier of its pool sets the price of an authority, and the plan does not hold the pool.
 components:
   - name: authority
@@ -29,7 +40,7 @@ components:
     class: ondemand
     category: Security
     unit: Months
-    when: 'pooled'
+    when: 'pooled && !waits'
     where:
       description: '"Monthly Active CA (" + (ref_attr("pool", "google_privateca_ca_pool", "tier") == "DEVOPS" ? "DevOps" : "Enterprise") + ")"'
     quantity: '1'

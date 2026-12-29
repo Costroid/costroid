@@ -6,7 +6,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- An estimate of Azure can hold another amount for a plan that did not change. Six kinds of resource cost more than before, or have a price for the first time, and one costs less. A budget near its limit can stop a pull request that passed. Each is under "Fixed", with its direction.
+- An estimate of Azure or Google Cloud can hold another amount for a plan that did not change. Of Azure, six kinds of resource cost more than before, or have a price for the first time, and one costs less. Of Google Cloud, seven cost more or have their first price, and nine cost less. A budget near its limit can stop a pull request that passed. Each is under "Fixed", with its direction.
 
 ### Fixed
 
@@ -17,6 +17,24 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - Azure, less than before: the data of a metered ExpressRoute circuit on an ExpressRoute Direct port with the plan `UnlimitedData`. The port's fee holds it, and the estimate added it again.
 - Azure, a price for the first time: the rules of a load balancer, in a plan where another rule names a load balancer made elsewhere by a variable or a local value. One such rule left every load balancer of the plan without the price of its rules. The same holds wherever a price counts the resources that refer to another, for every provider.
 - Azure, a price for the first time: the backups of a VM or a file share in a Bicep deployment that makes the vault too. The estimate said that it could not tell which vault they belong to.
+- Google Cloud, more than before: a custom machine type of N2D, N4, N4A or N4D with more than 8 GiB for each vCPU. Google charges the memory past that as extended memory, at about twice the rate. All of it was priced at the custom rate, on VMs, instance groups and GKE nodes alike.
+- Google Cloud, more than before: the operations on a bucket with a hierarchical namespace, which have prices of their own.
+- Google Cloud, a price for the first time: the C3 bare metal types, on everything that runs machines.
+- Google Cloud, a price for the first time: a BigQuery reservation or capacity commitment that names no edition. Google takes it as Enterprise.
+- Google Cloud, a price for the first time: a NAT gateway for load balancers, which is charged as one of 32 VMs. The usage file's `vm_count` still decides where it is set.
+- Google Cloud, a price for the first time: the data a Dataflow job streams, where the usage file states it and the plan does not say whether the Streaming Engine is on. It was dropped without a word.
+- Google Cloud, a price for the first time: the fee of Vertex AI Workbench in southamerica-west1.
+- Google Cloud, less than before: a Dataproc cluster on sole-tenant nodes. The node group is charged for the vCPUs and memory, and the estimate added them again on the cluster.
+- Google Cloud, less than before: a model of Vertex AI Model Garden on machines of a named reservation. The reservation is charged for them. The management fee on top is named as not priced.
+- Google Cloud, less than before: a vector index on storage-optimized shards. Its builds and updates are charged by the data written, at the price of a write unit, and were priced at that of an index build. The capacity units that serve it are named as not priced.
+- Google Cloud, less than before: the Cloud Armor policies and rules of a project that the plan enrolls in Cloud Armor Enterprise. The subscription includes them.
+- Google Cloud, less than before: a subordinate Certificate Authority that waits to be activated, which costs nothing.
+- Google Cloud, less than before: a BigQuery capacity commitment beside a reservation that names no edition, as the slots of that reservation count towards it.
+- Google Cloud, less than before: an address that a `google_compute_router_nat_address` hands to a NAT gateway. It was priced as unused too.
+- Google Cloud, less than before: a Cloud SQL instance of a `db-perf-optimized` tier that names no edition. It is Enterprise Plus, which has no price here yet. Its storage and backups were priced as those of the Enterprise edition.
+- Google Cloud, less than before: a NetApp replication between pools of the Flex Unified type. It has a price of its own, which is named as not read, and it was priced by its schedule.
+- Google Cloud, the same amounts from the price made for them: Cloud SQL on N4 machines, and the changes a Datastream stream sends from Spanner to BigQuery. Where Google sells one of the two at another price in your region, the line moves to it.
+- Google Cloud, named for the first time as not priced or as a condition of the price: the disks of a standby pool, confidential mode of a Hyperdisk, the second instance of a Cloud SQL blue-green deployment, extended support of AlloyDB, backups of Firestore that a schedule makes, backups sent to a vault in another region, the external addresses of Workstations, builds of Cloud Deploy, single-tenant HSMs, and the first 100 GiB a month of changes from Spanner and AlloyDB that Google does not charge. Reasons that were wrong for a Network Connectivity gateway, a KMS key and a Dataplex scan are corrected.
 
 ## 1.0.0-alpha.75 (2026-12-29)
 

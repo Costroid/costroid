@@ -16,6 +16,14 @@ sources:
     retrieved: 2026-12-20
     for: a Nearline, Coldline or Archive object deleted before its minimum storage duration is charged for the rest of it
     quote: 'A minimum storage duration applies to data stored using Nearline storage, Coldline storage, or Archive storage.'
+  - url: https://cloud.google.com/storage/pricing
+    retrieved: 2026-12-29
+    for: the operations of a bucket with a hierarchical namespace cost more
+    quote: "Class A operations, flat namespace (per 1,000 operations) Class A operations, hierarchical namespace (per 1,000 operations)"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-29
+    for: the description of the SKUs of those operations
+    quote: 'Cloud Storage "Regional HNS Standard Class A Operations", "Regional HNS Nearline Class B Operations"'
 location: attr("location").lowerAscii()
 by_use: "true"
 usage:
@@ -39,6 +47,9 @@ tables:
       NEARLINE: Nearline
       COLDLINE: Coldline
       ARCHIVE: Archive
+let:
+  # The operations of a bucket with folders have prices of their own.
+  folders: 'attr("hierarchical_namespace", []).size() > 0 && attr("hierarchical_namespace[0].enabled", false) ? "HNS " : ""'
 not_priced:
   - name: multi or dual region
     when: '!attr("location").contains("-")'
@@ -79,7 +90,7 @@ components:
     location: '"global"'
     when: 'attr("location").contains("-") && attr("storage_class", "STANDARD") in table("classes")'
     where_starts:
-      description: '"Regional " + table("classes")[attr("storage_class", "STANDARD")] + " Class A Operations"'
+      description: '"Regional " + folders + table("classes")[attr("storage_class", "STANDARD")] + " Class A Operations"'
     quantity: usage("class_a_operations")
   - name: class b operations
     service: Cloud Storage
@@ -89,5 +100,5 @@ components:
     location: '"global"'
     when: 'attr("location").contains("-") && attr("storage_class", "STANDARD") in table("classes")'
     where_starts:
-      description: '"Regional " + table("classes")[attr("storage_class", "STANDARD")] + " Class B Operations"'
+      description: '"Regional " + folders + table("classes")[attr("storage_class", "STANDARD")] + " Class B Operations"'
     quantity: usage("class_b_operations")

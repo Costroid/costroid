@@ -11,8 +11,8 @@ google_bigquery_data_transfer_config.sales
   unsupported: transfers: Transfers from Google's own services, from object storage or for a migration are free. Those from other sources are charged for the slots each run uses, and Google Play for each package. The plan does not tell how much, so they are not priced
   left out transfers: Transfers from Google's own services, from object storage or for a migration are free. Those from other sources are charged for the slots each run uses, and Google Play for each package. The plan does not tell how much, so they are not priced.
 google_dataplex_datascan.orders
-  unsupported: processing: Each run of a scan is charged for the compute units it uses, which the plan does not tell. It is not priced
-  left out processing: Each run of a scan is charged for the compute units it uses, which the plan does not tell. It is not priced.
+  unsupported: processing: Each run of a scan is charged for the compute units it uses, or for the tokens when it writes documentation, and what it publishes to the catalog for its storage. The plan tells none of them, and they are not priced
+  left out processing: Each run of a scan is charged for the compute units it uses, or for the tokens when it writes documentation, and what it publishes to the catalog for its storage. The plan tells none of them, and they are not priced.
 google_looker_instance.main
   unsupported: instance: Looker is sold by the year through Google's sales, for the instance and its users. Its price is not public
   left out instance: Looker is sold by the year through Google's sales, for the instance and its users. Its price is not public.

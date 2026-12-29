@@ -57,7 +57,6 @@ google_compute_instance.standard["custom"]
   after custom memory: 11904 GiB-Hours x 0.00416 USD = 49.52064 USD, D0FE-2B5A-32E20 in europe-west3, complete
   after boot disk: 20 GiB-Months x 0.14 USD = 2.8 USD, 3AEC-A178-88B20 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
-  left out extended memory limit: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
   left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_compute_instance.standard["genoa"]

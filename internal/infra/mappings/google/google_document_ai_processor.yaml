@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Cloud Document AI API "Number of pages processed for OCR processor.", "Number of invoice statements process by Invoice parser or Utility parser"'
+  - url: https://cloud.google.com/products/document-ai/pricing
+    retrieved: 2026-12-29
+    for: the add-ons of the text recognition have a price of their own
+    quote: "OCR add ons"
 location: '"global"'
 by_use: 'text || invoices'
 usage:
@@ -39,6 +43,10 @@ let:
   text: 'attr("type") == "OCR_PROCESSOR"'
   invoices: 'attr("type") == "INVOICE_PROCESSOR"'
 not_priced:
+  - name: text recognition extras
+    note: true
+    when: '!known_later("type") && text'
+    reason: A request can ask for add-ons of the text recognition, which cost more for each page. They are not priced here.
   - name: processor
     charge: use
     when: '!known_later("type") && !text && !invoices'

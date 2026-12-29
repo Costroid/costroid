@@ -30,10 +30,12 @@ google_backup_dr_backup_plan_association.volume
   priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
 google_backup_dr_backup_vault.main
   after backups: 1500 GiB-Months x 0.0639 USD = 95.85 USD, 2FEC-3A05-42B60 in europe-west3, assumed_usage: backup_gb is 1500, from the usage file's google_backup_dr_backup_vault.main
+  left out data transfer: Backups sent from the region of the resource to that of the vault are charged by the GiB, on the vault's project. They are not priced here.
   left out unprotected backups: Backups of a resource that is no longer protected carry a charge of their own for each GiB. It is not priced here.
 google_backup_dr_backup_vault.unstated
   no fixed monthly charge
   left out backups: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0639 per unit GiB-Months
+  left out data transfer: Backups sent from the region of the resource to that of the vault are charged by the GiB, on the vault's project. They are not priced here.
   left out unprotected backups: Backups of a resource that is no longer protected carry a charge of their own for each GiB. It is not priced here.
 google_cloud_ids_endpoint.main
   after endpoint: 744 Hours x 2.13 USD = 1584.72 USD, 987F-22B6-78980 in global, complete

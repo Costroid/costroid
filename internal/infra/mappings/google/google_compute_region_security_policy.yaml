@@ -27,16 +27,22 @@ usage:
     unit: requests
     description: The HTTP requests a month the policy looks at.
 let:
+  # Every tier but Standard includes the policies, the rules and the requests.
+  enrolled: 'plan_values("google_compute_project_cloud_armor_tier", "cloud_armor_tier", {"project": known("project") ? attr("project") : ""}).exists(tier, tier != "CA_STANDARD")'
   network: 'attr("type", "CLOUD_ARMOR") == "CLOUD_ARMOR_NETWORK"'
   # A policy always has a default rule, which Google makes when the plan states none.
   rules: 'known("rules") ? attr("rules").size() + (2147483647 in values("rules[].priority") ? 0 : 1) : 1 + attr("rules", [], "the plan states no rule but the default one").size()'
 not_priced:
+  - name: included in enterprise
+    when: enrolled
+    elsewhere: true
+    reason: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the policy, its rules and the requests it looks at.
   - name: enterprise
     note: true
-    when: '!network'
+    when: '!enrolled && !network'
     reason: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
   - name: network policy
-    when: 'network'
+    when: 'network && !enrolled'
     reason: A policy for network load balancers and VMs filters packets, not requests. The pricing page states no price for one outside a subscription to Cloud Armor Enterprise, which is not priced.
 components:
   - name: policy
@@ -44,7 +50,7 @@ components:
     class: ondemand
     category: Security
     unit: Hours
-    when: '!network'
+    when: '!enrolled && !network'
     where:
       description: '"Networking Cloud Armor Policy Regional"'
     quantity: 'month_hours()'
@@ -53,7 +59,7 @@ components:
     class: ondemand
     category: Security
     unit: Hours
-    when: '!network'
+    when: '!enrolled && !network'
     where:
       description: '"Networking Cloud Armor Rule Regional"'
     quantity: 'month_hours() * rules'
@@ -62,7 +68,7 @@ components:
     class: ondemand
     category: Security
     unit: Units
-    when: '!network'
+    when: '!enrolled && !network'
     where:
       description: '"Networking Cloud Armor Requests Regional"'
     quantity: usage("requests")

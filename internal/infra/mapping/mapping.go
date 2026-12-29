@@ -642,6 +642,7 @@ var (
 	patternText = regexp.MustCompile(`^[A-Za-z0-9 .,:;()'=_/+?-]{1,128}$`)
 	usageName   = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 	indexes     = regexp.MustCompile(`\[(?:[0-9]+|each)\]`)
+	numbered    = regexp.MustCompile(`\[[0-9]+\]`)
 	classNames  = []string{"ondemand"}
 	unitKinds   = []string{"number", "text"}
 )
@@ -2007,6 +2008,10 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 	}
 	if paths[indexes.ReplaceAllString(path, "[]")] != "string" {
 		return "", "", eh.NewError(args[0].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s that refers to a resource", path))
+	}
+	// A plan ties what a block refers to to the block, whichever instance.
+	if numbered.MatchString(path) {
+		return "", "", eh.NewError(args[0].ID(), fmt.Sprintf("%s names one instance of a block, and a reference is found with [] in its place", path))
 	}
 	other, err := literal(eh, name, args[1:])
 	if err != nil {

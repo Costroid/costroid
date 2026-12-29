@@ -21,7 +21,14 @@ sources:
     for: the default rule every policy has
     quote: 'There must always be a default rule (rule with priority 2147483647 and match "\*").'
 location: '"global"'
+let:
+  # Every tier but Standard includes the policies, the rules and the requests.
+  enrolled: 'plan_values("google_compute_project_cloud_armor_tier", "cloud_armor_tier", {"project": known("project") ? attr("project") : ""}).exists(tier, tier != "CA_STANDARD")'
 not_priced:
+  - name: included in enterprise
+    when: 'enrolled && attr("priority") != 2147483647'
+    elsewhere: true
+    reason: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the rule.
   - name: default rule
     elsewhere: true
     when: 'known("priority") && attr("priority") == 2147483647'
@@ -32,7 +39,7 @@ components:
     class: ondemand
     category: Security
     unit: Hours
-    when: 'attr("priority") != 2147483647'
+    when: '!enrolled && attr("priority") != 2147483647'
     where:
       description: '"Networking Cloud Armor Rule"'
     quantity: 'month_hours()'

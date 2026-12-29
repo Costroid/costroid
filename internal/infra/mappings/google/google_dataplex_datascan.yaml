@@ -12,8 +12,12 @@ sources:
     retrieved: 2026-12-22
     for: a scan is charged for the compute units it uses
     quote: "Knowledge Catalog standard and premium processing are metered by the Data Compute Unit (DCU). DCU-hour is an abstract billing unit for Knowledge Catalog and the actual metering depends on the individual features you use."
+  - url: https://cloud.google.com/products/knowledge-catalog/pricing
+    retrieved: 2026-12-29
+    for: insights are charged by the token, and what is published to the catalog for its storage
+    quote: "Data quality Premium Yes - if published to Catalog [...] data insights and enrichment tasks are billed using data tokens"
 location: region()
 not_priced:
   - name: processing
     charge: use
-    reason: Each run of a scan is charged for the compute units it uses, which the plan does not tell. It is not priced.
+    reason: Each run of a scan is charged for the compute units it uses, or for the tokens when it writes documentation, and what it publishes to the catalog for its storage. The plan tells none of them, and they are not priced.

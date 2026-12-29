@@ -32,6 +32,10 @@ sources:
     retrieved: 2026-12-21
     for: a new key has one version unless it is told to have none, and each rotation adds one
     quote: "If set to true, the request will create a CryptoKey without any CryptoKeyVersions. [...] Every time this period passes, generate a new CryptoKeyVersion and set it as the primary."
+  - url: https://cloud.google.com/kms/pricing
+    retrieved: 2026-12-29
+    for: the versions a single-tenant HSM holds
+    quote: "Each instance supports 15,000 key versions at no additional cost"
 location: '"global"'
 usage:
   active_versions:
@@ -135,8 +139,11 @@ let:
   versions: 'usage_stated("active_versions") ? usage("active_versions") : first'
 not_priced:
   - name: algorithm
-    when: 'told && !priced'
-    reason: Google's page states no price for this algorithm and protection level, so nothing is priced.
+    when: 'told && !priced && level != "HSM_SINGLE_TENANT"'
+    reason: This release knows no SKU for this algorithm and protection level, so nothing is priced.
+  - name: single tenant hsm
+    when: 'told && level == "HSM_SINGLE_TENANT"'
+    reason: The key is in an HSM of a single tenant. Google charges for the HSM by the hour, which holds 15,000 versions, and for each version past them. Neither is priced here.
   - name: rotation
     note: true
     when: 'told && priced && configured("rotation_period") && !usage_stated("active_versions")'

@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Vertex AI "Vector Search Index Serving e2-standard-16 in europe-west3"'
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-29
+    for: an index on storage-optimized shards is served by capacity units, not by machines
+    quote: "A CU is a bundled unit of compute and active SSD storage, up to 1 TiB each, priced at $- per CU, per hour, per replica."
 location: region()
 usage:
   index_shards:
@@ -31,12 +35,16 @@ usage:
     unit: shards
     description: The shards the index is split into, which is about its size over the shard size. 1 when it is not stated.
 let:
+  optimized: 'ref_state("index", "google_vertex_ai_index", "metadata[0].config[0].shard_size") == "known" && ref_attr("index", "google_vertex_ai_index", "metadata[0].config[0].shard_size") == "SHARD_SIZE_SO_DYNAMIC"'
   told: 'known("dedicated_resources[0].machine_spec[0].machine_type")'
   machine: 'attr("dedicated_resources[0].machine_spec[0].machine_type")'
-  served: 'told && machine in ["e2-highmem-16", "e2-standard-16", "e2-standard-2", "n1-standard-16", "n1-standard-32", "n2d-standard-32"]'
+  served: 'told && !optimized && machine in ["e2-highmem-16", "e2-standard-16", "e2-standard-2", "n1-standard-16", "n1-standard-32", "n2d-standard-32"]'
 not_priced:
+  - name: capacity units
+    when: optimized
+    reason: An index on storage-optimized shards is served by capacity units of up to 1 TiB, each charged by the hour for each replica. The plan does not say how many there are, and they are not priced.
   - name: machine type
-    when: '!known_later("dedicated_resources[0].machine_spec[0].machine_type") && !served'
+    when: '!known_later("dedicated_resources[0].machine_spec[0].machine_type") && !served && !optimized'
     reason: The plan does not say which machine serves the index, or names one without a price. Google picks it from the size of the shards when dedicated_resources is not set. Set dedicated_resources to have it priced.
   - name: more replicas
     note: true

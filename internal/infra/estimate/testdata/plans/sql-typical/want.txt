@@ -1,7 +1,7 @@
-month 2026-12, 744 hours; before 0, after 1028.4408
+month 2026-12, 744 hours; before 0, after 1032.6072
 google_sql_database_instance.hyperdisk
-  after vcpus: 1488 Hours x 0.0676 USD = 100.5888 USD, 935B-B3CF-C03F0 in europe-west3, complete
-  after memory: 5952 GiB-Hours x 0.0117 USD = 69.6384 USD, EC68-EB32-4DE50 in europe-west3, complete
+  after vcpus: 1488 Hours x 0.0688 USD = 102.3744 USD, 3C7A-51D0-9E210 in europe-west3, complete
+  after memory: 5952 GiB-Hours x 0.0121 USD = 72.0192 USD, 3C7A-51D0-9E220 in europe-west3, complete
   left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
   left out hyperdisk: Hyperdisk Balanced has prices of its own for its size, its IOPS past 3,000 and its throughput past 140 MBps, which are not priced yet.
   left out data transfer: Data transfer depends on traffic the plan does not state.

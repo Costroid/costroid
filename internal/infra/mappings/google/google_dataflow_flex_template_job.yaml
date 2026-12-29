@@ -96,7 +96,7 @@ usage:
     unit: units
     description: The Streaming Engine Compute Units of a month, for a job with resource-based billing. In place of streaming_gb.
 let:
-  engine: 'known("enable_streaming_engine") && attr("enable_streaming_engine")'
+  engine: 'known("enable_streaming_engine") ? attr("enable_streaming_engine") : !configured("enable_streaming_engine") && (usage_stated("streaming_gb") || usage_stated("streaming_compute_units"))'
   streaming: 'engine || usage("job_type", "batch", "the plan does not say if the job is a batch or a streaming one") == "streaming"'
   city: 'table("cities")[region()]'
   sold: 'region() in table("cities")'

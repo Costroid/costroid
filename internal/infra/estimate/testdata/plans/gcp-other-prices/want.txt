@@ -1,0 +1,154 @@
+month 2026-12, 744 hours; before 0, after 20233.95372
+google_compute_address.handed
+  priced elsewhere address used by a nat gateway: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
+google_compute_disk.confidential
+  after capacity: 100 GiB-Months x 0.14 USD = 14 USD, 3AEC-A178-88B20 in europe-west3, complete
+  after provisioned iops: 2000 Months x 0.00872 USD = 17.44 USD, 8783-CC5A-76B90 in europe-west3, complete
+  after provisioned throughput: 160 Months x 0.0815 USD = 13.04 USD, C7CA-77FA-DB040 in europe-west3, complete
+  left out confidential mode: Confidential mode adds a charge to the size, the IOPS and the throughput of a Hyperdisk. It is not priced here.
+google_compute_instance_group_manager.standby
+  after vcpus: 1488 Hours x 0.0386 USD = 57.4368 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 5952 GiB-Hours x 0.00515 USD = 30.6528 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after first disks: 200 GiB-Months x 0.0744 USD = 14.88 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: disk[0].disk_type of the google_compute_instance_template that version[].instance_template refers to is not known until apply, so disk[0].disk_type defaulted to pd-standard
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out standby pool: The group keeps VMs stopped or suspended beside the ones that run. Google charges for their disks, and for the memory of the suspended ones. They are not priced here.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_instance_template.standby
+  priced on google_compute_instance_group_manager.standby, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
+google_compute_network.main
+  free: https://cloud.google.com/vpc/pricing
+google_compute_node_group.hosts
+  after node vcpus: 59520 Hours x 0.0601 USD = 3577.152 USD, 5A7D-6451-7F1D0 in europe-west3, complete
+  after node memory: 476160 GiB-Hours x 0.00801 USD = 3814.0416 USD, 64AE-46F4-186F0 in europe-west3, complete
+  after premium on vcpus: 59520 Hours x 0.00601 USD = 357.7152 USD, A283-B9B0-55E80 in europe-west3, complete
+  after premium on memory: 476160 GiB-Hours x 0.000801 USD = 381.40416 USD, D635-D829-04E60 in europe-west3, complete
+  note on sustained use discount: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+google_compute_node_template.hosts
+  priced elsewhere nodes: A node template costs nothing by itself. The nodes made from it are priced on the google_compute_node_group that names it.
+google_compute_project_cloud_armor_tier.enterprise
+  after enrollment: 744 Hours x 0.391 USD = 290.904 USD, 79D8-550D-ABAD0 in global, complete
+  left out protected resources: protected_resources is not set in the usage file, so the quantity is not known; the price is USD 287 per unit Months
+  left out data processing: Cloud Armor Enterprise charges by the GiB for the data its protected resources handle. It is not priced.
+google_compute_region_instance_group_manager.standby
+  after vcpus: 2232 Hours x 0.0386 USD = 86.1552 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 8928 GiB-Hours x 0.00515 USD = 45.9792 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after first disks: 300 GiB-Months x 0.0744 USD = 22.32 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: disk[0].disk_type of the google_compute_instance_template that version[].instance_template refers to is not known until apply, so disk[0].disk_type defaulted to pd-standard
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  left out standby pool: The group keeps VMs stopped or suspended beside the ones that run. Google charges for their disks, and for the memory of the suspended ones. They are not priced here.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+google_compute_region_security_policy.packets
+  priced elsewhere included in enterprise: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the policy, its rules and the requests it looks at.
+google_compute_region_security_policy.portal
+  priced elsewhere included in enterprise: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the policy, its rules and the requests it looks at.
+google_compute_region_security_policy_rule.portal
+  priced elsewhere included in enterprise: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the rule.
+google_compute_reservation.serving
+  after vcpus: 8928 Hours x 0.0445 USD = 397.296 USD, AFF4-6DF9-A7740 in europe-west3, complete
+  after memory: 35712 GiB-Hours x 0.00531 USD = 189.63072 USD, 10AA-7064-F09F0 in europe-west3, complete
+  after gpu: 744 Hours x 0.988 USD = 735.072 USD, D8F8-12AA-CE070 in europe-west3, complete
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_router.main
+  free: https://cloud.google.com/vpc/network-pricing
+google_compute_router_nat.balancers
+  after gateway: 23808 Hours x 0.0017 USD = 40.4736 USD, 32E2-4EFC-EF9F0 in global, defaulted_attribute: vm_count defaulted to 32: a gateway for load balancers costs what one for more than 32 VMs does
+  after ip addresses: 744 Hours x 0.0061 USD = 4.5384 USD, 8515-9425-D2CE0 in global, defaulted_attribute: nat_ip_count defaulted to 1: Google picks the addresses; one is assumed
+  left out data processing: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit GiB
+google_compute_router_nat_address.handed
+  free: https://cloud.google.com/vpc/network-pricing
+google_compute_security_policy.elsewhere
+  after policy: 744 Hours x 0.0091 USD = 6.7704 USD, 689D-1567-0B490 in global, complete
+  after rules: 744 Hours x 0.0019 USD = 1.4136 USD, 8F5C-D78B-AA7F0 in global, defaulted_attribute: rule defaulted to []: the plan states no rule but the default one
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000097 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_security_policy.shop
+  priced elsewhere included in enterprise: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the policy, its rules and the requests it looks at.
+google_compute_security_policy_rule.shop
+  priced elsewhere included in enterprise: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the rule.
+google_dataproc_cluster.hosted
+  after master boot disks: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after worker boot disks: 400 GiB-Months x 0.179 USD = 71.6 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after secondary worker boot disks: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type defaulted to pd-balanced: secondary workers have the boot disk of the workers, cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb defaulted to 200: secondary workers have a boot disk of the workers' size, and of 1,000 GiB at the most
+  after management fee: 20832 Hours x 0.0137 USD = 285.3984 USD, 7E41-A09B-5D260 in global, complete
+  priced elsewhere sole tenant nodes: A cluster on sole-tenant nodes is billed through them, which google_compute_node_group prices. The vCPUs and memory of its masters and workers are not priced again here.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
+google_datastream_stream.postgres
+  after changes: 100 GiB x 3.19 USD = 319 USD, A255-16C1-7E4B0 in europe-west3, assumed_usage: cdc_gb is 100, from the usage file's google_datastream_stream.postgres
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  left out backfill: backfill_gb is not set in the usage file, so the quantity is not known; the price is USD 0.67 per unit GiB
+  note on free changes of alloydb: The plan does not tell whether the source is AlloyDB, whose first 100 GiB of changes a month are free for a billing account. The estimate states the price of another PostgreSQL database.
+  note on free backfill: Google takes the first 500 GiB of backfill of each month off the bill of a billing account, for all its streams together. The estimate states the price without it.
+google_datastream_stream.spanner
+  after google changes: 2400 GiB x 3.19 USD = 7656 USD, A255-16C1-7E4C100 in europe-west3, assumed_usage: cdc_gb is 2600, from the usage file's google_datastream_stream.spanner
+  after google changes next 2500 gib: 200 GiB x 2.41 USD = 482 USD, A255-16C1-7E4C2500 in europe-west3, assumed_usage: cdc_gb is 2600, from the usage file's google_datastream_stream.spanner
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  left out backfill: backfill_gb is not set in the usage file, so the quantity is not known; the price is USD 0.67 per unit GiB
+  note on free changes: Google takes the first 100 GiB of changes of each month off the bill of a billing account, for its streams from Spanner and AlloyDB to BigQuery together. The estimate states the price without it.
+  note on free backfill: Google takes the first 500 GiB of backfill of each month off the bill of a billing account, for all its streams together. The estimate states the price without it.
+google_firestore_backup_schedule.orders
+  free: https://cloud.google.com/firestore/pricing google_firestore_database
+google_firestore_database.orders
+  no fixed monthly charge
+  left out storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.337 per unit GiB-Months
+  left out read units: read_units is not set in the usage file, so the quantity is not known; the price is USD 0.000000073 per unit Units
+  left out write units: write_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000037 per unit Units
+  left out backups: The plan has a backup schedule for the database, and its backups are charged by the GiB. State backup_gb in the usage file to have them priced.
+  left out managed deletes and events: The Enterprise edition charges for what a time to live deletes, and for the events its database sends. Neither is priced here.
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
+google_netapp_storage_pool.unified
+  unsupported: flex capacity: bundle fixture-bundle holds no prices of google NetApp Volumes in europe-west4: build them with costroid prices build --provider google --service NetApp Volumes --region europe-west4
+  left out flex capacity: bundle fixture-bundle holds no prices of google NetApp Volumes in europe-west4: build them with costroid prices build --provider google --service NetApp Volumes --region europe-west4
+google_netapp_volume_replication.unified
+  unsupported: flex unified replication: A replication between pools of the Flex Unified type has one price for each region, whatever its schedule. It is not priced here; data transfer: The network between the two regions is charged by the GiB as well. It is not priced
+  left out flex unified replication: A replication between pools of the Flex Unified type has one price for each region, whatever its schedule. It is not priced here.
+  left out data transfer: The network between the two regions is charged by the GiB as well. It is not priced.
+google_privateca_ca_pool.internal
+  no fixed monthly charge
+  left out certificates issued: certificates is not set in the usage file, so the quantity is not known; the price is USD 0.74 per unit Units
+google_privateca_certificate_authority.issuing
+  after authority: 1 Months x 290 USD = 290 USD, 6E03-C8F1-4A750 in global, complete
+google_privateca_certificate_authority.root
+  after authority: 1 Months x 290 USD = 290 USD, 6E03-C8F1-4A750 in global, complete
+google_privateca_certificate_authority.waiting
+  note on activation: Google charges nothing for a subordinate authority until it is activated, and deletes it after 30 days without. The month's fee starts when the plan states pem_ca_certificate or subordinate_config.
+google_sql_database_instance.n4
+  after vcpus: 2976 Hours x 0.0688 USD = 204.7488 USD, 3C7A-51D0-9E210 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0121 USD = 144.0384 USD, 3C7A-51D0-9E220 in europe-west3, complete
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out hyperdisk: Hyperdisk Balanced has prices of its own for its size, its IOPS past 3,000 and its throughput past 140 MBps, which are not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.plus
+  unsupported: edition: An Enterprise Plus instance is priced by SKUs this release does not read yet. It is not priced; tier: The tier is not one this release prices yet. It prices db-f1-micro, db-g1-small and the db-custom tiers; data transfer: Data transfer depends on traffic the plan does not state
+  left out edition: An Enterprise Plus instance is priced by SKUs this release does not read yet. It is not priced.
+  left out tier: The tier is not one this release prices yet. It prices db-f1-micro, db-g1-small and the db-custom tiers.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_storage_bucket.folders
+  after storage: 50 GiB-Months x 0.0386 USD = 1.93 USD, F272-7933-F0650 in europe-west3, assumed_usage: storage_gb is 50, from the usage file's google_storage_bucket.folders
+  after class a operations: 10000 Units x 0.0000169 USD = 0.169 USD, 4DBF-185F-A4160 in global, assumed_usage: class_a_operations is 10000, from the usage file's google_storage_bucket.folders
+  after class b operations: 40000 Units x 0.00000128 USD = 0.0512 USD, 7870-010B-27640 in global, assumed_usage: class_b_operations is 40000, from the usage file's google_storage_bucket.folders
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_vertex_ai_endpoint_with_model_garden_deployment.any
+  after vcpus: 2976 Hours x 0.0471 USD = 140.1696 USD, C99B-2DFB-84790 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00629 USD = 74.87616 USD, 5753-9D2A-56930 in europe-west3, complete
+  note on machines that find a reservation: A machine that finds room in a reservation is charged through it, and pays a management fee of Vertex AI on top. The estimate states the price of machines outside a reservation.
+google_vertex_ai_endpoint_with_model_garden_deployment.reserved
+  unsupported: reserved machines: Machines from a reservation are charged at Compute Engine's price, which google_compute_reservation holds where the reservation is in the plan, and a management fee of Vertex AI on top. The fee is not priced here
+  left out reserved machines: Machines from a reservation are charged at Compute Engine's price, which google_compute_reservation holds where the reservation is in the plan, and a management fee of Vertex AI on top. The fee is not priced here.
+google_vertex_ai_index.archive
+  after index building: 100 GiB x 0.62 USD = 62 USD, B09C-FC66-98670 in global, assumed_usage: built_gb is 100, from the usage file's google_vertex_ai_index.archive
+  after streaming updates: 20 GiB x 0.62 USD = 12.4 USD, B09C-FC66-98670 in global, assumed_usage: streamed_gb is 20, from the usage file's google_vertex_ai_index.archive
+google_vertex_ai_index_endpoint.archive
+  free: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing google_vertex_ai_index_endpoint_deployed_index
+google_vertex_ai_index_endpoint_deployed_index.archive
+  unsupported: capacity units: An index on storage-optimized shards is served by capacity units of up to 1 TiB, each charged by the hour for each replica. The plan does not say how many there are, and they are not priced
+  left out capacity units: An index on storage-optimized shards is served by capacity units of up to 1 TiB, each charged by the hour for each replica. The plan does not say how many there are, and they are not priced.
+google_workbench_instance.santiago
+  after vcpus fee: 2976 Hours x 0.0091 USD = 27.0816 USD, E746-5440-50400 in southamerica-west1, complete
+  after memory fee: 11904 GiB-Hours x 0.0013 USD = 15.4752 USD, 5699-1469-2B5D0 in southamerica-west1, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  left out vcpus: bundle fixture-bundle holds no prices of google Compute Engine in southamerica-west1: build them with costroid prices build --provider google --service Compute Engine --region southamerica-west1
+  left out memory: bundle fixture-bundle holds no prices of google Compute Engine in southamerica-west1: build them with costroid prices build --provider google --service Compute Engine --region southamerica-west1
+  left out boot disk: The plan does not state the type of the boot disk, and Google's documentation names no default. Set disk_type to have it priced.
+  left out data disk: The plan does not state the type of a data disk, and Google's documentation names no default. Set disk_type in data_disks to have one priced.
+  left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.

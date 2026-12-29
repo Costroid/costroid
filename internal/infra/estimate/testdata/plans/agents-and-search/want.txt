@@ -35,6 +35,7 @@ google_document_ai_processor.forms
 google_document_ai_processor.idle
   no fixed monthly charge
   left out pages: pages is not set in the usage file, so the quantity is not known; the price is USD 0.00193 per unit Units
+  note on text recognition extras: A request can ask for add-ons of the text recognition, which cost more for each page. They are not priced here.
   note on free pages: Google takes the first 1,000 pages of each month off the bill of a billing account. The estimate states the price without it.
 google_document_ai_processor.invoices
   after documents: 4000 Units x 0.133 USD = 532 USD, 8567-6516-D3650 in global, assumed_usage: documents is 4000, from the usage file's google_document_ai_processor.invoices
@@ -45,6 +46,7 @@ google_document_ai_processor.later
 google_document_ai_processor.scans
   after pages: 250000 Units x 0.00193 USD = 482.5 USD, 74C7-C5F3-39971000 in global, assumed_usage: pages is 250000, from the usage file's google_document_ai_processor.scans
   note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on text recognition extras: A request can ask for add-ons of the text recognition, which cost more for each page. They are not priced here.
   note on free pages: Google takes the first 1,000 pages of each month off the bill of a billing account. The estimate states the price without it.
 google_parallelstore_instance.kept
   after capacity: 8928000 GiB-Hours x 0.000719 USD = 6419.232 USD, A3AE-AD74-6B8D0 in europe-west3, complete

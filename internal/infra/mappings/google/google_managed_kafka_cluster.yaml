@@ -32,6 +32,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Managed Service for Apache Kafka "Data Compute Units in europe-west3", "Local Storage in europe-west3", "Long Term Regional Storage in europe-west3", "Data transfer for replication in Managed Service for Apache Kafka"'
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-29
+    for: data between zones is charged
+    quote: "Data transfer between clients and brokers in different zones costs between $- to $- per gigabyte (GiB). [...] Workers belonging to a Connect cluster act like clients"
 location: attr("location")
 usage:
   long_term_storage_gb:
@@ -52,7 +56,7 @@ not_priced:
     when: own_disks
     reason: The plan states a disk size for each broker and not how many brokers the cluster has, so its local storage is not priced. Google charges it by the GiB.
   - name: data transfer
-    reason: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+    reason: Data between clients and brokers in different zones, and data sent to another region or to the internet, is charged by the GiB. It is not priced.
 components:
   - name: compute
     service: Managed Service for Apache Kafka

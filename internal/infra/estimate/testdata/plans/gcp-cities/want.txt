@@ -36,4 +36,5 @@ google_workstations_workstation_config.turin
   after vcpus: 640 Hours x 0.0571 USD = 36.544 USD, 8864-2AD7-37620 in europe-west12, assumed_usage: workstation_hours is 160, from the usage file's google_workstations_workstation_config.turin
   after memory: 2560 GiB-Hours x 0.0079 USD = 20.224 USD, 5DE5-8962-BD090 in europe-west12, assumed_usage: workstation_hours is 160, from the usage file's google_workstations_workstation_config.turin
   left out management fee: bundle fixture-bundle holds no ondemand prices of google Cloud Workstations in europe-west12: build them with costroid prices build --provider google --service Cloud Workstations --region europe-west12
+  left out external ip addresses: Each VM of the pool and of a workstation that runs has an external address unless disable_public_ip_addresses is true. Google charges for it by the hour, and it is not priced here.
   left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.

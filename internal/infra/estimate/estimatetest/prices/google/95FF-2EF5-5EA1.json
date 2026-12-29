@@ -2,6 +2,8 @@
   {"id": "F272-7933-F065", "description": "Standard Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0386"]], "family": "Storage", "group": "RegionalStorage"},
   {"id": "4DBF-185F-A415", "description": "Regional Standard Class A Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.000013"]], "family": "Storage", "group": "ClassAOps"},
   {"id": "7870-010B-2763", "description": "Regional Standard Class B Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000102"]], "family": "Storage", "group": "ClassBOps"},
+  {"id": "4DBF-185F-A416", "description": "Regional HNS Standard Class A Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000169"]], "family": "Storage", "group": "ClassAOps"},
+  {"id": "7870-010B-2764", "description": "Regional HNS Standard Class B Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000128"]], "family": "Storage", "group": "ClassBOps"},
   {"id": "4783-1B32-D7D2", "description": "Nearline Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0243"]], "family": "Storage", "group": "RegionalStorage"},
   {"id": "9559-D2EC-1D33", "description": "Regional Nearline Class A Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000243"]], "family": "Storage", "group": "ClassAOps"},
   {"id": "36B5-7D3A-C3EE", "description": "Regional Nearline Class B Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000243"]], "family": "Storage", "group": "ClassBOps"},

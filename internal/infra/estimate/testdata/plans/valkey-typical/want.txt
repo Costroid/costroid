@@ -18,8 +18,10 @@ google_memorystore_instance.snapshots
 google_redis_cluster.orders
   after nodes: 6696 Hours x 0.4391 USD = 2940.2136 USD, 36BB-6721-6C930 in europe-west3, defaulted_attribute: node_type defaulted to REDIS_HIGHMEM_MEDIUM: Memorystore uses this node type when the plan names none
   after append only files: 87048 GiB-Hours x 0.0013171 USD = 114.6509208 USD, 1953-AD1F-A39A0 in europe-west3, defaulted_attribute: node_type defaulted to REDIS_HIGHMEM_MEDIUM: Memorystore uses this node type when the plan names none
+  note on names on the bill: Google bills a Redis Cluster under SKUs of Cloud Memorystore for Redis. The estimate reads those of Memorystore for Valkey, which cost the same in us-central1.
   left out data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.
 google_redis_cluster.sessions
   after nodes: 3720 Hours x 1.9173 USD = 7132.356 USD, 8BED-6AE3-1F4B0 in europe-west3, complete
   after backups: 297600 GiB-Hours x 0.00027191 USD = 80.920416 USD, 5573-2D1C-00220 in europe-west3, assumed_usage: backup_storage_gb is 400, from the usage file's google_redis_cluster.sessions
+  note on names on the bill: Google bills a Redis Cluster under SKUs of Cloud Memorystore for Redis. The estimate reads those of Memorystore for Valkey, which cost the same in us-central1.
   left out data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.

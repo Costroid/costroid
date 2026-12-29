@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Vertex AI "Vertex AI: Online/Batch Prediction E2 Instance Core running in Frankfurt", "Vertex AI: Online/Batch Prediction N2 Predefined Instance Ram running in Frankfurt", "Vertex AI: Online/Batch Prediction Nvidia L4 GPU running in Frankfurt"'
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-29
+    for: a machine from a reservation is charged by Compute Engine, and a fee on top
+    quote: "When using Compute Engine reservations, you're billed according to Compute Engine Pricing , including any applicable committed use discounts (CUDs). There are Inference in Gemini platform management fees in addition to your infrastructure usage"
 location: region()
 tables:
   serving_gpus:
@@ -32,10 +36,12 @@ tables:
       NVIDIA_TESLA_V100: Nvidia Tesla V100 GPU
 let:
   spot: 'attr("deploy_config[0].dedicated_resources[0].spot", false)'
+  affinity: 'attr("deploy_config[0].dedicated_resources[0].machine_spec[0].reservation_affinity[0].reservation_affinity_type", "")'
+  reserved: 'affinity == "SPECIFIC_RESERVATION" && !spot'
   told: 'known("deploy_config[0].dedicated_resources[0].machine_spec[0].machine_type")'
   machine: 'attr("deploy_config[0].dedicated_resources[0].machine_spec[0].machine_type")'
   series: 'machine.split("-")[0]'
-  shaped: 'told && machine in table("shapes") && series in ["c2", "c2d", "e2", "g2", "n1", "n2", "n2d", "n4"] && !spot'
+  shaped: 'told && machine in table("shapes") && series in ["c2", "c2d", "e2", "g2", "n1", "n2", "n2d", "n4"] && !spot && !reserved'
   replicas: 'attr("deploy_config[0].dedicated_resources[0].min_replica_count")'
   # Google names an E2 machine two ways, by the region.
   older: 'region() in ["africa-south1", "asia-northeast2", "asia-southeast2", "australia-southeast2", "europe-central2", "europe-north1", "europe-southwest1", "europe-west12", "europe-west8", "me-central1", "me-central2", "me-west1", "southamerica-west1", "us-east5", "us-south1", "us-west3"]'
@@ -49,8 +55,15 @@ not_priced:
   - name: spot machines
     when: spot
     reason: Spot machines are charged at the Spot price of Compute Engine and a management fee of Vertex AI on top. Neither is priced here.
+  - name: reserved machines
+    when: reserved
+    reason: Machines from a reservation are charged at Compute Engine's price, which google_compute_reservation holds where the reservation is in the plan, and a management fee of Vertex AI on top. The fee is not priced here.
+  - name: machines that find a reservation
+    note: true
+    when: 'shaped && affinity == "ANY_RESERVATION"'
+    reason: A machine that finds room in a reservation is charged through it, and pays a management fee of Vertex AI on top. The estimate states the price of machines outside a reservation.
   - name: machine type
-    when: '!known_later("deploy_config[0].dedicated_resources[0].machine_spec[0].machine_type") && !shaped && !spot'
+    when: '!known_later("deploy_config[0].dedicated_resources[0].machine_spec[0].machine_type") && !shaped && !spot && !reserved'
     instead_of: [vcpus, memory]
     reason: This release has no price for the machine type, or the plan names none, so the machines are not priced.
   - name: gpus

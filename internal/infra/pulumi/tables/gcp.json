@@ -3434,7 +3434,13 @@
    ]
   },
   "gcp:compute/routerNatAddress:RouterNatAddress": {
-   "as": "google_compute_router_nat_address"
+   "as": "google_compute_router_nat_address",
+   "computed": [
+    "deletion_policy",
+    "id",
+    "project",
+    "region"
+   ]
   },
   "gcp:compute/routerPeer:RouterPeer": {
    "as": "google_compute_router_peer"
@@ -5816,7 +5822,17 @@
    "as": "google_filestore_snapshot"
   },
   "gcp:firestore/backupSchedule:BackupSchedule": {
-   "as": "google_firestore_backup_schedule"
+   "as": "google_firestore_backup_schedule",
+   "one": [
+    "daily_recurrence",
+    "weekly_recurrence"
+   ],
+   "computed": [
+    "deletion_policy",
+    "id",
+    "name",
+    "project"
+   ]
   },
   "gcp:firestore/changeStream:ChangeStream": {
    "as": "google_firestore_change_stream"

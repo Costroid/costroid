@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-21
     for: the defaults of a key that states no template
     quote: 'Possible values include "SOFTWARE", "HSM", "EXTERNAL", "EXTERNAL_VPC". Defaults to "SOFTWARE"'
+  - url: https://cloud.google.com/kms/pricing
+    retrieved: 2026-12-29
+    for: the versions a single-tenant HSM holds
+    quote: "Each instance supports 15,000 key versions at no additional cost"
 location: '"global"'
 tables:
   kinds:
@@ -115,8 +119,11 @@ let:
   falls: 'level == "HSM" && !(table("hsm")[algorithm] in ["symmetric", "MAC", "RSA 2048 bit"])'
 not_priced:
   - name: algorithm
-    when: 'told && !priced'
-    reason: Google's page states no price for this algorithm and protection level, so nothing is priced.
+    when: 'told && !priced && level != "HSM_SINGLE_TENANT"'
+    reason: This release knows no SKU for this algorithm and protection level, so nothing is priced.
+  - name: single tenant hsm
+    when: 'told && level == "HSM_SINGLE_TENANT"'
+    reason: The key is in an HSM of a single tenant. Google charges for the HSM by the hour, which holds 15,000 versions, and for each version past them. Neither is priced here.
 components:
   - name: active version
     service: Cloud Key Management Service (KMS)

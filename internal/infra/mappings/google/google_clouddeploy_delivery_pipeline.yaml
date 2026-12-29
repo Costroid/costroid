@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKU
     quote: 'Cloud Deploy "Active Multiple Target Delivery Pipelines"'
+  - url: https://cloud.google.com/deploy/pricing
+    retrieved: 2026-12-29
+    for: the builds of a pipeline are charged by Cloud Build
+    quote: "Cloud Deploy uses Cloud Build for rendering and deploying. [...] You're billed for each activity according to Cloud Build's pricing"
 location: '"global"'
 rank_by: 'many ? "many" : "one"'
 let:
@@ -31,6 +35,9 @@ let:
   many: 'stages.size() > 1 || stages.size() == 1 && ref_attr("serial_pipeline[].stages[].target_id", "google_clouddeploy_target", "multi_target", []).size() > 0'
   runs: '!attr("suspended", false)'
 not_priced:
+  - name: builds
+    note: true
+    reason: Cloud Build charges for the minutes in which it renders and deploys a release, and Cloud Storage for the manifests. The plan states neither, and they are not priced here.
   - name: single target
     note: true
     when: '!many'

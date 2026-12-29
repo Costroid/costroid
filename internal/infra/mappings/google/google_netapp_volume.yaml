@@ -28,7 +28,7 @@ usage:
     description: The data the volume's scheduled backups keep on average over the month, the first copy and the changes after it.
 let:
   scheduled: 'attr("backup_config", []).size() > 0 && attr("backup_config[0].scheduled_backup_enabled", false)'
-  vault: 'scheduled ? ref_attr("backup_config[0].backup_vault", "google_netapp_backup_vault", "backup_vault_type", "IN_REGION") : ""'
+  vault: 'scheduled ? ref_attr("backup_config[].backup_vault", "google_netapp_backup_vault", "backup_vault_type", "IN_REGION") : ""'
 not_priced:
   - name: capacity
     elsewhere: true

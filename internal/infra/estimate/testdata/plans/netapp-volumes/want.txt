@@ -71,6 +71,7 @@ google_netapp_volume.backed_up_far
   after backup usage: 300 GiB-Months x 0.047 USD = 14.1 USD, 569C-7FD9-54160 in global, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit GiB-Months
   priced elsewhere capacity: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.
+  left out backups in another region: The backups are kept in another region, at its price and with a charge for the data sent there. They are priced here as kept in the region of the volume.
 google_netapp_volume.by_hand
   after backup usage: 200 GiB-Months x 0.047 USD = 9.4 USD, 569C-7FD9-54160 in global, complete
   priced elsewhere capacity: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.

@@ -12,7 +12,8 @@ provider "google" {
   access_token = "invented-token"
 }
 
-# 150 slots of the 400 committed are held by the reservations of the plan.
+# 200 slots of the 500 committed are held by the reservations of the plan. What
+# names no edition is Enterprise too.
 resource "google_bigquery_capacity_commitment" "year" {
   location   = "europe-west3"
   slot_count = 300
@@ -32,6 +33,18 @@ resource "google_bigquery_reservation" "etl" {
   location      = "europe-west3"
   edition       = "ENTERPRISE"
   slot_capacity = 100
+}
+
+resource "google_bigquery_capacity_commitment" "unnamed" {
+  location   = "europe-west3"
+  slot_count = 100
+  plan       = "ANNUAL"
+}
+
+resource "google_bigquery_reservation" "unnamed" {
+  name          = "unnamed"
+  location      = "europe-west3"
+  slot_capacity = 50
 }
 
 resource "google_bigquery_reservation" "reports" {

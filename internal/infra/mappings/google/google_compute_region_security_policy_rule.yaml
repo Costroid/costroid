@@ -22,14 +22,20 @@ sources:
     quote: 'There must always be a default rule (rule with priority 2147483647 and match "\*").'
 location: '"global"'
 let:
+  # Every tier but Standard includes the policies, the rules and the requests.
+  enrolled: 'plan_values("google_compute_project_cloud_armor_tier", "cloud_armor_tier", {"project": known("project") ? attr("project") : ""}).exists(tier, tier != "CA_STANDARD")'
   network: 'ref_attr("security_policy", "google_compute_region_security_policy", "type", "CLOUD_ARMOR") == "CLOUD_ARMOR_NETWORK"'
 not_priced:
+  - name: included in enterprise
+    when: 'enrolled && attr("priority") != 2147483647'
+    elsewhere: true
+    reason: The project is enrolled in Cloud Armor Enterprise by its google_compute_project_cloud_armor_tier. The subscription includes the rule.
   - name: default rule
     elsewhere: true
     when: 'known("priority") && attr("priority") == 2147483647'
     reason: The default rule of a policy is counted with its policy.
   - name: network policy
-    when: 'network'
+    when: 'network && !enrolled'
     reason: A rule of a policy for network load balancers and VMs filters packets, not requests. The pricing page states no price outside a subscription to Cloud Armor Enterprise, which is not priced.
 components:
   - name: rule
@@ -37,7 +43,7 @@ components:
     class: ondemand
     category: Security
     unit: Hours
-    when: '!network && attr("priority") != 2147483647'
+    when: '!enrolled && !network && attr("priority") != 2147483647'
     where:
       description: '"Networking Cloud Armor Rule Regional"'
     quantity: 'month_hours()'

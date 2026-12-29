@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-22
     for: the slots a reservation always holds
     quote: "Minimum slots available to this reservation."
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/bigquery/reservation/v1/reservation.proto
+    retrieved: 2026-12-29
+    for: the edition of a reservation that names none
+    quote: 'Default value, which will be treated as ENTERPRISE.'
 location: 'attr("location", "US").lowerAscii()'
 by_use: 'known("slot_capacity") && attr("slot_capacity") == 0'
 usage:
@@ -45,6 +49,7 @@ tables:
 let:
   here: 'attr("location", "US").lowerAscii()'
   one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
+  edition: 'stands("edition") ? attr("edition") : attr("edition", "ENTERPRISE", "Google takes a reservation that names no edition as Enterprise")'
   scales: 'attr("autoscale", []).size() > 0 || usage_stated("autoscaled_slot_hours")'
 not_priced:
   - name: several regions
@@ -54,6 +59,10 @@ not_priced:
     note: true
     when: 'one_region'
     reason: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+  - name: scaling of the beta provider
+    note: true
+    when: 'one_region && !scales && known("slot_capacity") && attr("slot_capacity") == 0'
+    reason: A reservation that scales through max_slots and scaling_mode of the google-beta provider pays for the slots it adds. State autoscaled_slot_hours in the usage file to have them priced.
   - name: disaster recovery
     when: 'configured("secondary_location")'
     reason: What a secondary location adds is not priced.
@@ -65,10 +74,10 @@ components:
     unit: Hours
     when: 'one_region'
     where_starts:
-      description: 'table("editions")[attr("edition")]'
+      description: 'table("editions")[edition]'
     where_ending:
       description: '" (" + here + ")"'
-    unsold: '"slots of the " + attr("edition") + " edition"'
+    unsold: '"slots of the " + edition + " edition"'
     quantity: attr("slot_capacity") * month_hours()
   - name: autoscaled slots
     service: BigQuery Reservation API
@@ -77,8 +86,8 @@ components:
     unit: Hours
     when: 'one_region && scales'
     where_starts:
-      description: 'table("editions")[attr("edition")]'
+      description: 'table("editions")[edition]'
     where_ending:
       description: '" (" + here + ")"'
-    unsold: '"slots of the " + attr("edition") + " edition"'
+    unsold: '"slots of the " + edition + " edition"'
     quantity: usage("autoscaled_slot_hours")

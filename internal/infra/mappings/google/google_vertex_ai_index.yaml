@@ -16,6 +16,14 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Vertex AI "Vector Search Index Building", "Vector Search Index Streaming Update"'
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-29
+    for: what is written to an index on storage-optimized shards, by a build or by streaming, has one price
+    quote: "Write Units: To add data, there is a charge of $- per GiB. Create Index and Complete Overwrite would be charged for the full index size. The charge applies to both batch and streaming index updates."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-29
+    for: the description of the SKU of what is written
+    quote: 'Vertex AI "Vector Search Write Unit"'
 location: '"global"'
 by_use: "true"
 usage:
@@ -28,6 +36,8 @@ usage:
     unit: GiB
     description: The data streamed into the index in a month.
 let:
+  # An index on storage-optimized shards pays one price for what is written.
+  written: 'known("metadata[0].config[0].shard_size") && attr("metadata[0].config[0].shard_size") == "SHARD_SIZE_SO_DYNAMIC"'
   streams: 'attr("index_update_method", "BATCH_UPDATE") == "STREAM_UPDATE"'
 components:
   - name: index building
@@ -36,7 +46,7 @@ components:
     category: Databases
     unit: GiB
     where:
-      description: '"Vector Search Index Building"'
+      description: 'written ? "Vector Search Write Unit" : "Vector Search Index Building"'
     quantity: usage("built_gb")
   - name: streaming updates
     service: Vertex AI
@@ -45,5 +55,5 @@ components:
     unit: GiB
     when: streams
     where:
-      description: '"Vector Search Index Streaming Update"'
+      description: 'written ? "Vector Search Write Unit" : "Vector Search Index Streaming Update"'
     quantity: usage("streamed_gb")

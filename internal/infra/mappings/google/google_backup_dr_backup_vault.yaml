@@ -16,6 +16,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Backup and DR Service "BackupDR: Storage - In GCP - Long-Term - Standard - in europe-west3"'
+  - url: https://cloud.google.com/backup-disaster-recovery/pricing
+    retrieved: 2026-12-29
+    for: backups that cross regions are charged for it
+    quote: "Inter-region data transfer charge. These charges are agnostic to the type of resource being protected."
 location: region()
 by_use: "true"
 usage:
@@ -24,6 +28,9 @@ usage:
     unit: GiB
     description: The backups the vault holds, on average over the month.
 not_priced:
+  - name: data transfer
+    charge: use
+    reason: Backups sent from the region of the resource to that of the vault are charged by the GiB, on the vault's project. They are not priced here.
   - name: unprotected backups
     reason: Backups of a resource that is no longer protected carry a charge of their own for each GiB. It is not priced here.
 components:

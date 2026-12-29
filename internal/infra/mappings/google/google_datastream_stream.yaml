@@ -20,6 +20,14 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Datastream "CDC Bytes Processed Frankfurt", "Backfill Bytes Processed Frankfurt"'
+  - url: https://cloud.google.com/datastream/pricing
+    retrieved: 2026-12-29
+    for: the first changes of a stream from Spanner or AlloyDB to BigQuery are free
+    quote: "100 GiB free every month: process up to 100 GiB of CDC data from eligible first-party sources every month, per billing account [...] the free tier currently applies exclusively to streams originating from AlloyDB and Spanner to BigQuery."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-29
+    for: the description of the SKU of their changes
+    quote: 'Datastream "GCP Source CDC Bytes Processed Frankfurt"'
 location: attr("location")
 by_use: "true"
 usage:
@@ -31,7 +39,19 @@ usage:
     kind: number
     unit: GiB
     description: The data of the tables the stream copies whole in a month, as Datastream counts it.
+let:
+  to_bigquery: 'attr("destination_config[0].bigquery_destination_config", []).size() > 0'
+  # A Spanner source has a price of its own.
+  first_party: 'to_bigquery && attr("source_config[0].spanner_source_config", []).size() > 0'
 not_priced:
+  - name: free changes
+    note: true
+    when: first_party
+    reason: Google takes the first 100 GiB of changes of each month off the bill of a billing account, for its streams from Spanner and AlloyDB to BigQuery together. The estimate states the price without it.
+  - name: free changes of alloydb
+    note: true
+    when: 'to_bigquery && attr("source_config[0].postgresql_source_config", []).size() > 0'
+    reason: The plan does not tell whether the source is AlloyDB, whose first 100 GiB of changes a month are free for a billing account. The estimate states the price of another PostgreSQL database.
   - name: free backfill
     note: true
     reason: Google takes the first 500 GiB of backfill of each month off the bill of a billing account, for all its streams together. The estimate states the price without it.
@@ -41,6 +61,7 @@ components:
     class: ondemand
     category: Databases
     unit: GiB
+    when: '!first_party'
     where_starts:
       description: '"CDC Bytes Processed "'
     unsold: '"Datastream"'
@@ -49,6 +70,21 @@ components:
       - {from: "2500", name: changes next 2500 gib}
       - {from: "5000", name: changes next 5000 gib}
       - {from: "10000", name: changes over 10000 gib}
+    quantity: usage("cdc_gb")
+  - name: google changes
+    service: Datastream
+    class: ondemand
+    category: Databases
+    unit: GiB
+    when: first_party
+    where_starts:
+      description: '"GCP Source CDC Bytes Processed "'
+    unsold: '"Datastream"'
+    tier_minimum: "100"
+    tiers:
+      - {from: "2500", name: google changes next 2500 gib}
+      - {from: "5000", name: google changes next 5000 gib}
+      - {from: "10000", name: google changes over 10000 gib}
     quantity: usage("cdc_gb")
   - name: backfill
     service: Datastream

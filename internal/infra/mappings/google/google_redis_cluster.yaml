@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Cloud Memorystore "Highmem Medium Node Frankfurt", "Memorystore for Valkey: AOF Storage Frankfurt", "Memorystore for Valkey: Backups in Frankfurt"'
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-29
+    for: the SKUs a Redis Cluster is billed under
+    quote: 'Cloud Memorystore for Redis "Redis Cluster Node Highmem XLarge Frankfurt", "Memorystore for Redis Cluster: AOF Storage Frankfurt"'
 location: region()
 usage:
   backup_storage_gb:
@@ -61,6 +65,9 @@ let:
   # The mode, when the plan does not name one, is Google's default, which keeps no append-only file.
   mode: 'known_later("persistence_config[0].mode") ? attr("persistence_config[0].mode") : attr("persistence_config[0].mode", "DISABLED")'
 not_priced:
+  - name: names on the bill
+    note: true
+    reason: Google bills a Redis Cluster under SKUs of Cloud Memorystore for Redis. The estimate reads those of Memorystore for Valkey, which cost the same in us-central1.
   - name: data transfer
     reason: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.
 components:

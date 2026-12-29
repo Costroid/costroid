@@ -54,27 +54,27 @@ google_managed_kafka_cluster.disk_later
   left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.000211 per unit GiB-Hours
   left out replication: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GiB
   left out local storage: The plan states a disk size for each broker and not how many brokers the cluster has, so its local storage is not priced. Google charges it by the GiB.
-  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+  left out data transfer: Data between clients and brokers in different zones, and data sent to another region or to the internet, is charged by the GiB. It is not priced.
 google_managed_kafka_cluster.events
   after compute: 4464 Hours x 0.151 USD = 674.064 USD, F3CE-A30E-892A0 in europe-west3, complete
   left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.000211 per unit GiB-Hours
   left out replication: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GiB
   left out local storage: The plan states a disk size for each broker and not how many brokers the cluster has, so its local storage is not priced. Google charges it by the GiB.
-  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+  left out data transfer: Data between clients and brokers in different zones, and data sent to another region or to the internet, is charged by the GiB. It is not priced.
 google_managed_kafka_cluster.later
   after local storage: 223200 GiB-Hours x 0.000367 USD = 81.9144 USD, 0205-1238-05D10 in europe-west3, complete
   left out compute: capacity_config[0].memory_bytes is not known until apply, and the mapping gives no default
   left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.000211 per unit GiB-Hours
   left out replication: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GiB
-  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+  left out data transfer: Data between clients and brokers in different zones, and data sent to another region or to the internet, is charged by the GiB. It is not priced.
 google_managed_kafka_cluster.orders
   after compute: 1562.4 Hours x 0.151 USD = 235.9224 USD, F3CE-A30E-892A0 in europe-west3, complete
   after local storage: 223200 GiB-Hours x 0.000367 USD = 81.9144 USD, 0205-1238-05D10 in europe-west3, complete
   after long term storage: 297600 GiB-Hours x 0.000211 USD = 62.7936 USD, 3826-3D55-29370 in europe-west3, assumed_usage: long_term_storage_gb is 400, from the usage file's google_managed_kafka_cluster.orders
   after replication: 1300 GiB x 0.0137 USD = 17.81 USD, F0F8-D9BF-74C00 in global, assumed_usage: replicated_gb is 1300, from the usage file's google_managed_kafka_cluster.orders
-  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+  left out data transfer: Data between clients and brokers in different zones, and data sent to another region or to the internet, is charged by the GiB. It is not priced.
 google_managed_kafka_connect_cluster.sinks
   after compute: 6249.6 Hours x 0.203 USD = 1268.6688 USD, 35EE-25B4-0F4E0 in europe-west3, complete
-  left out data transfer: Data a connector reads from or writes to another region is charged by the GiB. It is not priced.
+  left out data transfer: Data between the workers and brokers in different zones, and data a connector reads from or writes to another region, is charged by the GiB. It is not priced.
 terraform_data.later
   free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

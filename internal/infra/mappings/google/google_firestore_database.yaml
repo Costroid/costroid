@@ -36,6 +36,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Cloud Firestore "Cloud Firestore Storage Frankfurt", "Cloud Firestore Read Ops Frankfurt", "Cloud Firestore Entity Writes Frankfurt", "Cloud Firestore Enterprise Read Units Frankfurt"'
+  - url: https://cloud.google.com/firestore/enterprise/pricing
+    retrieved: 2026-12-29
+    for: the Enterprise edition charges for managed deletes and events
+    quote: "Event Units , represents the data included in each Event, calculated in 4 KiB tranches."
 location: 'place'
 by_use: "true"
 usage:
@@ -85,6 +89,14 @@ let:
   sku: 'enterprise ? "Cloud Firestore Enterprise " : "Cloud Firestore "'
   recovery: 'attr("point_in_time_recovery_enablement", "POINT_IN_TIME_RECOVERY_DISABLED") == "POINT_IN_TIME_RECOVERY_ENABLED"'
 not_priced:
+  - name: backups
+    charge: use
+    when: 'priced && !usage_stated("backup_gb") && referred_by("google_firestore_backup_schedule", "database", 0) > 0'
+    reason: The plan has a backup schedule for the database, and its backups are charged by the GiB. State backup_gb in the usage file to have them priced.
+  - name: managed deletes and events
+    charge: use
+    when: enterprise
+    reason: The Enterprise edition charges for what a time to live deletes, and for the events its database sends. Neither is priced here.
   - name: multi region
     when: '!place.contains("-")'
     reason: The database is in a multi-region such as eur3 or nam5, whose prices are not read yet. Its storage and operations are not priced.

@@ -20,21 +20,36 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs, which name the edition and the region
     quote: 'BigQuery Reservation API "BigQuery Enterprise Edition for Frankfurt (europe-west3)"'
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/bigquery/reservation/v1/reservation.proto
+    retrieved: 2026-12-29
+    for: the edition of a commitment that names none, and the plans of the flat rate
+    quote: 'Default value, which will be treated as ENTERPRISE.'
 location: 'here'
 let:
   here: 'attr("location", "US").lowerAscii()'
   one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
-  edition: 'attr("edition")'
-  editioned: 'known("edition") && edition in table("editions")'
-  reserved: 'sum(plan_values("google_bigquery_reservation", "slot_capacity", {"location": here, "edition": edition}))'
-  committed: 'sum(plan_values("google_bigquery_capacity_commitment", "slot_count", {"location": here, "edition": edition}))'
+  flat: 'attr("plan").endsWith("_FLAT_RATE")'
+  edition: 'known_later("edition") ? attr("edition") : attr("edition", "ENTERPRISE", "Google takes a commitment that names no edition as Enterprise")'
+  editioned: '!flat && edition in table("editions")'
+  # What names no edition is Enterprise too, but for a commitment of the flat rate.
+  unnamed: 'edition == "ENTERPRISE"'
+  reserved_unnamed: 'unnamed ? sum(plan_values("google_bigquery_reservation", "slot_capacity", {"location": here, "edition": ""})) : 0'
+  committed_unnamed: 'unnamed ? sum(plan_values("google_bigquery_capacity_commitment", "slot_count", {"location": here, "edition": ""})) : 0'
+  flat_years: 'unnamed ? sum(plan_values("google_bigquery_capacity_commitment", "slot_count", {"location": here, "edition": "", "plan": "ANNUAL_FLAT_RATE"})) : 0'
+  flat_months: 'unnamed ? sum(plan_values("google_bigquery_capacity_commitment", "slot_count", {"location": here, "edition": "", "plan": "MONTHLY_FLAT_RATE"})) : 0'
+  flat_flex: 'unnamed ? sum(plan_values("google_bigquery_capacity_commitment", "slot_count", {"location": here, "edition": "", "plan": "FLEX_FLAT_RATE"})) : 0'
+  reserved: 'sum(plan_values("google_bigquery_reservation", "slot_capacity", {"location": here, "edition": edition})) + reserved_unnamed'
+  committed: 'sum(plan_values("google_bigquery_capacity_commitment", "slot_count", {"location": here, "edition": edition})) + committed_unnamed - flat_years - flat_months - flat_flex'
 not_priced:
   - name: several regions
     when: '!known_later("location") && !one_region'
     reason: The commitment is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced.
   - name: flat rate
-    when: '!known_later("edition") && !editioned'
-    reason: A commitment without the Enterprise or Enterprise Plus edition is one of the flat rate Google no longer sells. It is not priced.
+    when: 'known("plan") && flat'
+    reason: The commitment is one of the flat rate, which Google no longer sells. It is not priced.
+  - name: edition
+    when: 'known("plan") && !flat && known("edition") && !editioned'
+    reason: Google sells commitments of the Enterprise and Enterprise Plus editions alone, so this one is not priced.
   - name: discount of the term
     note: true
     when: 'one_region && editioned'

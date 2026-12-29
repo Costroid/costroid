@@ -11,20 +11,27 @@ import (
 // TestAMachineCostsTheSameWhateverRunsIt gives one machine type after another
 // to everything of Google's that runs machines. What a machine holds is by hand,
 // from its name and Google's pages: a custom type of N1 has 6.5 GB for each
-// vCPU before the rest is extended memory, and one of N2 has 8 GB. A month has
-// 744 hours.
+// vCPU before the rest is extended memory, and one of N2, N2D, N4 and N4D has 8 GB.
+// The C3 bare metal types have 192 vCPUs. A month has 744 hours.
 func TestAMachineCostsTheSameWhateverRunsIt(t *testing.T) {
 	machines := map[string]string{
-		"n2-custom-4-40960":   "custom vcpus 4, custom memory 32, extended memory 8, vcpus -",
-		"n2-custom-4-32768":   "custom vcpus 4, custom memory 32, extended memory -",
-		"custom-2-20480":      "custom vcpus 2, custom memory 13, extended memory 7",
-		"n2-custom-2-5120":    "custom vcpus 2, custom memory 5, extended memory -",
-		"n2-standard-4":       "vcpus 4, memory 16, custom vcpus -, upgrade premium on vcpus -",
-		"m2-ultramem-208":     "vcpus 208, memory 5888, upgrade premium on vcpus 208, upgrade premium on memory 5888",
-		"g1-small":            "shared core instance 1, vcpus -",
-		"f1-micro":            "shared core instance 1",
-		"a2-highgpu-2g":       "vcpus 24, memory 170, gpus 2",
-		"c4a-standard-4-lssd": "vcpus 4, memory 16, local ssds 375 GiB",
+		"n2-custom-4-40960":     "custom vcpus 4, custom memory 32, extended memory 8, vcpus -",
+		"n2-custom-4-32768":     "custom vcpus 4, custom memory 32, extended memory -",
+		"custom-2-20480":        "custom vcpus 2, custom memory 13, extended memory 7",
+		"n2-custom-2-5120":      "custom vcpus 2, custom memory 5, extended memory -",
+		"n2d-custom-2-32768":    "custom vcpus 2, custom memory 16, extended memory 16",
+		"n4-custom-4-40960":     "custom vcpus 4, custom memory 32, extended memory 8",
+		"n4d-custom-2-20480":    "custom vcpus 2, custom memory 16, extended memory 4",
+		"n4d-custom-4-32768":    "custom vcpus 4, custom memory 32, extended memory -",
+		"n2-standard-4":         "vcpus 4, memory 16, custom vcpus -, upgrade premium on vcpus -",
+		"m2-ultramem-208":       "vcpus 208, memory 5888, upgrade premium on vcpus 208, upgrade premium on memory 5888",
+		"g1-small":              "shared core instance 1, vcpus -",
+		"f1-micro":              "shared core instance 1",
+		"a2-highgpu-2g":         "vcpus 24, memory 170, gpus 2",
+		"c3-highcpu-192-metal":  "vcpus 192, memory 512",
+		"c3-highmem-192-metal":  "vcpus 192, memory 1536",
+		"c3-standard-192-metal": "vcpus 192, memory 768",
+		"c4a-standard-4-lssd":   "vcpus 4, memory 16, local ssds 375 GiB",
 	}
 	cases := map[string]changed{}
 	for _, host := range []struct {

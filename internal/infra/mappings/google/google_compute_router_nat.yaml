@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-20
     for: an address a NAT gateway uses is priced at the NAT rate, once
     quote: 'Static and ephemeral IP addresses used by Cloud NAT .'
+  - url: https://cloud.google.com/load-balancing/pricing
+    retrieved: 2026-12-29
+    for: the hours of a gateway for load balancers
+    quote: "Cloud NAT gateways allocated for Cloud Load Balancing incur hourly charges equivalent to a network with more than 32 VM instances"
 location: '"global"'
 usage:
   vm_count:
@@ -38,6 +42,8 @@ usage:
     kind: number
     unit: GiB
     description: The data the gateway processes in a month.
+let:
+  balancers: 'known("endpoint_types") && "ENDPOINT_TYPE_MANAGED_PROXY_LB" in attr("endpoint_types", [])'
 not_priced:
   - name: private nat
     when: 'attr("type", "PUBLIC") == "PRIVATE"'
@@ -51,7 +57,7 @@ components:
     when: 'attr("type", "PUBLIC") != "PRIVATE"'
     where_starts:
       description: '"Networking Cloud Nat Gateway Uptime"'
-    quantity: 'month_hours() * math.least(usage("vm_count"), 32)'
+    quantity: 'month_hours() * math.least((balancers ? usage("vm_count", 32, "a gateway for load balancers costs what one for more than 32 VMs does") : usage("vm_count")), 32)'
   - name: ip addresses
     service: Networking
     class: ondemand

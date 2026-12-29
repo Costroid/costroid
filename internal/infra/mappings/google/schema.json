@@ -4765,6 +4765,23 @@
         "udp_idle_timeout_sec": "number"
       }
     },
+    "google_compute_router_nat_address": {
+      "schema_version": 0,
+      "paths": {
+        "deletion_policy": "string",
+        "drain_nat_ips": "list",
+        "id": "string",
+        "nat_ips": "list",
+        "project": "string",
+        "region": "string",
+        "router": "string",
+        "router_nat": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
     "google_compute_security_policy": {
       "schema_version": 0,
       "paths": {
@@ -8406,6 +8423,24 @@
         "timeouts.delete": "string",
         "timeouts.update": "string",
         "zone": "string"
+      }
+    },
+    "google_firestore_backup_schedule": {
+      "schema_version": 0,
+      "paths": {
+        "daily_recurrence": "list",
+        "database": "string",
+        "deletion_policy": "string",
+        "id": "string",
+        "name": "string",
+        "project": "string",
+        "retention": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "weekly_recurrence": "list",
+        "weekly_recurrence[].day": "string"
       }
     },
     "google_firestore_database": {

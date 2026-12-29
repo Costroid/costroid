@@ -244,7 +244,7 @@ Plan against the state of what already runs, and the plan holds both sides. The 
 Nobody knows what the change does to a part that has a price on one side of it only, such as a server that moves to a type the price list does not hold. Neither line reads such a part as money added or saved. Both say what the change does to the rest, and where nothing else moves they say that it is not known:
 
 ```text
-USD 309.124 a month for 2026-12 (744 hours): what the change does to the USD 383.524 before it is not known, from price bundle 705fd3247f8ac23a. The difference, USD 74.40, is of parts with a price on one side of the change only.
+USD 309.124 a month for 2026-12 (744 hours): what the change does to the USD 383.524 before it is not known, from price bundle 318eee87b913615d. The difference, USD 74.40, is of parts with a price on one side of the change only.
 ```
 
 Where a change leaves nothing in the plan with a price, the estimate has no row. The comment then says [what stood before the change](policy.md#nothing-has-a-price-after-the-change), and names the resources.
@@ -379,7 +379,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.568 to the USD 121.272 before it, from price bundle 705fd3247f8ac23a.
+USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.568 to the USD 121.272 before it, from price bundle 318eee87b913615d.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -451,7 +451,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 705fd3247f8ac23a.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 318eee87b913615d.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -546,7 +546,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 705fd3247f8ac23a.
+USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 318eee87b913615d.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.

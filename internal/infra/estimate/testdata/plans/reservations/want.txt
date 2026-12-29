@@ -28,7 +28,6 @@ google_compute_instance.later
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out machine type: The machine type is not one this release prices yet. It prices the types that Google's pages list of the general-purpose, compute-optimized, memory-optimized and storage-optimized series, the custom types of N1, N2, N2D, E2, N4, N4D and N4A, and the A2 and G2 series.
   left out extended memory: The memory above the custom type's maximum per vCPU is priced as extended memory, which this release does not price for the series.
-  left out extended memory limit: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
   left out gpu: The GPU is not priced. This release prices one kind of GPU on a VM, of the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
   left out gpu count: The configuration sets a GPU and the plan states none, which is how the provider plans a count of 0 and a count it does not know until apply. A GPU the VM does get is not in the figure.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

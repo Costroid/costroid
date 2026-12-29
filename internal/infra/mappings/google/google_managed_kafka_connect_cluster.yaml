@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKU
     quote: 'Managed Service for Apache Kafka "Managed Kafka Connect Data Compute Units in europe-west3"'
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-29
+    for: data between zones is charged
+    quote: "Data transfer between clients and brokers in different zones costs between $- to $- per gigabyte (GiB). [...] Workers belonging to a Connect cluster act like clients"
 location: attr("location")
 let:
   vcpus: 'int(attr("capacity_config[0].vcpu_count"))'
@@ -27,7 +31,7 @@ let:
   memory: 'quantities("capacity_config[].memory_bytes", "0", "Ki")'
 not_priced:
   - name: data transfer
-    reason: Data a connector reads from or writes to another region is charged by the GiB. It is not priced.
+    reason: Data between the workers and brokers in different zones, and data a connector reads from or writes to another region, is charged by the GiB. It is not priced.
 components:
   - name: compute
     service: Managed Service for Apache Kafka

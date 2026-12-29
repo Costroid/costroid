@@ -32,8 +32,14 @@ sources:
     retrieved: 2026-12-22
     for: the instance has an external address unless it is turned off
     quote: "If no accessConfigs specified, the instance will have an external internet access through an ephemeral external IP address."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-29
+    for: the description of the SKUs of the fee in Santiago
+    quote: 'Vertex AI "Workbench Instances CPU for GCE usage - N2 Instance Cores in southamerica-west1", "Workbench Instances Storage for GCE usage - SSD Persistent Disk in southamerica-west1"'
 location: region()
 let:
+  # Google's price list calls the fee another name in Santiago.
+  fee: 'region() == "southamerica-west1" ? "usage" : "management fee"'
   runs: 'attr("desired_state", "ACTIVE") != "STOPPED"'
   told: 'known("gce_setup[0].machine_type")'
   machine: 'attr("gce_setup[0].machine_type")'
@@ -101,7 +107,7 @@ components:
     unit: Hours
     when: 'runs && machine in table("shapes") && series in table("workbench_core_fee")'
     where_starts:
-      description: 'table("workbench_core_fee")[series]'
+      description: 'table("workbench_core_fee")[series].replace("management fee", fee)'
     unsold: '"Workbench fee for a vCPU of the " + series + " series"'
     quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[0])'
     times: "0.01"
@@ -123,7 +129,7 @@ components:
     unit: GiB-Hours
     when: 'runs && machine in table("shapes") && series in table("workbench_core_fee")'
     where_starts:
-      description: 'table("workbench_ram_fee")[series]'
+      description: 'table("workbench_ram_fee")[series].replace("management fee", fee)'
     unsold: '"Workbench fee for memory of the " + series + " series"'
     quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[1])'
     times: "0.01"
@@ -144,7 +150,7 @@ components:
     unit: Hours
     when: 'runs && gpus > 0 && gpu in table("gpu_sku") && gpu in table("workbench_gpu_fee")'
     where_starts:
-      description: 'table("workbench_gpu_fee")[gpu]'
+      description: 'table("workbench_gpu_fee")[gpu].replace("management fee", fee)'
     unsold: '"Workbench fee for " + gpu'
     quantity: 'month_hours() * gpus'
   - name: boot disk
@@ -164,7 +170,7 @@ components:
     unit: GiB-Months
     when: 'known("gce_setup[0].boot_disk[0].disk_type") && attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii() in table("workbench_disk_fee")'
     where_starts:
-      description: 'table("workbench_disk_fee")[attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()]'
+      description: 'table("workbench_disk_fee")[attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()].replace("management fee", fee)'
     unsold: '"disk of type " + attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()'
     quantity: 'int(attr("gce_setup[0].boot_disk[0].disk_size_gb", "150", "Google makes a boot disk of 150 GB when the plan names no size"))'
   - name: data disk
@@ -184,7 +190,7 @@ components:
     unit: GiB-Months
     when: 'known("gce_setup[0].data_disks[0].disk_type") && attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii() in table("workbench_disk_fee")'
     where_starts:
-      description: 'table("workbench_disk_fee")[attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()]'
+      description: 'table("workbench_disk_fee")[attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()].replace("management fee", fee)'
     unsold: '"disk of type " + attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()'
     quantity: 'int(attr("gce_setup[0].data_disks[0].disk_size_gb", "100", "Google makes a data disk of 100 GB when the plan names no size"))'
   - name: external ip address

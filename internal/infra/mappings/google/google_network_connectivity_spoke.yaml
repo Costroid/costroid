@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: the description of the SKUs
     quote: 'Networking "Networking Network Connectivity Center Spoke Hours VPC Network Spoke", "Networking Network Connectivity Center Spoke Hours VPN spoke", "Networking Data Transfer for advanced data networking"'
+  - url: https://cloud.google.com/network-connectivity/pricing
+    retrieved: 2026-12-29
+    for: a gateway spoke has a price that is not charged yet
+    quote: "While the pricing structure is detailed below, there are currently no charges for using NCC Gateway. However, you will incur charges after billing is enabled."
 location: '"global"'
 rank_by: 'waivable ? kind + " " + attr("project", "") : ""'
 usage:
@@ -41,7 +45,7 @@ let:
 not_priced:
   - name: gateway
     when: '!vpc && !router && !waivable'
-    reason: The pricing page names no price for a gateway spoke, so it is not priced.
+    reason: Google does not charge for a gateway spoke yet. Its page states a price by the hour for when it does, and says that it will announce the day. The spoke is not priced here.
   - name: waived spoke hours
     elsewhere: true
     when: waived
