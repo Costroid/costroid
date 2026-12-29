@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -162,6 +163,28 @@ func TestAMonthThatCannotBeReadNeverPasses(t *testing.T) {
 	over.Files[configFile] = strings.Replace(monthConfig, "7", "5", 1)
 	if block, _ := reportsOn(t, over, 5, "0.50"); block.Policy.Results[0].Outcome != policy.Fail || !block.Policy.Results[0].InPart || block.Policy.Conclusion != policy.Failure {
 		t.Errorf("over the budget in part: %+v", block.Policy.Results[0])
+	}
+}
+
+// TestABudgetRaisedAboveAWrongTotalStopsTheFailures forges the month's total in
+// one check run. Every later run fails on it, because the largest kept total
+// stands, until the budget on the base branch is above it.
+func TestABudgetRaisedAboveAWrongTotalStopsTheFailures(t *testing.T) {
+	stub := monthOfThree(t, monthConfig)
+	forged := regexp.MustCompile(`("month": \{[^}]*"list_cost_usd": )"[0-9.]+"`).ReplaceAllString(stub.Checks[5].Text, `${1}"900"`)
+	if forged == stub.Checks[5].Text {
+		t.Fatalf("the check run keeps no month:\n%s", forged)
+	}
+	stub.Checks[5].Text = forged
+
+	block, _ := reportsOn(t, stub, 4, "0.50")
+	if got := block.Policy.Results[0]; got.Outcome != policy.Fail || got.Reason != policy.ReasonOverLimit || block.Policy.Conclusion != policy.Failure {
+		t.Fatalf("over a forged total the rule answers %+v", got)
+	}
+	stub.Files[configFile] = strings.Replace(monthConfig, ": 7", ": 1000", 1)
+	block, _ = reportsOn(t, stub, 5, "0.50")
+	if got := block.Policy.Results[0]; got.Outcome != policy.Unproven || got.Reason != policy.ReasonUnverifiedRows || block.Policy.Conclusion != policy.Neutral {
+		t.Errorf("under a budget above the forged total the rule answers %+v", got)
 	}
 }
 

@@ -111,6 +111,8 @@ Three cases are missed without a word. A run that is started again, on a pull re
 
 A report writes the month's total in its check run, up to the newest check run that is at least 10 minutes old, as `month` of [the result object](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.33). The next report starts from there and reads only the pull requests that changed after it. The kept total is a claim like any other, so of several the report takes the largest.
 
+A total that is wrong therefore stands until the month ends: one that a job forged, or one with a run priced by mistake. The rule then fails on every pull request. Raise `monthly_budget_usd` above that total on the base branch, or [approve the commit](approval.md) that has to merge.
+
 A usual report makes about six requests for it, and one more for every ten pull requests that changed in the last hour. The first report of a month, and one that finds no kept total, reads every pull request that changed in the month, ten in a request. GitHub gives the workflows of a repository 1,000 points an hour for such requests. A usual report takes about 11 of them, and a whole read about 6 for every ten pull requests, so 600 for 1,000. The permissions the recipes give the `report` job are enough.
 
 **The month's total is in every check and comment of the repository.** On a public repository everybody can read it. Set `comment.show_cost: false` to keep it out of both: the sentence then says over or within, without the amount. No total is kept then, so each report reads the whole month again. In a repository where hundreds of pull requests change in a month, that can use up the hour's points, and the rule then concludes `unproven`.
