@@ -2,6 +2,12 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.78 (2026-12-31)
+
+### Fixed
+
+- On GitLab, two reports that write Costroid's note at the same moment. The later write took the other's run out of the note's list, so the merge request's total and the month stayed too low. A report now reads its note again 2 seconds after it wrote it, and writes its run back. The template runs one report at a time and was not affected. [`docs/policy.md`](docs/policy.md#earlier-runs-on-gitlab) says what remains.
+
 ## 1.0.0-alpha.77 (2026-12-30)
 
 ### Before you move the pin

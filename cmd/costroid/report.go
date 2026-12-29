@@ -1285,7 +1285,9 @@ func postComment(ctx context.Context, host scm.Reporter, input comment.Input, li
 		}
 	}
 	if noted != nil {
-		upsert = func(ctx context.Context, _ int, marker, body string) error { return noted.write(ctx, marker, body) }
+		upsert = func(ctx context.Context, _ int, marker, body string) error {
+			return noted.write(ctx, marker, body, stderr)
+		}
 	}
 	if err := upsert(ctx, pullRequest, comment.Marker, body); err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))

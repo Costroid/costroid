@@ -64,6 +64,7 @@ func TestGitLabSelfManagedMergeRequest(t *testing.T) {
 	t.Run("a plan of the team's own job", func(t *testing.T) { planOfTheTeamsJobPriced(t, gitlab, user) })
 	t.Run("the plans of a list", func(t *testing.T) { plansOfAListReported(t, gitlab, user) })
 	t.Run("runs before this one", func(t *testing.T) { earlierRunsCounted(t, gitlab, user) })
+	t.Run("reports at one moment", func(t *testing.T) { crossingReportsStayListed(t, gitlab, user) })
 	t.Run("a merge", func(t *testing.T) { mergeStated(t, gitlab, user) })
 }
 

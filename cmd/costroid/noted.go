@@ -121,23 +121,90 @@ func (n *notedRuns) readMonth(ctx context.Context, base policy.ConfigFile) (*pol
 	return total, err
 }
 
+// noteSettles is how long a report waits before it reads its note again. A
+// report that read the note before this one's write has written its own by then,
+// because one request lies between the two. noteWrites is how often at most a
+// report writes its run.
+var noteSettles = 2 * time.Second
+
+const noteWrites = 4
+
 // write posts the note with this run listed after those it lists by then. A
 // list that nobody can read gives way to a new one, which says what is missing.
-func (n *notedRuns) write(ctx context.Context, marker, body string) error {
-	return n.host.RewriteNote(ctx, n.number, marker, func(note scm.Note) string {
+//
+// GitLab takes no condition on a write, so a report that ran at the same moment
+// can have written its note over this one. Then this run is written into that
+// note, whose text stays. The note is posted by then, so what fails after it is
+// a warning.
+func (n *notedRuns) write(ctx context.Context, marker, body string, stderr io.Writer) error {
+	err := n.host.RewriteNote(ctx, n.number, marker, func(note scm.Note) string {
 		// ReadNote answers with what is missing beside its error.
 		listed, _ := history.ReadNote(note)
-		listed = listed.With(n.own, n.at)
-		if n.unlisted != nil {
-			listed.MissingBefore = n.at
-		}
+		listed = n.with(listed)
 		if n.month != nil {
 			listed.Month = n.month
 		}
-		line, err := listed.Line()
+		text, err := listed.Under(body)
 		if err != nil {
 			return body
 		}
-		return body + "\n" + line + "\n"
+		return text
 	})
+	if err != nil || n.holds(history.NoteRuns{}) {
+		return err
+	}
+	for write := 1; ; write++ {
+		lost, err := n.writeLost(ctx, marker, write < noteWrites)
+		if err == nil && lost && write == noteWrites {
+			err = fmt.Errorf("other reports wrote over it %d times", noteWrites)
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "costroid: warning: later reports can miss this run, because the note's list of runs could not be confirmed: %v\n", err)
+		}
+		if err != nil || !lost {
+			return nil
+		}
+	}
+}
+
+// writeLost reads the note again after a while. lost says that this run was not
+// in it, and with again it is written there.
+func (n *notedRuns) writeLost(ctx context.Context, marker string, again bool) (lost bool, err error) {
+	select {
+	case <-ctx.Done():
+		return false, ctx.Err()
+	case <-time.After(noteSettles):
+	}
+	var unread error
+	err = n.host.RewriteNote(ctx, n.number, marker, func(note scm.Note) string {
+		if !note.Found {
+			unread = errors.New("the note is gone")
+			return ""
+		}
+		var listed history.NoteRuns
+		if listed, unread = history.ReadNote(note); unread != nil || n.holds(listed) {
+			return ""
+		}
+		lost = true
+		if !again {
+			return ""
+		}
+		var text string
+		text, unread = n.with(listed).Under(note.Body)
+		return text
+	})
+	return lost, errors.Join(err, unread)
+}
+
+// with is the list with this run in it, or with word that it is missing.
+func (n *notedRuns) with(listed history.NoteRuns) history.NoteRuns {
+	listed = listed.With(n.own, n.at)
+	if n.unlisted != nil && listed.MissingBefore.Before(n.at) {
+		listed.MissingBefore = n.at
+	}
+	return listed
+}
+
+func (n *notedRuns) holds(listed history.NoteRuns) bool {
+	return listed.Holds(n.own, n.at) && (n.unlisted == nil || !listed.MissingBefore.Before(n.at))
 }

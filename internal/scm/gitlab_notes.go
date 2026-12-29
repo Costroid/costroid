@@ -35,7 +35,8 @@ type Notes interface {
 	// NoteOn reads the note that opens with marker on one merge request.
 	NoteOn(ctx context.Context, mergeRequest int, marker string) (Note, error)
 	// RewriteNote is UpsertComment with a body made from the note as it is just
-	// before the write.
+	// before the write. An empty body writes nothing. GitLab takes no condition
+	// on a write, so what another report writes between the two is lost.
 	RewriteNote(ctx context.Context, mergeRequest int, marker string, body func(Note) string) error
 	// PullsUpdatedSince lists the merge requests that changed at or after since,
 	// the latest change first, limit at most. more says that it can have left
@@ -51,13 +52,18 @@ func (g *GitLab) NoteOn(ctx context.Context, mergeRequest int, marker string) (N
 	return note, err
 }
 
-// RewriteNote edits the sticky note in place, or writes the first one.
+// RewriteNote edits the sticky note in place, or writes the first one. It writes
+// nothing for an empty body.
 func (g *GitLab) RewriteNote(ctx context.Context, mergeRequest int, marker string, body func(Note) string) error {
 	id, note, err := g.noteOn(ctx, mergeRequest, marker)
 	if err != nil {
 		return err
 	}
-	return g.writeNote(ctx, mergeRequest, id, body(note))
+	text := body(note)
+	if text == "" {
+		return nil
+	}
+	return g.writeNote(ctx, mergeRequest, id, text)
 }
 
 func (g *GitLab) noteOn(ctx context.Context, mergeRequest int, marker string) (int64, Note, error) {
