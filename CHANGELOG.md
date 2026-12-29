@@ -12,6 +12,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - The install script, on a network that reaches GitHub and blocks Sigstore's host, with cosign 3.1 on PATH. It said that the release's signature does not verify, and installed nothing. It now checks the signature with the copy of Sigstore's trusted root that the release carries, as it does with cosign 3.0. The action's install step does the same.
 
+### Changed
+
+- A price bundle that you build with this release has another id than one from an earlier release, even where no price changed: its files now say that the lowest and the highest value of each column are exact. A bundle that you keep has the same id and signature as before, so nothing has to be built again.
+
 ## 1.0.0-alpha.76 (2026-12-29)
 
 ### Before you move the pin
