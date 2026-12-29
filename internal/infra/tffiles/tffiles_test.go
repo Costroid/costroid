@@ -241,6 +241,48 @@ func TestALoopIsNotWorkedOut(t *testing.T) {
 	}
 }
 
+// TestReadWithinOpensNoModuleOutside calls a module outside the bound in each
+// way Terraform finds one: by its path, through Terraform's own list and through
+// a link. The one inside is still read.
+func TestReadWithinOpensNoModuleOutside(t *testing.T) {
+	const disk = `resource "aws_ebs_volume" "data" { size = 8 }`
+	outside := write(t, map[string]string{"disk/main.tf": disk, "modules/modules.json": `{"Modules":[{"Key":"listed","Dir":"inside"}]}`})
+	root := write(t, map[string]string{
+		"inside/main.tf": disk, "main.tf": `
+module "inside" { source = "./inside" }
+module "climbs" { source = "` + "../" + filepath.Base(outside) + `/disk" }
+module "linked" { source = "./linked" }
+module "listed" { source = "example/disk/aws" }`,
+		".terraform/modules/modules.json": `{"Modules":[{"Key":"listed","Dir":"` + "../" + filepath.Base(outside) + `/disk"}]}`,
+	})
+	if err := os.Symlink(filepath.Join(outside, "disk"), filepath.Join(root, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	held := func(within string) []string {
+		t.Helper()
+		configuration, err := ReadWithin(root, within)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var found []string
+		for _, name := range []string{"inside", "climbs", "linked", "listed"} {
+			if _, unread := configuration.Unread["module."+name+"."]; !unread {
+				found = append(found, name)
+			}
+		}
+		return found
+	}
+	if found := held(""); len(found) != 4 {
+		t.Errorf("with no bound, the modules read are %q", found)
+	}
+	if found := held(root); !reflect.DeepEqual(found, []string{"inside"}) {
+		t.Errorf("within %s, the modules read are %q", root, found)
+	}
+	if _, err := ReadWithin(outside+"/disk", root); !errors.Is(err, ErrNone) {
+		t.Errorf("a directory outside: %v", err)
+	}
+}
+
 func TestReadSaysThatADirectoryHoldsNoConfiguration(t *testing.T) {
 	if _, err := Read(write(t, map[string]string{"plan.json": "{}"})); !errors.Is(err, ErrNone) {
 		t.Errorf("the error is %v", err)

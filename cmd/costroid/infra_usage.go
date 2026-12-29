@@ -59,7 +59,7 @@ func infraUsageFile(ctx context.Context, args []string, now func() time.Time, st
 	if err != nil {
 		return fmt.Errorf("plan: %w", err)
 	}
-	p, err := parsePlan(*planPath, data)
+	p, err := parsePlan(*planPath, data, "")
 	if err != nil {
 		return err
 	}

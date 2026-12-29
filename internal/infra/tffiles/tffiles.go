@@ -69,19 +69,29 @@ type Configuration struct {
 var ErrNone = errors.New("the directory holds no .tf file")
 
 // Read reads the configuration whose root module is in directory.
-func Read(directory string) (*Configuration, error) {
+func Read(directory string) (*Configuration, error) { return ReadWithin(directory, "") }
+
+// ReadWithin is Read for a caller that may read nothing outside within: the
+// files of a module that lies elsewhere, by its path or through a link, are
+// not opened. An empty within bounds nothing.
+func ReadWithin(directory, within string) (*Configuration, error) {
 	r := &reader{
-		root:      directory,
+		within:    within,
 		parsed:    map[string]source{},
 		unread:    map[string]string{},
 		providers: map[string]any{},
+	}
+	if r.outside(directory) {
+		return nil, ErrNone
 	}
 	if names, err := configurationFiles(directory); err != nil {
 		return nil, err
 	} else if len(names) == 0 {
 		return nil, ErrNone
 	}
-	r.installed = installedModules(directory)
+	if !r.outside(filepath.Dir(filepath.Join(directory, filepath.FromSlash(manifest)))) {
+		r.installed = installedModules(directory)
+	}
 	root := r.module(directory, "", nil, 0)
 	encoded, err := json.Marshal(map[string]any{"provider_config": r.providers, "root_module": root})
 	if err != nil {
@@ -96,7 +106,9 @@ func named(address string) string {
 }
 
 type reader struct {
-	root string
+	// within is the directory that holds every file the reader opens, empty
+	// where any file may be opened.
+	within string
 	// installed are the directories of the modules Terraform has fetched, by
 	// the names of the calls that lead to each, with full stops between them.
 	installed map[string]string
@@ -105,6 +117,28 @@ type reader struct {
 	files, calls, written int
 	unread                map[string]string
 	providers             map[string]any
+}
+
+// outside says that the directory, once each link in its path is followed, is
+// not one the reader may read. One that cannot be followed is outside.
+func (r *reader) outside(directory string) bool {
+	if r.within == "" {
+		return false
+	}
+	root, err := filepath.EvalSymlinks(r.within)
+	if err != nil {
+		return true
+	}
+	absolute, err := filepath.Abs(directory)
+	if err != nil {
+		return true
+	}
+	resolved, err := filepath.EvalSymlinks(absolute)
+	if err != nil {
+		return true
+	}
+	relative, err := filepath.Rel(root, resolved)
+	return err != nil || !filepath.IsLocal(relative)
 }
 
 // source is what the files of one directory hold.
@@ -554,6 +588,9 @@ func (m *module) moduleDirectory(address string, body *hclsyntax.Body) (string, 
 			return "", false
 		}
 		directory = filepath.Join(m.directory, filepath.FromSlash(source))
+	}
+	if m.reader.outside(directory) {
+		return "", false
 	}
 	names, err := configurationFiles(directory)
 	return directory, err == nil && len(names) > 0

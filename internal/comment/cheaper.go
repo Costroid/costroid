@@ -19,6 +19,21 @@ const (
 	leastCheaper = "1"
 )
 
+// NamedCheaper are the cheaper settings the comment names of those found: the
+// first maxCheaperSettings, which take off the most, and none under
+// leastCheaper.
+func NamedCheaper(found *opportunity.CheaperFound) []opportunity.CheaperEntry {
+	if found == nil {
+		return nil
+	}
+	for n, entry := range found.Entries {
+		if n == maxCheaperSettings || opportunity.CompareLess(entry.Change.ListCostDecrease, leastCheaper) < 0 {
+			return found.Entries[:n]
+		}
+	}
+	return found.Entries
+}
+
 // cheaperParagraphs say, a paragraph each, which settings cost less at list
 // price for a resource the change touches. They are nothing without their
 // figure, so a comment that withholds amounts has none.
@@ -28,10 +43,7 @@ func (i Input) cheaperParagraphs(shown bool) []string {
 	}
 	var paragraphs []string
 	several := i.severalProjects()
-	for _, entry := range i.CheaperSettings.Entries {
-		if len(paragraphs) == maxCheaperSettings || opportunity.CompareLess(entry.Change.ListCostDecrease, leastCheaper) < 0 {
-			break
-		}
+	for _, entry := range NamedCheaper(i.CheaperSettings) {
 		paragraphs = append(paragraphs, capital(inProject(entry.Project, several)+cheaperParagraph(entry)))
 	}
 	if past := len(i.CheaperSettings.Entries) + i.CheaperSettings.EntriesOmitted - len(paragraphs); past > 0 && len(paragraphs) == maxCheaperSettings {
