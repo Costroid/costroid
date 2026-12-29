@@ -252,7 +252,8 @@ read_signed_sum() {
   elif ! signed "$cosign" "$tag" "$commit"; then
     # Without Sigstore's trusted root cosign checks nothing, so the release is
     # not at fault: a runner whose egress blocks Sigstore's host reads so.
-    [[ $said == *"trusted root is required"* ]] || refused "$tag"
+    # cosign 3.0 says the first, and 3.1 the second.
+    [[ $said == *"trusted root is required"* || $said == *"getting trusted root from TUF"* ]] || refused "$tag"
     unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
     if ! download trusted_root.json 2>/dev/null; then
       echo "$said" >&2

@@ -340,7 +340,7 @@ Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on Novembe
 | `anthropics/claude-code-action` | v1.0.248 | `1d6de8cb0c237e7c15e9e1bdf973826ebae490cc` |
 | `actions/upload-artifact`   | v7.0.2  | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | v8.0.2  | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
-| `sigstore/cosign-installer` | v4.1.2  | `6f9f17788090df1f26f669e9d70d6ae9567deba6` |
+| `sigstore/cosign-installer` | v4.1.4  | `881c63bd87e38389154debd8331404ce7ca8a3ab` |
 | `actions/cache/restore`     | v6.1.0  | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 | `actions/cache/save`        | v6.1.0  | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 

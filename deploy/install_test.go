@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"os"
 	"os/exec"
@@ -27,6 +28,10 @@ const (
 	fetchedMark = "the downloaded cosign ran"
 	// unstated stands for a cosign on PATH whose version names no GitVersion.
 	unstated = "-"
+	// cosign30 and cosign31 are how cosign of those lines says that it could not
+	// read Sigstore's trusted root from Sigstore's own host.
+	cosign30 = "Error: trusted root is required when using new bundle format"
+	cosign31 = "Error: setting trusted material: getting trusted root from TUF for new bundle verification: error getting live trusted root: failed to create TUF client"
 	// nextTail is what the script's last line says after the command it names.
 	nextTail = " demo prints the comment a pull request gets."
 )
@@ -176,7 +181,7 @@ fi
 printf '%s\n' "$@" > "$STUB_ROOT/cosign"
 echo '`+pathMark+`' >> "$STUB_ROOT/urls"
 if [ -n "$STUB_BLOCKED" ] && [[ " $* " != *" --trusted-root "* ]]; then
-  echo "Error: trusted root is required when using new bundle format" >&2
+  echo "$STUB_BLOCKED" >&2
   exit 1
 fi
 exit ${STUB_COSIGN_EXIT:-0}`)
@@ -319,7 +324,7 @@ func TestInstallScriptChecksTheSums(t *testing.T) {
 		{name: "a signature cosign refuses", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"}, env: []string{"STUB_COSIGN_EXIT=1"},
 			cause: "costroid: the signature on SHA256SUMS of v" + installVersion + " does not verify, so nothing was installed", fetched: pathMark},
 		{name: "Sigstore's host blocked, and no copy of its trusted root in the release", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"},
-			env:   []string{"STUB_BLOCKED=1"},
+			env:   []string{"STUB_BLOCKED=" + cosign30},
 			cause: "costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, and v" + installVersion + "'s copy of it could not be downloaded, so the signature on SHA256SUMS of v" + installVersion + " was not checked and nothing was installed: let this machine reach that host, install from a mirror as https://github.com/Costroid/costroid/blob/main/docs/mirror.md shows, or install costroid by hand, with its SHA-256 checked and no signature, as https://github.com/Costroid/costroid/blob/main/docs/install.md#the-binary shows", fetched: releaseBase + "trusted_root.json"},
 		{name: "a binary off its line", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"}, swap: "a swapped binary",
 			cause: "costroid: costroid-linux-amd64 does not match its line in the signed SHA256SUMS of v" + installVersion + ", so nothing was installed", fetched: releaseBase + "costroid-linux-amd64"},
@@ -370,10 +375,12 @@ func TestInstallScriptChecksTheSignatureWhereSigstoresHostIsBlocked(t *testing.T
 	opening := []string{releaseBase + "SHA256SUMS", releaseBase + "SHA256SUMS.sigstore.json", pathMark, releaseBase + "trusted_root.json"}
 	for name, want := range map[string]struct {
 		root, refusal string
+		cosign, says  string
 		env           []string
 		then          []string
 	}{
 		"the copy the script pins": {root: root, then: []string{pathMark, releaseBase + "costroid-linux-amd64"}},
+		"cosign 3.1":               {cosign: "v3.1.5", says: cosign31, root: root, then: []string{pathMark, releaseBase + "costroid-linux-amd64"}},
 		"another root":             {root: `{"mediaType": "another root"}`, refusal: "costroid: trusted_root.json from " + releaseBase + " is not the Sigstore trusted root whose SHA-256 this script holds, so nothing was installed\n"},
 		"a signature cosign refuses against the copy": {root: root, env: []string{"STUB_COSIGN_EXIT=1"}, then: []string{pathMark},
 			refusal: "costroid: the signature on SHA256SUMS of v" + installVersion + " does not verify, so nothing was installed\n"},
@@ -383,8 +390,9 @@ func TestInstallScriptChecksTheSignatureWhereSigstoresHostIsBlocked(t *testing.T
 			body := r.serveBinary("linux-amd64")
 			r.file("trusted_root.json", want.root)
 			target := filepath.Join(r.root, "target")
-			got := installRun{r: r, script: stampedInstallScript(t), machine: "x86_64", cosign: "v3.0.6"}.start(t, append(want.env, "STUB_BLOCKED=1"), target)
-			if !strings.Contains(got.output, said) || strings.Contains(got.output, "trusted root is required") {
+			onPath, says := cmp.Or(want.cosign, "v3.0.6"), cmp.Or(want.says, cosign30)
+			got := installRun{r: r, script: stampedInstallScript(t), machine: "x86_64", cosign: onPath}.start(t, append(want.env, "STUB_BLOCKED="+says), target)
+			if !strings.Contains(got.output, said) || strings.Contains(got.output, says) {
 				t.Errorf("the script printed\n%s\nwant the line\n%s\nin place of cosign's own", got.output, said)
 			}
 			if order, all := r.fetches(), append(slices.Clone(opening), want.then...); !slices.Equal(order, all) {
