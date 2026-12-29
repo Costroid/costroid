@@ -37,12 +37,12 @@ type planGate struct {
 var (
 	// overPlanBudget is the golden plan's USD 83 to 92 a month, by the days
 	// of the month the test runs in, against a budget of USD 50.
-	overPlanBudget = planGate{gate{"failed", "failure", 1}, "success", "**Over budget: an infrastructure estimate is USD "}
+	overPlanBudget = planGate{gate{"failed", "failure", 1}, "success", "**Over budget: the change takes USD "}
 	// failedPlan is a plan that ended in an error. The report still posts.
 	failedPlan = planGate{gate{"failed", "neutral", 3}, "failed", "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**"}
 	// withinPlanBudget is the golden plan against USD 5000: neutral, as the
 	// job's own figures are no proof, and the pipeline shows no warning.
-	withinPlanBudget = planGate{gate{"success", "neutral", 0}, "success", "**Within budget, by the job's own figures: an infrastructure estimate is USD "}
+	withinPlanBudget = planGate{gate{"success", "neutral", 0}, "success", "**Within budget, by the job's own figures: the change takes USD "}
 )
 
 // infrastructurePricedWithNoAgent runs the template with COSTROID_AGENT none
@@ -106,7 +106,7 @@ func (p *project) severalDirectories(request int, noteID int64, planned string) 
 		says          string
 		files         []action
 	}{
-		{"Plan two directories", "failed", planGate{gate{"failed", "neutral", 3}, "", "**Not decided, because another estimate is missing: an infrastructure estimate is USD "},
+		{"Plan two directories", "failed", planGate{gate{"failed", "neutral", 3}, "", "**Not decided, because another estimate is missing: the change takes USD "},
 			"Another infrastructure estimate: not available for `live` (the plan ended in an error",
 			[]action{update(".gitlab-ci.yml", pipeline), create("live/main.tf", "\n")}},
 		{"Mend the second", "success", withinPlanBudget, "\n- In `live`, `aws_nat_gateway.main`, ", []action{create("live/planned.json", planned)}},

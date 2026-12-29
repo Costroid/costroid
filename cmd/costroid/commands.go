@@ -68,6 +68,7 @@ var commands = []command{
 	{name: "infra", where: onYourMachine, does: "price a Terraform plan", help: infraUsage, run: infraCommand, subcommands: true},
 	{name: "policy", where: onYourMachine, does: "give the verdict offline", help: policyHelp, run: policyCommand},
 	{name: "receipt", where: onYourMachine, does: "price your own sessions", help: receiptHelp, run: withoutContext(receiptCommand), subcommands: true},
+	{name: "sessions", where: onYourMachine, does: "price your past weeks", help: sessionsHelp, run: withoutContext(sessionsCommand)},
 	{name: "validate", where: onYourMachine, does: "check costroid.yml", help: validateHelp, run: validateCommand},
 	{name: "version", where: onYourMachine, does: "print the release", help: versionHelp, run: versionCommand},
 	{name: "report", where: inAWorkflowJob, does: "post the check and comment", help: reportHelp, run: reportCommand},
@@ -101,6 +102,7 @@ var sections = map[string]string{
 	"doctor":     "checking-a-repository",
 	"run":        "running-the-agent",
 	"receipt":    "printing-a-receipt",
+	"sessions":   "adding-up-past-sessions",
 	"validate":   "costroidyml",
 	"report":     "posting-the-report",
 	"ingest-run": "reading-a-claude-code-action-run",
@@ -266,6 +268,7 @@ const (
 	nextAfterValidate        = "Next: costroid demo --out FILE writes a recorded run's rows to try this file on."
 	nextAfterDemoRows        = "Next: costroid policy --rows FILE holds these rows to costroid.yml here."
 	nextAfterDemoRowsAlone   = "Next: costroid policy --rows FILE gives the verdict on these rows."
+	nextAfterSessions        = "Next: costroid init github --agent claude has each pull request state its cost."
 )
 
 // planAfterDemo stands under demo's next step, for a team whose pull requests

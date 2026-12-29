@@ -7,6 +7,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - `policy.monthly_budget_usd` is answered. A repository that set it had a rule that never ran, and now a pull request fails once the month's runs pass the amount. The month's total then stands in every check and comment, which everybody can read on a public repository.
+- On GitLab, a project that set `pr_budget_usd`, `max_increase_usd`, `max_increase_percent`, `max_p95_factor` or `monthly_budget_usd` had rules that never ran there. They run now, and with `enforce: true` and the gate on they can fail a pipeline.
+- A run of Claude Code behind a gateway that drops Anthropic's `request-id` header can cost more than before, because requests that were left out now count. A budget near its limit can stop a pull request that passed. "Fixed" says which runs.
 - The action installs cosign 3.1.5 to check the release, in place of 3.0.6. It runs `sigstore/cosign-installer` v4.1.4, so an organization that allows actions by commit has to allow `881c63bd87e38389154debd8331404ce7ca8a3ab`.
 - The recipes and `costroid init` write `step-security/harden-runner` v2.24.1, in place of v2.22.3. A workflow that you already have goes on as it is. An organization that allows actions by commit has to allow `2729a7c62761011636927c1fdd6ae297c79cf96c` before it takes the new one.
 
@@ -16,11 +18,14 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - `costroid serve` answers `monthly_budget` in its own verdict from the rows its ledger holds of the month, and there the rule can pass. [`docs/serve.md`](docs/serve.md#the-month-to-date) says when. Migration 0017 adds one index. Building it holds new rows back until it is done: 0.6 seconds on 1,000,000 rows on 2026-12-29.
 - The result object is `costroid.result/0.33` when it states a month: `month` holds the total up to a check run, so that the next report reads only what came after.
 - `costroid policy --month` reads the month's result objects from a file.
+- On GitLab, `pr_budget`, `run_increase`, `run_increase_percent`, `run_p95` and `monthly_budget` answer on a merge request. Costroid's note lists the merge request's runs in a last line that GitLab does not show, and the report reads those lists. The token and its scope stay as they are. [`docs/policy.md`](docs/policy.md#earlier-runs-on-gitlab) says what differs from GitHub.
 - `costroid init` writes `monthly_budget_usd` into `costroid.yml` again, commented out.
+- `costroid sessions` says what your own Claude Code and Codex sessions on this machine cost at list prices, by week, by model and by branch, for the last eight weeks or the days you name. It counts a request once, also where a forked session's file repeats it, reads no prompt or answer and sends nothing. `--plan` says that a subscription covered the sessions, and `--json` prints one object. [`docs/sessions.md`](docs/sessions.md) says how a session is split and what is left out.
 - `costroid mcp` has a fifth tool, `change_cost`: a coding agent prices its change to the infrastructure before the pull request, and hears fine, warn or stop by the base branch's `costroid.yml`. [`docs/agents.md`](docs/agents.md#price-a-change-before-the-pull-request) sets it up in Claude Code, Codex and OpenCode.
 
 ### Fixed
 
+- The cost of Claude Code behind a gateway that does not pass Anthropic's `request-id` header on. Its session files then name no request, and Costroid read none from them. A session that the agent started inside a run was missing from the rows without a word. A run that was stopped before its result was refused, and a killed Agent SDK program wrote no rows. An Agent SDK program in fast mode was priced at the standard price, half of what it cost. `costroid receipt` left such sessions out. Each request now counts by the id that Claude Code gives it itself. Rows of a request that has its `request-id` keep their ids and amounts.
 - The install script, on a network that reaches GitHub and blocks Sigstore's host, with cosign 3.1 on PATH. It said that the release's signature does not verify, and installed nothing. It now checks the signature with the copy of Sigstore's trusted root that the release carries, as it does with cosign 3.0. The action's install step does the same.
 
 ### Changed

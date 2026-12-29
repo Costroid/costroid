@@ -1,0 +1,13 @@
+# The project's pipeline, as gitlab-ci.yml has it, whose agent's job hands on
+# the recorded rows under ids of the commit, so each push is a run of its own.
+# GitLab can start two pipelines at the commit a merge request opens on.
+include:
+  - local: costroid-gitlab-ci.yml
+
+.costroid-install:
+  before_script:
+    - costroid version
+
+costroid:claude:
+  script:
+    - sed -E "s/(\"x_CostroidRowId\":\"[0-9a-f]{56})[0-9a-f]{8}\"/\1${CI_COMMIT_SHORT_SHA}\"/" recorded-rows.jsonl > costroid-rows.jsonl

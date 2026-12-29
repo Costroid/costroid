@@ -257,7 +257,8 @@ func readLocalSession(file string) ([]LocalRequest, error) {
 		return nil, err
 	}
 	// A line that cannot be read can hold a request, and so its cost.
-	if facts.skipped+passed.skipped > 0 {
+	passed.add(facts.fileCounts)
+	if passed.skipped+passed.unnamed > 0 {
 		return nil, errLineUnread
 	}
 	var requests []LocalRequest

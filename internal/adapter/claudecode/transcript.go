@@ -27,8 +27,11 @@ type sessionEnvelope struct {
 	ID          json.RawMessage `json:"id"`
 	RequestID   json.RawMessage `json:"requestId"`
 	RequestRef  json.RawMessage `json:"requestRef"`
-	Timestamp   json.RawMessage `json:"timestamp"`
-	Message     json.RawMessage `json:"message"`
+	// RequestSessionID is on a line a session copied from the one it began as
+	// a fork of, and names the session that made the request.
+	RequestSessionID json.RawMessage `json:"requestSessionId"`
+	Timestamp        json.RawMessage `json:"timestamp"`
+	Message          json.RawMessage `json:"message"`
 }
 
 // sessionLine is what a session file line states about itself. A field that
@@ -43,6 +46,8 @@ type sessionLine struct {
 	version    string
 	id         string
 	requestRef string
+	// copied says that another session made the request the line answers.
+	copied bool
 	// requestID is kept raw, so a value that is not text is told from none.
 	requestID json.RawMessage
 	// at is zero when the line states no time that reads as RFC 3339.
@@ -77,6 +82,9 @@ func parseSessionLine(raw []byte) (sessionLine, bool) {
 		requestID:  envelope.RequestID,
 		message:    envelope.Message,
 	}
+	if maker := text(envelope.RequestSessionID); maker != "" {
+		line.copied = maker != line.sessionID
+	}
 	if at, err := time.Parse(time.RFC3339Nano, text(envelope.Timestamp)); err == nil {
 		line.at = at
 	}
@@ -97,9 +105,10 @@ type transcript struct {
 }
 
 // complete says whether the files hold every request they announce: each
-// api-request line has its response, and no file ends inside a line.
+// api-request line has its response, each response names its request, and no
+// file ends inside a line.
 func (t transcript) complete() bool {
-	return t.unanswered == 0 && t.inFlight == 0
+	return t.unanswered == 0 && t.inFlight == 0 && t.unnamed == 0
 }
 
 // fileCounts are the lines the reader passed over in a run's files.
@@ -108,6 +117,9 @@ type fileCounts struct {
 	skipped int
 	// untimed counts the responses that state no time.
 	untimed int
+	// unnamed counts the lines of a model's answer that name no request, or
+	// that name one as another answer does. None is counted as a request.
+	unnamed int
 	// inFlight counts the files that end inside a line.
 	inFlight int
 }
@@ -115,6 +127,7 @@ type fileCounts struct {
 func (c *fileCounts) add(other fileCounts) {
 	c.skipped += other.skipped
 	c.untimed += other.untimed
+	c.unnamed += other.unnamed
 	c.inFlight += other.inFlight
 }
 
@@ -129,12 +142,20 @@ func (c fileCounts) warnings() []string {
 		warnings = append(warnings, fmt.Sprintf("%d %s in the session files %s no time, so %s the time of the line before it",
 			c.untimed, plural(c.untimed, "response", "responses"), plural(c.untimed, "states", "state"), plural(c.untimed, "it takes", "each takes")))
 	}
+	if c.unnamed > 0 {
+		warnings = append(warnings, c.unnamedWarning())
+	}
 	return warnings
 }
 
+func (c fileCounts) unnamedWarning() string {
+	return fmt.Sprintf("%d %s of an answer in the session files %s nothing that tells the answer from another, so its tokens reach no row",
+		c.unnamed, plural(c.unnamed, "line", "lines"), plural(c.unnamed, "states", "state"))
+}
+
 // readSessionFiles walks the main transcript and every subagent's. Each
-// content block of a response is its own line, so a requestId repeats; it
-// counts once.
+// content block of a response is its own line, so a request repeats; it counts
+// once.
 func (s *Session) readSessionFiles() (transcript, error) {
 	if s.configDir == "" || !sessionIDPattern.MatchString(s.sessionID) {
 		return transcript{}, nil
@@ -196,11 +217,16 @@ type requestBuilder struct {
 	// places are where each request was made, as the first line of its
 	// response recorded it.
 	places map[string]place
+	// byMessage is the id of each request that its message's id names.
+	byMessage map[string]string
 }
 
-// place is the working directory and the git branch a line recorded.
+// place is the working directory and the git branch a line recorded, and
+// whether the line is a copy of another session's. A copy names the branch of
+// the session that holds it.
 type place struct {
 	dir, branch string
+	copied      bool
 }
 
 func newRequestBuilder(unsplit focus.TokenClass) *requestBuilder {
@@ -210,6 +236,7 @@ func newRequestBuilder(unsplit focus.TokenClass) *requestBuilder {
 		startedAt: map[string]time.Time{},
 		refs:      map[string]string{},
 		places:    map[string]place{},
+		byMessage: map[string]string{},
 	}
 }
 
@@ -267,11 +294,24 @@ func (b *requestBuilder) add(line sessionLine, previous time.Time, facts *fileFa
 		b.startedAt[line.id] = line.at
 	case "assistant":
 		id, err := responseID(line.requestID)
-		if err != nil || id == "" {
+		if err != nil {
 			return err
 		}
-		if line.at.IsZero() {
+		untimed := line.at.IsZero()
+		if untimed {
 			line.at = previous
+		}
+		if id == "" {
+			var answered bool
+			if id, answered = b.standIn(line); !answered {
+				return nil
+			}
+		}
+		if id == "" {
+			facts.unnamed++
+			return nil
+		}
+		if untimed {
 			facts.untimed++
 		}
 		if err := b.addResponse(id, line); err != nil {
@@ -281,8 +321,50 @@ func (b *requestBuilder) add(line sessionLine, previous time.Time, facts *fileFa
 	return nil
 }
 
-// responseID is the request an assistant line answers. Empty means the line
-// answers none, as a message Claude Code writes itself does not.
+// standIn is the id a request takes where its response states no requestId.
+// Claude Code reads that id from the request-id header, and writes none behind
+// a gateway that does not pass the header on. Its own id for the request, the
+// requestRef, stands in: a gateway can give two messages one id, or none. An
+// older line states no requestRef, and there the message's id stands in with
+// the time of the message's first line.
+//
+// answered is false for a line no model wrote, such as an error Claude Code
+// states itself. An empty id is an answer the line cannot tell from another.
+func (b *requestBuilder) standIn(line sessionLine) (id string, answered bool) {
+	var message struct {
+		ID    json.RawMessage `json:"id"`
+		Model json.RawMessage `json:"model"`
+	}
+	if json.Unmarshal(line.message, &message) != nil {
+		return "", false
+	}
+	if model, _ := jsonString(message.Model); model == "" || model == syntheticModel {
+		return "", false
+	}
+	if line.requestRef != "" {
+		return line.requestRef, true
+	}
+	messageID, _ := jsonString(message.ID)
+	if messageID == "" {
+		return "", true
+	}
+	id, seen := b.byMessage[messageID]
+	if !seen {
+		id = messageID + "@" + line.at.UTC().Format(time.RFC3339Nano)
+		b.byMessage[messageID] = id
+		return id, true
+	}
+	// The lines of one message state one input, but for a gateway that states
+	// it at the end alone.
+	if held := b.byID[id]; held != nil && held.ContextInputTokens > 0 {
+		if u, _, err := readResponse(line.message); err == nil && u.InputTokens+u.CacheRead+u.CacheCreated != held.ContextInputTokens {
+			return "", true
+		}
+	}
+	return id, true
+}
+
+// responseID is the requestId an assistant line states, empty for none.
 func responseID(raw json.RawMessage) (string, error) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return "", nil
@@ -314,7 +396,7 @@ func (b *requestBuilder) addResponse(id string, line sessionLine) error {
 		request = &adapter.Request{ID: id, Provider: provider, ModeNamed: true, Grain: adapter.PerRequest}
 		b.byID[id] = request
 		b.order = append(b.order, id)
-		b.places[id] = place{dir: line.cwd, branch: line.branch}
+		b.places[id] = place{dir: line.cwd, branch: line.branch, copied: line.copied}
 	}
 	b.refs[id] = line.requestRef
 	if request.Start.IsZero() {

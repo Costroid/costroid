@@ -459,28 +459,37 @@ func readEach(ctx context.Context, commits []string, read func(context.Context, 
 		unread  int
 		err     error
 	}
-	reads := make([]commitRead, len(commits))
+	reads := each(commits, func(sha string) commitRead {
+		reports, unread, err := read(ctx, sha)
+		return commitRead{reports, unread, err}
+	})
+	var reports []Report
+	unread := 0
+	for _, commit := range reads {
+		if commit.err != nil {
+			return nil, 0, commit.err
+		}
+		reports = append(reports, commit.reports...)
+		unread += commit.unread
+	}
+	return reports, unread, nil
+}
+
+// each asks for each item's answer, parallel at a time, and keeps the answers in
+// the items' order.
+func each[Item, Answer any](items []Item, ask func(Item) Answer) []Answer {
+	answers := make([]Answer, len(items))
 	slots := make(chan struct{}, parallel)
 	var group sync.WaitGroup
-	for index, sha := range commits {
+	for index, item := range items {
 		group.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			reports, unread, err := read(ctx, sha)
-			reads[index] = commitRead{reports, unread, err}
+			answers[index] = ask(item)
 		})
 	}
 	group.Wait()
-	var reports []Report
-	unread := 0
-	for _, each := range reads {
-		if each.err != nil {
-			return nil, 0, each.err
-		}
-		reports = append(reports, each.reports...)
-		unread += each.unread
-	}
-	return reports, unread, nil
+	return answers
 }
 
 // Total adds the reports up per currency and basis. A report whose digest an

@@ -2,6 +2,7 @@ package comment
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
 )
@@ -19,6 +20,10 @@ type Lifetime struct {
 	// ReplacedShort says that reports on the commits a force push took out of
 	// the pull request can be missing from the figures.
 	ReplacedShort bool
+	// MissingBefore says that runs reported up to then can be missing from the
+	// figures, on a host whose reports keep the runs in their own note. Zero
+	// when none is.
+	MissingBefore time.Time
 }
 
 // LifetimeFigure is the sum of one currency and basis over the reports that
@@ -86,6 +91,9 @@ func (l Lifetime) sentences(request string, partial map[spendKey]string) []strin
 	}
 	if l.ReplacedShort {
 		lines = append(lines, replacedShort)
+	}
+	if !l.MissingBefore.IsZero() {
+		lines = append(lines, "Runs reported up to "+l.MissingBefore.UTC().Format("2006-01-02 15:04")+" UTC can be missing from these totals.")
 	}
 	if l.Unread > 0 {
 		lines = append(lines, fmt.Sprintf("%d %s left out of these totals: this release cannot read or add up %s result %s.",

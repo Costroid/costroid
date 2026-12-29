@@ -235,6 +235,34 @@ func walks() map[string]func(context.Context, *walker) {
 				_ = w.gitlab().UpsertComment(ctx, 3, walkMarker, "body")
 			}
 		},
+		"scm.GitLab.NoteOn": func(ctx context.Context, w *walker) {
+			w.answer = func(request *http.Request) string {
+				if strings.HasSuffix(request.URL.Path, "/user") {
+					return `{"id":7}`
+				}
+				return `[]`
+			}
+			_, _ = w.gitlab().NoteOn(ctx, 3, walkMarker)
+		},
+		"scm.GitLab.RewriteNote": func(ctx context.Context, w *walker) {
+			for _, notes := range []string{`[]`, `[{"id":9,"body":"` + walkMarker + `","author":{"id":7}}]`} {
+				w.answer = func(request *http.Request) string {
+					if strings.HasSuffix(request.URL.Path, "/user") {
+						return `{"id":7}`
+					}
+					return notes
+				}
+				_ = w.gitlab().RewriteNote(ctx, 3, walkMarker, func(scm.Note) string { return "body" })
+			}
+		},
+		"scm.GitLab.PullsUpdatedSince": func(ctx context.Context, w *walker) {
+			w.answering(`[]`)
+			_, _, _ = w.gitlab().PullsUpdatedSince(ctx, time.Time{}, 100)
+		},
+		"scm.GitLab.MergedInto": func(ctx context.Context, w *walker) {
+			w.answering(`[]`)
+			_, _ = w.gitlab().MergedInto(ctx, "main", 30)
+		},
 		"scm.GitLab.ReadPull": func(ctx context.Context, w *walker) {
 			w.answering(`{}`)
 			_, _ = w.gitlab().ReadPull(ctx, 3)

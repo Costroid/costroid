@@ -113,6 +113,8 @@ The session counts whole, with its subagents, wherever it went and whatever bran
 
 Neither agent's files say that a session has ended. Inside a Claude Code session the command knows its own session and says that it is still running. Of any other session written to in the last 5 minutes it says how long ago, because the amount grows with each request. A session you took up again counts from its first request, on whatever day that was.
 
+For the sessions of the past weeks together, run [`costroid sessions`](sessions.md).
+
 It reads Claude Code's files under `CLAUDE_CONFIG_DIR` or `~/.claude`, and Codex's under `CODEX_HOME` or `~/.codex`. It opens no connection, writes no file, and its output is for you to read, not a comment to post. It refuses to run in a CI job.
 
 ## What it counts
