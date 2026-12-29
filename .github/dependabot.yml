@@ -1,0 +1,25 @@
+version: 2
+
+# One pull request a week holds every update of Go modules and actions. Whoever takes it reads the release notes for a
+# published fault and looks at the age of each release. Where a Go module moved, `make notice` writes NOTICE again, and
+# marketplace/NOTICE is a copy of it. The tests compare both with the modules the binary links.
+multi-ecosystem-groups:
+  weekly:
+    schedule:
+      interval: weekly
+
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    patterns: ['*']
+    multi-ecosystem-group: weekly
+    # A release that somebody else took over is mostly found within seven days.
+    cooldown:
+      default-days: 7
+  - package-ecosystem: github-actions
+    # `/` stands for .github/workflows. The action has steps of its own in /action.
+    directories: [/, /action]
+    patterns: ['*']
+    multi-ecosystem-group: weekly
+    cooldown:
+      default-days: 7
