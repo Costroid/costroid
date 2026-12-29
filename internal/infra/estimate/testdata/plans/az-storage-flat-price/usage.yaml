@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_storage_account.data:
+    storage_gb: 102400

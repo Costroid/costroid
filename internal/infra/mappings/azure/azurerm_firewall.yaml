@@ -22,14 +22,25 @@ sources:
     quote: "Secured Virtual Hubs Deployments $- per deployment hour [...] Secured Virtual Hubs Data Processed $- per GB processed"
   - url: https://azure.microsoft.com/en-us/pricing/details/azure-firewall/
     retrieved: 2026-12-21
-    for: capacity units are charged only with prescaling, which the provider has no argument for
+    for: capacity units are charged only with prescaling, which Azure's own form of a firewall states and the provider has no argument for
     quote: "No additional Capacity Unit charges apply unless prescaling is explicitly enabled."
+  - url: https://learn.microsoft.com/en-us/azure/firewall/prescaling
+    retrieved: 2026-12-28
+    for: a prescaled firewall is charged by the hour for each instance past the first two
+    quote: "The fee is calculated per provisioned capacity unit per hour. ... The instance count used for this calculation excludes the two default running instances. For example, if 10 instances are provisioned, the billable count is 8."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Firewall%27
+    retrieved: 2026-12-27
+    for: the names of a capacity unit's price
+    quote: 'skuName "Standard", "Premium", "Standard Secure Virtual Hub" and "Premium Secured Virtual Hub"; meterName the skuName and "Capacity Unit" by 1 Hour'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   data_processed_gb:
     kind: number
     unit: GB
     description: The gigabytes the firewall processes in a month.
+in_body:
+  max_capacity: number
+  min_capacity: number
 let:
   told: 'known("sku_tier") && known("sku_name")'
   hub: 'attr("sku_name") == "AZFW_Hub"'
@@ -38,6 +49,10 @@ not_priced:
   - name: public addresses
     when: 'known("sku_name") && hub'
     reason: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
+  - name: capacity units past the least
+    charge: use
+    when: '(configured("min_capacity") || configured("max_capacity")) && attr("max_capacity", 50) > math.greatest(attr("min_capacity", 2), 2)'
+    reason: The firewall is prescaled, and is priced for the instances it keeps at least. Each instance it adds with its load is charged by the hour too, and is not priced.
 components:
   - name: deployment
     service: Azure Firewall
@@ -50,6 +65,18 @@ components:
       skuName: 'kind'
       meterName: 'kind + " Deployment"'
     quantity: month_hours()
+  # Two instances run without prescaling and are in the price of a deployment.
+  - name: capacity units
+    service: Azure Firewall
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'told && attr("min_capacity", 0) > 2'
+    where:
+      productName: '"Azure Firewall"'
+      skuName: 'kind'
+      meterName: 'kind + " Capacity Unit"'
+    quantity: (attr("min_capacity", 0) - 2) * month_hours()
   - name: data processed
     service: Azure Firewall
     class: ondemand

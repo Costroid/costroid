@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azapi_resource.edge:
+    data_processed_gb: 1000

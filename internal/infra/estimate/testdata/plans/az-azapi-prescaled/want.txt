@@ -1,0 +1,24 @@
+month 2026-12, 744 hours; before 0, after 5980.58776
+azapi_resource.edge
+  after deployment: 744 Hours x 1.43 USD = 1063.92 USD, e90604a4-719b-454b-879d-b85523882c92/DZH318Z0BZ06/000P/Standard Deployment/Consumption/0 in westeurope, complete
+  after capacity units: 5952 Hours x 0.081 USD = 482.112 USD, 0613fb61-a556-57ec-ae04-71063f51a0cb/DZH318Z0BZ06/000P/Standard Capacity Unit/Consumption/0 in westeurope, complete
+  after data processed: 1000 GB x 0.0187 USD = 18.7 USD, 5f492263-6ee9-488d-9b66-02332b889b03/DZH318Z0BZ06/000P/Standard Data Processed/Consumption/0 in westeurope, assumed_usage: data_processed_gb is 1000, from the usage file's azapi_resource.edge
+  left out capacity units past the least: The firewall is prescaled, and is priced for the instances it keeps at least. Each instance it adds with its load is charged by the hour too, and is not priced.
+azapi_resource.functions
+  after elastic premium vcpus: 7440 Hours x 0.181 USD = 1346.64 USD, 2099ccfe-9c25-4ae2-9e35-6500db3b8e74/DZH318Z0BXVK/0007/Premium vCPU Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 5: the plan adds instances with its load, and bills at least those it holds without any
+  after elastic premium memory: 26040 GiB-Hours x 0.0129 USD = 335.916 USD, 8fca9dc0-1307-4b8c-986c-d58505cf1e4b/DZH318Z0BXVK/0007/Premium Memory Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 5: the plan adds instances with its load, and bills at least those it holds without any
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
+azapi_resource.hub
+  after deployment: 744 Hours x 2.1079 USD = 1568.2776 USD, eb6398fd-394d-526a-9ca5-89f7191b0578/DZH318Z0BZ06/006G/Premium Secured Virtual Hub Deployment/Consumption/0 in westeurope, complete
+  after capacity units: 744 Hours x 0.13589 USD = 101.10216 USD, 6747324e-24cc-55f4-a0de-b093401e5fa5/DZH318Z0BZ06/006G/Premium Secured Virtual Hub Capacity Unit/Consumption/0 in westeurope, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.020651 per unit GB
+  left out public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
+azapi_resource.least
+  after deployment: 744 Hours x 1.43 USD = 1063.92 USD, e90604a4-719b-454b-879d-b85523882c92/DZH318Z0BZ06/000P/Standard Deployment/Consumption/0 in westeurope, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0187 per unit GB
+  left out capacity units past the least: The firewall is prescaled, and is priced for the instances it keeps at least. Each instance it adds with its load is charged by the hour too, and is not priced.
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.orders
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md Microsoft.Web/serverfarms

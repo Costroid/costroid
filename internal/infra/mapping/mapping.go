@@ -35,7 +35,8 @@
 // several, or a reference the plan does not resolve gives the default, at
 // defaulted_attribute. any_referrer(type, path, attribute) says whether one of
 // them holds true at the attribute, as an event hub with capture does for its
-// namespace. plan_values(type, attribute, {path: text}) lists what the
+// namespace, and referrer_numbers(type, path, attribute) lists the number each
+// of them states there. plan_values(type, attribute, {path: text}) lists what the
 // attribute states in each of the plan's resources of the type that states
 // each text at its path, whether or not they refer to this one, as the
 // virtual machines of the kind a reservation holds: one whose path is not
@@ -85,6 +86,10 @@
 // read. A name is read when an expression reaches it, once for each part, and
 // what it lowers the part's quality by counts as if it were written out. A
 // name that reads itself, or one no expression reads, fails the load.
+//
+// in_body names what Azure's own form of a resource states and the provider has
+// no attribute for, as the instances a firewall is prescaled to, each with its
+// kind. attr reads it like an attribute, and a plan of the provider has none.
 //
 // by_use, a CEL bool, says a resource has no fixed monthly charge, as a key
 // vault that pays for its operations alone. One whose usage no one stated is
@@ -219,6 +224,10 @@ type Mapping struct {
 	// resource of the plan when its own value is not known until apply, as
 	// a read replica runs its source's engine.
 	Inherits map[string]Inherit `yaml:"inherits"`
+	// InBody are attributes, each with its kind, that Azure's own form of the
+	// resource states and the provider has none for, as the instances a
+	// firewall is prescaled to. A plan of the provider states none of them.
+	InBody map[string]string `yaml:"in_body"`
 	// ByUse, a CEL bool, says a resource has no fixed monthly charge: what it
 	// costs is what its use adds. Without it, a resource whose only parts
 	// left wait for the usage file is not priced, as a fixed charge may be
@@ -916,6 +925,16 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 			return nil, fail("source %s needs an https url, the day it was retrieved, what it is for, and either the sha256 of what was read or the words relied on", source.URL)
 		}
 	}
+	if len(m.InBody) > 0 {
+		resource.Paths, schema.Types = maps.Clone(resource.Paths), maps.Clone(schema.Types)
+		schema.Types[m.Type] = resource
+	}
+	for name, kind := range m.InBody {
+		if _, readable := attrKinds[kind]; !usageName.MatchString(name) || !readable || resource.Paths[name] != "" || m.Provider != azurerm {
+			return nil, fail("in_body: %s needs a name of its own in lower-case words joined by _, that no attribute of the provider's schema has, and the kind of an attribute", name)
+		}
+		resource.Paths[name] = kind
+	}
 	for name, key := range m.Usage {
 		if !usageName.MatchString(name) || !slices.Contains(unitKinds, key.Kind) || key.Description == "" || (key.Kind == "number") == (key.Unit == "") || key.Kind == "number" && len(key.Values) > 0 {
 			return nil, fail("usage key %s needs a kind, number with a unit or text, and a description", name)
@@ -1304,6 +1323,9 @@ const (
 	// is refused too, never rounded.
 	thousandthsFunction = "thousandths"
 	thousandthsNumber   = "thousandths_number"
+	// decimal(n, per) is the decimal n / per as a text, to six digits after
+	// the point, for the default of a usage number that is no whole one.
+	decimalFunction = "decimal"
 	// sum(list) is the sum of a list of whole numbers, as of the capacity
 	// each index of a table has, which values() lists: 0 of an empty one.
 	sumFunction = "sum"
@@ -1431,6 +1453,11 @@ const (
 	// hub of a namespace that has its capture enabled.
 	anyReferrerFunction = "any_referrer"
 	anyReferrerTrue     = "any_referrer_true"
+	// referrer_numbers(type, path, attribute) lists the number that each of
+	// them states at the attribute, as the instances every app of an Elastic
+	// Premium plan keeps ready.
+	referrerNumbersFunction = "referrer_numbers"
+	referrerNumbersList     = "referrer_numbers_list"
 	// plan_values(type, attribute, {path: text}) lists the attribute of the
 	// plan's resources of the type that state each text at its path.
 	planValuesFunction = "plan_values"
@@ -1534,6 +1561,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
 			cel.GlobalMacro(anyReferrerFunction, 3, anyReferrerMacro(schema)),
 			cel.GlobalMacro(refReferrers, 5, refReferrersMacro(schema, paths)),
+			cel.GlobalMacro(referrerNumbersFunction, 3, referrerNumbersMacro(schema)),
 			cel.GlobalMacro(planValuesFunction, 3, planValuesMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
@@ -1602,7 +1630,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 		cel.Function(usageNumber,
 			cel.Overload("usage_number_key", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
 			cel.Overload("usage_number_key_fallback", []*cel.Type{cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding()),
-			cel.Overload("usage_number_key_fallback_reason", []*cel.Type{cel.StringType, cel.IntType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
+			cel.Overload("usage_number_key_fallback_reason", []*cel.Type{cel.StringType, cel.IntType, cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
+			cel.Overload("usage_number_key_decimal_reason", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(usageText,
 			cel.Overload("usage_text_key", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
 			cel.Overload("usage_text_key_fallback", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
@@ -1645,6 +1674,10 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("place_each", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(anyReferrerTrue,
 			cel.Overload("any_referrer_true_type_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(referrerNumbersList,
+			cel.Overload("referrer_numbers_list_type_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.LateFunctionBinding())),
+		cel.Function(decimalFunction,
+			cel.Overload("decimal_number_per", []*cel.Type{cel.IntType, cel.IntType}, cel.StringType, cel.BinaryBinding(decimalText))),
 		cel.Function(referrerText,
 			cel.Overload("referrer_attr_text_type_path_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(referrerNumber,
@@ -2179,6 +2212,21 @@ func anyReferrerMacro(schema schemaFile) cel.MacroFactory {
 			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no true or false attribute %s of %s", attribute, other))
 		}
 		return eh.NewCall(anyReferrerTrue, args...), nil
+	}
+}
+
+// referrerNumbersMacro checks that the attribute referrer_numbers(type, path,
+// attribute) reads is a number.
+func referrerNumbersMacro(schema schemaFile) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		other, attribute, kind, err := ofReferrer(eh, schema, referrerNumbersFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if kind != "number" {
+			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no number attribute %s of %s", attribute, other))
+		}
+		return eh.NewCall(referrerNumbersList, args...), nil
 	}
 }
 
@@ -2766,6 +2814,9 @@ type Input struct {
 	// with each.key or count.index, and that of the resource it was read as;
 	// both are empty when none was.
 	ReferrerByKey func(resourceType, path string) (from, to string)
+	// ReferrerRefers says the configuration of one of those resources gives an
+	// attribute a value that only the apply tells.
+	ReferrerRefers func(resourceType, path, attribute string) bool
 	// OfType answers the plan's resources of a type of the same provider, on
 	// the side priced.
 	OfType func(resourceType string) []Other
@@ -2828,6 +2879,10 @@ type Part struct {
 	// TierMinimum, when set, is where the quantity tier of the part's price
 	// starts.
 	TierMinimum string
+	// TiersUnder are where the component's tiers under this one start, the
+	// nearest first. The last tier a price list states goes on without an end,
+	// so a part past it pays the price of that one.
+	TiersUnder []string
 	// Shares, when set, names the component whose tiers the part is in, once
 	// for each block, when other resources of the plan fill them too.
 	Shares string
@@ -3165,6 +3220,7 @@ var helpers = sync.OnceValue(func() map[string]helper {
 		anyReferrerTrue:      (*evaluation).anyReferrer,
 		refReferrersTexts:    (*evaluation).refReferrers,
 		planValuesList:       (*evaluation).planValues,
+		referrerNumbersList:  (*evaluation).referrerNumbers,
 		machineImageFunction: (*evaluation).machineImage,
 		placeFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			return types.Int(e.block)
@@ -3776,6 +3832,47 @@ func (e *evaluation) anyReferrer(_ string, args ...ref.Val) ref.Val {
 	return types.False
 }
 
+// referrerNumbers answers the number an attribute states in each resource of a
+// type whose attribute at path refers to this one, on the side priced. What
+// the plan does not tell of them lowers the part's quality, with the reason,
+// and leaves the numbers it does. A number that the provider fills in is none.
+func (e *evaluation) referrerNumbers(_ string, args ...ref.Val) ref.Val {
+	other, path, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
+	numbers := []ref.Val{}
+	var found []plan.Object
+	known := false
+	if e.in.Referrers != nil {
+		found, known = e.in.Referrers(other, path)
+	}
+	if !known {
+		e.degrade(DefaultedAttribute, fmt.Sprintf("the plan does not tell whether each %s refers to it through %s, so its %s is not counted", other, path, attribute))
+		return types.NewRefValList(types.DefaultTypeAdapter, numbers)
+	}
+	e.referrerByKey(other, path)
+	for _, object := range found {
+		value, err := object.Get(attribute)
+		if err != nil {
+			e.failed = err.Error()
+			return errStop
+		}
+		e.out(fmt.Sprintf("%s of one %s that refers to it", attribute, other), value)
+		if value.State != plan.Known || value.Raw == nil {
+			continue
+		}
+		e.sensitive = e.sensitive || value.Sensitive
+		number, ok := native(value.Raw).(types.Int)
+		if !ok {
+			e.failed = fmt.Sprintf("%s of one %s that refers to it is not a whole number", attribute, other)
+			return errStop
+		}
+		numbers = append(numbers, number)
+	}
+	if e.in.ReferrerRefers != nil && e.in.ReferrerRefers(other, path, attribute) {
+		e.degrade(DefaultedAttribute, fmt.Sprintf("%s of one %s that refers to it is not known until apply, so it is not counted", attribute, other))
+	}
+	return types.NewRefValList(types.DefaultTypeAdapter, numbers)
+}
+
 // refReferrers answers the texts an attribute holds in each resource of a
 // type that refers to the resource that path refers to, on the side priced:
 // the classes of the instances of the cluster a proxy serves. When the plan
@@ -4111,10 +4208,24 @@ func (e *evaluation) usage(_ string, args ...ref.Val) ref.Val {
 		e.notSet = key
 		return errStop
 	case 3:
+		fallback := args[1]
+		if text, is := fallback.(types.String); is && e.m.Usage[key].Kind == "number" {
+			// decimal() wrote it, and the quantity multiplies by it as by a
+			// usage number with a fraction.
+			value, err := decimal.Parse(string(text))
+			if err != nil || !e.factors[key] {
+				e.failed = fmt.Sprintf("the default %s of %s is not a number the quantity only multiplies by", text, key)
+				return errStop
+			}
+			if e.exact == nil {
+				e.exact = map[string]decimal.Decimal{}
+			}
+			e.exact[key], fallback = value, types.Int(1)
+		}
 		// The default is a value the plan states, as an autoscaled pool's
 		// min_count, and the reason says why it stands in for the usage.
 		e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s: %s", key, written(args[1]), args[2].(types.String)))
-		return args[1]
+		return fallback
 	}
 	e.degrade(AssumedUsage, fmt.Sprintf("%s defaulted to %s", key, written(args[1])))
 	return args[1]
@@ -4494,6 +4605,7 @@ func inTiers(part Part, at decimal.Decimal, tiers []Tier) []Part {
 			parts = append(parts, part)
 			part.Quantity, at = past, tier.from
 		}
+		part.TiersUnder = slices.Insert(slices.Clone(part.TiersUnder), 0, part.TierMinimum)
 		part.Component, part.TierMinimum = tier.Name, tier.from.String()
 	}
 	return append(parts, part)
@@ -4782,6 +4894,14 @@ func wholeNumber(d decimal.Decimal) (ref.Val, bool) {
 		return nil, false
 	}
 	return types.Int(n), true
+}
+
+// decimalText is decimal(n, per).
+func decimalText(n, per ref.Val) ref.Val {
+	if per.(types.Int) <= 0 || n.(types.Int) < 0 {
+		return types.NewErr("decimal takes a number of 0 or above and one above 0 to divide it by")
+	}
+	return types.String(decimal.FromInt(int64(n.(types.Int))).Quo(decimal.FromInt(int64(per.(types.Int))), dividedPlaces).String())
 }
 
 // quantity reads a program's answer, a whole number from 0, as a decimal.

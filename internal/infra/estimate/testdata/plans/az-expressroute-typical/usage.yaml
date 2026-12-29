@@ -12,6 +12,9 @@ resources:
     outbound_gb: 900
   azurerm_express_route_circuit.premium:
     zone: 1
+  azurerm_express_route_circuit.carried:
+    zone: 3
+    outbound_gb: 9000
   azurerm_express_route_port.main:
     zone: 1
   azurerm_express_route_port.metro:

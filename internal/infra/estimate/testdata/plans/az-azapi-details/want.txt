@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 28852.040896
+month 2026-12, 744 hours; before 0, after 28965.918528
 azapi_resource.across
   after rules: 744 Hours x 0.04336 USD = 32.25984 USD, 824671e2-e303-4a9c-8754-2084590bccff/DZH60E4ED814/B796/Global Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0 per unit GB
@@ -166,7 +166,7 @@ azapi_resource.scaled
 azapi_resource.seen
   after region throughput: 5208 Hours x 0.0094 USD = 48.9552 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false, body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false
 azapi_resource.serverless
-  after serverless compute: 372 Hours x 0.83488 USD = 310.57536 USD, 03d91723-dbd1-4bfe-84d3-2710da277d3b/DZH4D978A3E0/B7EB/vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 372: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
+  after serverless compute: 508.4 Hours x 0.83488 USD = 424.452992 USD, 03d91723-dbd1-4bfe-84d3-2710da277d3b/DZH4D978A3E0/B7EB/vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 508.4: auto-pause is off, so the database runs all month, billed for its minimum vCores or for its minimum memory at 3 GB a vCore, whichever is more
   left out storage: body.properties.maxSizeBytes is not set in the plan, and the mapping gives no default
   left out log storage: body.properties.maxSizeBytes is not set in the plan, and the mapping gives no default
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.16016 per unit GB-Months

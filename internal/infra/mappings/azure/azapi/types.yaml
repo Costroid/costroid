@@ -1512,6 +1512,8 @@ types:
     as: azurerm_firewall
     settings:
       firewall_policy_id: {from: properties.firewallPolicy.id, to: azurerm_firewall_policy}
+      max_capacity: {from: properties.autoscaleConfiguration.maxCapacity}
+      min_capacity: {from: properties.autoscaleConfiguration.minCapacity}
       sku_name: {from: properties.sku.name, words: [AZFW_Hub, AZFW_VNet], needs: true}
       sku_tier: {from: properties.sku.tier, words: [Basic, Premium, Standard], needs: true}
   Microsoft.Network/bastionHosts:
@@ -2333,9 +2335,12 @@ types:
         reason: it is an app that runs in a Container Apps environment, whose price is not read yet
       - {as: azurerm_logic_app_standard, when: {kind: ['functionapp,linux,container,workflowapp', 'functionapp,linux,workflowapp', 'functionapp,workflowapp', 'functionapp,workflowapp,linux', 'functionapp,workflowapp,linux,container', workflowapp]}}
       - {as: azurerm_function_app_flex_consumption, when: {properties.functionAppConfig: stated}}
+      - {as: azurerm_linux_function_app, when: {kind: [functionapp, 'functionapp,linux', 'functionapp,linux,container', 'functionapp,linux,kubernetes', 'functionapp,linux,container,kubernetes']}}
       - {as: azurerm_linux_web_app, when: {properties.managedEnvironmentId: not stated}}
     else: the body does not tell which app it is
     settings:
+      service_plan_id: {from: properties.serverFarmId, to: azurerm_service_plan}
+      site_config[0].elastic_instance_minimum: {from: properties.siteConfig.minimumElasticInstanceCount}
       always_ready: {from: properties.functionAppConfig.scaleAndConcurrency.alwaysReady, items: {instance_count: {from: instanceCount}}}
       instance_memory_in_mb: {from: properties.functionAppConfig.scaleAndConcurrency.instanceMemoryMB}
   Microsoft.Web/sites/hostNameBindings:

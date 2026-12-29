@@ -443,6 +443,65 @@ func TestAStandardDatabricksWorkspaceSaysThatTheTierHasEnded(t *testing.T) {
 	}
 }
 
+// TestTheLastTierOfAnAzurePriceHasNoEnd prices 100 TB where the price list has
+// one price for the first GB on, and not the lower one of other regions past 50
+// TB: 102,400 GB at 0.0713 are 7,301.12.
+func TestTheLastTierOfAnAzurePriceHasNoEnd(t *testing.T) {
+	const account = "azurerm_storage_account.data"
+	priced, left := azurePriced(t, "az-storage-flat-price", nil)
+	for _, part := range []string{"capacity", "capacity next 450 tb"} {
+		if got := priced[account+" "+part]; got.Quantity.String() != "51200" || got.UnitPrice.String() != "0.0713" || got.Cost.String() != "3650.56" {
+			t.Errorf("%s: %+v, %q", part, got, left[account+" "+part])
+		}
+	}
+	// Another region's price has an end, and its next one starts there.
+	priced, _ = azurePriced(t, "az-storage-flat-price", func(change map[string]any) {
+		change["change"].(map[string]any)["after"].(map[string]any)["location"] = "westeurope"
+	})
+	for part, price := range map[string]string{"capacity": "0.06768", "capacity next 450 tb": "0.0649728"} {
+		if got := priced[account+" "+part]; got.Quantity.String() != "51200" || got.UnitPrice.String() != price {
+			t.Errorf("in West Europe, %s: %+v", part, got)
+		}
+	}
+}
+
+// TestAServerlessDatabaseIsBilledForItsLeastMemory prices a serverless
+// database of half a vCore at least that never pauses. Azure bills the memory
+// it keeps at 3 GB a vCore where that is more.
+func TestAServerlessDatabaseIsBilledForItsLeastMemory(t *testing.T) {
+	const database = "azurerm_mssql_database.reports"
+	for _, c := range []struct {
+		sku   string
+		least any
+		want  string
+	}{
+		{"GP_S_Gen5_1", 0.5, "500.96"}, // 2.02 / 3 vCores x 744 hours
+		{"GP_S_Gen5_2", 0.5, "508.4"},  // 2.05 / 3
+		{"GP_S_Gen5_4", 0.5, "520.8"},  // 2.1 / 3
+		{"GP_S_Gen5_2", 0.75, "558"},   // the 2.25 GB of 0.75 vCores
+		{"GP_S_Gen5_8", 1, "744"},
+	} {
+		priced, left := azurePriced(t, "az-sql-typical", sqlEdit(database, map[string]any{"sku_name": c.sku, "min_capacity": c.least, "auto_pause_delay_in_minutes": -1}))
+		if got := priced[database+" serverless compute"]; got.Quantity.String() != c.want {
+			t.Errorf("%s of %v vCores at least: %s hours, want %s: %q", c.sku, c.least, got.Quantity, c.want, left[database+" serverless compute"])
+		}
+	}
+}
+
+// TestThePlanOfAPortHoldsTheDataOfItsCircuits prices a metered circuit on a
+// port of ExpressRoute Direct under each plan of the port. The fee of the
+// Unlimited Data plan holds the data, and the metered one's does not.
+func TestThePlanOfAPortHoldsTheDataOfItsCircuits(t *testing.T) {
+	const circuit = "azurerm_express_route_circuit.carried"
+	for plan, want := range map[string]string{"UnlimitedData": "", "MeteredData": "9000 GB assumed_usage"} {
+		partsAre(t, "az-expressroute-typical", func(change map[string]any) {
+			if change["address"] == "azurerm_express_route_port.unlimited" {
+				change["change"].(map[string]any)["after"].(map[string]any)["billing_type"] = plan
+			}
+		}, map[string]string{circuit + " data out": want})
+	}
+}
+
 // TestARuleOfABalancerElsewhereCountsForNoneOfThePlan prices a load balancer
 // beside rules of two others, whose ids a variable and a local value hold. A
 // rule whose id has the name of the plan's own may be one of its rules.
@@ -459,5 +518,35 @@ func TestARuleOfABalancerElsewhereCountsForNoneOfThePlan(t *testing.T) {
 	})
 	if got, ok := priced[balancer]; ok || left[balancer] == "" {
 		t.Errorf("with a rule that may be of it: %+v, %q", got, left[balancer])
+	}
+}
+
+// TestAnElasticPremiumPlanBillsWhatItsAppsKeepReady prices plans of EP2, of 2
+// vCPUs and 7 GiB an instance, whose apps keep instances ready: the most that
+// one of them asks for, or the plan's own count where that is more.
+func TestAnElasticPremiumPlanBillsWhatItsAppsKeepReady(t *testing.T) {
+	partsAre(t, "az-functions-ready", nil, map[string]string{
+		"azurerm_service_plan.orders elastic premium vcpus":  "7440 Hours defaulted_attribute",      // 5 x 2 x 744
+		"azurerm_service_plan.orders elastic premium memory": "26040 GiB-Hours defaulted_attribute", // 5 x 7 x 744
+		"azurerm_service_plan.mail elastic premium vcpus":    "4464 Hours defaulted_attribute",      // 3 x 2 x 744
+	})
+	partsAre(t, "az-azapi-prescaled", nil, map[string]string{
+		"azapi_resource.functions elastic premium vcpus": "7440 Hours defaulted_attribute",
+	})
+}
+
+// TestAPrescaledFirewallPaysForItsInstancesPastTwo prices firewalls that keep
+// ten, three and two instances: eight and one are charged by the hour.
+func TestAPrescaledFirewallPaysForItsInstancesPastTwo(t *testing.T) {
+	partsAre(t, "az-azapi-prescaled", nil, map[string]string{
+		"azapi_resource.edge capacity units":  "5952 Hours complete", // 8 x 744
+		"azapi_resource.hub capacity units":   "744 Hours complete",
+		"azapi_resource.least capacity units": "",
+	})
+	_, left := azurePriced(t, "az-azapi-prescaled", nil)
+	for firewall, grows := range map[string]bool{"edge": true, "hub": false, "least": true} {
+		if _, named := left["azapi_resource."+firewall+" capacity units past the least"]; named != grows {
+			t.Errorf("%s: the instances its load adds are named: %v, want %v", firewall, named, grows)
+		}
 	}
 }

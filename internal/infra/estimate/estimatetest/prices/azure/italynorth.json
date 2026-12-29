@@ -1076,5 +1076,27 @@
   "type": "Consumption",
   "unitOfMeasure": "1M",
   "unitPrice": 0.396
+ },
+ {
+  "armRegionName": "italynorth",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "IT North",
+  "meterId": "43fd8de7-5fd8-5cca-b799-787c27f4bb67",
+  "meterName": "Hot GZRS Data Stored",
+  "productId": "DZHBB8FAF6BC",
+  "productName": "General Block Blob v2",
+  "retailPrice": 0.0713,
+  "serviceFamily": "Storage",
+  "serviceId": "DZHABC8A161A",
+  "serviceName": "Storage",
+  "skuId": "DZHBB8FAF6BC/1F47",
+  "skuName": "Hot GZRS",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 GB/Month",
+  "unitPrice": 0.0713
  }
 ]

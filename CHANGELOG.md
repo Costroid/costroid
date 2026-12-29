@@ -2,6 +2,22 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.76 (2026-12-30)
+
+### Before you move the pin
+
+- An estimate of Azure can hold another amount for a plan that did not change. Six kinds of resource cost more than before, or have a price for the first time, and one costs less. A budget near its limit can stop a pull request that passed. Each is under "Fixed", with its direction.
+
+### Fixed
+
+- Azure, more than before: storage past the first 50 TB in a region that has one price for all of it, as Hot GZRS blobs in UK South. The part past 50 TB had no price and was left out, so 100 TB cost half of what Azure charges.
+- Azure, more than before: a serverless SQL database that keeps 0.5 vCores at least and never pauses. Azure bills the memory it keeps, 2.02 to 2.10 GB, at 3 GB a vCore, which is 35% to 40% more than the 0.5 vCores that were counted. The same holds for what zone redundancy adds to it.
+- Azure, more than before: an Elastic Premium plan whose function apps keep more instances ready than the plan states. The plan is billed for the most that one of its apps asks for in `elastic_instance_minimum`. It was priced at its own count, or at one instance.
+- Azure, more than before: a firewall that is prescaled, in a plan of `azapi` or a Bicep deployment. Each instance past the first two that it keeps at least is charged by the hour. The instances it adds with its load are named as not priced.
+- Azure, less than before: the data of a metered ExpressRoute circuit on an ExpressRoute Direct port with the plan `UnlimitedData`. The port's fee holds it, and the estimate added it again.
+- Azure, a price for the first time: the rules of a load balancer, in a plan where another rule names a load balancer made elsewhere by a variable or a local value. One such rule left every load balancer of the plan without the price of its rules. The same holds wherever a price counts the resources that refer to another, for every provider.
+- Azure, a price for the first time: the backups of a VM or a file share in a Bicep deployment that makes the vault too. The estimate said that it could not tell which vault they belong to.
+
 ## 1.0.0-alpha.75 (2026-12-29)
 
 ### Fixed

@@ -190,6 +190,20 @@ resource "azurerm_express_route_circuit" "metered" {
   }
 }
 
+# Its port is on the unlimited plan, whose fee holds the data.
+resource "azurerm_express_route_circuit" "carried" {
+  name                  = "carried"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  express_route_port_id = azurerm_express_route_port.unlimited.id
+  bandwidth_in_gbps     = 5
+
+  sku {
+    tier   = "Standard"
+    family = "MeteredData"
+  }
+}
+
 resource "azurerm_express_route_port" "main" {
   name                = "main"
   location            = azurerm_resource_group.main.location

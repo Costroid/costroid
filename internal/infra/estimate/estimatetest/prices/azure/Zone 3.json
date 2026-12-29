@@ -86,5 +86,27 @@
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
   "unitPrice": 417000
+ },
+ {
+  "armRegionName": "Zone 3",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "Zone 3",
+  "meterId": "d02294f2-e58b-56a6-b53d-ad66329da7dc",
+  "meterName": "Metered Data - Data Transfer Out",
+  "productId": "DZH318Z0BZHP",
+  "productName": "ExpressRoute Direct",
+  "retailPrice": 0.0581,
+  "serviceFamily": "Networking",
+  "serviceId": "DZH319F2869N",
+  "serviceName": "ExpressRoute",
+  "skuId": "DZH318Z0BZHP/05G3",
+  "skuName": "5 Gbps Metered Data",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 GB",
+  "unitPrice": 0.0581
  }
 ]

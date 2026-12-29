@@ -1,4 +1,7 @@
 month 2026-12, 744 hours; before 0, after 448461.23385
+azurerm_express_route_circuit.carried
+  note on circuit of a port: The fee of the ExpressRoute Direct port holds its Local and Standard circuits.
+  note on data of a port: The ExpressRoute Direct port is on the Unlimited Data plan, whose fee holds the data its circuits send and receive.
 azurerm_express_route_circuit.dubai
   after circuit: 1 Months x 2071 USD = 2071 USD, 48c5e1c5-2278-40ec-858f-d94c3d01f2af/DZH318Z0BP53/01WT/Premium Metered Data 500 Mbps Circuit/Consumption/0 in Zone 3, complete
   after data out: 300 GB x 0.0602 USD = 18.06 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BP53/01NH/Metered Data - Data Transfer Out/Consumption/0 in Zone 3, assumed_usage: outbound_gb is 300, from the usage file's azurerm_express_route_circuit.dubai
@@ -8,7 +11,7 @@ azurerm_express_route_circuit.elsewhere
   after data out: 40 GB x 0.0602 USD = 2.408 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BP53/01NH/Metered Data - Data Transfer Out/Consumption/0 in Zone 3, assumed_usage: zone is 3, from the usage file's azurerm_express_route_circuit.elsewhere, outbound_gb is 40, from the usage file's azurerm_express_route_circuit.elsewhere
   note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
 azurerm_express_route_circuit.included
-  after data out: 900 GB x 0.0319 USD = 28.71 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BZHP/000Z/Metered Data - Data Transfer Out/Consumption/0 in Zone 1, assumed_usage: zone is 1, from the usage file's azurerm_express_route_circuit.included, outbound_gb is 900, from the usage file's azurerm_express_route_circuit.included
+  after data out: 900 GB x 0.0319 USD = 28.71 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BZHP/000Z/Metered Data - Data Transfer Out/Consumption/0 in Zone 1, defaulted_attribute: the plan does not tell the azurerm_express_route_port that express_route_port_id refers to, so billing_type defaulted to MeteredData, zone is 1, from the usage file's azurerm_express_route_circuit.included, outbound_gb is 900, from the usage file's azurerm_express_route_circuit.included
   note on circuit of a port: The fee of the ExpressRoute Direct port holds its Local and Standard circuits.
 azurerm_express_route_circuit.local
   note on circuit of a port: The fee of the ExpressRoute Direct port holds its Local and Standard circuits.

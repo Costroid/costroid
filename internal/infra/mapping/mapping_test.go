@@ -232,6 +232,7 @@ func TestAQuantityMultipliesByAFraction(t *testing.T) {
 		{nil, `month_hours() * (usage("hours") * 2)`, "3720"},
 		{nil, `usage("hours") * usage("gb") * 7`, "1.75"},
 		{nil, `usage("hours", 4) * 2`, "5"},
+		{nil, `usage("hours", decimal(2, 3), "two thirds") * 2`, "5"},
 		{nil, `usage_stated("hours") ? usage("hours") * 2 : 9`, "5"},
 		{nil, `2 * (usage_stated("gb") ? usage("hours") : 3 * usage("hours"))`, "5"},
 		{nil, `2 * (usage_stated("gb") ? 4 : usage("hours"))`, "8"},
@@ -593,5 +594,57 @@ func TestAComponentsLocationTakesThePlaceOfTheMappings(t *testing.T) {
 	}
 	if _, err := load(t, strings.Replace(text, `location: '"Global"'`, `location: '1'`, 1)); err == nil || !strings.Contains(err.Error(), "location") {
 		t.Errorf("a location that is not a text loaded: %v", err)
+	}
+}
+
+// TestAUsageNumberDefaultsToADecimal takes a number that is no whole one as the
+// default of a usage key, and refuses it where the quantity does more than
+// multiply by it.
+func TestAUsageNumberDefaultsToADecimal(t *testing.T) {
+	for quantity, want := range map[string]string{
+		`usage("hours", decimal(2, 3), "two thirds") * 744`:       "496.000248",
+		`usage("hours", decimal(7, 2), "half of 7") * 2`:          "7",
+		`usage("hours", decimal(6, 3), "a third of 6") * 3`:       "6",
+		`usage("hours", decimal(7, 2), "half of 7") + 1`:          "",
+		`usage("hours", decimal(attr("size", 1) - 2, 2), "less")`: "",
+		`usage("hours", decimal(1, attr("size", 0)), "by none")`:  "",
+	} {
+		m := mustLoad(t, `where: {Kind: '"x"'}`, "quantity: '"+quantity+"'")
+		part := evaluate(t, m, `{}`, `{}`, nil)
+		switch {
+		case want == "":
+			if part.Unsupported == "" {
+				t.Errorf("%s: %s", quantity, part.Quantity)
+			}
+		case part.Unsupported != "" || part.Quantity.String() != want || part.Quality != DefaultedAttribute:
+			t.Errorf("%s: %s at %s, %q; want %s", quantity, part.Quantity, part.Quality, part.Unsupported, want)
+		}
+	}
+}
+
+// TestWhatOnlyAzuresOwnFormStatesIsNamedInTheFile refuses an attribute of
+// in_body that the provider has too, one of no kind, and any of a provider
+// other than Azure's.
+func TestWhatOnlyAzuresOwnFormStatesIsNamedInTheFile(t *testing.T) {
+	loaded := func(provider, inBody, quantity string) error {
+		text := strings.Replace(testMapping(`where: {Kind: '"x"'}`, "quantity: '"+quantity+"'"), "components:\n", "in_body:\n  "+inBody+"\ncomponents:\n", 1)
+		_, err := Load(fstest.MapFS{
+			"azure/schema.json":       {Data: []byte(strings.Replace(testSchema, "example/cloud", provider, 1))},
+			"azure/example_disk.yaml": {Data: []byte(strings.Replace(text, "example/cloud", provider, 1))},
+		}, nil)
+		return err
+	}
+	if err := loaded("hashicorp/azurerm", "least: number", `attr("least", 0)`); err != nil {
+		t.Error(err)
+	}
+	for _, c := range [][3]string{
+		{"hashicorp/azurerm", "size: number", `attr("size", 0)`},
+		{"hashicorp/azurerm", "least: count", `1`},
+		{"hashicorp/azurerm", "Least: number", `1`},
+		{"example/cloud", "least: number", `attr("least", 0)`},
+	} {
+		if err := loaded(c[0], c[1], c[2]); err == nil || !strings.Contains(err.Error(), "in_body: ") {
+			t.Errorf("%v: %v", c, err)
+		}
 	}
 }

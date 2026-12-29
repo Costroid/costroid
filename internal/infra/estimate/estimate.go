@@ -1176,6 +1176,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		ReferrerByKey: func(resourceType, path string) (from, to string) {
 			return p.ReferrerByKey(resource, resourceType, path)
 		},
+		ReferrerRefers: func(resourceType, path, attribute string) bool {
+			return p.ReferrerRefers(resource, resourceType, path, attribute)
+		},
 		OfType: func(resourceType string) []mapping.Other {
 			return ofType(p, resource, resourceType)
 		},
@@ -1445,7 +1448,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	if why != "" {
 		return leave(why)
 	}
-	answer, err := o.Bundle.Lookup(query)
+	answer, err := inLastTier(o.Bundle, query, part.TiersUnder)
 	if r.asked == nil {
 		r.asked = map[string]bool{}
 	}
@@ -1544,6 +1547,27 @@ func spot(provider string, row prices.Row) bool {
 	}
 	name, _ := stated[key].(string)
 	return provider == "google" && name == "Preemptible" || provider == "azure" && strings.HasSuffix(name, " Spot")
+}
+
+// inLastTier looks a price up, and where the price list states no tier that
+// starts where the query's does, takes the nearest under it that has no end: a
+// price Azure sells in steps in one region is one price in another.
+func inLastTier(bundle *prices.Bundle, query prices.Query, under []string) (prices.Answer, error) {
+	answer, err := bundle.Lookup(query)
+	var refusal *prices.Refusal
+	if !errors.As(err, &refusal) || refusal.Kind != prices.NoMatch || refusal.Starts != nil {
+		return answer, err
+	}
+	for _, start := range under {
+		query.TierMinimum = start
+		if last, missed := bundle.Lookup(query); missed == nil {
+			if last.Row.QuantityTierMaximum == nil {
+				return last, nil
+			}
+			break
+		}
+	}
+	return answer, err
 }
 
 // asSold writes a name as Azure's prices do. Azure takes the name of a VM size

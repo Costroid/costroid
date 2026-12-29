@@ -902,3 +902,46 @@ func TestAPartWhosePriceWaitsForAUsageKeySaysSo(t *testing.T) {
 		}
 	}
 }
+
+// TestReferrerNumbersListsTheNumberOfEach takes the widest pool that refers to
+// a disk. A width only the apply tells is left out and lowers the quality, one
+// the provider fills in is none, and so does a plan that does not tell which
+// pools refer to it.
+func TestReferrerNumbersListsTheNumberOfEach(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'math.greatest([1] + referrer_numbers("example_pool", "network", "width"))'`)
+	two, five := pool(t, `{"width": 2}`, `{}`), pool(t, `{"width": 5}`, `{}`)
+	unset, later := pool(t, `{}`, `{}`), pool(t, `{}`, `{"width": true}`)
+	for _, tc := range []struct {
+		name    string
+		pools   []plan.Object
+		told    bool
+		refers  bool
+		want    string
+		quality Quality
+		why     string
+	}{
+		{"none", nil, true, false, "1", Complete, ""},
+		{"two", []plan.Object{two, five, unset}, true, false, "5", Complete, ""},
+		{"the provider picks it", []plan.Object{two, later}, true, false, "2", Complete, ""},
+		{"not known", []plan.Object{two, later}, true, true, "2", DefaultedAttribute, "width of one example_pool that refers to it is not known until apply, so it is not counted"},
+		{"not told", []plan.Object{five}, false, false, "1", DefaultedAttribute, "the plan does not tell whether each example_pool refers to it through network, so its width is not counted"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			Referrers:      func(string, string) ([]plan.Object, bool) { return tc.pools, tc.told },
+			ReferrerRefers: func(string, string, string) bool { return tc.refers }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; part.Unsupported != "" || part.Quantity.String() != tc.want || part.Quality != tc.quality || strings.Join(part.Reasons, "; ") != tc.why {
+			t.Errorf("%s: %q, %s, %s, %q", tc.name, part.Unsupported, part.Quantity, part.Quality, part.Reasons)
+		}
+	}
+	for quantity, want := range map[string]string{
+		`referrer_numbers("example_nope", "network", "width").size()`: "schema.json holds no type example_nope",
+		`referrer_numbers("example_pool", "network", "fast").size()`:  "the provider's schema defines no number attribute fast of example_pool",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, "quantity: '"+quantity+"'")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", quantity, err, want)
+		}
+	}
+}

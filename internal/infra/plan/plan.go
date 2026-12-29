@@ -1347,6 +1347,16 @@ func (p *Plan) Referrers(r Resource, resourceType, path string) ([]Object, bool)
 	return objects, known
 }
 
+// ReferrerRefers says the configuration of one of the resources Referrers
+// answers gives its attribute at inner a value that only the apply tells.
+func (p *Plan) ReferrerRefers(r Resource, resourceType, path, inner string) bool {
+	found, _ := p.referrers(r, resourceType, path)
+	return slices.ContainsFunc(found, func(other Resource) bool {
+		value, err := other.After.Get(inner)
+		return err == nil && value.State == Unknown && p.Refers(other, inner)
+	})
+}
+
 // ReferencedReferrers is Referrers for the resource of resourceType that the
 // attribute at path of r refers to, as the instances of the cluster a proxy
 // serves. It is false when that reference is not resolved too.

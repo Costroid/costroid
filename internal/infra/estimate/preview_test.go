@@ -736,6 +736,8 @@ func asNative(value any) any {
 // noProperty are the attributes a price reads that Pulumi's provider does not
 // have, each with the reason.
 var noProperty = map[string]string{
+	"azurerm_firewall.max_capacity":                   "in_body: only Azure's own form of a firewall states it",
+	"azurerm_firewall.min_capacity":                   "in_body: only Azure's own form of a firewall states it",
 	"azurerm_postgresql_flexible_server.storage_type": "a storage type of azurerm 5, and Pulumi's azure 6 is made from azurerm 4",
 }
 

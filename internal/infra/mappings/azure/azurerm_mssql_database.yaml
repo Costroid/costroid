@@ -24,6 +24,14 @@ sources:
     retrieved: 2026-12-16
     for: a serverless database is billed for the vCores it uses, never fewer than its minimum while it runs, and nothing while paused
     quote: "The amount of compute billed is the maximum of CPU used and memory used each second."
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-billing
+    retrieved: 2026-12-28
+    for: a serverless database that runs is billed for its minimum memory where that comes to more than its minimum vCores
+    quote: "configured with 4 maximum vCores and 0.5 minimum vCores corresponding to 2.1 GB minimum memory. Then the minimum compute bill is based on maximum (0.5 vCores, 2.1 GB * 1 vCore / 3 GB) = 0.7 vCores. ... if the minimum vCores you configure is greater than 0.5 vCores, the minimum compute bill is independent of the minimum memory"
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-vcore-single-databases
+    retrieved: 2026-12-28
+    for: the minimum memory of each size, whose minimum of vCores is 0.5 up to 4 vCores
+    quote: "Min-max vCores 0.5-1, 0.5-2, 0.5-4, 0.75-6; Min-max memory (GB) 2.02-3, 2.05-6, 2.10-12, 2.25-18"
   - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/automated-backups-overview
     retrieved: 2026-12-16
     for: backup storage up to the database's maximum size is free, and a DTU database's backups are in its price
@@ -124,6 +132,17 @@ tables:
       GeoZone: RA-GZRS
       Local: LRS
       Zone: ZRS
+  least_memory:
+    description: The memory, in thousandths of a GB, that a serverless database of each size keeps at its least 0.5 vCores. A size it does not list keeps 0.75 vCores or more.
+    values:
+      GP_S_Gen5_1: "2020"
+      GP_S_Gen5_2: "2050"
+      GP_S_Gen5_4: "2100"
+let:
+  # Azure bills 3 GB as one vCore, and the greater of the two. Above 0.5 vCores
+  # the memory is never the greater.
+  least_billed: 'math.greatest(3 * thousandths("min_capacity"), thousandths("min_capacity") == 500 && attr("sku_name") in table("least_memory") ? int(table("least_memory")[attr("sku_name")]) : 0)'
+  awake: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", decimal(least_billed * month_hours(), 3000), "auto-pause is off, so the database runs all month, billed for its minimum vCores or for its minimum memory at 3 GB a vCore, whichever is more") : usage("vcore_hours")'
 bill_id:
   value: attr("id")
 not_priced:
@@ -205,7 +224,7 @@ components:
       productName: '"SQL Database General Purpose - Serverless - Compute Gen5"'
       skuName: '"1 vCore Zone Redundancy"'
       meterName: '"Zone Redundancy vCore"'
-    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", thousandths("min_capacity") * month_hours() / 1000, "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
+    quantity: awake
   - name: hyperscale compute
     service: SQL Database
     class: ondemand
@@ -227,7 +246,7 @@ components:
       productName: '"SQL Database General Purpose - Serverless - Compute Gen5"'
       skuName: '"1 vCore"'
       meterName: '"vCore"'
-    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", thousandths("min_capacity") * month_hours() / 1000, "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
+    quantity: awake
   - name: storage
     service: SQL Database
     class: ondemand
