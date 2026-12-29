@@ -3299,10 +3299,10 @@
             "gitlab-list-notes",
             "gitlab-create-note",
             "gitlab-update-note",
-            "gitlab-list-merge-requests",
             "gitlab-get-branch",
             "gitlab-read-file",
-            "gitlab-get-project"
+            "gitlab-get-project",
+            "gitlab-list-merge-requests"
           ],
           "steps": []
         }
