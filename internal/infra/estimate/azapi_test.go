@@ -98,6 +98,10 @@ func placed(settings map[string]azapiSetting, path string) bool {
 	if _, ok := settings[path]; ok {
 		return true
 	}
+	// A reference is asked for with [], also where there is one block at most.
+	if _, ok := settings[strings.ReplaceAll(path, "[]", "[0]")]; ok {
+		return true
+	}
 	for name, setting := range settings {
 		if strings.HasPrefix(name, path+"[") {
 			return true

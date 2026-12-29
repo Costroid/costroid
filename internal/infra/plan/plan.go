@@ -2104,13 +2104,16 @@ func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string)
 // before the change.
 //
 // A path with Through in it goes on from what its first part refers to, as
-// subnet_id > aws_subnet.vpc_id is the VPC of the subnet of an instance.
+// subnet_id > aws_subnet.vpc_id is the VPC of the subnet of an instance. A first
+// part that names several, as vpc_zone_identifier does, goes on from each, and
+// has an answer where all of them lead to one.
 func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (in *Plan, found Resource, byKey, ok bool) {
 	if first, rest, further := strings.Cut(path, Through); further {
 		kind, attribute, _ := strings.Cut(rest, ".")
 		in, between, picked, ok := p.referenced(r, first, kind, ownKey)
 		if !ok {
-			return p, Resource{}, false, false
+			found, byKey, ok = p.agreed(p.several(r, first, kind), attribute, resourceType, ownKey)
+			return p, found, byKey, ok
 		}
 		in, found, byKey, ok = in.referenced(between, attribute, resourceType, ownKey)
 		return in, found, byKey || picked, ok
@@ -2121,6 +2124,40 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (i
 	}
 	in, found, of := p.used(r, path, found)
 	return in, found, byKey, of.not == ""
+}
+
+// several answers the resources of resourceType that the attribute at path of r
+// names, each instance of a block it names as a whole. Those that the plan does
+// not hold are not among them.
+func (p *Plan) several(r Resource, path, resourceType string) []Resource {
+	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+	targets, ok := p.follow(prefix, "", p.refs(r, strings.ReplaceAll(path, "[].", ".")), 0)
+	if !ok {
+		return nil
+	}
+	var found []Resource
+	for _, t := range p.among(targets, resourceType) {
+		for _, other := range p.configuredAt[t.address] {
+			if readAs(other.Type) == readAs(resourceType) && t.names(other, r) {
+				found = append(found, other)
+			}
+		}
+	}
+	return found
+}
+
+// agreed answers the one resource of resourceType that the attribute at path
+// of each of from refers to. ok is false where one leads to another, or to none
+// that the plan holds.
+func (p *Plan) agreed(from []Resource, path, resourceType string, ownKey bool) (found Resource, byKey, ok bool) {
+	for i, each := range from {
+		_, other, picked, ok := p.referenced(each, path, resourceType, ownKey)
+		if !ok || i > 0 && other.Address != found.Address {
+			return Resource{}, false, false
+		}
+		found, byKey = other, byKey || picked
+	}
+	return found, byKey, len(from) > 0
 }
 
 // meant answers the one resource of resourceType the attribute at path of r

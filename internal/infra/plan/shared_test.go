@@ -139,3 +139,49 @@ func TestAReferenceGoesThroughAnotherResource(t *testing.T) {
 		}
 	}
 }
+
+// severalPlan holds boxes that each name a list of subnets.
+const severalPlan = `{"format_version": "1.2",
+"resource_changes": [
+ {"address": "aws_vpc.own", "mode": "managed", "type": "aws_vpc", "change": {"actions": ["create"], "after": {"tenancy": "dedicated"}, "after_unknown": {"id": true}}},
+ {"address": "aws_vpc.other", "mode": "managed", "type": "aws_vpc", "change": {"actions": ["create"], "after": {"tenancy": "default"}, "after_unknown": {"id": true}}},
+ {"address": "aws_subnet.own[0]", "index": 0, "mode": "managed", "type": "aws_subnet", "change": {"actions": ["create"], "after": {}, "after_unknown": {"id": true, "vpc": true}}},
+ {"address": "aws_subnet.own[1]", "index": 1, "mode": "managed", "type": "aws_subnet", "change": {"actions": ["create"], "after": {}, "after_unknown": {"id": true, "vpc": true}}},
+ {"address": "aws_subnet.third", "mode": "managed", "type": "aws_subnet", "change": {"actions": ["create"], "after": {}, "after_unknown": {"id": true, "vpc": true}}},
+ {"address": "aws_subnet.other", "mode": "managed", "type": "aws_subnet", "change": {"actions": ["create"], "after": {}, "after_unknown": {"id": true, "vpc": true}}},
+ {"address": "aws_subnet.elsewhere", "mode": "managed", "type": "aws_subnet", "change": {"actions": ["create"], "after": {"vpc": "vpc-1"}, "after_unknown": {"id": true}}},
+ {"address": "aws_box.one", "mode": "managed", "type": "aws_box", "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnets": true}}},
+ {"address": "aws_box.across", "mode": "managed", "type": "aws_box", "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnets": true}}},
+ {"address": "aws_box.partly", "mode": "managed", "type": "aws_box", "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnets": true}}},
+ {"address": "aws_box.loose", "mode": "managed", "type": "aws_box", "change": {"actions": ["create"], "after": {"subnets": ["subnet-1"]}, "after_unknown": {}}}
+],
+"configuration": {"root_module": {"resources": [
+ {"address": "aws_vpc.own", "mode": "managed", "type": "aws_vpc", "name": "own"},
+ {"address": "aws_vpc.other", "mode": "managed", "type": "aws_vpc", "name": "other"},
+ {"address": "aws_subnet.own", "mode": "managed", "type": "aws_subnet", "name": "own", "expressions": {"vpc": {"references": ["aws_vpc.own.id", "aws_vpc.own"]}}, "count_expression": {"constant_value": 2}},
+ {"address": "aws_subnet.third", "mode": "managed", "type": "aws_subnet", "name": "third", "expressions": {"vpc": {"references": ["aws_vpc.own.id", "aws_vpc.own"]}}},
+ {"address": "aws_subnet.other", "mode": "managed", "type": "aws_subnet", "name": "other", "expressions": {"vpc": {"references": ["aws_vpc.other.id", "aws_vpc.other"]}}},
+ {"address": "aws_subnet.elsewhere", "mode": "managed", "type": "aws_subnet", "name": "elsewhere", "expressions": {"vpc": {"constant_value": "vpc-1"}}},
+ {"address": "aws_box.one", "mode": "managed", "type": "aws_box", "name": "one", "expressions": {"subnets": {"references": ["aws_subnet.own", "aws_subnet.third.id", "aws_subnet.third"]}}},
+ {"address": "aws_box.across", "mode": "managed", "type": "aws_box", "name": "across", "expressions": {"subnets": {"references": ["aws_subnet.own", "aws_subnet.other.id", "aws_subnet.other"]}}},
+ {"address": "aws_box.partly", "mode": "managed", "type": "aws_box", "name": "partly", "expressions": {"subnets": {"references": ["aws_subnet.own", "aws_subnet.elsewhere.id", "aws_subnet.elsewhere"]}}},
+ {"address": "aws_box.loose", "mode": "managed", "type": "aws_box", "name": "loose", "expressions": {"subnets": {"constant_value": ["subnet-1"]}}}
+]}}}`
+
+func TestAReferenceGoesThroughSeveralThatLeadToOne(t *testing.T) {
+	p, err := Parse([]byte(severalPlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for address, want := range map[string]string{
+		"aws_box.one":    "aws_vpc.own", // Three subnets, two of them of one block.
+		"aws_box.across": "",            // Two VPCs.
+		"aws_box.partly": "",            // One VPC that the plan does not hold.
+		"aws_box.loose":  "",
+	} {
+		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })
+		if got := p.ReferencedAddress(p.Resources[i], "subnets > aws_subnet.vpc", "aws_vpc"); got != want {
+			t.Errorf("%s leads to %q, want %q", address, got, want)
+		}
+	}
+}

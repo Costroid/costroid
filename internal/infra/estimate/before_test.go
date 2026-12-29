@@ -172,7 +172,7 @@ func (a *applying) fill(into map[string]any, marks any, expressions map[string]a
 			into[name] = a.body(into[name], mark, "", a.values(expression, true, module, own))
 			continue
 		}
-		many := isList || strings.HasSuffix(name, "s") && name != "alias"
+		many := isList || strings.HasSuffix(name, "s") && name != "alias" || name == "vpc_zone_identifier"
 		if mark != true && !isList {
 			continue
 		}

@@ -426,6 +426,7 @@ types:
               launch_template_name: {from: LaunchTemplateName, to: [aws_launch_template]}
               version: {from: Version, later: true}
           min_vcpus: MinvCpus
+          subnets: {from: Subnets, to: [aws_subnet]}
           type: Type
       type: Type
   AWS::Batch::JobDefinition:
@@ -878,6 +879,7 @@ types:
             items:
               instance_type: InstanceType
               max_price: MaxPrice
+              subnet_id: {from: SubnetId, to: [aws_subnet]}
               weighted_capacity: WeightedCapacity
       target_capacity_specification:
         from: TargetCapacitySpecification
@@ -1138,6 +1140,7 @@ types:
             from: Overrides
             items:
               instance_type: InstanceType
+              subnet_id: {from: SubnetId, to: [aws_subnet]}
               weighted_capacity: {from: WeightedCapacity, later: true}
       on_demand_target_capacity: SpotFleetRequestConfigData.OnDemandTargetCapacity
       spot_price: SpotFleetRequestConfigData.SpotPrice
@@ -1404,6 +1407,7 @@ types:
       remote_network_config: {from: RemoteNetworkConfig, items: {}}
       upgrade_policy: {from: UpgradePolicy, items: {support_type: {from: SupportType, later: true}}}
       version: {from: Version, later: true}
+      vpc_config: {from: ResourcesVpcConfig, items: {subnet_ids: {from: SubnetIds, to: [aws_subnet]}}}
     ignores:
       arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EKS::FargateProfile:
@@ -1466,6 +1470,8 @@ types:
           instance_count: InstanceCount
           instance_type: InstanceType
       ebs_root_volume_size: EbsRootVolumeSize
+      ec2_attributes[0].subnet_id: {from: Instances.Ec2SubnetId, to: [aws_subnet]}
+      ec2_attributes[0].subnet_ids: {from: Instances.Ec2SubnetIds, to: [aws_subnet]}
       keep_job_flow_alive_when_no_steps: {from: Instances.KeepJobFlowAliveWhenNoSteps, default: true}
       master_instance_fleet:
         from: Instances.MasterInstanceFleet
@@ -1645,7 +1651,7 @@ types:
     as: aws_elastic_beanstalk_environment
     settings:
       platform_arn: {from: PlatformArn, later: true}
-      setting: {from: OptionSettings, items: {name: OptionName, namespace: Namespace, value: Value}}
+      setting: {from: OptionSettings, items: {name: OptionName, namespace: Namespace, value: {from: Value, to: [aws_subnet]}}}
       solution_stack_name: {from: SolutionStackName, later: true}
       template_name: TemplateName
       tier: Tier
@@ -2132,6 +2138,7 @@ types:
     as: aws_lambda_capacity_provider
     settings:
       instance_requirements: {from: InstanceRequirements, items: {allowed_instance_types: AllowedInstanceTypes}, later: true}
+      vpc_config: {from: VpcConfig, items: {subnet_ids: {from: SubnetIds, to: [aws_subnet]}}}
   AWS::Lambda::CodeSigningConfig:
     as: aws_lambda_code_signing_config
   AWS::Lambda::EventInvokeConfig:

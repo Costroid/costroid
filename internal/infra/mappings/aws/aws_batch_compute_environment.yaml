@@ -36,6 +36,10 @@ sources:
     retrieved: 2026-12-25
     for: a device that a launch template maps with a size alone is the image's volume in all else, which the page shows for a size
     quote: "these updates overwrite or merge with the block device mapping of the AMI"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html
+    retrieved: 2026-12-29
+    for: the instances in a VPC of dedicated tenancy are Dedicated Instances, whatever starts them
+    quote: "so that all instances in the VPC run as Dedicated Instances"
 usage:
   instance_type:
     kind: text
@@ -172,6 +176,9 @@ not_priced:
     charge: use
     when: 'managed'
     reason: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  - name: dedicated tenancy
+    when: 'on_ec2 && ((ref_state("compute_resources[].subnets > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" && ref_attr("compute_resources[].subnets > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "dedicated") || template_known && ref_state("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "placement[0].tenancy") == "known" && ref_attr("compute_resources[].launch_template[].launch_template_id or compute_resources[].launch_template[].launch_template_name", "aws_launch_template", "placement[0].tenancy") == "dedicated")'
+    reason: The instances run as Dedicated Instances, as their VPC or their launch template asks for it. They are priced as on shared hardware, which costs less, and AWS's hourly fee for a Region with Dedicated Instances is left out.
 components:
   - name: compute
     service: AmazonEC2

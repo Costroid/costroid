@@ -435,6 +435,8 @@ A resource made with `count` or `for_each` that names another by its own key, as
 
 A proxy is billed by the size of the databases behind it, and its target names a cluster, not the cluster's instances. `ref_referrers("db_cluster_identifier", "aws_rds_cluster", "aws_rds_cluster_instance", "cluster_identifier", "instance_class")` goes to the cluster the attribute refers to and answers the class of each instance that refers to it, an empty text for one that states none. When the plan does not tell one of them, the part is not priced, with the reason.
 
+A reference can go on through another resource. `ref_attr("subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy")` reads the VPC of an instance's subnet. Where the first step names several, as the subnets in `vpc_zone_identifier` do, the reference is resolved when all of them lead to one. When one leads elsewhere, or to a resource that the plan does not hold, it is not resolved.
+
 `month_days()` is the days of the month priced: 31 in December and 28 in February 2027. Azure prices a DTU database by the day.
 
 A mapping counts in whole numbers, except that a quantity may multiply by a usage number with a fraction: at a `cross_zone_gb` of 1.5, `2 * usage("cross_zone_gb")` is 3. Two keys of a part turn the count into what the price is stated for. `times: "0.0009765625"` multiplies it by a decimal. `per: "60"` divides it and keeps the fraction, to six digits: 103 minutes at 7 DPUs are 12.016667 DPU-hours, as AWS bills a Glue job by the second.
@@ -744,7 +746,9 @@ A plan reads the image of today. Where a change moves to a newer image, the plan
 
 ## The Region fee of Dedicated Instances
 
-An `aws_instance`, `aws_spot_instance_request`, `aws_ec2_fleet` or `aws_spot_fleet_request` that states no tenancy has that of its VPC. In a VPC of the plan with `instance_tenancy = "dedicated"` it is priced as a Dedicated Instance.
+An `aws_instance`, `aws_spot_instance_request`, `aws_ec2_fleet` or `aws_spot_fleet_request` that states no tenancy has that of its VPC. In a VPC of the plan with `instance_tenancy = "dedicated"` it is priced as a Dedicated Instance. So are the instances of an `aws_autoscaling_group` whose subnets are in such a VPC, whatever its template or launch configuration asks for, unless that is a Dedicated Host.
+
+The nodes of an EKS node group and of EKS Auto Mode, and the instances of AWS Batch, Amazon EMR, Elastic Beanstalk and a Lambda capacity provider, are priced as on shared hardware. In a VPC of dedicated tenancy they cost more, and the estimate names it as `dedicated tenancy` among what it leaves out.
 
 AWS bills a fee for each hour of a Region that runs at least one Dedicated Instance, or holds a dedicated Capacity Reservation. It bills it once, however many there are. The estimate puts the fee on the first of the plan's `aws_instance`, `aws_spot_instance_request`, `aws_autoscaling_group`, `aws_ec2_fleet`, `aws_spot_fleet_request` and `aws_ec2_capacity_reservation` resources that need it in the Region: those that stand before the change first, in address order. The others are named as priced on that one. A group with no instances needs no fee.
 

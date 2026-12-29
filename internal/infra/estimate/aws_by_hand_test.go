@@ -13,46 +13,60 @@ import (
 // out by hand, from AWS's pages and the prices of the test bundle. The month
 // is December, of 744 hours.
 func TestAWSsChargesByHand(t *testing.T) {
-	const golden = "aws-other-prices"
-	f, dir := newFixture(t), filepath.Join("testdata", "plans", golden)
-	result := estimateWith(t, Options{Mappings: f.mappings, Usage: usageOf(t, dir), Bundle: f.bundle, At: estimatetest.At}, readPlan(t, dir))
-	for address, month := range map[string]string{
-		// Shield Advanced includes the web ACL, its rule and its requests, and
-		// the policy of Firewall Manager.
-		"aws_wafv2_web_acl.shop": "0",
-		"aws_fms_policy.web":     "0",
-		// One web ACL and one rule, and a million requests: 4.1 + 0.9 + 0.51.
-		"aws_wafv2_web_acl.blog": "5.51",
-		// A dedicated m7i.large x 744 x 0.15, and two and three of them.
-		"aws_instance.alone":              "111.6",
-		"aws_spot_instance_request.alone": "111.6",
-		"aws_spot_fleet_request.alone":    "223.2",
-		"aws_spot_fleet_request.stated":   "334.8",
-		// The first in the plan holds the fee of the Region: 223.2 + 744 x 1.5.
-		"aws_ec2_fleet.dedicated": "1339.2",
-		// 10 hours of a dedicated m7i.large x 0.15 + 20 GB x 0.04.
-		"aws_imagebuilder_image_pipeline.app": "2.3",
-		// An m7i.large of the Local Zone x 744 x 0.13.
-		"aws_instance.istanbul":              "96.72",
-		"aws_spot_instance_request.istanbul": "96.72",
-		// 744 x 0.08 + 100 GB written x 0.09 + 100 GB read x 0.11.
-		"aws_rds_cluster_activity_stream.ledger": "79.52",
-		// 744 x 0.13, and 744 x 0.7 for each endpoint.
-		"aws_vpc_encryption_control.main": "96.72",
-		"aws_vpc_route_server_endpoint.a": "520.8",
-		"aws_vpc_route_server_endpoint.b": "520.8",
-		// One policy record.
-		"aws_route53_traffic_policy_instance.site": "40",
-		// One fee for both associations: 744 x 0.6.
-		"aws_route53profiles_association.alone": "446.4",
-		"aws_route53profiles_association.main":  "0",
+	f := newFixture(t)
+	results := map[string]*Result{}
+	for golden, want := range map[string]map[string]string{
+		"aws-other-prices": {
+			// Shield Advanced includes the web ACL, its rule and its requests, and
+			// the policy of Firewall Manager.
+			"aws_wafv2_web_acl.shop": "0",
+			"aws_fms_policy.web":     "0",
+			// One web ACL and one rule, and a million requests: 4.1 + 0.9 + 0.51.
+			"aws_wafv2_web_acl.blog": "5.51",
+			// A dedicated m7i.large x 744 x 0.15, and two and three of them.
+			"aws_instance.alone":              "111.6",
+			"aws_spot_instance_request.alone": "111.6",
+			"aws_spot_fleet_request.alone":    "223.2",
+			"aws_spot_fleet_request.stated":   "334.8",
+			// The first in the plan holds the fee of the Region: 223.2 + 744 x 1.5.
+			"aws_ec2_fleet.dedicated": "1339.2",
+			// 10 hours of a dedicated m7i.large x 0.15 + 20 GB x 0.04.
+			"aws_imagebuilder_image_pipeline.app": "2.3",
+			// An m7i.large of the Local Zone x 744 x 0.13.
+			"aws_instance.istanbul":              "96.72",
+			"aws_spot_instance_request.istanbul": "96.72",
+			// 744 x 0.08 + 100 GB written x 0.09 + 100 GB read x 0.11.
+			"aws_rds_cluster_activity_stream.ledger": "79.52",
+			// 744 x 0.13, and 744 x 0.7 for each endpoint.
+			"aws_vpc_encryption_control.main": "96.72",
+			"aws_vpc_route_server_endpoint.a": "520.8",
+			"aws_vpc_route_server_endpoint.b": "520.8",
+			// One policy record.
+			"aws_route53_traffic_policy_instance.site": "40",
+			// One fee for both associations: 744 x 0.6.
+			"aws_route53profiles_association.alone": "446.4",
+			"aws_route53profiles_association.main":  "0",
+		},
+		"dedicated-vpc": {
+			// The fee of the Region stands on the first of the plan that needs
+			// it: 2 x 744 x 0.15 + 744 x 1.5.
+			"aws_autoscaling_group.alone": "1339.2",
+			// One dedicated m7i.large x 744 x 0.15, and two and three of them.
+			"aws_autoscaling_group.configured": "111.6",
+			"aws_ec2_fleet.alone":              "223.2",
+			"aws_spot_fleet_request.alone":     "334.8",
+		},
 	} {
-		var got decimal.Decimal
-		for _, part := range resourceOf(t, result, address).After {
-			got = got.Add(part.Cost)
-		}
-		if got.String() != month {
-			t.Errorf("%s costs %s a month, want %s", address, got, month)
+		dir := filepath.Join("testdata", "plans", golden)
+		results[golden] = estimateWith(t, Options{Mappings: f.mappings, Usage: usageOf(t, dir), Bundle: f.bundle, At: estimatetest.At}, readPlan(t, dir))
+		for address, month := range want {
+			var got decimal.Decimal
+			for _, part := range resourceOf(t, results[golden], address).After {
+				got = got.Add(part.Cost)
+			}
+			if got.String() != month {
+				t.Errorf("%s: %s costs %s a month, want %s", golden, address, got, month)
+			}
 		}
 	}
 	// The index costs again in the Region of the replica, and neither price is
@@ -62,8 +76,37 @@ func TestAWSsChargesByHand(t *testing.T) {
 		"aws_dynamodb_table_replica.orders":                 "index capacity",
 		"aws_imagebuilder_image_pipeline.app":               "dedicated region fee",
 	} {
-		if reason := leftOutOf(resourceOf(t, result, address))[name]; reason == "" {
+		if reason := leftOutOf(resourceOf(t, results["aws-other-prices"], address))[name]; reason == "" {
 			t.Errorf("%s does not say that it leaves out %s", address, name)
+		}
+	}
+}
+
+// TestWhatRunsInADedicatedVPCSaysSo names the tenancy of the instances that a
+// service starts in a VPC of dedicated tenancy, and of none elsewhere.
+func TestWhatRunsInADedicatedVPCSaysSo(t *testing.T) {
+	const golden = "dedicated-vpc"
+	f, dir := newFixture(t), filepath.Join("testdata", "plans", golden)
+	result := estimateWith(t, Options{Mappings: f.mappings, Usage: usageOf(t, dir), Bundle: f.bundle, At: estimatetest.At}, readPlan(t, dir))
+	for address, named := range map[string]bool{
+		"aws_batch_compute_environment.alone":     true,
+		"aws_eks_cluster.alone":                   true,
+		"aws_eks_node_group.alone":                true,
+		"aws_eks_node_group.main":                 false,
+		"aws_elastic_beanstalk_environment.alone": true,
+		"aws_emr_cluster.alone":                   true,
+		"aws_emr_cluster.fleets":                  true,
+		"aws_emr_instance_fleet.alone":            true,
+		"aws_emr_instance_group.alone":            true,
+		"aws_lambda_capacity_provider.alone":      true,
+	} {
+		if reason := leftOutOf(resourceOf(t, result, address))["dedicated tenancy"]; (reason != "") != named {
+			t.Errorf("%s names its tenancy: %q, want %v", address, reason, named)
+		}
+	}
+	for _, part := range resourceOf(t, result, "aws_autoscaling_group.main").After {
+		if part.Component == "dedicated region fee" {
+			t.Error("a group in a VPC of the usual kind pays the fee of Dedicated Instances")
 		}
 	}
 }
