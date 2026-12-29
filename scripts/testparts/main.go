@@ -21,7 +21,6 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -224,10 +223,10 @@ func (o options) test(ctx context.Context, stdout io.Writer) error {
 		slices.Sort(failed)
 		return fmt.Errorf("%s: %d of %d tests failed or did not run:\n  %s", pkg, len(failed), len(names), strings.Join(failed, "\n  "))
 	}
-	slices.SortFunc(took, func(a, b timed) int { return cmp.Compare(b.seconds, a.seconds) })
-	fmt.Fprintln(stdout, "the slowest, in seconds:")
+	slices.SortFunc(took, func(a, b timed) int { return cmp.Compare(b.in, a.in) })
+	fmt.Fprintln(stdout, "the slowest:")
 	for _, test := range took[:min(named, len(took))] {
-		fmt.Fprintf(stdout, "%8.2f %s\n", test.seconds, test.name)
+		fmt.Fprintf(stdout, "%8s %s\n", test.in, test.name)
 	}
 	fmt.Fprintf(stdout, "ok  \t%s\t%d tests in %s\n", pkg, len(names), time.Since(started).Round(time.Second))
 	return nil
@@ -264,12 +263,12 @@ func handfuls(names []string, processes int) [][]string {
 
 // ended is the line that a test binary writes when a test ends, with the mark
 // that -test.v=test2json puts before it: no test writes that by itself.
-var ended = regexp.MustCompile(`\x16 *--- (PASS|FAIL|SKIP): (\S+) \(([0-9.]+)s\)`)
+var ended = regexp.MustCompile(`\x16 *--- (PASS|FAIL|SKIP): (\S+) \(([0-9.]+s)\)`)
 
 // timed is a test that ended, and how long it took.
 type timed struct {
-	name    string
-	seconds float64
+	name string
+	in   time.Duration
 }
 
 // hand runs the named tests in one process. It returns what the process wrote,
@@ -287,8 +286,8 @@ func (o options) hand(ctx context.Context, binary, directory string, names []str
 	for _, line := range ended.FindAllSubmatch(out, -1) {
 		name := string(line[2])
 		well[name] = string(line[1]) != "FAIL"
-		if seconds, err := strconv.ParseFloat(string(line[3]), 64); err == nil && slices.Contains(names, name) {
-			times = append(times, timed{name, seconds})
+		if in, err := time.ParseDuration(string(line[3])); err == nil && slices.Contains(names, name) {
+			times = append(times, timed{name, in})
 		}
 	}
 	var wrong []string
