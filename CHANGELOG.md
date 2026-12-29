@@ -7,6 +7,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - `policy.monthly_budget_usd` is answered. A repository that set it had a rule that never ran, and now a pull request fails once the month's runs pass the amount. The month's total then stands in every check and comment, which everybody can read on a public repository.
+- The action installs cosign 3.1.5 to check the release, in place of 3.0.6. It runs `sigstore/cosign-installer` v4.1.4, so an organization that allows actions by commit has to allow `881c63bd87e38389154debd8331404ce7ca8a3ab`.
 
 ### Added
 
@@ -15,6 +16,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The result object is `costroid.result/0.33` when it states a month: `month` holds the total up to a check run, so that the next report reads only what came after.
 - `costroid policy --month` reads the month's result objects from a file.
 - `costroid init` writes `monthly_budget_usd` into `costroid.yml` again, commented out.
+
+### Fixed
+
+- The install script, on a network that reaches GitHub and blocks Sigstore's host, with cosign 3.1 on PATH. It said that the release's signature does not verify, and installed nothing. It now checks the signature with the copy of Sigstore's trusted root that the release carries, as it does with cosign 3.0. The action's install step does the same.
 
 ## 1.0.0-alpha.76 (2026-12-29)
 
