@@ -91,7 +91,7 @@ func TestEveryOtherPackageRuns(t *testing.T) {
 		code   int
 		want   string
 	}{
-		{"github.com/Costroid/costroid/scripts/testparts/testdata/sample", 0, "1 packages, without "},
+		{"github.com/Costroid/costroid/scripts/testparts/testdata/sample", 0, "1 of 1 packages, without "},
 		{"github.com/Costroid/costroid/scripts/testparts/testdata/other", 1, "TestFails"},
 		{"github.com/Costroid/costroid/scripts/testparts/testdata/gone", 1, "holds no package"},
 	} {

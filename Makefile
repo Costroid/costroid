@@ -101,9 +101,10 @@ image:
 	docker build --tag $(IMAGE) --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) .
 
 # Brings the Compose stack up, walks the recorded run through every step and
-# tears it down. It needs Docker, and it stays out of check.
+# tears it down. It needs Docker, and it stays out of check. ci runs it in two
+# parts, with -run and -skip in E2E_SELECT.
 e2e:
-	go test -tags e2e -count=1 -v -timeout 15m ./e2e
+	go test -tags e2e -count=1 -v -timeout 15m $(E2E_SELECT) ./e2e
 
 .PHONY: install-walk
 

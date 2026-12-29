@@ -8,6 +8,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -20,6 +21,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -27,20 +29,22 @@ import (
 
 const usage = `Usage:
   go run ./scripts/testparts [-processes N] [-part I/N] [-race] [-short] [-tags LIST] [-timeout D] PACKAGE
-  go run ./scripts/testparts -except PACKAGE,... [-race] [-short] [-tags LIST] [-timeout D] PATTERN...
+  go run ./scripts/testparts -except PACKAGE,... [-part I/N] [-race] [-short] [-tags LIST] [-timeout D] PATTERN...
 
 testparts builds the tests of PACKAGE once and hands them to N processes, a
 few tests at a time, until none is left. With one process it runs them all at
 once, as go test does.
 
--part takes one part of the tests, so that several machines share a package:
-the parts 1/2 and 2/2 hold each test once between them.
-
 -except runs go test on every package of the patterns but those it names. It
 fails when the patterns hold none by such a name.
 
-It prints what a process wrote only when one of its tests failed. It fails
-when a test that the package lists did not run.
+-part takes one part of the tests, or with -except of the packages, so that
+several machines share them: the parts 1/2 and 2/2 hold each one once between
+them.
+
+It prints what a process wrote only when one of its tests failed, and at the
+end the tests that took longest. It fails when a test that the package lists
+did not run.
 
 Exit codes: 0 every test passed or skipped itself, 1 one failed or did not
 run, 2 usage.
@@ -50,6 +54,9 @@ run, 2 usage.
 // again costs a fraction of a second, and one that is handed many can end
 // long after the others.
 const mostAtOnce = 16
+
+// named is how many of the slowest tests the last lines name.
+const named = 10
 
 type options struct {
 	processes   int
@@ -135,10 +142,11 @@ func (o options) others(ctx context.Context, stdout io.Writer) error {
 		}
 		packages = slices.Delete(packages, at, at+1)
 	}
-	if len(packages) == 0 {
-		return fmt.Errorf("%s holds no other package", held)
+	all := len(packages)
+	if packages = share(packages, o.part, o.parts); len(packages) == 0 {
+		return fmt.Errorf("part %d/%d of %s holds no other package", o.part, o.parts, held)
 	}
-	fmt.Fprintf(stdout, "%d packages, without %s\n", len(packages), strings.Join(o.except, " and "))
+	fmt.Fprintf(stdout, "%d of %d packages, without %s\n", len(packages), all, strings.Join(o.except, " and "))
 	args := o.build("test", "-count=1", "-timeout", o.timeout.String())
 	if o.short {
 		args = append(args, "-short")
@@ -195,17 +203,18 @@ func (o options) test(ctx context.Context, stdout io.Writer) error {
 		workers sync.WaitGroup
 		printed sync.Mutex
 		failed  []string
+		took    []timed
 	)
 	for range min(o.processes, len(hands)) {
 		workers.Go(func() {
 			for hand := range queue {
-				out, wrong := o.hand(ctx, binary, directory, hand)
-				if len(wrong) == 0 {
-					continue
-				}
+				out, times, wrong := o.hand(ctx, binary, directory, hand)
 				printed.Lock()
-				stdout.Write(out)
-				failed = append(failed, wrong...)
+				took = append(took, times...)
+				if len(wrong) > 0 {
+					stdout.Write(out)
+					failed = append(failed, wrong...)
+				}
 				printed.Unlock()
 			}
 		})
@@ -214,6 +223,11 @@ func (o options) test(ctx context.Context, stdout io.Writer) error {
 	if len(failed) > 0 {
 		slices.Sort(failed)
 		return fmt.Errorf("%s: %d of %d tests failed or did not run:\n  %s", pkg, len(failed), len(names), strings.Join(failed, "\n  "))
+	}
+	slices.SortFunc(took, func(a, b timed) int { return cmp.Compare(b.seconds, a.seconds) })
+	fmt.Fprintln(stdout, "the slowest, in seconds:")
+	for _, test := range took[:min(named, len(took))] {
+		fmt.Fprintf(stdout, "%8.2f %s\n", test.seconds, test.name)
 	}
 	fmt.Fprintf(stdout, "ok  \t%s\t%d tests in %s\n", pkg, len(names), time.Since(started).Round(time.Second))
 	return nil
@@ -250,11 +264,17 @@ func handfuls(names []string, processes int) [][]string {
 
 // ended is the line that a test binary writes when a test ends, with the mark
 // that -test.v=test2json puts before it: no test writes that by itself.
-var ended = regexp.MustCompile(`\x16 *--- (PASS|FAIL|SKIP): (\S+) \(`)
+var ended = regexp.MustCompile(`\x16 *--- (PASS|FAIL|SKIP): (\S+) \(([0-9.]+)s\)`)
 
-// hand runs the named tests in one process. It returns what the process wrote
-// and the tests that did not end well.
-func (o options) hand(ctx context.Context, binary, directory string, names []string) ([]byte, []string) {
+// timed is a test that ended, and how long it took.
+type timed struct {
+	name    string
+	seconds float64
+}
+
+// hand runs the named tests in one process. It returns what the process wrote,
+// the time of each test and the tests that did not end well.
+func (o options) hand(ctx context.Context, binary, directory string, names []string) ([]byte, []timed, []string) {
 	args := []string{"-test.run", "^(" + strings.Join(names, "|") + ")$", "-test.v=test2json", "-test.paniconexit0", "-test.timeout", o.timeout.String()}
 	if o.short {
 		args = append(args, "-test.short")
@@ -263,8 +283,13 @@ func (o options) hand(ctx context.Context, binary, directory string, names []str
 	command.Dir = directory
 	out, err := command.CombinedOutput()
 	well := map[string]bool{}
+	var times []timed
 	for _, line := range ended.FindAllSubmatch(out, -1) {
-		well[string(line[2])] = string(line[1]) != "FAIL"
+		name := string(line[2])
+		well[name] = string(line[1]) != "FAIL"
+		if seconds, err := strconv.ParseFloat(string(line[3]), 64); err == nil && slices.Contains(names, name) {
+			times = append(times, timed{name, seconds})
+		}
 	}
 	var wrong []string
 	for _, name := range names {
@@ -275,5 +300,5 @@ func (o options) hand(ctx context.Context, binary, directory string, names []str
 	if err != nil && len(wrong) == 0 {
 		wrong = []string{fmt.Sprintf("the process of %s to %s: %v", names[0], names[len(names)-1], err)}
 	}
-	return bytes.ReplaceAll(out, []byte{0x16}, nil), wrong
+	return bytes.ReplaceAll(out, []byte{0x16}, nil), times, wrong
 }
