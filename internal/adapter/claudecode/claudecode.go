@@ -39,10 +39,6 @@ const (
 
 	enforcementNote = "agent-flag: client-side estimate, can pass the cap"
 
-	// oneHourCacheVariable makes Claude Code write its cache for one hour on
-	// an API key, where it writes for five minutes without it.
-	oneHourCacheVariable = "ENABLE_PROMPT_CACHING_1H"
-
 	// requestBound is the most tokens one request's input may hold. No model
 	// takes near it, and below it no sum of counts can wrap.
 	requestBound = 1_000_000_000_000
@@ -113,18 +109,29 @@ func outputFormat(args []string) string {
 }
 
 // NewSession starts reading a run.
-func (a Agent) NewSession(adapter.Plan) adapter.Session {
-	return a.newSession()
+func (a Agent) NewSession(plan adapter.Plan) adapter.Session {
+	return a.newSession(plan.Argv)
 }
 
 // newSession reads the CI system once: a runner inside one hosts one job. It
-// reads ENABLE_PROMPT_CACHING_1H from the environment the agent inherits.
-func (a Agent) newSession() *Session {
+// reads the cache lifetimes chosen for the command from the environment the
+// agent inherits and from the settings it reads.
+func (a Agent) newSession(argv []string) *Session {
 	return &Session{
-		configDir:    a.configDir(),
-		oneJob:       cicontext.Detect(os.Getenv) != cicontext.NoSystem,
-		oneHourCache: os.Getenv(oneHourCacheVariable) != "",
+		configDir: a.configDir(),
+		oneJob:    cicontext.Detect(os.Getenv) != cicontext.NoSystem,
+		chosen:    chosenLifetimes(commandSettings(argv, workingDir(), a.configDir())),
 	}
+}
+
+// workingDir is the directory the agent starts in, this process's own. Empty
+// means it is not known.
+func workingDir() string {
+	dir, err := os.Getwd()
+	if err != nil {
+		return ""
+	}
+	return dir
 }
 
 func (a Agent) configDir() string {
@@ -195,8 +202,8 @@ type Session struct {
 	ranFrom, ranTo time.Time
 	// oneJob is true inside a CI system, where the runner hosts this job alone.
 	oneJob bool
-	// oneHourCache is true when ENABLE_PROMPT_CACHING_1H is set.
-	oneHourCache bool
+	// chosen are the cache lifetimes the run's environment and settings choose.
+	chosen cacheLifetimes
 	// billedThroughGateway is true when the run starts the agent on a
 	// gateway's key, which the gateway bills per token upstream.
 	billedThroughGateway bool
@@ -299,7 +306,7 @@ func (s *Session) checkResult() error {
 		return fmt.Errorf("claude-code: the result states usage but no per-model totals; Claude Code %s is not read", version)
 	}
 	for _, model := range slices.Sorted(maps.Keys(s.totals)) {
-		if _, _, err := s.totals[model].tokens(s.unsplitWrite()); err != nil {
+		if _, _, err := s.totals[model].tokens(s.unstatedWrites().conversation); err != nil {
 			return fmt.Errorf("claude-code: the result's totals for %s do not add up: %w", model, err)
 		}
 	}
@@ -395,16 +402,6 @@ func (s *Session) keyBilled() bool {
 	return slices.Contains(keyBilledSources, s.apiKeySource)
 }
 
-// unsplitWrite is the class that takes cache writes whose lifetime the
-// source did not state: five minutes on an API key unless
-// ENABLE_PROMPT_CACHING_1H is set, and one hour on a subscription.
-func (s *Session) unsplitWrite() focus.TokenClass {
-	if s.keyBilled() && !s.oneHourCache {
-		return focus.CacheWrite5m
-	}
-	return focus.CacheWrite1h
-}
-
 // noKeySource is the apiKeySource of a run that names no API key. Alone it
 // does not prove a subscription login.
 const noKeySource = "none"
@@ -460,14 +457,14 @@ const (
 func (s *Session) sideRequests(side map[string]bool, outside map[string]modelUsage, source string) ([]adapter.Request, error) {
 	var requests []adapter.Request
 	for _, model := range slices.Sorted(maps.Keys(side)) {
-		request, err := s.modelEntry(model, s.totals[model], catalog.TierStandard, catalog.RegionGlobal, sideNote)
+		request, err := s.modelEntry(model, s.totals[model], s.unstatedWrites().outside, catalog.TierStandard, catalog.RegionGlobal, sideNote)
 		if err != nil {
 			return nil, err
 		}
 		requests = append(requests, request)
 	}
 	for _, model := range slices.Sorted(maps.Keys(outside)) {
-		request, err := s.modelEntry(model, outside[model], catalog.TierStandard, catalog.RegionGlobal, outsideNote)
+		request, err := s.modelEntry(model, outside[model], s.unstatedWrites().outside, catalog.TierStandard, catalog.RegionGlobal, outsideNote)
 		if err != nil {
 			return nil, err
 		}
@@ -498,12 +495,14 @@ func statedSearches(requests []adapter.Request, totals map[string]modelUsage) {
 }
 
 // perModel is one entry per model in the result's totals, at the tier and
-// region the model's stream messages stated.
+// region the model's stream messages stated. The totals do not part a
+// subagent's writes from the conversation's, so writes with no lifetime take
+// the conversation's.
 func (s *Session) perModel() ([]adapter.Request, error) {
 	requests := make([]adapter.Request, 0, len(s.totals))
 	for _, model := range slices.Sorted(maps.Keys(s.totals)) {
 		tier, where, note := s.routes[model].settle()
-		request, err := s.modelEntry(model, s.totals[model], tier, where, note)
+		request, err := s.modelEntry(model, s.totals[model], s.unstatedWrites().conversation, tier, where, note)
 		if err != nil {
 			return nil, err
 		}
@@ -514,9 +513,10 @@ func (s *Session) perModel() ([]adapter.Request, error) {
 
 // modelEntry is one entry for one model's tokens over the run. It states the
 // whole input of its requests and Claude Code's own figure for them, from
-// which the rows read its context tier.
-func (s *Session) modelEntry(model string, usage modelUsage, tier, where, note string) (adapter.Request, error) {
-	tokens, assumed, err := usage.tokens(s.unsplitWrite())
+// which the rows read its context tier. unstated is the class that takes its
+// writes with no lifetime.
+func (s *Session) modelEntry(model string, usage modelUsage, unstated focus.TokenClass, tier, where, note string) (adapter.Request, error) {
+	tokens, assumed, err := usage.tokens(unstated)
 	if err != nil {
 		return adapter.Request{}, fmt.Errorf("claude-code: the result's totals for %s do not add up: %w", model, err)
 	}

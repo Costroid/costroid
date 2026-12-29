@@ -58,14 +58,15 @@ func (SDKAgent) Plan(argv []string, _ decimal.Decimal) (adapter.Plan, error) {
 }
 
 // NewSession starts reading a run. It reads the environment the program
-// inherits once: the CI system, ENABLE_PROMPT_CACHING_1H and the API key.
+// inherits once: the CI system, the API key and the chosen cache lifetimes,
+// which the settings files Claude Code reads there choose too.
 func (a SDKAgent) NewSession(adapter.Plan) adapter.Session {
 	return &SDKSession{
-		configDir:    a.cli().configDir(),
-		dir:          a.dir(),
-		oneJob:       cicontext.Detect(os.Getenv) != cicontext.NoSystem,
-		oneHourCache: os.Getenv(oneHourCacheVariable) != "",
-		keyBilled:    os.Getenv(apiKeyVariable) != "",
+		configDir: a.cli().configDir(),
+		dir:       a.dir(),
+		oneJob:    cicontext.Detect(os.Getenv) != cicontext.NoSystem,
+		chosen:    chosenLifetimes(commandSettings(nil, a.dir(), a.cli().configDir())),
+		keyBilled: os.Getenv(apiKeyVariable) != "",
 	}
 }
 
@@ -132,12 +133,11 @@ func (a SDKAgent) GatewayBypass([]string) (string, error) {
 // environment it starts with: the project's two in the run's directory and
 // the user's in the config directory.
 func (a SDKAgent) settingsFiles() []string {
-	project := filepath.Join(a.dir(), ".claude")
-	return []string{
-		filepath.Join(project, "settings.json"),
-		filepath.Join(project, "settings.local.json"),
-		filepath.Join(a.cli().configDir(), "settings.json"),
+	var files []string
+	for _, source := range []string{sourceProject, sourceLocal, sourceUser} {
+		files = append(files, settingsPath(source, a.dir(), a.cli().configDir()))
 	}
+	return files
 }
 
 func (a SDKAgent) cli() Agent {
@@ -166,8 +166,9 @@ type SDKSession struct {
 	dir       string
 	// oneJob is true inside a CI system, where the runner hosts this job alone.
 	oneJob bool
-	// oneHourCache is true when ENABLE_PROMPT_CACHING_1H is set.
-	oneHourCache bool
+	// chosen are the cache lifetimes the program's environment and the
+	// settings files choose.
+	chosen cacheLifetimes
 	// keyBilled is true when the program inherits ANTHROPIC_API_KEY.
 	keyBilled bool
 	// billedThroughGateway is true when the run starts the program on a
@@ -262,7 +263,7 @@ func (s *SDKSession) Finish() (adapter.Report, error) {
 // the run and still does not count. A count past the bound refuses the run.
 func (s *SDKSession) readSession(file, id string, counted map[string]bool) (*sdkRead, string, error) {
 	inner := s.session(id)
-	builder := newRequestBuilder(inner.unsplitWrite())
+	builder := newRequestBuilder(inner.unstatedWrites())
 	facts, err := builder.read(file)
 	switch {
 	case errors.Is(err, errPastBound):
@@ -320,7 +321,7 @@ func (s *SDKSession) session(id string) *Session {
 		configDir:            s.configDir,
 		sessionID:            id,
 		oneJob:               s.oneJob,
-		oneHourCache:         s.oneHourCache,
+		chosen:               s.chosen,
 		billedThroughGateway: s.billedThroughGateway,
 	}
 	if s.keyBilled {

@@ -124,7 +124,7 @@ func (a Agent) ReadExecutionFile(file io.Reader, saved time.Time) (adapter.Repor
 // ReadCappedExecutionFile reads the file as ReadExecutionFile does, and
 // grades the run by the cap the workflow states and what the file shows.
 func (a Agent) ReadCappedExecutionFile(file io.Reader, saved time.Time, stated Cap) (adapter.Report, error) {
-	session := a.newSession()
+	session := a.newSession(nil)
 	span, end, err := feedExecutionFile(session, file, saved)
 	if err != nil {
 		return adapter.Report{}, err

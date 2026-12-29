@@ -2,6 +2,17 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.78 (2026-12-31)
+
+### Before you move the pin
+
+- A run of Claude Code can cost more or less than before where the responses do not say how long their cache writes last, as behind some gateways. A budget near its limit can stop a pull request that passed. "Fixed" says which way each goes.
+
+### Fixed
+
+- The price of Claude Code's cache writes where a response does not state their lifetime. An hour's write costs 1.6 times a five-minute one, and Costroid read `ENABLE_PROMPT_CACHING_1H` alone to tell them apart. It now takes the lifetime each request asked for, which Claude Code writes in its session file since 2.1.318. For an older session, or where only the result is read, it follows Claude Code's own order: `FORCE_PROMPT_CACHING_5M`, `CLAUDE_CODE_PROMPT_CACHE_TTL` and `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`, the settings `promptCacheTtl` and `subagentPromptCacheTtl`, then `ENABLE_PROMPT_CACHING_1H`. A run on an API key that chose the hour by one of the newer ones costs more. A run on a gateway's key that chose nothing, a subagent on a subscription, and a run with `ENABLE_PROMPT_CACHING_1H` set to `0` cost less. [`docs/adapters.md`](docs/adapters.md#a-cache-write-with-no-lifetime) has the order and what it does not see.
+- [`docs/troubleshooting.md`](docs/troubleshooting.md#a-low-prompt-cache-hit-rate) names a long pause as a cause of a low prompt-cache hit rate, and says when an hour's cache costs more than it saves.
+
 ## 1.0.0-alpha.77 (2026-12-30)
 
 ### Before you move the pin

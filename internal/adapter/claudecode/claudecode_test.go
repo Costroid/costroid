@@ -385,15 +385,13 @@ func TestAPIKeyRunIsMeasured(t *testing.T) {
 }
 
 func TestUnreportedCacheLifetimeIsAssignedByRuleAndFlagged(t *testing.T) {
-	b := newRequestBuilder(focus.CacheWrite1h)
-	tokens, assumed, err := b.tokens(usage{CacheCreated: 10, CacheCreation: &cacheCreation{}})
+	tokens, assumed, err := responseTokens(usage{CacheCreated: 10, CacheCreation: &cacheCreation{}}, focus.CacheWrite1h)
 	if err != nil || tokens.CacheWrite1h != 10 || assumed != focus.CacheWrite1h {
-		t.Errorf("subscription: %+v %v %v", tokens, assumed, err)
+		t.Errorf("an hour: %+v %v %v", tokens, assumed, err)
 	}
-	b = newRequestBuilder(focus.CacheWrite5m)
-	tokens, assumed, err = b.tokens(usage{CacheCreated: 10})
+	tokens, assumed, err = responseTokens(usage{CacheCreated: 10}, focus.CacheWrite5m)
 	if err != nil || tokens.CacheWrite5m != 10 || assumed != focus.CacheWrite5m {
-		t.Errorf("api key: %+v %v %v", tokens, assumed, err)
+		t.Errorf("five minutes: %+v %v %v", tokens, assumed, err)
 	}
 }
 
@@ -953,7 +951,7 @@ func TestSessionFileSkipsUnreadLineTypes(t *testing.T) {
 }
 
 func TestEveryShapeSessionFileIsRead(t *testing.T) {
-	builder := newRequestBuilder(focus.CacheWrite5m)
+	builder := newRequestBuilder(cacheLifetimes{conversation: focus.CacheWrite5m})
 	facts, err := builder.readData(mustReadFile(t, synthetic("session", "every-shape.jsonl")))
 	if err != nil {
 		t.Fatal(err)
@@ -1020,14 +1018,14 @@ func TestHalfWrittenLastLineIsInFlight(t *testing.T) {
 	if finished.Unrecorded != 0 || !slices.Equal(finished.Requests, want.Requests) || len(finished.Warnings) != 0 {
 		t.Errorf("with a result: unrecorded %d, %+v, warnings %q", finished.Unrecorded, finished.Requests, finished.Warnings)
 	}
-	builder := newRequestBuilder(focus.CacheWrite5m)
+	builder := newRequestBuilder(cacheLifetimes{conversation: focus.CacheWrite5m})
 	text := string(mustReadFile(t, fixture("one-request", "session.jsonl")))
 	facts, err := builder.readData([]byte(halfAssistant(text) + "\n"))
 	if err != nil || facts.inFlight != 0 || facts.skipped != 1 {
 		t.Errorf("a cut line followed by a line break: %+v, %v", facts.fileCounts, err)
 	}
 	whole := strings.Split(text, "\n")[1]
-	builder = newRequestBuilder(focus.CacheWrite5m)
+	builder = newRequestBuilder(cacheLifetimes{conversation: focus.CacheWrite5m})
 	facts, err = builder.readData([]byte(text + strings.ReplaceAll(whole, "req_fixture_0001", "req_fixture_0099")))
 	if err != nil || facts.inFlight != 0 || len(builder.requests(time.Time{}, time.Time{})) != 2 {
 		t.Errorf("a whole last line with no line break: %+v, %v", facts.fileCounts, err)
@@ -1272,7 +1270,7 @@ const passedOverLine = `{"type":"attachment","message":"SYNTHETIC-TEXT","request
 
 // readSessionData reads one file's text into a new builder.
 func readSessionData(data []byte) ([]adapter.Request, fileFacts, error) {
-	builder := newRequestBuilder(focus.CacheWrite5m)
+	builder := newRequestBuilder(cacheLifetimes{conversation: focus.CacheWrite5m})
 	facts, err := builder.readData(data)
 	return builder.requests(time.Time{}, time.Time{}), facts, err
 }

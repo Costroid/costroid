@@ -80,7 +80,7 @@ func TestOnlyNoKeyAndARateLimitEventMarkASubscription(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			session := Agent{ConfigDir: t.TempDir()}.newSession()
+			session := Agent{ConfigDir: t.TempDir()}.newSession(nil)
 			if tc.gatewayed {
 				session.BilledThroughGateway()
 			}

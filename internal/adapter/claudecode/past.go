@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/adapter"
-	"github.com/Costroid/costroid/internal/focus"
 )
 
 // ReadPast reads the requests of every session Claude Code wrote under
@@ -74,7 +73,7 @@ func readPastSession(file string, since time.Time) pastSession {
 	if err != nil {
 		return pastSession{err: err}
 	}
-	builder := newRequestBuilder(focus.CacheWrite1h)
+	builder := newRequestBuilder(noKeyLifetimes)
 	var first, last time.Time
 	for _, written := range files {
 		facts, err := builder.read(written.Path)
