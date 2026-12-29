@@ -2,7 +2,7 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
-## 1.0.0-alpha.76 (2026-12-30)
+## 1.0.0-alpha.76 (2026-12-29)
 
 ### Before you move the pin
 
