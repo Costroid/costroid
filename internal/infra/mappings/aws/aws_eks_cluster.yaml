@@ -72,6 +72,10 @@ sources:
     retrieved: 2026-12-22
     for: the On-Demand price is the most a Spot instance costs
     quote: "The price will never exceed the On-Demand price."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html
+    retrieved: 2026-12-29
+    for: the instances in a VPC of dedicated tenancy are Dedicated Instances, whatever starts them
+    quote: "so that all instances in the VPC run as Dedicated Instances"
 usage:
   auto_mode_instances:
     kind: number
@@ -144,6 +148,9 @@ not_priced:
   - name: hybrid nodes
     when: attr("remote_network_config", []).size() > 0 && !usage_stated("hybrid_node_vcpus")
     reason: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state. The usage file's hybrid_node_vcpus prices them.
+  - name: dedicated tenancy
+    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && ref_state("vpc_config[].subnet_ids > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" && ref_attr("vpc_config[].subnet_ids > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "dedicated"'
+    reason: The instances of EKS Auto Mode run as Dedicated Instances, as their VPC is of dedicated tenancy. They are priced as on shared hardware, which costs less, and AWS's hourly fee for a Region with Dedicated Instances is left out.
 components:
   - name: cluster hours
     service: AmazonEKS

@@ -19,11 +19,15 @@ func TestARulesPathMayGoThroughAnotherResource(t *testing.T) {
 	if kind := parts[0].Where["Kind"]; kind != "fast" {
 		t.Errorf("Kind %q, want fast", kind)
 	}
+	// A list of texts can name several that lead to one, and a block names none.
+	mustLoad(t, `where: {Kind: 'ref_state("pool > example_pool.subnets > example_pool.network", "example_pool", "tier")'}`, `quantity: "1"`)
 	for path, want := range map[string]string{
-		"size > example_pool.network": "no text attribute size that refers to a resource",
-		"pool > example_nope.network": "schema.json holds no type example_nope",
-		"pool > example_pool.width":   "no text attribute width that refers to a resource",
-		"pool > example_pool":         "no text attribute  that refers to a resource",
+		"block > example_pool.network":                       "no text attribute block that refers to a resource",
+		"pool > example_pool.subnets > example_nope.network": "schema.json holds no type example_nope",
+		"size > example_pool.network":                        "no text attribute size that refers to a resource",
+		"pool > example_nope.network":                        "schema.json holds no type example_nope",
+		"pool > example_pool.width":                          "no text attribute width that refers to a resource",
+		"pool > example_pool":                                "no text attribute  that refers to a resource",
 	} {
 		if _, err := load(t, testMapping(`where: {Kind: 'ref_state("`+path+`", "example_pool", "tier")'}`, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", path, err, want)

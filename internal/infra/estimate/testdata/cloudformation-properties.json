@@ -166,6 +166,7 @@
   "ComputeResources.LaunchTemplate.LaunchTemplateName": "string",
   "ComputeResources.LaunchTemplate.Version": "string",
   "ComputeResources.MinvCpus": "integer",
+  "ComputeResources.Subnets": "list",
   "ComputeResources.Type": "string",
   "Type": "string"
  },
@@ -403,6 +404,7 @@
   "LaunchTemplateConfigs[].Overrides": "list",
   "LaunchTemplateConfigs[].Overrides[].InstanceType": "string",
   "LaunchTemplateConfigs[].Overrides[].MaxPrice": "string",
+  "LaunchTemplateConfigs[].Overrides[].SubnetId": "string",
   "LaunchTemplateConfigs[].Overrides[].WeightedCapacity": "number",
   "TargetCapacitySpecification": "object",
   "TargetCapacitySpecification.DefaultTargetCapacityType": "string",
@@ -534,6 +536,7 @@
   "SpotFleetRequestConfigData.LaunchTemplateConfigs[].LaunchTemplateSpecification.Version": "string",
   "SpotFleetRequestConfigData.LaunchTemplateConfigs[].Overrides": "list",
   "SpotFleetRequestConfigData.LaunchTemplateConfigs[].Overrides[].InstanceType": "string",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs[].Overrides[].SubnetId": "string",
   "SpotFleetRequestConfigData.LaunchTemplateConfigs[].Overrides[].WeightedCapacity": "number",
   "SpotFleetRequestConfigData.OnDemandTargetCapacity": "integer",
   "SpotFleetRequestConfigData.SpotPrice": "string",
@@ -661,6 +664,8 @@
   "ControlPlaneScalingConfig.Tier": "string",
   "OutpostConfig": "object",
   "RemoteNetworkConfig": "object",
+  "ResourcesVpcConfig": "object",
+  "ResourcesVpcConfig.SubnetIds": "list",
   "UpgradePolicy": "object",
   "UpgradePolicy.SupportType": "string",
   "Version": "string"
@@ -711,6 +716,8 @@
   "Instances.CoreInstanceGroup.InstanceCount": "integer",
   "Instances.CoreInstanceGroup.InstanceType": "string",
   "Instances.CoreInstanceGroup.Market": "string",
+  "Instances.Ec2SubnetId": "string",
+  "Instances.Ec2SubnetIds": "list",
   "Instances.KeepJobFlowAliveWhenNoSteps": "boolean",
   "Instances.MasterInstanceFleet": "object",
   "Instances.MasterInstanceFleet.InstanceTypeConfigs": "list",
@@ -1079,7 +1086,9 @@
  },
  "AWS::Lambda::CapacityProvider": {
   "InstanceRequirements": "object",
-  "InstanceRequirements.AllowedInstanceTypes": "list"
+  "InstanceRequirements.AllowedInstanceTypes": "list",
+  "VpcConfig": "object",
+  "VpcConfig.SubnetIds": "list"
  },
  "AWS::Lambda::EventSourceMapping": {
   "ProvisionedPollerConfig": "object",

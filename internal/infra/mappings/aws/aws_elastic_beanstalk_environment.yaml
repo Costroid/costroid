@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: an environment starts at its smallest size, which is 1 unless it is set, and its load balancer is a classic one unless it is set
     quote: "The minimum number of instances that you want in your Auto Scaling group."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html
+    retrieved: 2026-12-29
+    for: the instances in a VPC of dedicated tenancy are Dedicated Instances, whatever starts them
+    quote: "so that all instances in the VPC run as Dedicated Instances"
 usage:
   instances:
     kind: number
@@ -95,6 +99,9 @@ not_priced:
     reason: A worker takes its work from an SQS queue, whose requests are not priced yet.
   - name: data and files
     reason: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+  - name: dedicated tenancy
+    when: 'ref_state("setting[].value > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" && ref_attr("setting[].value > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "dedicated"'
+    reason: The instances run as Dedicated Instances, as their VPC is of dedicated tenancy. They are priced as on shared hardware, which costs less, and AWS's hourly fee for a Region with Dedicated Instances is left out.
 components:
   - name: compute
     service: AmazonEC2

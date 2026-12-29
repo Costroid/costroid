@@ -128,6 +128,10 @@ sources:
     retrieved: 2026-12-27
     for: the hours of an instance in a Capacity Block are paid for with the block
     quote: "The price of a Capacity Block offering is charged up front"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html
+    retrieved: 2026-12-29
+    for: the instances of a group whose subnets are in a VPC of dedicated tenancy
+    quote: "so that all instances in the VPC run as Dedicated Instances"
 usage:
   spot_price_percent:
     kind: number
@@ -193,7 +197,10 @@ let:
   # a tenancy it does not ask for.
   market: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "spot_price") == "unknown" || ref_state("launch_configuration", "aws_launch_configuration", "spot_price") == "known" && ref_attr("launch_configuration", "aws_launch_configuration", "spot_price") != "" ? "spot" : "") : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "instance_market_options[0].market_type") == "unset" ? "" : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "instance_market_options[0].market_type")'
   asked_tenancy: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "placement_tenancy") == "unset" ? "default" : ref_attr("launch_configuration", "aws_launch_configuration", "placement_tenancy")) : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "placement[0].tenancy") == "unset" ? "default" : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "placement[0].tenancy")'
-  tenancy: 'asked_tenancy == "" ? "default" : asked_tenancy'
+  # In a VPC of dedicated tenancy every instance is a Dedicated Instance, but
+  # for those on a host.
+  of_vpc: 'ref_state("vpc_zone_identifier > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" ? ref_attr("vpc_zone_identifier > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") : "default"'
+  tenancy: 'asked_tenancy in ["", "default"] ? of_vpc : asked_tenancy'
   # A policy lists the types it may run, and the first is the one AWS runs
   # On-Demand while it has it to give. A type not known until apply is
   # missing from its block, and the plain attr() then says so.

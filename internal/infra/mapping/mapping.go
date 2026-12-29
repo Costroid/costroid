@@ -46,7 +46,8 @@
 // other refers to as well, as the load balancers of a web ACL that Shield
 // protects, and in_plan(type) counts the plan's resources of a type. The path
 // of a reference may go through other resources, as
-// subnet_id > aws_subnet.vpc_id.
+// subnet_id > aws_subnet.vpc_id, and through several that all lead to one, as
+// vpc_zone_identifier > aws_subnet.vpc_id.
 // month_days() is the days of the month priced, for a
 // price stated a day, as month_hours() is its hours. own_arn() is the ARN that a
 // change set tells of a resource whose type in the provider states none, and
@@ -2034,8 +2035,13 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 		// The steps of a path that goes through other resources are each one of
 		// the resource the step before leads to.
 		kind, attribute, _ := strings.Cut(rest, ".")
-		if _, _, err := referenceOf(eh, schema, paths, name, []ast.Expr{eh.NewLiteral(types.String(first)), eh.NewLiteral(types.String(kind))}); err != nil {
-			return "", "", err
+		// The first can name several, in a list of texts, that all lead to one.
+		if !listOfTexts(paths, first) {
+			if _, _, err := referenceOf(eh, schema, paths, name, []ast.Expr{eh.NewLiteral(types.String(first)), eh.NewLiteral(types.String(kind))}); err != nil {
+				return "", "", err
+			}
+		} else if _, ok := schema.Types[kind]; !ok {
+			return "", "", eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", kind))
 		}
 		_, other, err := referenceOf(eh, schema, schema.Types[kind].Paths, name, append([]ast.Expr{eh.NewLiteral(types.String(attribute))}, args[1:]...))
 		return path, other, err
@@ -2055,6 +2061,20 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 		return "", "", eh.NewError(args[1].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
 	}
 	return path, other, nil
+}
+
+// listOfTexts says whether the schema defines path as a list whose items have
+// no attributes of their own, as vpc_zone_identifier is, and a block is not.
+func listOfTexts(paths map[string]string, path string) bool {
+	if paths[path] != "list" {
+		return false
+	}
+	for other := range paths {
+		if strings.HasPrefix(other, path+"[]") {
+			return false
+		}
+	}
+	return true
 }
 
 // alternativesOf checks the first two arguments of ref_attr, ref_state and ref_moves as

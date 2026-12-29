@@ -16,6 +16,10 @@ sources:
     retrieved: 2026-12-22
     for: the instances are billed as EC2 bills them, and Lambda adds a fee
     quote: "A premium on the EC2 On-Demand instance price for instances provisioned and managed by Lambda"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html
+    retrieved: 2026-12-29
+    for: the instances in a VPC of dedicated tenancy are Dedicated Instances, whatever starts them
+    quote: "so that all instances in the VPC run as Dedicated Instances"
 usage:
   instance_type:
     kind: text
@@ -45,6 +49,9 @@ not_priced:
   - name: requests
     note: true
     reason: The requests to the functions are billed on each function.
+  - name: dedicated tenancy
+    when: 'ref_state("vpc_config[].subnet_ids > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" && ref_attr("vpc_config[].subnet_ids > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "dedicated"'
+    reason: The instances run as Dedicated Instances, as their VPC is of dedicated tenancy. They are priced as on shared hardware, which costs less, and AWS's hourly fee for a Region with Dedicated Instances is left out.
 components:
   - name: compute
     service: AmazonEC2
