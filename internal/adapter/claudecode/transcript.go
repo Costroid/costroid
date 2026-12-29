@@ -105,9 +105,10 @@ type transcript struct {
 }
 
 // complete says whether the files hold every request they announce: each
-// api-request line has its response, and no file ends inside a line.
+// api-request line has its response, each response names its request, and no
+// file ends inside a line.
 func (t transcript) complete() bool {
-	return t.unanswered == 0 && t.inFlight == 0
+	return t.unanswered == 0 && t.inFlight == 0 && t.unnamed == 0
 }
 
 // fileCounts are the lines the reader passed over in a run's files.
@@ -116,6 +117,9 @@ type fileCounts struct {
 	skipped int
 	// untimed counts the responses that state no time.
 	untimed int
+	// unnamed counts the lines of a model's answer that name no request, or
+	// that name one as another answer does. None is counted as a request.
+	unnamed int
 	// inFlight counts the files that end inside a line.
 	inFlight int
 }
@@ -123,6 +127,7 @@ type fileCounts struct {
 func (c *fileCounts) add(other fileCounts) {
 	c.skipped += other.skipped
 	c.untimed += other.untimed
+	c.unnamed += other.unnamed
 	c.inFlight += other.inFlight
 }
 
@@ -137,12 +142,20 @@ func (c fileCounts) warnings() []string {
 		warnings = append(warnings, fmt.Sprintf("%d %s in the session files %s no time, so %s the time of the line before it",
 			c.untimed, plural(c.untimed, "response", "responses"), plural(c.untimed, "states", "state"), plural(c.untimed, "it takes", "each takes")))
 	}
+	if c.unnamed > 0 {
+		warnings = append(warnings, c.unnamedWarning())
+	}
 	return warnings
 }
 
+func (c fileCounts) unnamedWarning() string {
+	return fmt.Sprintf("%d %s of an answer in the session files %s nothing that tells the answer from another, so its tokens reach no row",
+		c.unnamed, plural(c.unnamed, "line", "lines"), plural(c.unnamed, "states", "state"))
+}
+
 // readSessionFiles walks the main transcript and every subagent's. Each
-// content block of a response is its own line, so a requestId repeats; it
-// counts once.
+// content block of a response is its own line, so a request repeats; it counts
+// once.
 func (s *Session) readSessionFiles() (transcript, error) {
 	if s.configDir == "" || !sessionIDPattern.MatchString(s.sessionID) {
 		return transcript{}, nil
@@ -204,10 +217,8 @@ type requestBuilder struct {
 	// places are where each request was made, as the first line of its
 	// response recorded it.
 	places map[string]place
-	// unnamed are the answers of a model that name no request, by the
-	// message's id with its time. Claude Code writes them so where the
-	// provider's address sends no request-id header, and none is counted.
-	unnamed map[string]time.Time
+	// byMessage is the id of each request that its message's id names.
+	byMessage map[string]string
 }
 
 // place is the working directory and the git branch a line recorded, and
@@ -225,7 +236,7 @@ func newRequestBuilder(unsplit focus.TokenClass) *requestBuilder {
 		startedAt: map[string]time.Time{},
 		refs:      map[string]string{},
 		places:    map[string]place{},
-		unnamed:   map[string]time.Time{},
+		byMessage: map[string]string{},
 	}
 }
 
@@ -286,12 +297,21 @@ func (b *requestBuilder) add(line sessionLine, previous time.Time, facts *fileFa
 		if err != nil {
 			return err
 		}
+		untimed := line.at.IsZero()
+		if untimed {
+			line.at = previous
+		}
 		if id == "" {
-			b.addUnnamed(line)
+			var answered bool
+			if id, answered = b.standIn(line); !answered {
+				return nil
+			}
+		}
+		if id == "" {
+			facts.unnamed++
 			return nil
 		}
-		if line.at.IsZero() {
-			line.at = previous
+		if untimed {
 			facts.untimed++
 		}
 		if err := b.addResponse(id, line); err != nil {
@@ -301,20 +321,50 @@ func (b *requestBuilder) add(line sessionLine, previous time.Time, facts *fileFa
 	return nil
 }
 
-// addUnnamed notes an answer that names no request, where a model gave it. A
-// message Claude Code writes itself names a model of its own.
-func (b *requestBuilder) addUnnamed(line sessionLine) {
+// standIn is the id a request takes where its response states no requestId.
+// Claude Code reads that id from the request-id header, and writes none behind
+// a gateway that does not pass the header on. Its own id for the request, the
+// requestRef, stands in: a gateway can give two messages one id, or none. An
+// older line states no requestRef, and there the message's id stands in with
+// the time of the message's first line.
+//
+// answered is false for a line no model wrote, such as an error Claude Code
+// states itself. An empty id is an answer the line cannot tell from another.
+func (b *requestBuilder) standIn(line sessionLine) (id string, answered bool) {
 	var message struct {
-		ID    string `json:"id"`
-		Model string `json:"model"`
+		ID    json.RawMessage `json:"id"`
+		Model json.RawMessage `json:"model"`
 	}
-	if json.Unmarshal(line.message, &message) == nil && message.ID != "" && message.Model != "" && message.Model != syntheticModel {
-		b.unnamed[message.ID] = line.at
+	if json.Unmarshal(line.message, &message) != nil {
+		return "", false
 	}
+	if model, _ := jsonString(message.Model); model == "" || model == syntheticModel {
+		return "", false
+	}
+	if line.requestRef != "" {
+		return line.requestRef, true
+	}
+	messageID, _ := jsonString(message.ID)
+	if messageID == "" {
+		return "", true
+	}
+	id, seen := b.byMessage[messageID]
+	if !seen {
+		id = messageID + "@" + line.at.UTC().Format(time.RFC3339Nano)
+		b.byMessage[messageID] = id
+		return id, true
+	}
+	// The lines of one message state one input, but for a gateway that states
+	// it at the end alone.
+	if held := b.byID[id]; held != nil && held.ContextInputTokens > 0 {
+		if u, _, err := readResponse(line.message); err == nil && u.InputTokens+u.CacheRead+u.CacheCreated != held.ContextInputTokens {
+			return "", true
+		}
+	}
+	return id, true
 }
 
-// responseID is the request an assistant line answers. Empty means the line
-// answers none, as a message Claude Code writes itself does not.
+// responseID is the requestId an assistant line states, empty for none.
 func responseID(raw json.RawMessage) (string, error) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return "", nil

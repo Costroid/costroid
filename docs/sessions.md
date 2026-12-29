@@ -87,7 +87,6 @@ Each of these is said where it applies, and none is guessed:
 - **A model with no price.** The catalog states no price for it under its own name, or the price has ended. It is named with its requests and tokens, and is in no amount. `costroid receipt` prices the same model at a [fallback price](catalog.md#the-fallback-tier) and warns, so here the two differ.
 - **A file it cannot read.** The session is left out whole, because that line can hold a cost. A warning counts the files and names them.
 - **What Claude Code deleted.** It deletes a session's files 30 days after its last use, unless `cleanupPeriodDays` in its settings says otherwise. Where the days you ask for reach further back, the output says from which day on nothing can be missing. It reads the setting in your own `settings.json` alone, and not one of a project or of your organization. Codex keeps its files.
-- **Answers that name no request.** Behind a gateway that does not pass Anthropic's `request-id` header on, Claude Code writes nothing to tell one request from another. They are counted in a warning.
 - **Other machines.** Sessions on another computer, in a container or in the browser leave no file here.
 
 ## What it reads
@@ -183,7 +182,6 @@ costroid sessions --by week --json
   "left_out": {
     "unread_files": 1,
     "requests_without_time": 0,
-    "answers_without_request_id": 0,
     "sessions_with_unseen_reviews": 0,
     "web_searches_without_price": 0
   },

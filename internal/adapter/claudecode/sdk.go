@@ -274,7 +274,7 @@ func (s *SDKSession) readSession(file, id string, counted map[string]bool) (*sdk
 	case facts.first.Before(s.from):
 		return nil, fmt.Sprintf("session %s started before the program ran and wrote while it ran, so it holds earlier spend and was not counted", id), nil
 	}
-	last, _, err := readSubagents(builder, file, facts.last)
+	last, passed, err := readSubagents(builder, file, facts.last)
 	switch {
 	case errors.Is(err, errPastBound):
 		return nil, "", fmt.Errorf("claude-code-sdk: session %s: %w", id, err)
@@ -290,6 +290,7 @@ func (s *SDKSession) readSession(file, id string, counted map[string]bool) (*sdk
 		return nil, fmt.Sprintf("session %s started while the program ran in another working directory, so it was not counted", id), nil
 	}
 	inner.version, inner.first, inner.last = facts.version, facts.first, last
+	facts.unnamed += passed.unnamed
 	complete := builder.unanswered() == 0 && facts.inFlight == 0
 	report, err := inner.sdkReport(file, builder.requests(facts.first, last), facts, complete)
 	if err != nil {
@@ -304,6 +305,9 @@ func (s *SDKSession) readSession(file, id string, counted map[string]bool) (*sdk
 	}
 	report.Requests = kept
 	if len(report.Requests) == 0 && report.Unrecorded == 0 {
+		if facts.unnamed > 0 {
+			return nil, fmt.Sprintf("session %s: %s", id, facts.unnamedWarning()), nil
+		}
 		return nil, "", nil
 	}
 	return &sdkRead{report: report, first: facts.first}, "", nil
@@ -350,7 +354,7 @@ func (s *Session) sdkReport(file string, requests []adapter.Request, facts fileF
 	case totals == nil:
 		reportInFlight(&report, facts.inFlight)
 		report.Warnings = append(report.Warnings, fmt.Sprintf("session %s states no cost-state totals, so its file's requests are the only record of it", s.sessionID))
-	case agree && (len(outside) == 0 || complete):
+	case agree && facts.unnamed == 0 && (len(outside) == 0 || complete):
 		more, err := s.sideRequests(side, outside, SourceSessionFile)
 		if err != nil {
 			return report, err

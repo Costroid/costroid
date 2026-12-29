@@ -144,7 +144,7 @@ func (s *Session) nestedSession(file, id, cwd string, counted map[string]bool) (
 	if facts.first.IsZero() || facts.first.Before(start) || facts.first.After(end) {
 		return adapter.Report{}, ""
 	}
-	last, _, err := readSubagents(builder, file, facts.last)
+	last, passed, err := readSubagents(builder, file, facts.last)
 	switch {
 	case err != nil:
 		return adapter.Report{}, fmt.Sprintf("session %s was not counted: %v", id, err)
@@ -170,6 +170,10 @@ func (s *Session) nestedSession(file, id, cwd string, counted map[string]bool) (
 			counted[request.ID] = true
 			report.Requests = append(report.Requests, request)
 		}
+	}
+	passed.add(facts.fileCounts)
+	if passed.unnamed > 0 {
+		return report, fmt.Sprintf("session %s: %s", id, passed.unnamedWarning())
 	}
 	return report, ""
 }

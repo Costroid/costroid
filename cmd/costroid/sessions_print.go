@@ -202,7 +202,6 @@ type leftOutObject struct {
 	UnreadFiles int      `json:"unread_files"`
 	UnreadPaths []string `json:"unread_paths,omitempty"`
 	Untimed     int      `json:"requests_without_time"`
-	Unnamed     int      `json:"answers_without_request_id"`
 	// ReviewsUnseen counts sessions, not reviews: nothing says how many ran.
 	ReviewsUnseen int   `json:"sessions_with_unseen_reviews"`
 	Searches      int64 `json:"web_searches_without_price"`
@@ -266,7 +265,7 @@ func (p pastSessions) object() sessionsObject {
 		Schema: sessionsSchema, Currency: runCurrency, CostBasis: "list-equivalent", Catalog: p.catalog, TimeZone: p.zone,
 		Since: p.asked.since.Format(time.DateOnly), Until: p.asked.until.Format(time.DateOnly),
 		Agents: []agentObject{}, sumObject: p.whole.object(), Unpriced: []unpricedObject{},
-		LeftOut: leftOutObject{UnreadFiles: len(p.unread), Untimed: p.untimed, Unnamed: p.unnamed, ReviewsUnseen: p.reviewsUnseen, Searches: p.searches},
+		LeftOut: leftOutObject{UnreadFiles: len(p.unread), Untimed: p.untimed, ReviewsUnseen: p.reviewsUnseen, Searches: p.searches},
 	}
 	for _, row := range p.agents {
 		agent := agentObject{Agent: row.agent, sumObject: row.object()}
