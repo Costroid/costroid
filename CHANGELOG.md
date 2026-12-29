@@ -26,6 +26,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - AWS, less than before: a web ACL policy of Firewall Manager in a plan that holds an `aws_shield_subscription`. The usage file's `shield_advanced: "no"` keeps the fee, for a policy of another organization.
 - AWS, less than before: a fleet or an image build on a Dedicated Host, as the host is charged for its instances.
 - AWS, another amount: an instance or a Spot request in the subnet of a Local Zone that does not state the zone itself. It was priced as in the Region, and has the prices of the zone.
+- AWS, the same amounts with a better quality word: the parts of an instance or a Spot request that states no zone, in a subnet whose zone the plan knows. The zone is no longer assumed, so a part that read `defaulted_attribute` for it reads `complete`, or `assumed_usage` where the usage file states its quantity.
 - AWS, named for the first time as not priced: a global index of DynamoDB in the Region of each replica, where the index and the replica are resources of their own.
 - Google Cloud, more than before: a custom machine type of N2D, N4, N4A or N4D with more than 8 GiB for each vCPU. Google charges the memory past that as extended memory, at about twice the rate. All of it was priced at the custom rate, on VMs, instance groups and GKE nodes alike.
 - Google Cloud, more than before: the operations on a bucket with a hierarchical namespace, which have prices of their own.
