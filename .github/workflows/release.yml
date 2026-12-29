@@ -140,7 +140,10 @@ jobs:
             echo "::error::dist holds files the build did not attest, so nothing is signed: $(comm -13 <(echo "$attested") <(echo "$held") | tr '\n' ' ')"
             exit 1
           fi
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      # The cosign that signs is 3.0.6, the version with which the install script
+      # and the recipes check. A later one may sign once 3.0.6 was seen to accept
+      # its signature.
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
