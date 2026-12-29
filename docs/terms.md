@@ -56,7 +56,7 @@ Definition adapted from "Value Evidence for Spend and Telemetry (VEST) Schema", 
 
 In the VEST Schema, Gate 1 asks whether a task's deliverable passed technical verification, such as compiling or passing CI tests. Gate 2 asks whether the shipped result held through its settlement window, with no rollback, reopened ticket or customer failure.
 
-The Foundation's paper "Measuring AI Value in Software Engineering" takes the pull request as the task, checked by its automated tests when it merges. Read that way, a merge is the pull request's pass of Gate 1, and a [merge fact](export.md#merge-facts) records it: the pull request merged, at that instant, as that commit. The fact does not say which checks the merge required. The branch's own rules decide that. Costroid records nothing for Gate 2: no release, rollback or reopened ticket.
+The Foundation's paper "Measuring AI Value in Software Engineering" takes the pull request as the task, checked by its automated tests when it merges. Read that way, a merge is the pull request's pass of Gate 1, and a [merge fact](export.md#merge-facts) records it: the pull request merged, at that instant, as that commit. The fact does not say which checks the merge required. The branch's own rules decide that. For Gate 2 it records one thing: that a later pull request says it [reverts](export.md#reverts) this one. That is the author's word, and it does not make a pull request that nobody reverted a pass of Gate 2. Costroid records no release, no reopened ticket, no failure at a customer and no rollback made without a pull request.
 
 The `costroid` check, which these docs also call the gate, is neither. It holds what a run cost to a policy, and judges nothing about the work.
 

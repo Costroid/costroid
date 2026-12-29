@@ -189,6 +189,10 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.BranchHead":    gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.BranchHead(ctx, "release/1") }),
 		"scm.GitHub.OpenPullsFrom": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.OpenPullsFrom(ctx, "octocat", "feature") }),
 		"scm.GitHub.MergedPullsAt": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedPullsAt(ctx, walkCommit) }),
+		"scm.GitHub.PullsWith":     gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.PullsWith(ctx, walkCommit) }),
+		"scm.GitHub.MergedPull":    gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _, _ = g.MergedPull(ctx, 3) }),
+		"scm.GitHub.Messages":      gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Messages(ctx, scm.ChangedPull{Number: 3}) }),
+		"scm.GitHub.PullFiles":     gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.PullFiles(ctx, 3) }),
 		"scm.GitHub.BranchesAt":    gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.BranchesAt(ctx, walkCommit) }),
 		"scm.GitHub.Holds":         gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Holds(ctx, walkCommit, walkCommit) }),
 		"scm.GitHub.ReadFile":      gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.ReadFile(ctx, "policy/costroid.rego", "main") }),
@@ -276,6 +280,27 @@ func walks() map[string]func(context.Context, *walker) {
 				return merged
 			}
 			_, _ = w.gitlab().MergedPullsAt(ctx, walkCommit)
+		},
+		"scm.GitLab.PullsWith": func(ctx context.Context, w *walker) {
+			const merged = `{"iid":3,"state":"merged","merged_at":"2026-11-21T10:07:52Z","sha":"` + walkCommit + `"}`
+			w.answer = func(request *http.Request) string {
+				switch {
+				case strings.HasSuffix(request.URL.Path, "/merge_requests"):
+					return "[" + merged + "]"
+				case strings.HasSuffix(request.URL.Path, walkCommit):
+					return `{"id":"` + walkCommit + `"}`
+				}
+				return merged
+			}
+			_, _ = w.gitlab().PullsWith(ctx, walkCommit)
+		},
+		"scm.GitLab.MergedPull": func(ctx context.Context, w *walker) {
+			w.answering(`{"iid":3}`)
+			_, _, _ = w.gitlab().MergedPull(ctx, 3)
+		},
+		"scm.GitLab.Messages": func(ctx context.Context, w *walker) {
+			w.answering(`{"id":"` + walkCommit + `"}`)
+			_, _ = w.gitlab().Messages(ctx, scm.ChangedPull{Number: 3, MergeCommitSHA: walkCommit})
 		},
 		"scm.GitLab.PullsChangedSince": func(ctx context.Context, w *walker) {
 			w.answering(`[]`)

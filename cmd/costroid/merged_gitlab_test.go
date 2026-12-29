@@ -66,14 +66,14 @@ func TestMergedOnGitLabSendsTheFactWithTheJobsIDToken(t *testing.T) {
 	want := mergedVersionLine(contractV14) +
 		"costroid: merge gitlab-4242-12, merge request 12 of gitlab.com/example/tools/widgets: stored as token_verified, from a push to the protected branch main\n" +
 		"costroid: merge gitlab-4242-12 names 1 opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61\n" +
-		gitLabSwept
+		noRevertPath(contractV14) + gitLabSwept
 	if code != 0 || stderr != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, stderr, want)
 	}
 	if want := `{"schema":"costroid.merged/0.1","merge_id":"gitlab-4242-12","pull_request":12,"status":201,"run_identity":"token_verified","ref":"refs/heads/main"}` + "\n"; stdout != want {
 		t.Errorf("--json printed %q, want %q", stdout, want)
 	}
-	if want := []string{"GET /api/integration/v0.15/identity", "GET /api/integration/v0.14/identity", "PUT /api/integration/v0.14/merges/" + gitLabMergeID, "PUT /api/integration/v0.14/sweeps/" + gitLabSweepID}; !slices.Equal(stub.requests, want) {
+	if want := []string{"GET /api/integration/v0.22/identity", "GET /api/integration/v0.15/identity", "GET /api/integration/v0.14/identity", "PUT /api/integration/v0.14/merges/" + gitLabMergeID, "PUT /api/integration/v0.14/sweeps/" + gitLabSweepID}; !slices.Equal(stub.requests, want) {
 		t.Errorf("requests %q, want %q", stub.requests, want)
 	}
 	sent := stub.puts[0].Header
@@ -118,21 +118,22 @@ func TestMergedOnGitLabSaysWhyAFactIsUnverified(t *testing.T) {
 	const reads = "costroid: merge gitlab-4242-12 reads unverified because "
 	for name, check := range map[string]struct {
 		stub     func(*testing.T) *mergeStub
+		version  contract
 		env      map[string]string
 		runToken string
 		want     string
 	}{
-		"an earlier platform": {newV11MergeStub, nil, "", reads + "integration/v0.11 takes no run token from GitLab CI\n"},
-		"no ID token": {newV14MergeStub, map[string]string{mergeTokenVariable: ""}, "",
+		"an earlier platform": {newV11MergeStub, contractV11, nil, "", reads + "integration/v0.11 takes no run token from GitLab CI\n"},
+		"no ID token": {newV14MergeStub, contractV14, map[string]string{mergeTokenVariable: ""}, "",
 			reads + "no run token went with it: give the job an ID token named COSTROID_PLATFORM_RUN_TOKEN, as https://docs.costroid.com/export shows\n"},
-		"a branch that is not protected": {newV14MergeStub, map[string]string{"CI_COMMIT_REF_PROTECTED": "false"}, testRunToken,
+		"a branch that is not protected": {newV14MergeStub, contractV14, map[string]string{"CI_COMMIT_REF_PROTECTED": "false"}, testRunToken,
 			reads + "the push was to a branch that is not protected, and a merge fact reads token_verified only from a protected branch\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			stub := check.stub(t)
 			stub.unprotected = check.env["CI_COMMIT_REF_PROTECTED"] == "false"
 			code, _, stderr := stub.merged(t, gitLabPushEnv(gitLabMerges(t), check.env), "--installation-id", mergeNamespace)
-			if code != 0 || strings.Count(stderr, "\n") != 4 || !strings.HasSuffix(stderr, "merge request 12 of gitlab.com/example/tools/widgets: stored as unverified\n"+check.want+gitLabSwept) {
+			if code != 0 || strings.Count(stderr, "\n") != 5 || !strings.HasSuffix(stderr, "merge request 12 of gitlab.com/example/tools/widgets: stored as unverified\n"+check.want+noRevertPath(check.version)+gitLabSwept) {
 				t.Errorf("exit %d, stderr %q", code, stderr)
 			}
 			if got := stub.puts[0].Header.Get("Costroid-Run-Token"); got != check.runToken || string(stub.bodies[0]) != gitLabMergedFact {
@@ -246,7 +247,7 @@ func TestMergedOnGitLabSweepsWhatClosedWithoutAMerge(t *testing.T) {
 		"costroid: merge gitlab-4242-12, merge request 12" + at + "stored as token_verified, from a push to the protected branch main\n" +
 		"costroid: merge gitlab-4242-16, merge request 16" + at + "no push job sent it, so the sweep did; stored as unverified\n" +
 		"costroid: closure gitlab-4242-15, merge request 15" + at + "withdrawn, because the merge request is open again\n" +
-		"costroid: closure gitlab-4242-14, merge request 14" + at + "stored as unverified\n" + gitLabSwept
+		"costroid: closure gitlab-4242-14, merge request 14" + at + "stored as unverified\n" + noRevertPath(contractV14) + gitLabSwept
 	if code != 0 || stderr != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, stderr, want)
 	}
@@ -259,7 +260,7 @@ func TestMergedOnGitLabSweepsWhatClosedWithoutAMerge(t *testing.T) {
 	if got, want := string(stub.closures.bodies["PUT /closures/gitlab-4242-14"]), `{"repo":"`+repo+`","pull_request":14,"closed_at":"2026-12-03T03:17:04Z"}`; got != want {
 		t.Errorf("the closure is %s, want %s", got, want)
 	}
-	if got := stub.closures.sweeps[gitLabSweepID]; got != (sweepDocument{repo, sweepFrom, sweepTo}) {
+	if got := stub.closures.sweeps[gitLabSweepID]; got != (sweepDocument{repo, sweepFrom, sweepTo, false}) {
 		t.Errorf("the sweep is %+v", got)
 	}
 
@@ -281,7 +282,7 @@ func TestMergedOnGitLabSweepsWithNoMergeToState(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			stub := newV14MergeStub(t)
-			want := mergedVersionLine(contractV14) + gitLabSwept
+			want := mergedVersionLine(contractV14) + noRevertPath(contractV14) + gitLabSwept
 			if env["CI_COMMIT_SHA"] != "" {
 				want = "costroid: the push to " + otherMerge + " closed no merge request, so no merge fact was sent\n" + want
 			}

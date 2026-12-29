@@ -69,11 +69,21 @@ type Pull struct {
 	// MergeCommitSHA the commit its merge put on the base branch.
 	MergedAt       time.Time
 	MergeCommitSHA string
+	// Title is the title, Messages the messages of its commits, by commit, and
+	// Files the files it changed.
+	Title    string
+	Messages map[string]string
+	Files    []File
 	// Body is the description, which GitHub answers as null when it is empty.
 	Body string
 	// ClosedAt is when the pull request closed. Zero on a closed pull
 	// request, it reads as MergedAt.
 	ClosedAt time.Time
+}
+
+// File is one file a pull request changed, with its name before a rename.
+type File struct {
+	Name, Previous string
 }
 
 // Check is a stored check run. App is the slug of the App that posted it, the
@@ -256,6 +266,8 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.listStatuses(w, r)
 	case r.Method == http.MethodGet && strings.Contains(path, "/pulls/") && strings.HasSuffix(path, "/commits"):
 		s.listPullCommits(w, r)
+	case r.Method == http.MethodGet && strings.Contains(path, "/pulls/") && strings.HasSuffix(path, "/files"):
+		s.listFiles(w, r)
 	case r.Method == http.MethodGet && strings.HasSuffix(path, "/pulls"):
 		s.listPulls(w, r)
 	case r.Method == http.MethodGet && strings.Contains(path, "/commits/") && strings.HasSuffix(path, "/branches-where-head"):
@@ -292,6 +304,12 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			w.WriteHeader(http.StatusNotFound)
 			return
+		}
+		for _, pull := range s.Pulls {
+			if pull.Number == number && !pull.MergedAt.IsZero() {
+				s.answer(w, listedPull(pull))
+				return
+			}
 		}
 		s.answer(w, s.pull(number))
 	case strings.Contains(path, "/collaborators/"):
@@ -381,7 +399,7 @@ func listedPull(pull Pull) map[string]any {
 	return map[string]any{
 		"number": pull.Number, "state": pull.State, "head": head, "base": map[string]string{"ref": pull.BaseBranch},
 		"updated_at": pull.UpdatedAt.UTC().Format(time.RFC3339), "merged_at": merged, "merge_commit_sha": pull.MergeCommitSHA,
-		"closed_at": closed, "body": bodyOf(pull),
+		"closed_at": closed, "title": pull.Title, "body": bodyOf(pull),
 	}
 }
 
@@ -536,13 +554,7 @@ func (s *Stub) listPullCommits(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	segments := strings.Split(r.URL.Path, "/")
-	number, err := strconv.Atoi(segments[len(segments)-2])
-	if err != nil {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-	index := slices.IndexFunc(s.Pulls, func(pull Pull) bool { return pull.Number == number })
+	index := s.pullAbove(r)
 	if index < 0 {
 		w.WriteHeader(http.StatusNotFound)
 		return
@@ -554,7 +566,36 @@ func (s *Stub) listPullCommits(w http.ResponseWriter, r *http.Request) {
 		if login := s.Pulls[index].Authors[commits[at]]; login != "" {
 			author = accountOf(login)
 		}
-		listed = append(listed, map[string]any{"sha": commits[at], "author": author})
+		listed = append(listed, map[string]any{
+			"sha": commits[at], "author": author, "commit": map[string]string{"message": s.Pulls[index].Messages[commits[at]]},
+			"parents": make([]struct{}, 1+strings.Count(s.Pulls[index].Messages[commits[at]], "Merge branch ")),
+		})
+	}
+	s.answer(w, listed)
+}
+
+// pullAbove is the pull request whose commits or files are asked for, or -1.
+func (s *Stub) pullAbove(r *http.Request) int {
+	segments := strings.Split(r.URL.Path, "/")
+	number, err := strconv.Atoi(segments[len(segments)-2])
+	return slices.IndexFunc(s.Pulls, func(pull Pull) bool { return err == nil && pull.Number == number })
+}
+
+// listFiles answers as GitHub's list of the files of a pull request does.
+func (s *Stub) listFiles(w http.ResponseWriter, r *http.Request) {
+	size, page, ok := paging(r)
+	index := s.pullAbove(r)
+	if !ok || index < 0 {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	files, listed := s.Pulls[index].Files, []map[string]any{}
+	for at := (page - 1) * size; at >= 0 && at < len(files) && at < page*size; at++ {
+		file := map[string]any{"filename": files[at].Name, "status": "modified"}
+		if files[at].Previous != "" {
+			file["previous_filename"], file["status"] = files[at].Previous, "renamed"
+		}
+		listed = append(listed, file)
 	}
 	s.answer(w, listed)
 }

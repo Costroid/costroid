@@ -76,6 +76,7 @@ var documentedBlocks = map[place]held{
 	{"docs/export.md", "The opportunities a pull request names", "markdown"}:        {test: thisTest, in: thisPackage},
 	{"docs/export.md", "The opportunities a pull request names", "json"}:            {test: thisTest, in: thisPackage},
 	{"docs/export.md", "Closures and sweeps", "json"}:                               {test: thisTest, in: thisPackage},
+	{"docs/export.md", "Reverts", "json"}:                                           {test: thisTest, in: thisPackage},
 	{"docs/export.md", "The grade needs a protected branch", "text"}:                {test: thisTest, in: thisPackage},
 	{"docs/export.md", "Cloudability", "text"}:                                      {shows: "the layout IBM Cloudability's page states"},
 	{"docs/export.md", "Cloudability", "json"}:                                      {test: thisTest, in: thisPackage},
@@ -165,6 +166,7 @@ var printedHere = map[place]func(t *testing.T, shown string){
 	{"docs/export.md", "The opportunities a pull request names", "markdown"}:  opportunityIsSent,
 	{"docs/export.md", "The opportunities a pull request names", "json"}:      opportunityIsSent,
 	{"docs/export.md", "Closures and sweeps", "json"}:                         closureOrSweepIsSent,
+	{"docs/export.md", "Reverts", "json"}:                                     revertOrSweepIsSent,
 	{"docs/export.md", "The grade needs a protected branch", "text"}:          mergedLineIsPrinted,
 	{"docs/export.md", "Cloudability", "json"}:                                manifestIsWritten,
 	{"docs/infrastructure.md", "A fork's pull request", "text"}:               missingEstimateIsPrinted,
@@ -461,6 +463,21 @@ func closureOrSweepIsSent(t *testing.T, shown string) {
 		t.Fatalf("merged exits %d:\n%s", code, stderr)
 	}
 	sent := string(stub.closures.bodies["PUT /closures/903114-1483"])
+	if strings.Contains(shown, `"from"`) {
+		sent = string(stub.closures.bodies["PUT /sweeps/"+sweepID])
+	}
+	sameObject(t, shown, sent)
+}
+
+// revertOrSweepIsSent holds the page's revert, or the sweep that states the
+// reverts, to the body merged sends a platform of integration/v0.22.
+func revertOrSweepIsSent(t *testing.T, shown string) {
+	atSweepNow(t)
+	stub := newV22MergeStub(t)
+	if code, _, stderr := stub.merged(t, stub.pushEnv(t, revertHost(t), tipCommit)); code != 0 {
+		t.Fatalf("merged exits %d:\n%s", code, stderr)
+	}
+	sent := string(stub.closures.bodies["PUT /reverts/"+revertID])
 	if strings.Contains(shown, `"from"`) {
 		sent = string(stub.closures.bodies["PUT /sweeps/"+sweepID])
 	}

@@ -38,7 +38,7 @@ const (
 // copied: integration/v0.5 at 4cf76ee, integration/v0.6 at 338c5ec,
 // integration/v0.7 at 4f1bc81, integration/v0.9 at c27a64f,
 // integration/v0.10, integration/v0.11 at aded66e, integration/v0.14 at
-// fc7c21f, and integration/v0.15 at 8927fbe.
+// fc7c21f, integration/v0.15 at 8927fbe, and integration/v0.22 at 5e45613.
 func contractCopy(version contract) string {
 	return filepath.Join("testdata", "integration-v"+version.Version+".openapi.json")
 }
@@ -65,6 +65,12 @@ func contractSchema(t *testing.T, version contract, name string) *jsonschema.Sch
 // version it sends by.
 func mergedVersionLine(version contract) string {
 	return "costroid: Costroid Platform states integration/v" + version.Version + ", so merged sends the merge facts by it\n"
+}
+
+// noRevertPath is the line merged prints before the sweep to a platform that
+// states a version with the closure paths and no revert path.
+func noRevertPath(version contract) string {
+	return "costroid: Costroid Platform states integration/v" + version.Version + ", which takes no revert, so merged sent none\n"
 }
 
 // noClosurePath is the line merged prints after the merge facts to a
@@ -175,7 +181,7 @@ func (s *mergeStub) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && rest == "/identity":
 		stated, _ := json.Marshal(s.states[prefix])
 		w.Write([]byte(`{"contract":` + string(stated) + `,"tenant":{"id":"` + testTenant + `","name":"Example Inc","region":"eu"}}`))
-	case s.states[prefix].takesClosures() && s.closures != nil && (strings.HasPrefix(rest, "/closures") || strings.HasPrefix(rest, "/sweeps/")):
+	case s.states[prefix].takesClosures() && s.closures != nil && (strings.HasPrefix(rest, "/closures") || strings.HasPrefix(rest, "/sweeps/") || strings.HasPrefix(rest, "/reverts")):
 		s.closures.serve(w, r, rest)
 	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/merges/") && slices.ContainsFunc(gitLabMergedContracts, func(c contract) bool { return c.path() == prefix }):
 		body := new(bytes.Buffer)
@@ -764,16 +770,16 @@ func mergeRefusalCodes(t *testing.T, version contract) []string {
 }
 
 // TestMergedNamesEveryRefusalTheContractLists holds merged's sentences to the
-// refusal codes integration/v0.15, the newest version it sends by, lists for a
+// refusal codes integration/v0.22, the newest version it sends by, lists for a
 // merge fact: each has a line of its own, but MERGE_FACT_NOT_FOUND, which
 // answers GET alone and merged never asks. merged names no code that no version
 // it sends by lists: PLAN_WRITES_REFUSED is v0.6's and v0.5's, not v0.7's.
 func TestMergedNamesEveryRefusalTheContractLists(t *testing.T) {
 	listed := mergeRefusalCodes(t, mergedContracts[0])
-	if mergedContracts[0] != contractV15 || len(listed) < 9 {
+	if mergedContracts[0] != contractV22 || len(listed) < 9 {
 		t.Fatalf("integration/v%s lists %v", mergedContracts[0].Version, listed)
 	}
-	own := []string{"PLAN_WRITES_REFUSED", installationNotBound, mergeFactConflict, runTokenKeyUnknown}
+	own := []string{"PLAN_WRITES_REFUSED", "QUOTA_MERGES_PER_DAY", installationNotBound, mergeFactConflict, runTokenKeyUnknown}
 	for _, code := range listed {
 		if code == "MERGE_FACT_NOT_FOUND" {
 			continue
@@ -850,6 +856,7 @@ func TestMergedSendsByV06ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.22/identity",
 		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
@@ -887,6 +894,7 @@ func TestMergedSendsByV07ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.22/identity",
 		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
@@ -924,6 +932,7 @@ func TestMergedSendsByV05ToAPlatformThatStatesV05(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.22/identity",
 		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",

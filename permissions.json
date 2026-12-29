@@ -226,11 +226,12 @@
         "pull-requests": "read"
       },
       "what": "a pull request's head, base and author",
-      "why": "Reads the pull request's head commit, base branch and author as GitHub states them, for an approval, a receipt and a key's budget.",
+      "why": "Reads the pull request's head commit, base branch and author as GitHub states them, for an approval, a receipt and a key's budget. Reads when a pull request merged that another one says it reverted.",
       "by": [
         "scm.GitHub.PullRequest",
         "scm.GitHub.PullOrigin",
-        "scm.GitHub.ReadPull"
+        "scm.GitHub.ReadPull",
+        "scm.GitHub.MergedPull"
       ],
       "commands": [
         "costroid report",
@@ -238,7 +239,8 @@
         "costroid serve",
         "costroid result",
         "costroid gateway mint",
-        "costroid report --pull-request"
+        "costroid report --pull-request",
+        "costroid merged"
       ],
       "source": {
         "kind": "page",
@@ -287,19 +289,46 @@
         "pull-requests": "read"
       },
       "what": "a pull request's commits",
-      "why": "Lists the pull request's commits, to add up the runs reported on each. Where receipts are on, counts the commits after the one a receipt was written for, and the other accounts that have commits.",
+      "why": "Lists the pull request's commits, to add up the runs reported on each. Where receipts are on, counts the commits after the one a receipt was written for, and the other accounts that have commits. Where a title opens with `Revert` or `Reapply`, reads what the messages of the commits say they revert, and whether all of a reverted pull request's commits are named.",
       "by": [
         "scm.GitHub.PullCommits",
-        "scm.GitHub.PullCommitAuthors"
+        "scm.GitHub.PullCommitAuthors",
+        "scm.GitHub.Messages"
       ],
       "commands": [
-        "costroid report"
+        "costroid report",
+        "costroid merged"
       ],
       "source": {
         "kind": "page",
         "url": "https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request",
         "read": "2026-11-24",
         "says": "The fine-grained token must have the following permission set: \"Pull requests\" repository permissions (read) This endpoint can be used without authentication or the aforementioned permissions if only public resources are requested."
+      }
+    },
+    {
+      "id": "list-pull-files",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/files",
+      "access": "read",
+      "permissions": {
+        "pull-requests": "read"
+      },
+      "what": "the files a pull request changed",
+      "why": "Holds a pull request that says it reverts another to the files both changed: the revert is sent where it changes at least half of the other's files. It keeps the names of the files alone, and only while it compares them.",
+      "by": [
+        "scm.GitHub.PullFiles"
+      ],
+      "commands": [
+        "costroid merged"
+      ],
+      "source": {
+        "kind": "run",
+        "run": "52536204836",
+        "read": "2026-12-29",
+        "says": "The job's token listed a pull request's files with pull-requests: read alone."
       }
     },
     {
@@ -367,10 +396,11 @@
       "permissions": {
         "pull-requests": "read"
       },
-      "what": "the pull requests a commit merged",
-      "why": "Reads which merged pull requests each pushed commit closed.",
+      "what": "the pull requests a commit belongs to",
+      "why": "Reads which merged pull requests each pushed commit closed, and which one a reverted commit belongs to.",
       "by": [
-        "scm.GitHub.MergedPullsAt"
+        "scm.GitHub.MergedPullsAt",
+        "scm.GitHub.PullsWith"
       ],
       "commands": [
         "costroid merged"
@@ -1076,10 +1106,12 @@
         "api": "read"
       },
       "what": "the merge request's state, commits and target branch",
-      "why": "Holds the merge request that `--pull-request` states against its host: whether it is open, its head commit, its target branch and whether a fork opened it. After a merge, reads when it merged and the savings opportunities its description names.",
+      "why": "Holds the merge request that `--pull-request` states against its host: whether it is open, its head commit, its target branch and whether a fork opened it. After a merge, reads when it merged and the savings opportunities its description names. Reads when a merge request merged that another one says it reverted.",
       "by": [
         "scm.GitLab.ReadPull",
-        "scm.GitLab.MergedPullsAt"
+        "scm.GitLab.MergedPullsAt",
+        "scm.GitLab.MergedPull",
+        "scm.GitLab.PullsWith"
       ],
       "commands": [
         "costroid report --pull-request",
@@ -1131,9 +1163,36 @@
         "api": "read"
       },
       "what": "the merge requests a commit merged",
-      "why": "Reads which merged merge requests a pushed commit closed, under the job's own `CI_JOB_TOKEN`, so nobody creates a token for it.",
+      "why": "Reads which merged merge requests a pushed commit closed, and which one a reverted commit merged, under the job's own `CI_JOB_TOKEN`, so nobody creates a token for it.",
       "by": [
-        "scm.GitLab.MergedPullsAt"
+        "scm.GitLab.MergedPullsAt",
+        "scm.GitLab.PullsWith"
+      ],
+      "commands": [
+        "costroid merged"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.gitlab.com/security/tokens/access_token_scopes/",
+        "read": "2026-11-24",
+        "says": "read_api: Grants read access to the API for the token’s scope."
+      }
+    },
+    {
+      "id": "gitlab-get-commit",
+      "host": "gitlab",
+      "base": "api",
+      "method": "GET",
+      "path": "/projects/{id}/repository/commits/{sha}",
+      "access": "read",
+      "permissions": {
+        "api": "read"
+      },
+      "what": "the message and the parents of the commit a merge request merged as",
+      "why": "Reads what the message says it reverts, where a merge request's title opens with `Revert` or `Reapply`, and whether a fast-forward merge put more than one commit on the branch, under the job's own `CI_JOB_TOKEN`.",
+      "by": [
+        "scm.GitLab.Messages",
+        "scm.GitLab.PullsWith"
       ],
       "commands": [
         "costroid merged"

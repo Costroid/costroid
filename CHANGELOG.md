@@ -2,6 +2,17 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.78 (2026-12-31)
+
+### Added
+
+- `costroid merged` tells Costroid Platform which merged pull requests a later one says it reverts, so the cost of work that was taken back can stand beside the cost of the rest. It reads the words that git and the Revert buttons of GitHub and GitLab write, and on GitHub it asks that the later one changes at least half of the other's files. A revert is the author's word and goes when the description no longer says it. The job, its token and its permissions stay as they are. It needs a platform that states `integration/v0.22`. [`docs/export.md`](docs/export.md#reverts) says what counts and what is not seen.
+- `costroid merged --dry-run` prints those reverts too, as `costroid.merged-revert/0.1`, after the closures.
+
+### Fixed
+
+- `costroid merged` in a repository whose pull requests have long descriptions. GitHub's answer for 100 pull requests passed 2 MB there, Costroid stopped reading at that size, and the command ended with `unexpected EOF`. It reads up to 16 MB now.
+
 ## 1.0.0-alpha.77 (2026-12-30)
 
 ### Before you move the pin

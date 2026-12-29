@@ -28,7 +28,7 @@ const (
 
 	apiVersion      = "2022-11-28"
 	requestTimeout  = 10 * time.Second
-	maxResponse     = 2 << 20
+	maxResponse     = 16 << 20
 	commentsPerPage = 100
 	// maxCommentPages bounds the search for the sticky comment at 3,000.
 	maxCommentPages = 30
@@ -636,6 +636,8 @@ func (g *GitHub) OpenPullsFrom(ctx context.Context, owner, branch string) ([]Ope
 // closed pull request alone, and the last two on a merged one.
 type ChangedPull struct {
 	Number int
+	// Title is a merged one's.
+	Title string
 	// Body is a merged one's description, empty when it has none.
 	Body string
 	// HeadSHA is a merged one's last commit.
@@ -792,6 +794,7 @@ func (g *GitHub) changedPage(ctx context.Context, state string, page int) (chang
 		ClosedAt       *time.Time `json:"closed_at"`
 		MergedAt       *time.Time `json:"merged_at"`
 		MergeCommitSHA string     `json:"merge_commit_sha"`
+		Title          string     `json:"title"`
 		Body           *string    `json:"body"`
 		Head           headCommit `json:"head"`
 	}
@@ -810,7 +813,7 @@ func (g *GitHub) changedPage(ctx context.Context, state string, page int) (chang
 			listed.ClosedAt, listed.Merged = pull.ClosedAt.UTC(), pull.MergedAt != nil
 			if listed.Merged {
 				listed.MergedAt, listed.MergeCommitSHA, listed.Body = pull.MergedAt.UTC(), pull.MergeCommitSHA, textOf(pull.Body)
-				listed.HeadSHA = pull.Head.SHA
+				listed.HeadSHA, listed.Title = pull.Head.SHA, pull.Title
 			}
 		}
 		read.pulls = append(read.pulls, listed)
@@ -849,6 +852,13 @@ func textOf(text *string) string {
 // branch, so only a pull request with merged_at set and the commit as its
 // merge_commit_sha is kept.
 func (g *GitHub) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, error) {
+	pulls, err := g.mergedPullsWith(ctx, sha)
+	return slices.DeleteFunc(pulls, func(pull MergedPull) bool { return pull.MergeCommitSHA != sha }), err
+}
+
+// mergedPullsWith lists the merged pull requests the commit belongs to: those
+// it is a commit of, and those whose merge put it on the base branch.
+func (g *GitHub) mergedPullsWith(ctx context.Context, sha string) ([]MergedPull, error) {
 	if !vcs.IsCommit(sha) {
 		return nil, errors.New("scm: the commit is not a full SHA")
 	}
@@ -866,8 +876,8 @@ func (g *GitHub) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, e
 			return nil, err
 		}
 		for _, pull := range answer {
-			if pull.MergedAt != nil && pull.MergeCommitSHA == sha && pull.Number > 0 {
-				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: sha, Body: textOf(pull.Body), HeadSHA: pull.Head.SHA})
+			if pull.MergedAt != nil && pull.Number > 0 {
+				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: pull.MergeCommitSHA, Body: textOf(pull.Body), HeadSHA: pull.Head.SHA})
 			}
 		}
 		if len(answer) < pullsPerPage {
@@ -1074,6 +1084,10 @@ func (g *GitHub) graphQL(ctx context.Context, question, out any) error {
 type PullCommit struct {
 	SHA    string
 	Author string
+	// Message is the commit's whole message, and Merge says that it has more
+	// than one parent.
+	Message string
+	Merge   bool
 }
 
 // PullCommits pages through the pull request's commits, oldest first. GitHub
@@ -1094,6 +1108,10 @@ func (g *GitHub) PullCommitAuthors(ctx context.Context, number int) ([]PullCommi
 		var answer []struct {
 			SHA    string   `json:"sha"`
 			Author *account `json:"author"`
+			Commit struct {
+				Message string `json:"message"`
+			} `json:"commit"`
+			Parents []struct{} `json:"parents"`
 		}
 		query := url.Values{"per_page": {strconv.Itoa(commitsPerPage)}, "page": {strconv.Itoa(page)}}
 		if err := g.do(ctx, http.MethodGet, g.repo(fmt.Sprintf("/pulls/%d/commits?%s", number, query.Encode())), nil, &answer); err != nil {
@@ -1107,7 +1125,7 @@ func (g *GitHub) PullCommitAuthors(ctx context.Context, number int) ([]PullCommi
 			if commit.Author != nil && !commit.Author.bot() {
 				author = commit.Author.Login
 			}
-			commits = append(commits, PullCommit{commit.SHA, author})
+			commits = append(commits, PullCommit{SHA: commit.SHA, Author: author, Message: commit.Commit.Message, Merge: len(commit.Parents) > 1})
 		}
 		if len(answer) < commitsPerPage {
 			break

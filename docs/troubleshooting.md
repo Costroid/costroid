@@ -534,6 +534,24 @@ After the merge facts, `costroid merged` sends the merge fact of each merged pul
 | `costroid: --since <day> is not before now` | A sweep reads from that day to now | Pass an earlier day |
 | `costroid: --since <day> is more than <count> days back, the longest span a sweep states` | `integration/v0.9` takes a sweep of at most 400 days | Pass a later day. Run it twice, a year apart, for longer |
 
+## Sending reverts to Costroid Platform
+
+By `integration/v0.22`, after the closures, `costroid merged` sends a revert for each pull request that a merged one says it reverts, and withdraws one that is no longer stated. [`docs/export.md`](export.md#reverts) says which words count. A refusal reads as a closure's does [above](#sending-closures-to-costroid-platform), and the sweep still goes, without its word on reverts.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: Costroid Platform states integration/v<version>, which takes no revert, so merged sent none` | The platform states a version before `integration/v0.22`. The facts, the closures and the sweep were sent. The command exits 0 | None. The platform shows no reverted work until it takes reverts |
+| `costroid: revert <id>, pull request <number> of <repo> says it reverts <number>: stored as <grade>` | The platform stored the revert, 201 | None. When the pull request reverted nothing, correct its description, and the next run withdraws the revert |
+| `costroid: revert <id>, pull request <number> of <repo>: withdrawn, because the pull request no longer says it reverts <number>` | The description or the title was edited, so the platform no longer holds the revert | None |
+| `costroid: revert <id>, pull request <number> of <repo>: withdrawn, because this job sends it under an id of its own` | Another sender stored the same pair with other words, and a pair holds one revert | None. Let one job send the repository's reverts |
+| `costroid: pull request <number> reverts <count> of the <count> commits of <number>, so <number> is not sent as reverted` | The words name some of the other pull request's commits, so part of its work stands | None. When all of it was reverted, write `Reverts #<number>` in the description |
+| `costroid: pull request <number> says it reverts <number> and changes <count> of its <count> files, so <number> is not sent as reverted` | The reverting pull request changes fewer than half of the files the other one changed | None |
+| `costroid: warning: pull request <number> says it reverts more than 20 pull requests, the most one states, so the <count> with the lowest numbers are not sent as reverted` | One pull request states 20 reverts at most | None |
+| `costroid: warning: what pull request <number> of <repo> reverted could not be read (<error>), so the sweep says nothing of reverts` | GitHub did not answer a question about the pull request. The other reverts and the sweep were sent, and the sweep does not say that the reverts are whole. The command exits 0 | None if the next run reads it |
+| `costroid: warning: one run stops after 500 questions about reverts, and this one asked <host> <count>, so the pull requests merged up to <instant> were not read for reverts and the sweep says nothing of reverts` | The span holds more reverts than one run asks about. The newest pull requests were read, and their reverts were sent | Run the job more often, or give `--since` a later day |
+| `costroid: --dry-run printed <count> reverts and sent none` | `--dry-run` printed each revert's id and document | None |
+| `costroid: the list of reverts Costroid Platform answered is not the contract's RevertList: <error>` | `GET /reverts` answered 200 with a body that is not a list of reverts. The command exits 125 | Check that `--platform-url` names Costroid Platform, not a proxy's page |
+
 ## Writing rows for another tool
 
 `costroid export --format`, which writes a file and sends nothing. [`docs/export.md`](export.md#files-for-another-tool) says what each format holds.

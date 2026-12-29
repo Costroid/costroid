@@ -20,6 +20,7 @@ import (
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/opportunity"
+	"github.com/Costroid/costroid/internal/revert"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/vcs"
 )
@@ -87,7 +88,7 @@ under CI_JOB_TOKEN, which merge requests the pushed commit closed. On a push,
 a schedule or a start by hand it then sends what the sweep finds, and in a
 pipeline of another kind, or of a tag, it sends nothing. On a GitLab you run,
 --installation-id is gitlab-instance: and the host in CI_SERVER_HOST.`)}},
-		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.15, or by v0.11, v0.9, v0.7, v0.6 or v0.5 to a
+		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.22, or by v0.15, v0.11, v0.9, v0.7, v0.6 or v0.5 to a
 platform that states no later version, under the integration token in
 COSTROID_PLATFORM_TOKEN, and names the version on standard error. The fact is
 the same in each, but for the savings opportunities the pull request's
@@ -105,15 +106,15 @@ queue's group whose commit is not the tip, or by v0.6 or later a fact of a
 push to a branch that is not protected, is stored as unverified, and merged
 says why.
 
-From GitLab CI it sends by integration/v0.15 or v0.14 where the platform
+From GitLab CI it sends by integration/v0.22, v0.15 or v0.14 where the platform
 states one of them, and by the versions above where not. The merge id is
 gitlab-, the project's id, a hyphen and the merge request's number. The job's
 ID token in COSTROID_PLATFORM_RUN_TOKEN rides with each fact by v0.14 and
 later, and the platform grades the fact by it as above. An earlier version
 takes no run token from GitLab, so a fact by it is stored as unverified. A
-closure and a sweep take GitLab.com's by v0.15 alone.
+closure and a sweep take GitLab.com's by v0.15 or later.
 
-From a GitLab you run it sends by v0.15 alone, and the first 12 digits of the
+From a GitLab you run it sends by v0.15 or later, and the first 12 digits of the
 SHA-256 of the host stand before the project's id in every id. The platform
 takes the ID token of such a server with a merge fact alone, and when it holds
 no key of the server for it, merged sends the fact again without the token,
@@ -137,7 +138,7 @@ list of more than 100 pull requests is read again until two reads agree.
 Once each fact, closure and withdrawal is stored, it sends a sweep, whose id is the repository id,
 the run id and the attempt, with the span the lists covered; the span ends
 at the Date of GitHub's first answer when that is before the runner's clock.
-By integration/v0.15 a merge and a close may be 60 seconds later than the run
+By integration/v0.15 or later a merge and a close may be 60 seconds later than the run
 token and no more, so merged leaves a later one to the next run, and the span
 ends when the token was issued. A platform shows the merged share and the cost
 per merged pull request only up to the instant its sweeps cover without a gap.
@@ -149,6 +150,23 @@ On GitLab CI a pull request here is a merge request, and CI_JOB_TOKEN reads
 the lists. The closure id is gitlab-, the project's id, a hyphen and the merge
 request's number. The sweep id is gitlab-, the project's id, the pipeline's id
 and the job's id, joined by hyphens.`)}},
+		{Heading: "Reverts", Body: []cli.Block{cli.Text(`By integration/v0.22, after the closures, merged sends a revert for each pull
+request that a merged one of the span says it reverts. It reads the words git,
+GitHub and GitLab write: "Reverts #12", "This reverts merge request !12" and
+"This reverts commit" with the whole SHA. They count in the description, or in
+a commit's message when the title begins with Revert or Reapply. A revert is
+the pull request's own word: nobody compares the code.
+
+It is sent when the words stand for the whole of a pull request that merged
+earlier. On GitHub the reverting one must also change at least half of the
+other's files, which a GitLab job's token cannot read. merged withdraws a
+revert that the pull request no longer states, so an edit of the description
+takes a wrong one back. The revert id is the repository id, or on GitLab
+gitlab- and the project's id, then the reverting number and the reverted one.
+
+The sweep then says that the reverts of its span were sent. When one is
+refused, when a pull request cannot be read, or past 500 questions about
+reverts in one run, the sweep goes without that word and merged says why.`)}},
 		{Heading: "When the platform does not take a fact", Body: []cli.Block{cli.Text(`A server error or a lost connection is sent again every 2 s for up to 60 s.
 On 402 or 409 INSTALLATION_NOT_BOUND nothing in the fact is wrong, and
 nothing keeps it: merged warns and exits 0, and the job sends it when it runs
@@ -159,7 +177,8 @@ fact, and merged does not send it again. https://docs.costroid.com/export lists 
 its pull request, the status the platform answered, the fact's run_identity
 and, on a token_verified fact by v0.6 or later, the ref of its branch, or the
 refusal's code. --dry-run prints each fact's merge id and document instead,
-then each closure's id and document, and reaches nothing but the job's host.`)}},
+then each closure's id and document, then each revert's, and reaches nothing
+but the job's host.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{
 		{"GITHUB_TOKEN", "the token GitHub is asked with"},
@@ -170,11 +189,11 @@ then each closure's id and document, and reaches nothing but the job's host.`)}}
 		{"CI_*", "what GitLab CI sets about the push"},
 	}},
 	Exits: []cli.Row{
-		{"0", `every fact and closure was stored or already held, or
+		{"0", `every fact, closure and revert was stored or already held, or
 there was nothing to send, or the platform answered 402,
 409 INSTALLATION_NOT_BOUND or 429`},
-		{"1", `the platform refused a fact, a closure, a withdrawal or a
-sweep, and the line names its code`},
+		{"1", `the platform refused a fact, a closure, a revert, a withdrawal
+or a sweep, and the line names its code`},
 		cli.UsageExit,
 		{"125", `costroid could not read the run or the host's answer, or
 reach Costroid Platform, or the platform does not serve
@@ -322,7 +341,7 @@ type mergedSend struct {
 // was issued, by a version that refuses a later one. It is the zero time when
 // nothing holds them.
 func (s *mergedSend) heldTo() time.Time {
-	if s.version != contractV15 {
+	if !s.version.holdsToRunToken() {
 		return time.Time{}
 	}
 	return issuedAt(s.runToken)
@@ -401,6 +420,7 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 type endedHost interface {
 	MergedPullsAt(ctx context.Context, commit string) ([]scm.MergedPull, error)
 	PullsChangedSince(ctx context.Context, state string, since time.Time) (scm.ChangedPulls, error)
+	revert.Host
 }
 
 // run reads the push from its host, opens the send, and sends the facts of
@@ -457,7 +477,7 @@ func (s *mergedSend) run(ctx context.Context, host endedHost, push pushRun, sinc
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	return max(worst, s.sweep(ctx, push.sweepRun(), plan, facts))
+	return max(worst, s.sweep(ctx, host, push.sweepRun(), plan, facts))
 }
 
 // dryRun prints, for --dry-run, each merge fact and each closure merged would
@@ -478,6 +498,8 @@ func (s *mergedSend) dryRun(ctx context.Context, facts []mergeFact, host endedHo
 	if len(facts) > 0 {
 		printFacts(facts, stdout, stderr)
 	}
+	reverts := s.readReverts(ctx, host, run.sweepRun(), plan.merged)
+	defer s.printReverts(reverts)
 	if len(plan.closures) == 0 {
 		return 0
 	}

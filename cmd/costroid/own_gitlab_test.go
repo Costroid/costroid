@@ -83,12 +83,13 @@ func TestMergedFromAGitLabOfYourOwn(t *testing.T) {
 		"costroid: merge " + ownMergeID + " reads unverified because Costroid Platform holds no signing key of gitlab.example.com for this job's ID token, so it went without the token\n" +
 		"costroid: merge gitlab-b84e2e8ded4f-4242-16, merge request 16" + at + "no push job sent it, so the sweep did; stored as unverified\n" +
 		"costroid: closure gitlab-b84e2e8ded4f-4242-15, merge request 15" + at + "withdrawn, because the merge request is open again\n" +
-		"costroid: closure gitlab-b84e2e8ded4f-4242-14, merge request 14" + at + "stored as unverified\n" +
+		"costroid: closure gitlab-b84e2e8ded4f-4242-14, merge request 14" + at + "stored as unverified\n" + noRevertPath(contractV15) +
 		"costroid: sweep " + ownSweepID + " of " + ownRepository + ": every merge request closed without a merge from " + sweepFrom + " to " + sweepTo + " is sent, stored as unverified\n"
 	if code != 0 || stderr != want {
 		t.Fatalf("exit %d, stderr %q, want %q", code, stderr, want)
 	}
-	if got := stub.requests[:4]; !slices.Equal(got, []string{
+	if got := stub.requests[:5]; !slices.Equal(got, []string{
+		"GET /api/integration/v0.22/identity",
 		"GET /api/integration/v0.15/identity",
 		"PUT /api/integration/v0.15/merges/" + ownMergeID, "PUT /api/integration/v0.15/merges/" + ownMergeID,
 		"PUT /api/integration/v0.15/merges/gitlab-b84e2e8ded4f-4242-16",
