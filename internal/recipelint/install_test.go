@@ -1,6 +1,7 @@
 package recipelint
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -49,7 +50,7 @@ func newRelease(t *testing.T) *release {
 printf '%s' "$STUB_TAGS"`)
 	r.stub("cosign", `printf '%s\n' "$@" > "`+r.root+`/cosign-argv"
 if [ -n "${STUB_BLOCKED:-}" ] && [[ " $* " != *" --trusted-root "* ]]; then
-  echo "Error: trusted root is required when using new bundle format" >&2
+  echo "$STUB_BLOCKED" >&2
   exit 1
 fi
 exit ${STUB_COSIGN_EXIT:-0}`)
@@ -135,16 +136,19 @@ func TestInstallWithNoPinTakesTheSignedSumOfTheReleaseAtTheActionsCommit(t *test
 // A runner whose egress blocks Sigstore's host reads as that, not as a release
 // that was tampered with. The step takes the copy of Sigstore's trusted root
 // that the release carries, at the SHA-256 it pins, and cosign checks the same
-// signature against it.
+// signature against it. cosign 3.0 and 3.1 say it in different words.
 func TestInstallWhereCosignCannotReadTheTrustedRoot(t *testing.T) {
 	root := read(t, filepath.Join("..", "..", "scripts", "trusted_root.json"))
 	unread := "costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, "
 	copied := unread + "so it checks the signature with the copy v" + testVersion + " carries, whose SHA-256 this step holds\n"
+	installing := "costroid: installing " + testVersion + ", the release at this action's commit, checked by its signature\n"
 	for name, want := range map[string]struct {
 		root, says string
+		blocked    string
 		env        []string
 	}{
-		"the copy the step pins": {root: root, says: "costroid: installing " + testVersion + ", the release at this action's commit, checked by its signature\n"},
+		"cosign 3.1":             {root: root, says: installing, blocked: "Error: setting trusted material: getting trusted root from TUF for new bundle verification: error getting live trusted root: failed to create TUF client"},
+		"the copy the step pins": {root: root, says: installing},
 		"no copy":                {says: unread + "and v" + testVersion + " carries no copy of it, so the signature on SHA256SUMS of v" + testVersion + " was not checked and nothing was installed: let the job reach that host, or name a mirror\n"},
 		"another root":           {root: "{}", says: "costroid: trusted_root.json from https://github.com/Costroid/costroid/releases/download/v" + testVersion + "/ is not the Sigstore trusted root whose SHA-256 this step holds, so nothing was installed\n"},
 		"a signature cosign refuses against the copy": {root: root, env: []string{"STUB_COSIGN_EXIT=1"},
@@ -155,7 +159,7 @@ func TestInstallWhereCosignCannotReadTheTrustedRoot(t *testing.T) {
 			if want.root != "" {
 				r.serve("trusted_root.json", want.root)
 			}
-			code, output := r.install(append(want.env, "STUB_BLOCKED=1")...)
+			code, output := r.install(append(want.env, "STUB_BLOCKED="+cmp.Or(want.blocked, "Error: trusted root is required when using new bundle format"))...)
 			if !strings.HasSuffix(output, want.says) || strings.Contains(output, copied) != (want.root != "") {
 				t.Errorf("exit %d:\n%s", code, output)
 			}

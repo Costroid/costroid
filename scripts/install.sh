@@ -209,9 +209,10 @@ if [ -n "$mirror" ]; then
   root=$scratch/trusted_root.json
 elif ! signed; then
   # Without Sigstore's trusted root cosign checks nothing, so the release is
-  # not at fault: a network that blocks Sigstore's host reads so.
+  # not at fault: a network that blocks Sigstore's host reads so. cosign 3.0
+  # says the first, and 3.1 the second.
   case $said in
-    *"trusted root is required"*) ;;
+    *"trusted root is required"* | *"getting trusted root from TUF"*) ;;
     *) refused ;;
   esac
   unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
