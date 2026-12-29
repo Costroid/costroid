@@ -358,6 +358,10 @@ not_priced:
     elsewhere: true
     when: tenancy == "host"
     reason: An instance on a Dedicated Host is billed through the host, which aws_ec2_host prices. AWS states the instance's own price as 0.
+  - name: tenancy of the vpc
+    note: true
+    when: 'plan_values("aws_vpc", "instance_tenancy", {"instance_tenancy": "dedicated"}).size() > 0 && configured("subnet_id") && ref_state("subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "unresolved" && tenancy == "default"'
+    reason: The plan holds a VPC of dedicated tenancy, and does not tell whether the instance is in it. The price is that of shared hardware. In that VPC AWS runs Dedicated Instances, which cost more, and bills a fee by the hour for the Region.
   - name: dedicated region fee of an account
     note: true
     when: 'fee_group == "dedicated" && rank_in_region() == 1'

@@ -2,6 +2,7 @@ package estimate
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -221,6 +222,66 @@ func TestShieldCoversAWebACLWhoseEveryResourceItProtects(t *testing.T) {
 			if reason := leftOutOf(resourceOf(t, result, address))["included in shield advanced"]; (reason != "") != c.included {
 				t.Errorf("a protection of %s: %s is included: %v, want %v", name, address, reason != "", c.included)
 			}
+		}
+	}
+}
+
+// TestAVPCThatThePlanDoesNotTellIsNamed prices what runs in a subnet that names
+// its VPC through a local value, as a module does, which a plan does not follow.
+// The price stays that of shared hardware, and a note says what that leaves open
+// where the plan holds a VPC of dedicated tenancy.
+func TestAVPCThatThePlanDoesNotTellIsNamed(t *testing.T) {
+	f := newFixture(t)
+	const (
+		subnet   = `{"references": ["aws_subnet.main.id", "aws_subnet.main"]}`
+		template = `"launch_template": [{"id": {"references": ["aws_launch_template.main.id", "aws_launch_template.main"]}, "version": {}}]`
+		spec     = `{"ami": "ami-0123456789abcdef0", "instance_type": "m7i.large"}`
+	)
+	for _, tc := range []struct {
+		tenancy, vpc string
+		named        bool
+	}{
+		{"dedicated", `{"references": ["local.vpc_id"]}`, true},
+		{"default", `{"references": ["local.vpc_id"]}`, false},
+		{"dedicated", `{"references": ["aws_vpc.main.id", "aws_vpc.main"]}`, false}, // Priced as dedicated.
+	} {
+		result := estimateOf(t, f, planText(
+			planning{"aws_vpc.main", "create", "", `{"instance_tenancy": "` + tc.tenancy + `"}`, `{"id": true}`, `{"instance_tenancy": {}}`},
+			planning{"aws_subnet.main", "create", "", `{"availability_zone": "eu-central-1a"}`, `{"id": true, "vpc_id": true}`, `{"vpc_id": ` + tc.vpc + `}`},
+			planning{"aws_launch_template.main", "create", "", `{"instance_type": "m7i.large"}`, `{"id": true, "latest_version": true}`, `{"instance_type": {}}`},
+			planning{"aws_instance.main", "create", "", `{"instance_type": "m7i.large"}`, `{"id": true, "subnet_id": true, "tenancy": true}`, `{"subnet_id": ` + subnet + `}`},
+			planning{"aws_spot_instance_request.main", "create", "", `{"instance_type": "m7i.large"}`, `{"id": true, "subnet_id": true, "tenancy": true}`, `{"subnet_id": ` + subnet + `}`},
+			planning{"aws_autoscaling_group.main", "create", "", `{"min_size": 1, "max_size": 1, "launch_template": [{"version": "$Latest"}]}`,
+				`{"id": true, "vpc_zone_identifier": true, "launch_template": [{"id": true}]}`, `{"vpc_zone_identifier": ` + subnet + `, ` + template + `}`},
+			planning{"aws_ec2_fleet.main", "create", "", `{"launch_template_config": [{"launch_template_specification": [{"version": "1"}], "override": [{}]}], "target_capacity_specification": [{"default_target_capacity_type": "on-demand", "total_target_capacity": 1}]}`,
+				`{"id": true, "launch_template_config": [{"launch_template_specification": [{"launch_template_id": true}], "override": [{"subnet_id": true}]}]}`,
+				`{"launch_template_config": [{"launch_template_specification": [{"launch_template_id": {"references": ["aws_launch_template.main.id", "aws_launch_template.main"]}}], "override": [{"subnet_id": ` + subnet + `}]}]}`},
+			planning{"aws_spot_fleet_request.main", "create", "", `{"target_capacity": 1, "launch_specification": [` + spec + `]}`, `{"id": true, "launch_specification": [{"subnet_id": true}]}`,
+				`{"launch_specification": [{"subnet_id": ` + subnet + `}]}`},
+		), &usage.File{})
+		for _, address := range []string{"aws_instance.main", "aws_spot_instance_request.main", "aws_autoscaling_group.main", "aws_ec2_fleet.main", "aws_spot_fleet_request.main"} {
+			if reason := leftOutOf(resourceOf(t, result, address))["tenancy of the vpc"]; (reason != "") != tc.named {
+				t.Errorf("a VPC of tenancy %s, named by %s: %s says %q, want a note: %v", tc.tenancy, tc.vpc, address, reason, tc.named)
+			}
+		}
+	}
+}
+
+// TestASpotFleetOfSeveralTenanciesSaysSo prices fleets on shared hardware whose
+// specifications differ, also where one of them states no tenancy.
+func TestASpotFleetOfSeveralTenanciesSaysSo(t *testing.T) {
+	f := newFixture(t)
+	for tenancies, named := range map[string]bool{
+		`"dedicated" "default"`: true, `"dedicated" null`: true, `null "dedicated"`: true,
+		`"default" null`: false, `null null`: false, `"dedicated" "dedicated"`: false,
+	} {
+		one, other, _ := strings.Cut(tenancies, " ")
+		spec := func(tenancy string) string {
+			return `{"ami": "ami-0123456789abcdef0", "instance_type": "m7i.large", "placement_tenancy": ` + tenancy + `}`
+		}
+		result := estimateOf(t, f, planText(planning{"aws_spot_fleet_request.main", "create", "", `{"target_capacity": 1, "launch_specification": [` + spec(one) + `, ` + spec(other) + `]}`, "", ""}), &usage.File{})
+		if reason := leftOutOf(resourceOf(t, result, "aws_spot_fleet_request.main"))["tenancies of the fleet"]; (reason != "") != named {
+			t.Errorf("%s: the fleet says %q, want a note: %v", tenancies, reason, named)
 		}
 	}
 }
