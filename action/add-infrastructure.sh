@@ -179,8 +179,10 @@ estimate() {
   fi
   [[ $directory == false && $redacted == false ]] || json=$COSTROID_INFRASTRUCTURE_PLAN
   # The .tf files are beside the plan, and its JSON is in the temp directory.
-  COSTROID_PLAN_DIRECTORY=$(dirname -- "$COSTROID_INFRASTRUCTURE_PLAN")
-  export COSTROID_PLAN_DIRECTORY
+  if [[ -n ${COSTROID_INFRASTRUCTURE_PLAN:-} ]]; then
+    COSTROID_PLAN_DIRECTORY=$(dirname -- "$COSTROID_INFRASTRUCTURE_PLAN")
+    export COSTROID_PLAN_DIRECTORY
+  fi
   if [[ $prices == build && -e $json ]]; then
     if [[ -z ${COSTROID_PRICES_KEY:-} ]]; then
       # Nothing needs a price: no resource is one a mapping prices, or a

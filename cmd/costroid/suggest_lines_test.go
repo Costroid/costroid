@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
 )
@@ -115,10 +116,10 @@ const (
 // setting is on the line that writes it, the same run and a newer push add no
 // second one, and neither does a comment a person deleted.
 func TestASuggestionStandsOnItsLineOnce(t *testing.T) {
-	page, err := os.ReadFile("../../docs/infrastructure.md")
-	if err != nil {
-		t.Fatal(err)
-	}
+	page := docstest.Place{Page: "docs/suggestions.md", Heading: "Accept a cheaper setting on its line", Language: "markdown"}
+	says := docstest.At(t, repositoryRoot, page)[0]
+	page.Language = "hcl"
+	writes := docstest.At(t, repositoryRoot, page)[0]
 	job := newSuggestionJob(t)
 	job.estimate()
 	job.push(headCommit)
@@ -127,7 +128,7 @@ func TestASuggestionStandsOnItsLineOnce(t *testing.T) {
 	if posted.Path != "infra/main.tf" || posted.Line != 3 || posted.StartLine != 0 {
 		t.Errorf("it stands on %s, lines %d to %d", posted.Path, posted.StartLine, posted.Line)
 	}
-	if _, shown, _ := strings.Cut(posted.Body, "\n"); !strings.Contains(string(page), "````markdown\n"+shown+"````\n") {
+	if _, shown, _ := strings.Cut(posted.Body, "\n"); shown != says+"\n\n```suggestion\n"+writes+"\n```\n" {
 		t.Errorf("the page does not show it:\n%s", shown)
 	}
 	if review := job.stub.Reviews[0]; review.State != "COMMENTED" || !strings.Contains(review.Body, "Costroid has a suggestion for a setting that costs less. Accept it or leave it") {

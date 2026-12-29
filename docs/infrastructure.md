@@ -13,7 +13,7 @@
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [Say what a Kubernetes change asks for](#say-what-a-kubernetes-change-asks-for) puts the CPU and the memory that a change to a Helm chart, an overlay or a manifest asks for in the comment. It prices [the volumes, the load balancers and the pods that are billed apart from nodes](#price-what-is-billed-apart-from-the-nodes), and says [what the room on the nodes is worth](#say-what-the-room-is-worth).
 - [Price a change before the pull request](agents.md#price-a-change-before-the-pull-request) lets a coding agent ask for the estimate and the verdict while it works.
-- [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes.
+- [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes, and GitHub can show it as [a suggestion on its line](suggestions.md).
 - [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state.
 - [What it prices](priced-resources.md) lists each resource type and what is left out of it.
 - [The usage file](usage-file.md) states what a plan cannot, such as the gigabytes a gateway carries.
@@ -2552,45 +2552,6 @@ Before you add one:
 - **Policies.** Requests then come from private addresses. A bucket policy or an IAM policy that lets a caller in by `aws:SourceIp` refuses them, so let the endpoint in by `aws:SourceVpce` first.
 - **Open connections.** AWS says that adding an endpoint breaks the connections that are open to the service. The comment says so for a gateway that already runs.
 
-### Accept one on the line
-
-On GitHub, a report can also put a cheaper setting on the changed line, as a suggestion that a person with write access commits with a press. It is off until `costroid.yml` on the base branch asks for it:
-
-```yaml
-comment:
-  suggestions: true
-```
-
-The suggestion holds the lines as they would read, in the form of `terraform fmt` where the file is in it already:
-
-````markdown
-`type` set to `gp3`, `iops` to `3600` and `throughput` to `250` costs USD 16.1171875 a month less at list price. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)). The volume can stay in use. On an instance type of a previous generation AWS can need the instance stopped or the volume detached.
-
-```suggestion
-  type              = "gp3"
-  iops              = 3600
-  throughput        = 250
-```
-````
-
-**It can hold a merge back.** Where a branch protection rule or a ruleset asks for resolved conversations, an open suggestion counts as one. Accept it or resolve it, and the merge is free again. The check's verdict never reads it.
-
-Costroid suggests `gp2` to `gp3` alone, for an `aws_ebs_volume` and for the root volume of an `aws_instance`, because that change leaves nothing to look at first. A suggestion is made only for a setting that the comment names, and only where one change of the file is the whole of it. There is none in these cases:
-
-- The block is in a module, which other configurations can use too.
-- The value is not written as plain text: it comes from a variable, a local value or a condition, or a `dynamic` block makes it.
-- The block makes several resources with `count` or `for_each`, and not all of them would take the same settings.
-- `ignore_changes` names the setting, or another expression of the directory reads it.
-- The directory holds a file in JSON, a `.tofu` file or an override file, any of which can change the block from elsewhere.
-- The line is outside what the pull request shows, or its file is not the same at the pull request's newest commit as in the plan. That is so when the base branch changed the file since.
-- The plan is of another workspace too, and the two do not take the same settings.
-- The plan has no `.tf` files beside it. The action looks for them in the directory of `infrastructure-plan`, so give it the saved plan or its JSON where Terraform wrote it. A step that runs `costroid infra estimate` on a plan's JSON elsewhere names the directory in `COSTROID_PLAN_DIRECTORY`. A directory of plans, as Terragrunt writes one, gets no suggestions.
-- The pull request comes from a fork, or the comment withholds amounts.
-
-A file that says at its top that a program generated it gets none either. A generated file that does not say so gets one, and the program undoes the change the next time it writes the file. Leave its resources out by address, [as below](#leave-one-out).
-
-One pull request gets three suggestions at most, and those of one report come in one review. The same setting is never suggested twice, also after somebody resolved or deleted the comment. When a later push changes the size, the report writes the new values into the comment that is there. When the setting is changed or the suggestion no longer fits, the comment says that Costroid took it back.
-
 ### Leave one out
 
 `comment.cheaper_settings` in `costroid.yml` turns them off, all or by address:
@@ -2603,7 +2564,7 @@ comment:
       - module.legacy.*
 ```
 
-An address without an index, such as `aws_ebs_volume.data`, stands for every instance of the resource. A `*` at the end takes every address that starts with the text before it. `cheaper_settings: false` turns off every offer. The machine block counts what is left out. The same setting turns off the charges a free endpoint would keep away, and nothing counts those. What is left out here gets no suggestion.
+An address without an index, such as `aws_ebs_volume.data`, stands for every instance of the resource. A `*` at the end takes every address that starts with the text before it. `cheaper_settings: false` turns off every offer. The machine block counts what is left out. The same setting turns off the charges a free endpoint would keep away, and nothing counts those. What is left out here gets no [suggestion on its line](suggestions.md).
 
 ## Savings opportunities
 

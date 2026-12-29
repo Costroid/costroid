@@ -136,7 +136,8 @@ var documentedBlocks = map[place]held{
 	{"docs/agents.md", "Avoidable charges", "json"}:                                 {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Data that a free endpoint carries", "markdown"}:     {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Cheaper settings", "markdown"}:                      {test: thisTest, in: "internal/comment"},
-	{"docs/infrastructure.md", "Accept one on the line", "markdown"}:                {test: "TestASuggestionStandsOnItsLineOnce", in: thisPackage},
+	{"docs/suggestions.md", "Accept a cheaper setting on its line", "markdown"}:     {test: "TestASuggestionStandsOnItsLineOnce", in: thisPackage},
+	{"docs/suggestions.md", "Accept a cheaper setting on its line", "hcl"}:          {test: "TestASuggestionStandsOnItsLineOnce", in: thisPackage},
 	{"docs/infrastructure.md", "Before you take one", "markdown"}:                   {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Cheaper settings", "json"}:                                  {test: thisTest, in: "internal/comment"},
 

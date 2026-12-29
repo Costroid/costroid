@@ -24,6 +24,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`priced-resources.md`](priced-resources.md): each resource type of AWS, Azure and Google Cloud that the estimate prices, and what it leaves out.
 - [`usage-file.md`](usage-file.md): state what a plan cannot, such as the gigabytes a gateway carries, with every key the file takes.
 - [`savings.md`](savings.md): find what would cost less in the infrastructure that already runs, from its Terraform state.
+- [`suggestions.md`](suggestions.md): accept a cheaper setting on the changed line of a pull request.
 - [`receipt.md`](receipt.md): show your own Claude Code sessions on the pull request, apart from the run's cost.
 - [`sessions.md`](sessions.md): add up what your own Claude Code and Codex sessions cost, by week, model and branch.
 - [`configuration.md`](configuration.md): the keys of `costroid.yml`.
