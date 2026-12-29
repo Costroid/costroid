@@ -62,6 +62,10 @@ func (l *memoryLedger) PullRequest(context.Context, store.TenantID, store.Repo, 
 	return nil, nil
 }
 
+func (l *memoryLedger) PullRequestsSpend(context.Context, store.TenantID, store.Repo, time.Time, time.Time) (store.PullRequestsSpend, error) {
+	return store.PullRequestsSpend{}, nil
+}
+
 // Attest keeps an attestation by the store's rules: the same one again, from
 // any attempt of the attesting run that sent it, changes nothing, another
 // from that attesting run in any attempt is ErrAttestingRunUsed, and another

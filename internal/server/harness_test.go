@@ -214,6 +214,10 @@ func (m *memoryLedger) PullRequest(context.Context, store.TenantID, store.Repo, 
 	return nil, nil
 }
 
+func (m *memoryLedger) PullRequestsSpend(context.Context, store.TenantID, store.Repo, time.Time, time.Time) (store.PullRequestsSpend, error) {
+	return store.PullRequestsSpend{}, nil
+}
+
 // world is a service, its stub issuer and its tokens.
 type world struct {
 	t      testing.TB

@@ -99,6 +99,8 @@ Over the budget the rule warns during the warn-only period, then fails, and it k
 
 Any job of the repository that may write check runs can post one named `costroid`, or change one, so the total is unverified, as the pull request's is. It can show the month over its budget, never within it.
 
+`costroid serve` answers the same rule from its own ledger, and there it can pass: [`docs/serve.md`](serve.md#the-month-to-date) says when. The report never asks it.
+
 ### A month that is not read whole
 
 A total that leaves something out can only read low. If it is over the budget all the same, the rule warns or fails. If it is not, the rule concludes `unproven` with reason `month_in_part`, and the comment says so. That happens when a check run of the month cannot be read, has not completed or states no `rows_sha256`, when GitHub does not answer for a part within 20 seconds, when more than 1,000 pull requests changed since the month was last kept, or when no month was kept yet and a pull request has more than 250 commits. A warning in the job's log says what GitHub did not answer.
@@ -395,7 +397,7 @@ A cost rule whose failures reviewers approve more than one time in five warns wh
 - **What it does.** The rule's `fail` becomes `warn`. Its reason stays its own, such as `over_limit`, and `demoted` beside it states `approved`, `failing` and `until`. The check concludes `neutral`, or `failure` when another rule fails. A demoted rule never concludes `success`.
 - **How long.** 30 days from the verdict that first crossed the threshold. That time is kept once, so the demotion neither ends early nor moves as the window rolls.
 - **Re-arming.** At the end of the 30 days; at once when the rule's limit changes on the base branch, because the record is of that limit; and at once under `auto_demote: false`. After a re-arm the window starts empty, so 10 new failing pull requests come before another demotion.
-- **Which rules.** `run_budget`, `run_cost_threshold`, `run_increase`, `run_increase_percent`, `run_p95` and `pr_budget` can be demoted. Never `model_allowlist`, `customer_pack` or a rule of the repository's own pack. Demotion runs on Costroid's own results before the pack's are joined, so a pack's failure is never demoted.
+- **Which rules.** `run_budget`, `run_cost_threshold`, `run_increase`, `run_increase_percent`, `run_p95` and `pr_budget` can be demoted. Never `monthly_budget`, which fails on what every pull request spent, nor `model_allowlist`, `customer_pack` or a rule of the repository's own pack. Demotion runs on Costroid's own results before the pack's are joined, so a pack's failure is never demoted.
 - **Which rules are demoted in practice.** A rule is demoted only where it fails at `serve`, and of the six only `pr_budget` can fail there. `serve`'s answer covers a pull request, not one run, so it concludes each of the five run rules `unproven` with reason `no_run_rows`, whatever stands behind the spend, the gateway's attested count included: none of them fails, is recorded or is demoted. `pr_budget` fails at `serve` on the agent's own counts when they show the pull request over its budget, and on the gateway's attested count when that count does, since the rule is held to the larger of the rows' USD list cost and the count. It passes only on the gateway's attested count or a provider's report.
 
 Demotion is on unless the base branch turns it off. The key is read at the base, as every setting is, so a pull request cannot turn it on for itself:

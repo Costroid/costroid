@@ -38,6 +38,9 @@ type Ledger interface {
 	// leaving out what another repository's id stated; under an ingest key,
 	// its name alone.
 	PullRequest(ctx context.Context, tenant store.TenantID, repo store.Repo, pr string) ([]store.Line, error)
+	// PullRequestsSpend reads what the rows of every pull request of the
+	// repository cost from from, until until.
+	PullRequestsSpend(ctx context.Context, tenant store.TenantID, repo store.Repo, from, until time.Time) (store.PullRequestsSpend, error)
 	Attest(ctx context.Context, tenant store.TenantID, minted store.MintedCredential) error
 	MintedCredentials(ctx context.Context, tenant store.TenantID, keys []string) (map[string]store.MintedCredential, error)
 }

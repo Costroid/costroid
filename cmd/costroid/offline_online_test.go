@@ -524,6 +524,10 @@ func (l pullLedger) Ingest(context.Context, store.TenantID, store.Batch) (store.
 	return store.Receipt{}, errReadOnly
 }
 
+func (l pullLedger) PullRequestsSpend(context.Context, store.TenantID, store.Repo, time.Time, time.Time) (store.PullRequestsSpend, error) {
+	return store.PullRequestsSpend{Lines: l.lines}, nil
+}
+
 func (l pullLedger) PullRequest(_ context.Context, _ store.TenantID, repo store.Repo, pr string) ([]store.Line, error) {
 	if repo.Name != "github.com/example/widgets" || pr != "7" {
 		return nil, nil

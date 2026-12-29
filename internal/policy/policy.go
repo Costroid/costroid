@@ -498,6 +498,46 @@ type LedgerRequest struct {
 	// is recorded in it, and a rule it demotes warns. Nil records nothing and
 	// demotes nothing.
 	Record OverrideLedger
+	// Month is the month to date over the repository's pull requests. Nil,
+	// the monthly budget has none to read.
+	Month *LedgerMonth
+}
+
+// LedgerMonth is what the rows of the repository's pull requests cost in the
+// calendar month, in UTC, that holds the request's At. Its fields read as
+// LedgerRequest's of one pull request do.
+type LedgerMonth struct {
+	Lines       []LedgerLine
+	Evidence    Evidence
+	MeasuredUSD decimal.Decimal
+}
+
+// month is the ledger's month as the pack reads it: the larger of the rows'
+// USD list cost and the gateway's count, and what keeps it from passing.
+func (m *LedgerMonth) month() *Month {
+	if m == nil {
+		return nil
+	}
+	usage := ledgerUsage(m.Lines)
+	usd, _ := usage.usd()
+	if m.MeasuredUSD.Cmp(usd) > 0 {
+		usd = m.MeasuredUSD
+	}
+	return &Month{
+		USD:           usd,
+		OtherCurrency: slices.ContainsFunc(usage.Currencies, func(entry CurrencyUsage) bool { return entry.Currency != "USD" }),
+		Trust:         verifiedLines(m.Lines),
+		Unattributed:  slices.ContainsFunc(m.Lines, func(line LedgerLine) bool { return !line.Attributed }),
+		Unmeasured:    m.Evidence != GatewayMeasured && m.Evidence != Reconciled,
+	}
+}
+
+// verifiedLines is token-verified only when every line is, and there is one.
+func verifiedLines(lines []LedgerLine) Trust {
+	if len(lines) == 0 || slices.ContainsFunc(lines, func(line LedgerLine) bool { return !line.Verified }) {
+		return Unverified
+	}
+	return TokenVerified
 }
 
 // EvaluateLedger runs the default pack over a pull request's rows in a ledger.
@@ -510,10 +550,7 @@ type LedgerRequest struct {
 // rows conclude unproven.
 func EvaluateLedger(ctx context.Context, request LedgerRequest) (Verdict, error) {
 	usage := ledgerUsage(request.Lines)
-	trust := Unverified
-	if len(request.Lines) > 0 && !slices.ContainsFunc(request.Lines, func(line LedgerLine) bool { return !line.Verified }) {
-		trust = TokenVerified
-	}
+	trust := verifiedLines(request.Lines)
 	rowsUSD, _ := usage.usd()
 	lifetime := &Lifetime{Trust: trust, OtherCurrency: slices.ContainsFunc(usage.Currencies, func(entry CurrencyUsage) bool {
 		return entry.Currency != "USD"
@@ -528,6 +565,7 @@ func EvaluateLedger(ctx context.Context, request LedgerRequest) (Verdict, error)
 		Start:                request.Start,
 		At:                   request.At,
 		Lifetime:             lifetime,
+		Month:                request.Month.month(),
 		MeasuredPullRequests: request.MeasuredPullRequests,
 		Evidence:             request.Evidence,
 		Pack:                 request.Pack,

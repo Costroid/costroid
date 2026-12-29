@@ -157,6 +157,40 @@ func (m *spendLedger) GatewaySpend(_ context.Context, tenant store.TenantID, rep
 	return rows, usd, nil
 }
 
+// PullRequestsSpend holds the store's rule over every pull request. Nothing in
+// memory states when a key was attested, so each counts as of the span.
+func (m *spendLedger) PullRequestsSpend(ctx context.Context, tenant store.TenantID, repo store.Repo, from, until time.Time) (store.PullRequestsSpend, error) {
+	in := spendLedger{memoryLedger: newMemoryLedger(), spend: m.spend}
+	in.minted, in.rows[tenant] = m.minted, map[string][]store.Record{}
+	pulls := map[string]bool{}
+	for id, statements := range m.rows[tenant] {
+		for _, statement := range statements {
+			began, err := time.Parse(time.RFC3339, statement.Row.ChargePeriodStart)
+			if err != nil {
+				return store.PullRequestsSpend{}, err
+			}
+			if !began.Before(from) && began.Before(until) {
+				in.rows[tenant][id] = append(in.rows[tenant][id], statement)
+				pulls[statement.Row.Tags[store.TagPR]] = true
+			}
+		}
+	}
+	delete(pulls, "")
+	var spend store.PullRequestsSpend
+	for pr := range pulls {
+		lines, err := in.PullRequest(ctx, tenant, repo, pr)
+		if err != nil {
+			return store.PullRequestsSpend{}, err
+		}
+		rows, usd, err := in.GatewaySpend(ctx, tenant, repo, pr)
+		if err != nil {
+			return store.PullRequestsSpend{}, err
+		}
+		spend.Lines, spend.GatewayRows, spend.GatewayUSD = append(spend.Lines, lines...), spend.GatewayRows+rows, spend.GatewayUSD.Add(usd)
+	}
+	return spend, nil
+}
+
 // spendWorld is a memory world that answers the per-PR lines from its rows.
 // Its store keeps the gateway's spend when keeps is true.
 func spendWorld(t *testing.T, keeps bool) *world {
