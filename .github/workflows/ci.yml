@@ -70,7 +70,7 @@ jobs:
           echo "The parts ended with: $RESULT"
           [ "$RESULT" = success ]
 
-  # The tests take about 50 minutes of one machine under the race detector, so
+  # The tests take about 40 minutes of one machine under the race detector, so
   # eight machines share them. testparts deals out the tests of the two long
   # packages and the names of the others, and fails when a test of its part did
   # not run. The tests of the command and those of the comment run one after
@@ -123,7 +123,7 @@ jobs:
           [ "$RESULT" = success ]
 
   # A price shard must be the same bytes on every architecture. The check-part
-  # jobs run these tests on amd64; this job runs it on arm64. Both
+  # jobs run these tests on amd64; this job runs them on arm64. Both
   # hold the shards to the same kept hashes.
   price-shards-arm64:
     runs-on: ubuntu-24.04-arm
