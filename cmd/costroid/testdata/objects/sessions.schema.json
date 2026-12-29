@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid/main/cmd/costroid/testdata/objects/sessions.schema.json",
+  "title": "What costroid sessions --json prints, version 0.1",
+  "description": "What the Claude Code and Codex sessions of one machine cost at list prices over a number of days. A request counts once. Each breakdown holds the priced requests, so the amounts and the requests of its rows come to the whole. A session in several rows counts in each. It holds no prompt, no answer and no contents of a file, and the name of a branch, a directory or a file only where --names asked for them.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "costroid.sessions/0.1"
+    },
+    "currency": {
+      "description": "The currency of every amount.",
+      "const": "USD"
+    },
+    "cost_basis": {
+      "description": "Every amount is the list price of the tokens. A subscription bills its own price in place of it.",
+      "const": "list-equivalent"
+    },
+    "catalog": {
+      "description": "The version of the catalog the prices are of.",
+      "type": "string",
+      "minLength": 1
+    },
+    "time_zone": {
+      "description": "The machine's time zone, which the days and weeks are in: a name of the IANA database, or the distance from UTC where the machine states none.",
+      "type": "string",
+      "minLength": 1
+    },
+    "since": {
+      "description": "The first day read.",
+      "$ref": "#/$defs/day"
+    },
+    "until": {
+      "description": "The last day read.",
+      "$ref": "#/$defs/day"
+    },
+    "agents": {
+      "description": "One entry per agent with a priced request, the dearest first.",
+      "type": "array",
+      "items": {
+        "description": "What an agent's sessions cost.",
+        "type": "object",
+        "properties": {
+          "agent": {
+            "enum": [
+              "claude-code",
+              "codex"
+            ]
+          },
+          "covered_by_plan": {
+            "description": "True where the person said that a subscription covered the agent's sessions. Null where nobody did, because costroid does not know.",
+            "enum": [
+              true,
+              null
+            ]
+          },
+          "list_cost": {
+            "$ref": "#/$defs/amount"
+          },
+          "sessions": {
+            "$ref": "#/$defs/count"
+          },
+          "requests": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "required": [
+          "agent",
+          "covered_by_plan",
+          "list_cost",
+          "sessions",
+          "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "list_cost": {
+      "description": "What every priced request comes to.",
+      "$ref": "#/$defs/amount"
+    },
+    "sessions": {
+      "description": "The sessions with a priced request. A subagent's requests are its session's.",
+      "$ref": "#/$defs/count"
+    },
+    "requests": {
+      "description": "The priced requests.",
+      "$ref": "#/$defs/count"
+    },
+    "weeks": {
+      "description": "One entry per week, Monday to Sunday, from that of the first priced request to that of the last day read. Absent where --by asked for another group.",
+      "type": "array",
+      "items": {
+        "description": "What a week's requests cost. The first and the last week end at the days read.",
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/day"
+          },
+          "to": {
+            "$ref": "#/$defs/day"
+          },
+          "list_cost": {
+            "$ref": "#/$defs/amount"
+          },
+          "sessions": {
+            "$ref": "#/$defs/count"
+          },
+          "requests": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "list_cost",
+          "sessions",
+          "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "models": {
+      "description": "One entry per model, the dearest first. Absent where --by asked for another group.",
+      "type": "array",
+      "items": {
+        "description": "What a model's requests cost.",
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "list_cost": {
+            "$ref": "#/$defs/amount"
+          },
+          "sessions": {
+            "$ref": "#/$defs/count"
+          },
+          "requests": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "required": [
+          "model",
+          "list_cost",
+          "sessions",
+          "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "branches": {
+      "description": "One entry per branch of a repository, and per repository or directory with no branch, the dearest first. Absent where --by asked for another group.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/place"
+      }
+    },
+    "repositories": {
+      "description": "One entry per repository, and per directory in none, the dearest first. Absent where --by asked for another group.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/place",
+        "not": {
+          "required": [
+            "branch"
+          ]
+        }
+      }
+    },
+    "unpriced": {
+      "description": "The models the catalog states no price of its own for, with the tokens that are in no amount.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "price_ended_on": {
+            "description": "The first day the catalog's price for the model no longer held. Null where it never had one.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/day"
+              }
+            ]
+          },
+          "nearest_priced_model": {
+            "description": "The nearest version of the model that has a price. Null where there is none.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "requests": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tokens": {
+            "type": "object",
+            "properties": {
+              "input_uncached": {
+                "$ref": "#/$defs/tokens"
+              },
+              "cache_read": {
+                "$ref": "#/$defs/tokens"
+              },
+              "cache_write_5m": {
+                "$ref": "#/$defs/tokens"
+              },
+              "cache_write_30m": {
+                "$ref": "#/$defs/tokens"
+              },
+              "cache_write_1h": {
+                "$ref": "#/$defs/tokens"
+              },
+              "output": {
+                "$ref": "#/$defs/tokens"
+              }
+            },
+            "required": [
+              "input_uncached",
+              "cache_read",
+              "cache_write_5m",
+              "cache_write_30m",
+              "cache_write_1h",
+              "output"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "model",
+          "price_ended_on",
+          "nearest_priced_model",
+          "requests",
+          "tokens"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "left_out": {
+      "description": "What else is in no amount.",
+      "type": "object",
+      "properties": {
+        "unread_files": {
+          "description": "The files this release cannot read. The session of each is left out whole.",
+          "$ref": "#/$defs/count"
+        },
+        "unread_paths": {
+          "description": "Their paths, with --names.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "requests_without_time": {
+          "description": "The requests that state no time, or one after today.",
+          "$ref": "#/$defs/count"
+        },
+        "answers_without_request_id": {
+          "description": "The answers of Claude Code whose line names no request, as behind a gateway that passes no request-id header on.",
+          "$ref": "#/$defs/count"
+        },
+        "sessions_with_unseen_reviews": {
+          "description": "The Codex sessions in which an approval reviewer answered and may have made requests that no file records.",
+          "$ref": "#/$defs/count"
+        },
+        "web_searches_without_price": {
+          "description": "The web searches of priced requests that the catalog states no price for.",
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "unread_files",
+        "requests_without_time",
+        "answers_without_request_id",
+        "sessions_with_unseen_reviews",
+        "web_searches_without_price"
+      ],
+      "additionalProperties": false
+    },
+    "claude_code_cleaning": {
+      "description": "Null where Claude Code keeps every session of the days read, or wrote none. Else how many days after its last use it deletes a session, and the day from which on none can be missing.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "missing_before": {
+              "$ref": "#/$defs/day"
+            }
+          },
+          "required": [
+            "days",
+            "missing_before"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "currency",
+    "cost_basis",
+    "catalog",
+    "time_zone",
+    "since",
+    "until",
+    "agents",
+    "list_cost",
+    "sessions",
+    "requests",
+    "unpriced",
+    "left_out",
+    "claude_code_cleaning"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "amount": {
+      "description": "An exact amount, as decimal text.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$"
+    },
+    "tokens": {
+      "description": "A count of tokens, as text.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "day": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "place": {
+      "description": "What the requests made in one place cost. It names the place only with --names: the repository's root or a directory in none, and the branch where a file stated one.",
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "list_cost": {
+          "$ref": "#/$defs/amount"
+        },
+        "sessions": {
+          "$ref": "#/$defs/count"
+        },
+        "requests": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "list_cost",
+        "sessions",
+        "requests"
+      ],
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "repository",
+          "directory"
+        ]
+      }
+    }
+  }
+}

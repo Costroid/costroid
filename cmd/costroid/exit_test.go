@@ -84,6 +84,13 @@ var wrongLines = map[string]map[string]any{
 		leftOut:     "receipt needs no argument",
 		oneTooMany:  []string{"receipt", "extra"},
 	},
+	"sessions": {
+		unknownFlag: []string{"sessions", "--frob"},
+		flagAlone:   []string{"sessions", "--since"},
+		wrongForm:   []string{"sessions", "--by", "day"},
+		leftOut:     "sessions needs no argument",
+		oneTooMany:  []string{"sessions", "extra"},
+	},
 	"validate": {
 		unknownFlag: []string{"validate", "--frob"},
 		flagAlone:   "its one flag takes no value",

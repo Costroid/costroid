@@ -759,6 +759,19 @@ The check's title, the first line of the comment and the first line of the job s
 | `costroid: receipts are off in this clone, and the comments posted stay until you delete them` | The addresses on standard output are the comments left | Delete them on GitHub, if you want them gone |
 | `costroid: the comments could not be listed: <why>. Each opens with <marker> on a pull request of yours in <repository>` | Receipts are off, and `gh` could not list the comments left | Look for them on your pull requests |
 
+## Adding up past sessions
+
+`costroid sessions` prints what the sessions of this machine cost on standard output, and these lines on standard error. [`docs/sessions.md`](sessions.md) says what it reads and what it counts.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: warning: left out the session of <count> <file or files> this release cannot read: <files>` | A line of the file is not one this release can read. It can hold a cost, so the whole session is in no amount. Of more than ten files the line names ten | Install the newest release. A file that a crash cut in the middle of a line stays left out |
+| `costroid: warning: left out <count> <request or requests> with no time, or with one after today` | Such a request is of no day, so it is in no amount. A clock that was wrong writes a time after today | None |
+| `costroid: warning: left out <count> <answer or answers> of Claude Code whose line names no request, as behind a gateway that passes no request-id header on` | Claude Code names a request by the `request-id` header of the answer. Without it, nothing tells one request from another, and none is counted. The sessions cost more than the output says | Have the gateway pass the header on. The answers written before stay left out |
+| `costroid: warning: Codex's reviewer answered approval requests in <count> <session or sessions>, and that version of Codex writes no record of a review that starts while another runs: such a review is not counted` | Codex ran a reviewer of its own in those sessions, and a review beside another leaves no file. The sessions can cost more than the output says | Use Codex 0.180.0 or later, which names each review |
+| `costroid: no session of Claude Code or Codex on this machine <days>` | No file holds a request made in those days. The lines under it name the directories it looked in. It exits 125 | Ask for earlier days with `--since`, or set `CLAUDE_CONFIG_DIR` or `CODEX_HOME` to where the agent writes its files |
+| `costroid: sessions refused: this is a CI job` | `CI`, `GITHUB_ACTIONS`, `GITLAB_CI` or `TF_BUILD` is set. The lines under it read `It reads the sessions of a developer's own machine, and a CI run's rows already hold its sessions.` and `Run costroid sessions on your machine.` It exits 125 | Run it on your own machine |
+
 ## costroid.yml
 
 `costroid report` names each key it does not read. None of these stops the job.

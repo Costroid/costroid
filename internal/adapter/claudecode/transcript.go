@@ -27,8 +27,11 @@ type sessionEnvelope struct {
 	ID          json.RawMessage `json:"id"`
 	RequestID   json.RawMessage `json:"requestId"`
 	RequestRef  json.RawMessage `json:"requestRef"`
-	Timestamp   json.RawMessage `json:"timestamp"`
-	Message     json.RawMessage `json:"message"`
+	// RequestSessionID is on a line a session copied from the one it began as
+	// a fork of, and names the session that made the request.
+	RequestSessionID json.RawMessage `json:"requestSessionId"`
+	Timestamp        json.RawMessage `json:"timestamp"`
+	Message          json.RawMessage `json:"message"`
 }
 
 // sessionLine is what a session file line states about itself. A field that
@@ -43,6 +46,8 @@ type sessionLine struct {
 	version    string
 	id         string
 	requestRef string
+	// copied says that another session made the request the line answers.
+	copied bool
 	// requestID is kept raw, so a value that is not text is told from none.
 	requestID json.RawMessage
 	// at is zero when the line states no time that reads as RFC 3339.
@@ -76,6 +81,9 @@ func parseSessionLine(raw []byte) (sessionLine, bool) {
 		requestRef: text(envelope.RequestRef),
 		requestID:  envelope.RequestID,
 		message:    envelope.Message,
+	}
+	if maker := text(envelope.RequestSessionID); maker != "" {
+		line.copied = maker != line.sessionID
 	}
 	if at, err := time.Parse(time.RFC3339Nano, text(envelope.Timestamp)); err == nil {
 		line.at = at
@@ -196,11 +204,18 @@ type requestBuilder struct {
 	// places are where each request was made, as the first line of its
 	// response recorded it.
 	places map[string]place
+	// unnamed are the answers of a model that name no request, by the
+	// message's id with its time. Claude Code writes them so where the
+	// provider's address sends no request-id header, and none is counted.
+	unnamed map[string]time.Time
 }
 
-// place is the working directory and the git branch a line recorded.
+// place is the working directory and the git branch a line recorded, and
+// whether the line is a copy of another session's. A copy names the branch of
+// the session that holds it.
 type place struct {
 	dir, branch string
+	copied      bool
 }
 
 func newRequestBuilder(unsplit focus.TokenClass) *requestBuilder {
@@ -210,6 +225,7 @@ func newRequestBuilder(unsplit focus.TokenClass) *requestBuilder {
 		startedAt: map[string]time.Time{},
 		refs:      map[string]string{},
 		places:    map[string]place{},
+		unnamed:   map[string]time.Time{},
 	}
 }
 
@@ -267,8 +283,12 @@ func (b *requestBuilder) add(line sessionLine, previous time.Time, facts *fileFa
 		b.startedAt[line.id] = line.at
 	case "assistant":
 		id, err := responseID(line.requestID)
-		if err != nil || id == "" {
+		if err != nil {
 			return err
+		}
+		if id == "" {
+			b.addUnnamed(line)
+			return nil
 		}
 		if line.at.IsZero() {
 			line.at = previous
@@ -279,6 +299,18 @@ func (b *requestBuilder) add(line sessionLine, previous time.Time, facts *fileFa
 		}
 	}
 	return nil
+}
+
+// addUnnamed notes an answer that names no request, where a model gave it. A
+// message Claude Code writes itself names a model of its own.
+func (b *requestBuilder) addUnnamed(line sessionLine) {
+	var message struct {
+		ID    string `json:"id"`
+		Model string `json:"model"`
+	}
+	if json.Unmarshal(line.message, &message) == nil && message.ID != "" && message.Model != "" && message.Model != syntheticModel {
+		b.unnamed[message.ID] = line.at
+	}
 }
 
 // responseID is the request an assistant line answers. Empty means the line
@@ -314,7 +346,7 @@ func (b *requestBuilder) addResponse(id string, line sessionLine) error {
 		request = &adapter.Request{ID: id, Provider: provider, ModeNamed: true, Grain: adapter.PerRequest}
 		b.byID[id] = request
 		b.order = append(b.order, id)
-		b.places[id] = place{dir: line.cwd, branch: line.branch}
+		b.places[id] = place{dir: line.cwd, branch: line.branch, copied: line.copied}
 	}
 	b.refs[id] = line.requestRef
 	if request.Start.IsZero() {
