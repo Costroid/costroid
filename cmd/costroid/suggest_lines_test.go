@@ -115,6 +115,10 @@ const (
 // setting is on the line that writes it, the same run and a newer push add no
 // second one, and neither does a comment a person deleted.
 func TestASuggestionStandsOnItsLineOnce(t *testing.T) {
+	page, err := os.ReadFile("../../docs/infrastructure.md")
+	if err != nil {
+		t.Fatal(err)
+	}
 	job := newSuggestionJob(t)
 	job.estimate()
 	job.push(headCommit)
@@ -123,13 +127,8 @@ func TestASuggestionStandsOnItsLineOnce(t *testing.T) {
 	if posted.Path != "infra/main.tf" || posted.Line != 3 || posted.StartLine != 0 {
 		t.Errorf("it stands on %s, lines %d to %d", posted.Path, posted.StartLine, posted.Line)
 	}
-	for _, want := range []string{
-		"`type` set to `gp3`, `iops` to `3600` and `throughput` to `250` costs USD 16.1171875 a month less at list price. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/",
-		"The volume can stay in use.",
-	} {
-		if !strings.Contains(posted.Body, want) {
-			t.Errorf("no %q in\n%s", want, posted.Body)
-		}
+	if _, shown, _ := strings.Cut(posted.Body, "\n"); !strings.Contains(string(page), "````markdown\n"+shown+"````\n") {
+		t.Errorf("the page does not show it:\n%s", shown)
 	}
 	if review := job.stub.Reviews[0]; review.State != "COMMENTED" || !strings.Contains(review.Body, "Costroid has a suggestion for a setting that costs less. Accept it or leave it") {
 		t.Errorf("the review reads %+v", review)
@@ -249,6 +248,11 @@ func TestNoSuggestionIsMade(t *testing.T) {
 		"the job that estimates wrote another value": func(job *suggestionJob) {
 			job.offer(func(offer map[string]any) {
 				offer["settings"].([]any)[0].(map[string]any)["to"] = "io2"
+			})
+		},
+		"the job that estimates wrote a text for a number": func(job *suggestionJob) {
+			job.offer(func(offer map[string]any) {
+				offer["settings"].([]any)[1].(map[string]any)["to"] = "example.com/press"
 			})
 		},
 		"the job that estimates wrote another file": func(job *suggestionJob) {

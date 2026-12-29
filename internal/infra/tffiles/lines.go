@@ -424,6 +424,8 @@ func (f *readFinder) Enter(node hclsyntax.Node) hcl.Diagnostics {
 		if each, ok := e.Each.(*hclsyntax.RelativeTraversalExpr); ok {
 			f.follow(e.Source, each.Traversal)
 		}
+	case *hclsyntax.ForExpr:
+		f.loop(e)
 	case *hclsyntax.ScopeTraversalExpr:
 		if !f.seen[e] && f.names(e.Traversal) {
 			f.read(e.Traversal[2:])
@@ -460,6 +462,27 @@ func (f *readFinder) follow(source hclsyntax.Expression, steps hcl.Traversal) {
 			}
 		}
 		return
+	}
+}
+
+// loop reads what a for expression takes of each instance, where it goes over the
+// instances of the resource.
+func (f *readFinder) loop(e *hclsyntax.ForExpr) {
+	over, ok := e.CollExpr.(*hclsyntax.ScopeTraversalExpr)
+	if !ok || !f.names(over.Traversal) || len(over.Traversal) > 2 {
+		return
+	}
+	f.seen[over] = true
+	for _, part := range []hclsyntax.Expression{e.KeyExpr, e.ValExpr, e.CondExpr} {
+		if part == nil {
+			continue
+		}
+		_ = hclsyntax.VisitAll(part, func(node hclsyntax.Node) hcl.Diagnostics {
+			if each, ok := node.(*hclsyntax.ScopeTraversalExpr); ok && each.Traversal.RootName() == e.ValVar {
+				f.read(each.Traversal[1:])
+			}
+			return nil
+		})
 	}
 }
 

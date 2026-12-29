@@ -154,3 +154,26 @@ func TestCheaperSettingsAreOnUntilTheFileSaysOtherwise(t *testing.T) {
 		}
 	}
 }
+
+// TestSuggestionsAreOffUntilTheFileAsksForThem reads comment.suggestions unset,
+// set each way, and off its form, which leaves them off with a warning.
+func TestSuggestionsAreOffUntilTheFileAsksForThem(t *testing.T) {
+	for document, want := range map[string]struct {
+		on       bool
+		warnings int
+	}{
+		"":                                     {false, 0},
+		"comment:\n":                           {false, 0},
+		"comment:\n  cheaper_settings: true\n": {false, 0},
+		"comment:\n  suggestions: true\n":      {true, 0},
+		"comment:\n  suggestions: false\n":     {false, 0},
+		"comment:\n  suggestions: yes\n":       {true, 1},
+		"comment:\n  suggestions: 1\n":         {false, 1},
+		"comment:\n  suggestions:\n":           {false, 1},
+	} {
+		config, warnings, err := ParseConfig([]byte(document))
+		if err != nil || config.Suggestions != want.on || len(warnings) != want.warnings || !config.ShowCost {
+			t.Errorf("%q: %+v, %q, %v; want %+v", document, config, warnings, err, want)
+		}
+	}
+}

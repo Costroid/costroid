@@ -44,6 +44,11 @@ func TestAPlanReadsItsManagedResourcesAndTheirSides(t *testing.T) {
 	if err != nil || size.State != Known || size.Raw.(interface{ String() string }).String() != "30" {
 		t.Errorf("root_block_device[0].volume_size reads %+v, %v", size, err)
 	}
+	for path, want := range map[string]bool{"root_block_device[0].volume_size": true, "root_block_device[0].speed": false, "root_block_device[1].volume_size": false} {
+		if updated.After.Names(path) != want {
+			t.Errorf("%s is named: %t, want %t", path, !want, want)
+		}
+	}
 	if region, err := p.Region(updated); err != nil || region != "eu-central-1" {
 		t.Errorf("the region reads %q, %v", region, err)
 	}
@@ -65,6 +70,15 @@ func TestAnAttributeIsKnownUnknownOrNull(t *testing.T) {
 		value, err := after.Get(path)
 		if err != nil || value.State != want {
 			t.Errorf("%s reads %+v, %v, want state %d", path, value, err, want)
+		}
+	}
+	// A plan names what the provider's release knows, with a value or without.
+	for path, want := range map[string]bool{
+		"instance_type": true, "tenancy": true, "hibernation": true,
+		"root_block_device[0].volume_size": false, "speed": false, "": false, "a..b": false,
+	} {
+		if after.Names(path) != want {
+			t.Errorf("%q is named: %t, want %t", path, !want, want)
 		}
 	}
 	if _, err := after.Get("root_block_device.0"); err == nil {

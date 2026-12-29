@@ -177,10 +177,12 @@ type Suggests struct {
 	To    string
 }
 
-// changes says that the settings are those of the rule.
+// changes says that the settings are those of the rule, and that no value but the
+// first one is a text.
 func (s *Suggests) changes(settings []CheaperSetting) bool {
 	return s != nil && string(settings[0].To) == s.To &&
-		slices.EqualFunc(settings, s.Paths, func(setting CheaperSetting, path string) bool { return setting.Path == path })
+		slices.EqualFunc(settings, s.Paths, func(setting CheaperSetting, path string) bool { return setting.Path == path }) &&
+		!slices.ContainsFunc(settings[1:], func(setting CheaperSetting) bool { return setting.To[0] == '"' })
 }
 
 // CheaperFound is the cheaper_settings object of a check's result.

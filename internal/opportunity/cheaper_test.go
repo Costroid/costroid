@@ -23,6 +23,7 @@ func TestANoteOfCheaperSettingsReadsBackAsWritten(t *testing.T) {
 	note.Withheld, note.Changed = true, nil
 	note.Cheaper = &CheaperNote{Offers: []CheaperOffer{offeredDisk("aws_ebs_volume.data", "35.7")}, Omitted: 1, Unknown: 2}
 	note.Cheaper.Offers[0].Until, note.Cheaper.Offers[0].Runs, note.Cheaper.Offers[0].Quality = "2028-03-01T00:00:00Z", true, Defaulted
+	note.Directory, note.Cheaper.Offers[0].Place = "infra", &Place{File: "infra/disks.tf", SHA256: note.Plan}
 	text, err := note.Encode()
 	if err != nil {
 		t.Fatal(err)
@@ -47,6 +48,10 @@ func TestACheaperSettingOffItsFormIsRefused(t *testing.T) {
 		"a value that is a list":  func(n *CheaperNote) { n.Offers[0].Settings[0].To = json.RawMessage(`["gp3"]`) },
 		"a value that is no text": func(n *CheaperNote) { n.Offers[0].Settings[0].To = json.RawMessage(`null`) },
 		"a fraction":              func(n *CheaperNote) { n.Offers[0].Settings[0].From = json.RawMessage(`1.5`) },
+		"a place outside":         func(n *CheaperNote) { n.Offers[0].Place = &Place{File: "../disks.tf", SHA256: noted().Plan} },
+		"a place from the root":   func(n *CheaperNote) { n.Offers[0].Place = &Place{File: "/disks.tf", SHA256: noted().Plan} },
+		"a place with a line end": func(n *CheaperNote) { n.Offers[0].Place = &Place{File: "disks.tf\n", SHA256: noted().Plan} },
+		"a place with no digest":  func(n *CheaperNote) { n.Offers[0].Place = &Place{File: "disks.tf"} },
 		"until no instant":        func(n *CheaperNote) { n.Offers[0].Until = "2028-03-01" },
 		"no figure":               func(n *CheaperNote) { n.Offers[0].Less = "" },
 		"a figure of zero":        func(n *CheaperNote) { n.Offers[0].Less = "0" },

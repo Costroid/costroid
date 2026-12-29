@@ -137,7 +137,7 @@ func TestWrittenFindsTheFileOfABlock(t *testing.T) {
 		"beside others": {files: map[string]string{
 			"network.tf": "resource \"aws_vpc\" \"data\" {\n}\n",
 			// Each reads the volume, and none the settings.
-			"use.tf": "resource \"aws_volume_attachment\" \"a\" {\n  count      = 2\n  volume_id  = aws_ebs_volume.data[count.index].id\n  depends_on = [aws_ebs_volume.data]\n}\noutput \"ids\" {\n  value = aws_ebs_volume.data[*].id\n}\noutput \"first\" {\n  value = aws_ebs_volume.data[0].arn\n}\noutput \"other\" {\n  value = aws_ebs_volume.other.type\n}\n",
+			"use.tf": "resource \"aws_volume_attachment\" \"a\" {\n  count      = 2\n  volume_id  = aws_ebs_volume.data[count.index].id\n  depends_on = [aws_ebs_volume.data]\n}\noutput \"ids\" {\n  value = aws_ebs_volume.data[*].id\n}\noutput \"first\" {\n  value = aws_ebs_volume.data[0].arn\n}\noutput \"by_key\" {\n  value = { for key, disk in aws_ebs_volume.data : disk.id => key if disk.arn != null }\n}\noutput \"other\" {\n  value = aws_ebs_volume.other.type\n}\n",
 		}},
 		"an override file":              {map[string]string{"main_override.tf": ""}, "main_override.tf"},
 		"a file of JSON":                {map[string]string{"cdk.tf.json": "{}"}, "cdk.tf.json"},
@@ -149,6 +149,8 @@ func TestWrittenFindsTheFileOfABlock(t *testing.T) {
 		"an index reads the type":       {map[string]string{"o.tf": "resource \"aws_ebs_volume\" \"b\" {\n  count = 2\n  type  = aws_ebs_volume.data[count.index].type\n}\n"}, "reads"},
 		"an output holds it whole":      {map[string]string{"o.tf": "output \"a\" {\n  value = aws_ebs_volume.data\n}\n"}, "reads"},
 		"a loop reads them all":         {map[string]string{"o.tf": "output \"a\" {\n  value = [for v in aws_ebs_volume.data : v.type]\n}\n"}, "reads"},
+		"a loop holds them whole":       {map[string]string{"o.tf": "output \"a\" {\n  value = [for v in aws_ebs_volume.data : v]\n}\n"}, "reads"},
+		"a loop looks at the type":      {map[string]string{"o.tf": "output \"a\" {\n  value = [for v in aws_ebs_volume.data : v.id if v.type == \"gp2\"]\n}\n"}, "reads"},
 		"a text reads the type in part": {map[string]string{"o.tf": "output \"a\" {\n  value = \"is ${aws_ebs_volume.data[0].type}\"\n}\n"}, "reads"},
 	} {
 		t.Run(name, func(t *testing.T) {
