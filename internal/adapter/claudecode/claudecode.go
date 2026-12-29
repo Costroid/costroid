@@ -355,11 +355,18 @@ func (s *Session) finishRun() (adapter.Report, transcript, error) {
 		case run.path == "":
 			return report, run, fmt.Errorf("claude-code: the stream held no result object and no session file was found")
 		default:
+			if run.unnamed > 0 {
+				return report, run, fmt.Errorf("claude-code: the stream held no result object: %s", run.unnamedWarning())
+			}
 			return report, run, fmt.Errorf("claude-code: the stream held no result object, and the session files hold no request")
 		}
 	}
 	if err == nil && len(report.Warnings) == 0 {
-		report.Warnings = append(report.Warnings, "no session file: one set of rows per model, for the whole run")
+		why := "no session file"
+		if run.unnamed > 0 {
+			why = "the session files name no request"
+		}
+		report.Warnings = append(report.Warnings, why+": one set of rows per model, for the whole run")
 	}
 	perModel, err := s.perModel()
 	if err != nil {

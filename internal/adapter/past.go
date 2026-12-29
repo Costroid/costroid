@@ -29,8 +29,6 @@ type Past struct {
 	// ReviewsUnseen counts the sessions in which an approval reviewer worked
 	// and may have made requests that no file records.
 	ReviewsUnseen int
-	// Unnamed counts the answers that name no request, which no reader counts.
-	Unnamed int
 }
 
 // Written is a file an agent wrote, with when it last did.

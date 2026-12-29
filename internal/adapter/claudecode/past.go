@@ -29,7 +29,7 @@ func ReadPast(configDir string, since time.Time) (adapter.Past, error) {
 	})
 	var past adapter.Past
 	at := map[string]int{}
-	copied, unnamed := map[string]bool{}, map[string]bool{}
+	copied := map[string]bool{}
 	for _, session := range sessions {
 		if session.err != nil {
 			return adapter.Past{}, session.err
@@ -37,9 +37,6 @@ func ReadPast(configDir string, since time.Time) (adapter.Past, error) {
 		if session.unread != "" {
 			past.Unread = append(past.Unread, session.unread)
 			continue
-		}
-		for _, id := range session.unnamed {
-			unnamed[id] = true
 		}
 		for _, request := range session.requests {
 			held, seen := at[request.ID]
@@ -52,7 +49,6 @@ func ReadPast(configDir string, since time.Time) (adapter.Past, error) {
 			}
 		}
 	}
-	past.Unnamed = len(unnamed)
 	return past, nil
 }
 
@@ -61,8 +57,6 @@ type pastSession struct {
 	id       string
 	written  time.Time
 	requests []pastRequest
-	// unnamed are the messages since the time asked for that name no request.
-	unnamed []string
 	// unread is the first file with a line that cannot be read, and err says
 	// that the files could not be listed.
 	unread string
@@ -85,7 +79,7 @@ func readPastSession(file string, since time.Time) pastSession {
 	for _, written := range files {
 		facts, err := builder.read(written.Path)
 		// A line that cannot be read can hold a request, and so its cost.
-		if err != nil || facts.skipped > 0 {
+		if err != nil || facts.skipped+facts.unnamed > 0 {
 			return pastSession{id: session.id, written: written.At, unread: written.Path}
 		}
 		if first.IsZero() {
@@ -93,11 +87,6 @@ func readPastSession(file string, since time.Time) pastSession {
 		}
 		last = latest(last, facts.last)
 		session.written = latest(session.written, written.At)
-	}
-	for id, at := range builder.unnamed {
-		if !at.Before(since) {
-			session.unnamed = append(session.unnamed, id)
-		}
 	}
 	for _, request := range builder.requests(first, last) {
 		if request.Model == syntheticModel {

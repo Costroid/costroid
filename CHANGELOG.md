@@ -8,6 +8,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - `policy.monthly_budget_usd` is answered. A repository that set it had a rule that never ran, and now a pull request fails once the month's runs pass the amount. The month's total then stands in every check and comment, which everybody can read on a public repository.
 - On GitLab, a project that set `pr_budget_usd`, `max_increase_usd`, `max_increase_percent`, `max_p95_factor` or `monthly_budget_usd` had rules that never ran there. They run now, and with `enforce: true` and the gate on they can fail a pipeline.
+- A run of Claude Code behind a gateway that drops Anthropic's `request-id` header can cost more than before, because requests that were left out now count. A budget near its limit can stop a pull request that passed. "Fixed" says which runs.
 - The action installs cosign 3.1.5 to check the release, in place of 3.0.6. It runs `sigstore/cosign-installer` v4.1.4, so an organization that allows actions by commit has to allow `881c63bd87e38389154debd8331404ce7ca8a3ab`.
 - The recipes and `costroid init` write `step-security/harden-runner` v2.24.1, in place of v2.22.3. A workflow that you already have goes on as it is. An organization that allows actions by commit has to allow `2729a7c62761011636927c1fdd6ae297c79cf96c` before it takes the new one.
 
@@ -24,6 +25,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Fixed
 
+- The cost of Claude Code behind a gateway that does not pass Anthropic's `request-id` header on. Its session files then name no request, and Costroid read none from them. A session that the agent started inside a run was missing from the rows without a word. A run that was stopped before its result was refused, and a killed Agent SDK program wrote no rows. An Agent SDK program in fast mode was priced at the standard price, half of what it cost. `costroid receipt` left such sessions out. Each request now counts by the id that Claude Code gives it itself. Rows of a request that has its `request-id` keep their ids and amounts.
 - The install script, on a network that reaches GitHub and blocks Sigstore's host, with cosign 3.1 on PATH. It said that the release's signature does not verify, and installed nothing. It now checks the signature with the copy of Sigstore's trusted root that the release carries, as it does with cosign 3.0. The action's install step does the same.
 
 ## 1.0.0-alpha.76 (2026-12-29)

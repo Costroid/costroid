@@ -265,10 +265,6 @@
           "description": "The requests that state no time, or one after today.",
           "$ref": "#/$defs/count"
         },
-        "answers_without_request_id": {
-          "description": "The answers of Claude Code whose line names no request, as behind a gateway that passes no request-id header on.",
-          "$ref": "#/$defs/count"
-        },
         "sessions_with_unseen_reviews": {
           "description": "The Codex sessions in which an approval reviewer answered and may have made requests that no file records.",
           "$ref": "#/$defs/count"
@@ -281,7 +277,6 @@
       "required": [
         "unread_files",
         "requests_without_time",
-        "answers_without_request_id",
         "sessions_with_unseen_reviews",
         "web_searches_without_price"
       ],

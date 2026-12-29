@@ -39,9 +39,9 @@ type pastLeftOut struct {
 	unread []string
 	// untimed counts the requests that state no time, or one still to come.
 	untimed int
-	// unnamed counts the answers that name no request, and reviewsUnseen the
-	// sessions with an approval review that may stand in no file.
-	unnamed, reviewsUnseen int
+	// reviewsUnseen counts the sessions with an approval review that may stand
+	// in no file.
+	reviewsUnseen int
 	// searches counts the web searches the catalog has no price for.
 	searches int64
 }
@@ -259,9 +259,6 @@ func (p pastSessions) warn(stderr io.Writer) {
 	}
 	if p.untimed > 0 {
 		fmt.Fprintf(stderr, "costroid: warning: left out %d %s with no time, or with one after today\n", p.untimed, plural("request", p.untimed))
-	}
-	if p.unnamed > 0 {
-		fmt.Fprintf(stderr, "costroid: warning: left out %d %s of Claude Code whose line names no request, as behind a gateway that passes no request-id header on\n", p.unnamed, plural("answer", p.unnamed))
 	}
 	if p.reviewsUnseen > 0 {
 		fmt.Fprintf(stderr, "costroid: warning: Codex's reviewer answered approval requests in %d %s, and that version of Codex writes no record of a review that starts while another runs: such a review is not counted\n", p.reviewsUnseen, plural("session", p.reviewsUnseen))

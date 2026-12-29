@@ -332,7 +332,6 @@ func (r *pastRead) add(agent string, past adapter.Past) {
 	}
 	r.unread = append(r.unread, past.Unread...)
 	r.reviewsUnseen += past.ReviewsUnseen
-	r.unnamed += past.Unnamed
 }
 
 // costs prices each request as a run's rows are priced.

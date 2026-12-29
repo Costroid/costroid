@@ -114,16 +114,3 @@ func TestReadPastOpensNoFileOlderThanTheWindow(t *testing.T) {
 		t.Errorf("no directory: %s", got)
 	}
 }
-
-// TestReadPastCountsTheAnswersThatNameNoRequest: a gateway that passes no
-// request-id header on leaves Claude Code nothing to name the request by. Its
-// own messages name no model that has a price.
-func TestReadPastCountsTheAnswersThatNameNoRequest(t *testing.T) {
-	answer := strings.Replace(pastLine("r1", "main", ""), `"requestId":"r1",`, "", 1)
-	own := strings.Replace(answer, "claude-opus-5-6", syntheticModel, 1)
-	config := pastFiles(t, [2]string{"a.jsonl", answer + answer + strings.Replace(answer, `"id":"m"`, `"id":"n"`, 1) + own}, [2]string{"b.jsonl", answer + pastLine("r2", "main", "")})
-	past, err := ReadPast(config, time.Time{})
-	if err != nil || past.Unnamed != 2 || len(past.Requests) != 1 {
-		t.Errorf("%d answers, %d requests, err %v", past.Unnamed, len(past.Requests), err)
-	}
-}
