@@ -374,7 +374,7 @@ func TestPullRequestTargetNamesTheBlockDate(t *testing.T) {
 func TestCustomerNotesEgressGaps(t *testing.T) {
 	source := read(t, filepath.Join(customerDir, "clean.yml"))
 	const steps = "    steps:\n"
-	const harden = "      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3\n        with:\n"
+	const harden = "      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1\n        with:\n"
 	for _, test := range []struct {
 		name, with string
 		notes      int

@@ -234,24 +234,25 @@ Each host is listed on port 443. The LiteLLM recipe lists the gateway and not `a
 
 The LiteLLM recipe reads the gateway's host from the repository variable `COSTROID_GATEWAY_HOST`: the host of `COSTROID_GATEWAY_URL`, with its port when the URL names one, such as `litellm.example.com` or `litellm.example.com:4000`. A workflow expression cannot take the host out of a URL. Without the variable the agent cannot reach the gateway, and its run fails.
 
-What block mode leaves open, read in [`step-security/agent`](https://github.com/step-security/agent/tree/v0.18.0) v0.18.0, the agent harden-runner v2.22.3 installs:
+What block mode leaves open, read in [`step-security/agent`](https://github.com/step-security/agent/tree/v0.18.2) v0.18.2, the agent harden-runner v2.24.1 installs on the free tier:
 
 - It allows GitHub's own hosts besides the list: the Actions domains of GitHub's [meta API](https://api.github.com/meta), which include `*.github.com`, `*.githubapp.com` and `ghcr.io`, and every Azure storage account whose name starts `productionresultssa`. An injected agent can still send what it holds to GitHub, or to the npm registry, under an account of its own.
 - The step prints each blocked host name in its log. A public repository's log is public, so a host name an injected agent made up is public too.
+- As it starts, the step asks StepSecurity whether the repository's owner has a subscription. When the answer is neither yes nor no, or none comes, it installs the paid tier's agent (`src/tls-inspect.ts` at v2.24.1), which this list does not describe. In a public repository the step does not print that agent's log, so the log then names no blocked host.
 
 ### Telemetry
 
 StepSecurity's [Harden-Runner documentation](https://docs.stepsecurity.io/harden-runner) (read 2026-11-08) says "Harden-Runner sends runtime telemetry from the runner to StepSecurity": network and DNS events, process and file-write events, and the workflow's and job's metadata, sent to `agent.api.stepsecurity.io`, `prod.app-api.stepsecurity.io` and an S3 bucket in AWS us-east-1 and us-west-2. It says it does not collect "Source code or file contents", "Secret values" or "Environment variable values".
 
-The same page says "workflows running in block mode can stop sending telemetry with the disable-telemetry input", and the recipes set `disable-telemetry: true`. The step still calls `agent.api.stepsecurity.io` as it starts, with the repository, the run's id and the job's name, and reads GitHub's domains from it. It downloads its agent from github.com (`src/setup.ts` and `src/install-agent.ts` at v2.22.3).
+The same page says "workflows running in block mode can stop sending telemetry with the disable-telemetry input", and the recipes set `disable-telemetry: true`. The step still calls `agent.api.stepsecurity.io` as it starts, with the repository, the run's id and the job's name, and reads GitHub's domains from it. It downloads its agent from github.com (`src/setup.ts` and `src/install-agent.ts` at v2.24.1).
 
 ### Private repositories
 
-The free tier covers public repositories on GitHub-hosted runners. The same page says "The Community Tier does not support private repositories." On a private repository without a subscription, the agent sets the job back to audit mode and sends no telemetry (`agent.go` at v0.18.0). It then blocks nothing. On a self-hosted runner without a subscription "the Harden-Runner action is a no-op" (the [README](https://github.com/step-security/harden-runner/blob/v2.22.3/README.md) at v2.22.3). In either case, limit the job's egress at your network.
+The free tier covers public repositories on GitHub-hosted runners. The same page says "The Community Tier does not support private repositories." On a private repository without a subscription, the agent sets the job back to audit mode and sends no telemetry (`agent.go` at v0.18.2). It then blocks nothing. On a self-hosted runner without a subscription "the Harden-Runner action is a no-op" (the [README](https://github.com/step-security/harden-runner/blob/v2.24.1/README.md) at v2.24.1). In either case, limit the job's egress at your network.
 
 ### Add an endpoint
 
-Add `host:443` to the job's `allowed-endpoints`, on a line of its own inside the folded block (`>-`). harden-runner's agent splits the list on spaces alone (`config.go` at v0.18.0), so a literal block (`|`) allows neither host on either side of a line break. Another port is `host:port`, and `*.example.com:443` allows every subdomain.
+Add `host:443` to the job's `allowed-endpoints`, on a line of its own inside the folded block (`>-`). harden-runner's agent splits the list on spaces alone (`config.go` at v0.18.2), so a literal block (`|`) allows neither host on either side of a line break. Another port is `host:port`, and `*.example.com:443` allows every subdomain.
 
 `costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent, which holds for a job that sets `manifests-after` too. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. A note rejects nothing.
 
@@ -334,7 +335,7 @@ Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on Novembe
 | `actions/checkout`          | v7.0.1  | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `hashicorp/setup-terraform` | v4.0.1 | `dfe3c3f87815947d99a8997f908cb6525fc44e9e` |
 | `opentofu/setup-opentofu` | v2.0.2 | `a1320f892987e89d278cc92dc5adc984fb93aca4` |
-| `step-security/harden-runner` | v2.22.3 | `46b06cea07f9e64621fdf066ba77ac6915163d43` |
+| `step-security/harden-runner` | v2.24.1 | `2729a7c62761011636927c1fdd6ae297c79cf96c` |
 | `Costroid/costroid/action` | v1.0.0-alpha.76 | `9ba3c01397f5dbf33f9a87a3c9619e7453d32d55` |
 | `Costroid/costroid/.github/workflows/report.yml` | v1.0.0-alpha.76 | `9ba3c01397f5dbf33f9a87a3c9619e7453d32d55` |
 | `anthropics/claude-code-action` | v1.0.248 | `1d6de8cb0c237e7c15e9e1bdf973826ebae490cc` |
