@@ -61,7 +61,7 @@ func TestThePartsHoldEachTestOnce(t *testing.T) {
 	for parts := 1; parts <= 5; parts++ {
 		var held []string
 		for part := 1; part <= parts; part++ {
-			for _, hand := range handfuls(share(names, part, parts), 4) {
+			for _, hand := range deal(share(names, part, parts), 4) {
 				held = append(held, hand...)
 			}
 		}

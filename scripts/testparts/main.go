@@ -30,9 +30,8 @@ const usage = `Usage:
   go run ./scripts/testparts [-processes N] [-part I/N] [-race] [-short] [-tags LIST] [-timeout D] PACKAGE
   go run ./scripts/testparts -except PACKAGE,... [-part I/N] [-race] [-short] [-tags LIST] [-timeout D] PATTERN...
 
-testparts builds the tests of PACKAGE once and hands them to N processes, a
-few tests at a time, until none is left. With one process it runs them all at
-once, as go test does.
+testparts builds the tests of PACKAGE once and shares them between N processes
+that run at once, as many as the machine has cores unless -processes says so.
 
 -except runs go test on every package of the patterns but those it names. It
 fails when the patterns hold none by such a name.
@@ -48,11 +47,6 @@ did not run.
 Exit codes: 0 every test passed or skipped itself, 1 one failed or did not
 run, 2 usage.
 `
-
-// mostAtOnce bounds the tests one process is handed. A process that starts
-// again costs a fraction of a second, and one that is handed many can end
-// long after the others.
-const mostAtOnce = 16
 
 // named is how many of the slowest tests the last lines name.
 const named = 10
@@ -192,29 +186,21 @@ func (o options) test(ctx context.Context, stdout io.Writer) error {
 	}
 	fmt.Fprintf(stdout, "%s: %d of %d tests, built in %s\n", pkg, len(names), all, time.Since(started).Round(time.Second))
 
-	hands := handfuls(names, o.processes)
-	queue := make(chan []string, len(hands))
-	for _, hand := range hands {
-		queue <- hand
-	}
-	close(queue)
 	var (
 		workers sync.WaitGroup
 		printed sync.Mutex
 		failed  []string
 		took    []timed
 	)
-	for range min(o.processes, len(hands)) {
+	for _, hand := range deal(names, o.processes) {
 		workers.Go(func() {
-			for hand := range queue {
-				out, times, wrong := o.hand(ctx, binary, directory, hand)
-				printed.Lock()
-				took = append(took, times...)
-				if len(wrong) > 0 {
-					stdout.Write(out)
-					failed = append(failed, wrong...)
-				}
-				printed.Unlock()
+			out, times, wrong := o.hand(ctx, binary, directory, hand)
+			printed.Lock()
+			defer printed.Unlock()
+			took = append(took, times...)
+			if len(wrong) > 0 {
+				stdout.Write(out)
+				failed = append(failed, wrong...)
 			}
 		})
 	}
@@ -253,12 +239,16 @@ func share(names []string, part, parts int) []string {
 	return held
 }
 
-// handfuls cuts names into what one process runs at a time.
-func handfuls(names []string, processes int) [][]string {
-	if processes == 1 {
-		return [][]string{names}
+// deal gives each process its tests at once. What a package prepares once in a
+// process, as the command's tests do with the price mappings, it prepares in
+// each, so a process that took a few tests at a time and started again would
+// do little else under the race detector.
+func deal(names []string, processes int) [][]string {
+	var hands [][]string
+	for part := 1; part <= min(processes, len(names)); part++ {
+		hands = append(hands, share(names, part, processes))
 	}
-	return slices.Collect(slices.Chunk(names, min(mostAtOnce, max(1, len(names)/(8*processes)))))
+	return hands
 }
 
 // ended is the line that a test binary writes when a test ends, with the mark
