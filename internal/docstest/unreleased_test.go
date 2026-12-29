@@ -18,9 +18,7 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // table row. Each must stand under a heading whose section opens with the
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
-var unreleased = []struct{ page, line string }{
-	{"agents.md", "## Price a change before the pull request"},
-}
+var unreleased = []struct{ page, line string }{}
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
 func latestRelease(t *testing.T) string {

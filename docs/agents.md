@@ -563,8 +563,6 @@ When the agent has ended, `state` reads `ended`. The run's last write states the
 
 ## Price a change before the pull request
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.76.
-
 The fifth tool of `costroid mcp`, `change_cost`, tells an agent what its change to the infrastructure costs a month while the change is still on its machine. It takes the file that [`costroid infra estimate`](infrastructure.md) reads: a Terraform or OpenTofu plan as JSON, a what-if of Azure, a CloudFormation change set or a Pulumi preview. For Kubernetes it takes the manifests of both sides. In the repository, build the prices once and add the server:
 
 ```sh

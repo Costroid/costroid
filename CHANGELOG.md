@@ -8,6 +8,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - The action installs cosign 3.1.5 to check the release, in place of 3.0.6. It runs `sigstore/cosign-installer` v4.1.4, so an organization that allows actions by commit has to allow `881c63bd87e38389154debd8331404ce7ca8a3ab`.
 
+### Added
+
+- `costroid mcp` has a fifth tool, `change_cost`: a coding agent prices its change to the infrastructure before the pull request, and hears fine, warn or stop by the base branch's `costroid.yml`. [`docs/agents.md`](docs/agents.md#price-a-change-before-the-pull-request) sets it up in Claude Code, Codex and OpenCode.
+
 ### Fixed
 
 - The install script, on a network that reaches GitHub and blocks Sigstore's host, with cosign 3.1 on PATH. It said that the release's signature does not verify, and installed nothing. It now checks the signature with the copy of Sigstore's trusted root that the release carries, as it does with cosign 3.0. The action's install step does the same.
