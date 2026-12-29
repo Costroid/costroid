@@ -29,7 +29,7 @@ func write(t testing.TB, files map[string]string) string {
 
 func read(t testing.TB, directory string) (map[string]any, map[string]string) {
 	t.Helper()
-	configuration, err := Read(directory)
+	configuration, err := Read(directory, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,10 +241,10 @@ func TestALoopIsNotWorkedOut(t *testing.T) {
 	}
 }
 
-// TestReadWithinOpensNoModuleOutside calls a module outside the bound in each
+// TestReadOpensNoModuleOutsideItsBound calls a module outside the bound in each
 // way Terraform finds one: by its path, through Terraform's own list and through
 // a link. The one inside is still read.
-func TestReadWithinOpensNoModuleOutside(t *testing.T) {
+func TestReadOpensNoModuleOutsideItsBound(t *testing.T) {
 	const disk = `resource "aws_ebs_volume" "data" { size = 8 }`
 	outside := write(t, map[string]string{"disk/main.tf": disk, "modules/modules.json": `{"Modules":[{"Key":"listed","Dir":"inside"}]}`})
 	root := write(t, map[string]string{
@@ -260,7 +260,7 @@ module "listed" { source = "example/disk/aws" }`,
 	}
 	held := func(within string) []string {
 		t.Helper()
-		configuration, err := ReadWithin(root, within)
+		configuration, err := Read(root, within)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -278,16 +278,16 @@ module "listed" { source = "example/disk/aws" }`,
 	if found := held(root); !reflect.DeepEqual(found, []string{"inside"}) {
 		t.Errorf("within %s, the modules read are %q", root, found)
 	}
-	if _, err := ReadWithin(outside+"/disk", root); !errors.Is(err, ErrNone) {
+	if _, err := Read(outside+"/disk", root); !errors.Is(err, ErrNone) {
 		t.Errorf("a directory outside: %v", err)
 	}
 }
 
 func TestReadSaysThatADirectoryHoldsNoConfiguration(t *testing.T) {
-	if _, err := Read(write(t, map[string]string{"plan.json": "{}"})); !errors.Is(err, ErrNone) {
+	if _, err := Read(write(t, map[string]string{"plan.json": "{}"}), ""); !errors.Is(err, ErrNone) {
 		t.Errorf("the error is %v", err)
 	}
-	if _, err := Read(filepath.Join(t.TempDir(), "none")); err == nil || errors.Is(err, ErrNone) {
+	if _, err := Read(filepath.Join(t.TempDir(), "none"), ""); err == nil || errors.Is(err, ErrNone) {
 		t.Errorf("a directory that is not there: %v", err)
 	}
 }
@@ -302,7 +302,7 @@ func FuzzRead(f *testing.F) {
 		if err := os.WriteFile(filepath.Join(directory, "main.tf"), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		configuration, err := Read(directory)
+		configuration, err := Read(directory, "")
 		if err != nil || !json.Valid(configuration.JSON) {
 			t.Fatalf("%v", err)
 		}

@@ -68,13 +68,10 @@ type Configuration struct {
 // ErrNone is returned for a directory that holds no .tf file.
 var ErrNone = errors.New("the directory holds no .tf file")
 
-// Read reads the configuration whose root module is in directory.
-func Read(directory string) (*Configuration, error) { return ReadWithin(directory, "") }
-
-// ReadWithin is Read for a caller that may read nothing outside within: the
-// files of a module that lies elsewhere, by its path or through a link, are
-// not opened. An empty within bounds nothing.
-func ReadWithin(directory, within string) (*Configuration, error) {
+// Read reads the configuration whose root module is in directory. It opens no
+// file outside within, so a module that lies elsewhere, by its path or through a
+// link, is left unread. An empty within bounds nothing.
+func Read(directory, within string) (*Configuration, error) {
 	r := &reader{
 		within:    within,
 		parsed:    map[string]source{},

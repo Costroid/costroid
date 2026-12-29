@@ -40,7 +40,7 @@ func (p *Plan) inFiles() *Plan {
 	if p.written == nil && p.directory != "" {
 		p.written = newPlan()
 		var written configuration
-		if files, err := tffiles.ReadWithin(p.directory, p.within); err == nil && json.Unmarshal(files.JSON, &written) == nil {
+		if files, err := tffiles.Read(p.directory, p.within); err == nil && json.Unmarshal(files.JSON, &written) == nil {
 			p.written.configure("", written.RootModule, 0)
 		}
 	}
