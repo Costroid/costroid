@@ -482,7 +482,7 @@ It then asks whether the words stand for the whole of a pull request that merged
 - Words in a comment that the page does not show, in a block of code or in a quoted line name nothing. `Reverts #1482 except the migration` names nothing either.
 - One pull request states 20 reverts at most, those of the highest numbers.
 
-A revert is the pull request's own word. Nobody compares the code before and after, so it does not prove that the change is gone. A revert pushed to the branch without a pull request, or written by hand in other words, is not seen. A pull request merged by rebase lands as several commits and GitHub names the last one, so a revert of that commit alone reads as a revert of the whole, unless it changes fewer than half of the files.
+A revert is the pull request's own word. Nobody compares the code before and after, so it does not prove that the change is gone. A revert pushed to the branch without a pull request, or written by hand in other words, is not seen. A pull request merged by rebase lands as several commits and GitHub names the last one, so a revert of that commit alone reads as a revert of the whole, unless it changes fewer than half of the files. The branches the two pull requests merged into are not compared either: a revert that merged into a release branch counts for a pull request that still stands on the default branch.
 
 **To take a wrong one back**, correct the description of the merged pull request, or its title when the words stand in a commit. The command asks the platform which reverts each pull request holds, by `GET /reverts?repo=&reverted_by=`, and withdraws by `DELETE /reverts/{revert_id}` each one that the pull request no longer states. An edit updates the pull request, so the next run finds it.
 
