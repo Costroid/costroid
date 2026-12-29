@@ -1188,6 +1188,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		RefReferrerByKey: func(path, resourceType, other, otherPath string) (from, to string) {
 			return p.ReferencedReferrerByKey(resource, path, resourceType, other, otherPath)
 		},
+		Shared: func(from, resourceType, path, through, other, otherPath string) bool {
+			return p.Shared(resource, from, resourceType, path, through, other, otherPath)
+		},
 		ReferrerAddresses: func(resourceType, path string) ([]string, bool) {
 			return p.ReferrerAddresses(resource, resourceType, path)
 		},

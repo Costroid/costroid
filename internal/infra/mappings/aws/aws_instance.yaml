@@ -132,6 +132,10 @@ sources:
     retrieved: 2026-12-27
     for: an instance of a host resource group runs on its hosts, whether it states that tenancy or none
     quote: "If you specify an ARN, omit the `tenancy` parameter or set it to `host`."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVpc.html
+    retrieved: 2026-12-29
+    for: an instance that states no tenancy takes that of its VPC
+    quote: "For `dedicated`, instances are launched as dedicated tenancy instances by default."
 usage:
   spot_price_percent:
     kind: number
@@ -192,7 +196,9 @@ let:
   # A group of hosts that the plan states, or one that it makes. A module that
   # hands on null for the group leaves an ARN that no group of the plan tells.
   in_hosts: 'known("host_resource_group_arn") && attr("host_resource_group_arn", "") != "" || ref_count("host_resource_group_arn", "aws_resourcegroups_group") > 0'
-  tenancy: 'known("tenancy") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy") == "unset" ? attr("tenancy", in_hosts ? "host" : "default") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy")'
+  # What states no tenancy takes that of its VPC.
+  of_vpc: 'ref_state("subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" ? ref_attr("subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") : "default"'
+  tenancy: 'known("tenancy") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy") == "unset" ? attr("tenancy", in_hosts ? "host" : of_vpc) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy")'
   monitored: 'known("monitoring") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled") == "unset" ? attr("monitoring", false) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled")'
   cpu_credits: 'known("credit_specification[0].cpu_credits") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") == "unset" ? attr("credit_specification[0].cpu_credits", instance_type.startsWith("t2.") ? "standard" : "unlimited") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits")'
   # The template's volumes, without the ones the instance states itself.
@@ -268,7 +274,8 @@ let:
   volume_throughput: 'attr("ebs_block_device[each].throughput")'
   # The fee of a Region is counted once among all that need it.
   fee_group: 'tenancy == "dedicated" ? "dedicated" : ""'
-location: location("availability_zone")
+# An instance that states no zone runs in that of its subnet.
+location: 'known("availability_zone") || known_later("availability_zone") || !configured("subnet_id") ? location("availability_zone") : location_of_subnets("subnet_id")'
 # The bill charges a volume under its own id, the metrics of detailed
 # monitoring under the instance's ARN, and a public address under the network
 # interface that has it.
@@ -285,7 +292,7 @@ bill_id:
     - names: [public ipv4 address]
     - names: [dedicated region fee]
 rank_by: fee_group
-rank_with: [aws_autoscaling_group, aws_ec2_capacity_reservation, aws_spot_instance_request]
+rank_with: [aws_autoscaling_group, aws_ec2_capacity_reservation, aws_ec2_fleet, aws_spot_fleet_request, aws_spot_instance_request]
 not_priced:
   - name: spot prices
     note: true

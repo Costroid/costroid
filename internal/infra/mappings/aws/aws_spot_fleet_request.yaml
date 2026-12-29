@@ -36,6 +36,14 @@ sources:
     retrieved: 2026-12-25
     for: an ebs_block_device that states no volume_type is a gp2, unless the image holds the device
     quote: "Defaults to `gp2`."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVpc.html
+    retrieved: 2026-12-29
+    for: an instance that states no tenancy takes that of its VPC
+    quote: "For `dedicated`, instances are launched as dedicated tenancy instances by default."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-central-1/index.csv
+    retrieved: 2026-12-25
+    for: the fee of Dedicated Instances, once for each hour of a Region that runs any, on its own usage type
+    quote: "once per hour when using dedicated tenancy (instance or Capacity Reservation) in the EU Frankfurt Region"
 usage:
   instance_type:
     kind: text
@@ -144,12 +152,26 @@ let:
   size_kept: '!from_spec && ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") != "known" && !ref_known_later("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") && beneath.size() > 0'
   iops_kept: 'same_type && ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") != "known" && !ref_known_later("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
   throughput_kept: 'same_type && ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") != "known" && !ref_known_later("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  # What states no tenancy takes that of its VPC.
+  of_vpc: 'ref_state("launch_specification[].subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") == "known" ? ref_attr("launch_specification[].subnet_id > aws_subnet.vpc_id", "aws_vpc", "instance_tenancy") : "default"'
+  tenancies: 'values("launch_specification[].placement_tenancy").map(t, t == "" ? of_vpc : string(t))'
+  one_tenancy: 'tenancies.all(t, t == tenancies[0])'
+  asked_tenancy: 'from_spec ? (!one_tenancy ? "default" : tenancies.size() == specs.size() ? tenancies[0] : of_vpc) : ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "placement[0].tenancy") in ["unset", "unresolved"] ? "default" : ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "placement[0].tenancy")'
+  tenancy: 'asked_tenancy == "" ? "default" : asked_tenancy'
+  # The fee of a Region is counted once among all that need it.
+  fee_group: 'tenancy == "dedicated" && instances > 0 ? "dedicated" : ""'
 location: region()
+rank_by: fee_group
+rank_with: [aws_autoscaling_group, aws_ec2_capacity_reservation, aws_ec2_fleet, aws_instance, aws_spot_instance_request]
 not_priced:
   - name: instance types of the fleet
     note: true
     when: 'types.size() > 1 && !one'
     reason: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
+  - name: tenancies of the fleet
+    note: true
+    when: 'from_spec && !one_tenancy'
+    reason: The specifications of the fleet ask for several tenancies. All its instances are priced as on shared hardware, and those on hardware of their own cost more.
   - name: spot prices
     note: true
     when: 'capacity - on_demand_capacity > 0'
@@ -176,6 +198,19 @@ not_priced:
     reason: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: data and addresses
     reason: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  - name: dedicated host
+    elsewhere: true
+    when: 'tenancy == "host"'
+    reason: An instance on a Dedicated Host is billed through the host, which aws_ec2_host prices. AWS states the instance's own price as 0.
+  - name: dedicated region fee of an account
+    note: true
+    when: 'fee_group == "dedicated" && rank_in_region() == 1'
+    reason: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. An account that already runs one in the Region, outside this plan, pays the fee already.
+  - name: dedicated region fee once
+    elsewhere: true
+    when: 'fee_group == "dedicated" && rank_in_region() > 1'
+    priced_on: first_in_region()
+    reason: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
 components:
   - name: compute
     service: AmazonEC2
@@ -186,7 +221,7 @@ components:
     where:
       Instance Type: 'kind'
       Operating System: system
-      Tenancy: '"Shared"'
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy]'
       CapacityStatus: '"Used"'
       Pre Installed S/W: software
       License Model: licence
@@ -201,7 +236,7 @@ components:
     where:
       Instance Type: 'kind'
       Operating System: system
-      Tenancy: '"Shared"'
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy]'
       CapacityStatus: '"Used"'
       Pre Installed S/W: software
       License Model: licence
@@ -493,3 +528,15 @@ components:
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
     quantity: '(int(image_volume.iops) - 64000) * instances'
+  - name: dedicated region fee
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'fee_group == "dedicated" && rank_in_region() == 1'
+    where:
+      Product Family: '"Fee"'
+      Group: '"EC2-Dedicated Usage"'
+    where_ends:
+      usageType: '"DedicatedUsage"'
+    quantity: month_hours()

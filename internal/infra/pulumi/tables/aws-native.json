@@ -714,6 +714,21 @@
   "aws-native:ec2:Route": {
    "as": "AWS::EC2::Route"
   },
+  "aws-native:ec2:RouteServer": {
+   "as": "AWS::EC2::RouteServer"
+  },
+  "aws-native:ec2:RouteServerAssociation": {
+   "as": "AWS::EC2::RouteServerAssociation"
+  },
+  "aws-native:ec2:RouteServerEndpoint": {
+   "as": "AWS::EC2::RouteServerEndpoint"
+  },
+  "aws-native:ec2:RouteServerPeer": {
+   "as": "AWS::EC2::RouteServerPeer"
+  },
+  "aws-native:ec2:RouteServerPropagation": {
+   "as": "AWS::EC2::RouteServerPropagation"
+  },
   "aws-native:ec2:RouteTable": {
    "as": "AWS::EC2::RouteTable"
   },
@@ -818,6 +833,9 @@
   },
   "aws-native:ec2:VpcCidrBlock": {
    "as": "AWS::EC2::VPCCidrBlock"
+  },
+  "aws-native:ec2:VpcEncryptionControl": {
+   "as": "AWS::EC2::VPCEncryptionControl"
   },
   "aws-native:ec2:VpcEndpoint": {
    "as": "AWS::EC2::VPCEndpoint"
@@ -1631,6 +1649,18 @@
   },
   "aws-native:route53:TrafficPolicy": {
    "as": "AWS::Route53::TrafficPolicy"
+  },
+  "aws-native:route53:TrafficPolicyInstance": {
+   "as": "AWS::Route53::TrafficPolicyInstance"
+  },
+  "aws-native:route53profiles:Profile": {
+   "as": "AWS::Route53Profiles::Profile"
+  },
+  "aws-native:route53profiles:ProfileAssociation": {
+   "as": "AWS::Route53Profiles::ProfileAssociation"
+  },
+  "aws-native:route53profiles:ProfileResourceAssociation": {
+   "as": "AWS::Route53Profiles::ProfileResourceAssociation"
   },
   "aws-native:route53resolver:FirewallConfig": {
    "as": "AWS::Route53Resolver::FirewallConfig"

@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: a write to an index is billed beside the write to its table
     quote: "DynamoDB bills that index write independently of the base table write."
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-billing.html
+    retrieved: 2026-12-27
+    for: an index costs again in the Region of each replica of its table
+    quote: "you are charged write units for updates to GSIs in all regions that contain a GSI (which in a global table is all Regions that contain a replica table)"
 usage:
   read_request_units:
     kind: number
@@ -52,7 +56,7 @@ not_priced:
     when: '!table_known'
     reason: The plan does not hold the index's table, so its class and its billing mode are not known.
   - name: replicas
-    when: 'table_known && ref_state("table_name", "aws_dynamodb_table", "replica[0].region_name") != "unset"'
+    when: 'table_known && (ref_state("table_name", "aws_dynamodb_table", "replica[0].region_name") != "unset" || ref_referrers("table_name", "aws_dynamodb_table", "aws_dynamodb_table_replica", "global_table_arn", "table_class_override").size() > 0)'
     reason: The index has the same cost again in the Region of each of its table's replicas, which is not priced here yet.
   - name: warm throughput
     when: configured("warm_throughput")

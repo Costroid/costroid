@@ -1,0 +1,41 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_vpc_encryption_control
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-29
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-29
+    for: the usage type of the controls, by the hour
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-29
+    for: the price is one for each VPC by the hour, in either mode
+    quote: "You are charged a flat rate (based on region) per hour for every non-empty VPC"
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-29
+    for: a transit gateway with encryption support brings the charge to its VPCs
+    quote: "VPC Owners are charged for Encryption Controls for all VPCs that are attached to Transit Gateways with encryption support"
+location: region()
+not_priced:
+  - name: empty vpc
+    note: true
+    reason: AWS does not charge for a VPC with no network interface. The estimate prices the VPC as one that holds some.
+  - name: transit gateway
+    note: true
+    reason: A transit gateway with encryption support has AWS charge the same for each VPC attached to it, also for one without these controls, and once for one with them.
+components:
+  - name: encryption controls
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: '"VPCEncryptionControls"'
+    where_ends:
+      usageType: '"VPCEncryptionControls-hours"'
+    quantity: 'month_hours()'

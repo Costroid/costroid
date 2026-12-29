@@ -1,0 +1,75 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_rds_cluster_activity_stream
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-29
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesis/20261210175517/eu-central-1/index.csv
+    retrieved: 2026-12-29
+    for: the usage types of an on-demand stream, by the hour and by its data
+    sha256: 9da087209db0ca147ac12439b521092a36a1ae6927894e0462dd93842983aa9d
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/DBActivityStreams.html
+    retrieved: 2026-12-29
+    for: the feature has no charge, and Kinesis charges for the stream that carries it
+    quote: "Use of the database activity streams feature in Amazon Aurora is free, but Amazon Kinesis charges for a data stream."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/DBActivityStreams.html
+    retrieved: 2026-12-29
+    for: no other resource of the plan makes that stream
+    quote: "The Kinesis stream is created automatically."
+  - url: https://aws.amazon.com/about-aws/whats-new/2023/11/database-activity-streams-kinesis-data-streams-on-demand-mode
+    retrieved: 2026-12-29
+    for: the stream is one on demand
+    quote: "we will create a Kinesis data stream in on-demand mode"
+  - url: https://aws.amazon.com/kinesis/data-streams/pricing/
+    retrieved: 2026-12-29
+    for: an on-demand stream pays by the hour
+    quote: "You’re charged for each stream operating in the On-demand Standard mode in your account at an hourly rate."
+usage:
+  written_gb:
+    kind: number
+    unit: GB
+    description: The activity records that the database writes to the stream in a month.
+  read_gb:
+    kind: number
+    unit: GB
+    description: The activity records that consumers without enhanced fan-out read from the stream in a month.
+location: region()
+not_priced:
+  - name: changes to the stream
+    note: true
+    reason: The stream is priced as AWS makes it, on demand in the mode On-demand Standard. An account in On-demand Advantage, and a stream moved to shards or told to keep its records longer, pay other prices.
+components:
+  - name: stream hours
+    service: AmazonKinesis
+    class: ondemand
+    category: Databases
+    unit: Stream-Hours
+    where:
+      operation: '"OnDemandStreamHr"'
+    where_ends:
+      usageType: '"OnDemand-StreamHour"'
+    quantity: 'month_hours()'
+  - name: data written
+    service: AmazonKinesis
+    class: ondemand
+    category: Databases
+    unit: GB
+    where:
+      operation: '"OnDemandDataIngested"'
+    where_ends:
+      usageType: '"OnDemand-BilledIncomingBytes"'
+    quantity: 'usage("written_gb")'
+  - name: data read
+    service: AmazonKinesis
+    class: ondemand
+    category: Databases
+    unit: GB
+    where:
+      operation: '"OnDemandDataRetrieval"'
+    where_ends:
+      usageType: '"OnDemand-BilledOutgoingBytes"'
+    quantity: 'usage("read_gb")'

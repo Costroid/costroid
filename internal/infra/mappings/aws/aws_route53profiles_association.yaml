@@ -1,0 +1,62 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_route53profiles_association
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-29
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/eu-central-1/index.csv
+    retrieved: 2026-12-29
+    for: the usage types of the first 100 associations of an account and of each one past them, by the hour
+    sha256: d7ee6de199b621883d1e42e527433ee2aecb7a48c145d48d78854f35eabe7c99
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-29
+    for: one fee covers the first associations of an account in a Region
+    quote: "per AWS account for up to 100 Profile-VPC associations"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-29
+    for: and each one past them pays by the hour
+    quote: "Beyond the initial 100 associations"
+  - url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/sharing-profiles.html
+    retrieved: 2026-12-29
+    for: the owner of the profile pays, whoever has the VPC
+    quote: "The Profile owner is responsible for the bill for the VPC associations by the customer."
+let:
+  owned: 'ref_state("profile_id", "aws_route53profiles_profile", "name") != "unresolved"'
+location: region()
+rank_by: 'owned ? "owned" : "other"'
+not_priced:
+  - name: profile
+    when: '!owned'
+    reason: The plan does not hold the profile. The account that owns it pays for the association, and its first 100 in a Region share one fee.
+  - name: first associations of an account
+    note: true
+    when: 'owned && rank_in_region() <= 100'
+    reason: One fee covers the first 100 associations of an account in a Region, over all its profiles. An account that pays the fee already pays nothing more for these.
+  - name: base fee once
+    elsewhere: true
+    when: 'owned && rank_in_region() > 1 && rank_in_region() <= 100'
+    priced_on: first_in_region()
+    reason: AWS bills one fee for the first 100 associations of an account in a Region. The estimate puts it on the first association of the plan.
+components:
+  - name: base fee
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'owned && rank_in_region() == 1'
+    where_ends:
+      usageType: '"DNS-ProfileBasePackage"'
+    quantity: 'month_hours()'
+  - name: association past 100
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'owned && rank_in_region() > 100'
+    where_ends:
+      usageType: '"DNS-ProfileAssociationCount"'
+    quantity: 'month_hours()'

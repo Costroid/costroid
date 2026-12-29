@@ -502,6 +502,7 @@ types:
           origin_shield: {from: OriginShield, items: {enabled: Enabled}}
       viewer_certificate[0].cloudfront_default_certificate: DistributionConfig.ViewerCertificate.CloudFrontDefaultCertificate
       viewer_certificate[0].ssl_support_method: {from: DistributionConfig.ViewerCertificate.SslSupportMethod, default: sni-only}
+      web_acl_id: {from: DistributionConfig.WebACLId, to: [aws_wafv2_web_acl]}
     ignores:
       arn: "The template names no such value: AWS tells it after the deployment."
       domain_name: "The template names no such value: AWS tells it after the deployment."
@@ -1070,6 +1071,16 @@ types:
     as: aws_route
   AWS::EC2::RouteTable:
     as: aws_route_table
+  AWS::EC2::RouteServer:
+    as: aws_vpc_route_server
+  AWS::EC2::RouteServerAssociation:
+    as: aws_vpc_route_server_vpc_association
+  AWS::EC2::RouteServerEndpoint:
+    as: aws_vpc_route_server_endpoint
+  AWS::EC2::RouteServerPeer:
+    as: aws_vpc_route_server_peer
+  AWS::EC2::RouteServerPropagation:
+    as: aws_vpc_route_server_propagation
   AWS::EC2::SecurityGroup:
     as: aws_security_group
   AWS::EC2::SecurityGroupEgress:
@@ -1111,6 +1122,8 @@ types:
               iops: {from: Ebs.Iops, later: true}
               volume_size: {from: Ebs.VolumeSize, later: true}
               volume_type: {from: Ebs.VolumeType, later: true}
+          placement_tenancy: Placement.Tenancy
+          subnet_id: {from: SubnetId, to: [aws_subnet]}
           weighted_capacity: WeightedCapacity
       launch_template_config:
         from: SpotFleetRequestConfigData.LaunchTemplateConfigs
@@ -1139,6 +1152,7 @@ types:
     settings:
       map_public_ip_on_launch: MapPublicIpOnLaunch
       availability_zone: AvailabilityZone
+      vpc_id: {from: VpcId, to: [aws_vpc]}
     ignores:
       arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::SubnetCidrReservation:
@@ -1189,6 +1203,11 @@ types:
       arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::VPC:
     as: aws_vpc
+    settings:
+      instance_tenancy: InstanceTenancy
+    also:
+      VpcEncryptionControl:
+        as: aws_vpc_encryption_control
   AWS::EC2::VPCBlockPublicAccessExclusion:
     as: aws_vpc_block_public_access_exclusion
   AWS::EC2::VPCBlockPublicAccessOptions:
@@ -1197,6 +1216,8 @@ types:
     as: aws_vpc_ipv4_cidr_block_association
   AWS::EC2::VPCDHCPOptionsAssociation:
     as: aws_vpc_dhcp_options_association
+  AWS::EC2::VPCEncryptionControl:
+    as: aws_vpc_encryption_control
   AWS::EC2::VPCEndpoint:
     as: aws_vpc_endpoint
     settings:
@@ -1936,6 +1957,7 @@ types:
     as: aws_imagebuilder_infrastructure_configuration
     settings:
       instance_types: InstanceTypes
+      placement: {from: Placement, items: {tenancy: Tenancy}}
   AWS::ImageBuilder::LifecyclePolicy:
     as: aws_imagebuilder_lifecycle_policy
   AWS::ImageBuilder::Workflow:
@@ -2599,6 +2621,16 @@ types:
     as: aws_route53_record
   AWS::Route53::TrafficPolicy:
     as: aws_route53_traffic_policy
+  AWS::Route53::TrafficPolicyInstance:
+    as: aws_route53_traffic_policy_instance
+  AWS::Route53Profiles::Profile:
+    as: aws_route53profiles_profile
+  AWS::Route53Profiles::ProfileAssociation:
+    as: aws_route53profiles_association
+    settings:
+      profile_id: {from: ProfileId, to: [aws_route53profiles_profile]}
+  AWS::Route53Profiles::ProfileResourceAssociation:
+    as: aws_route53profiles_resource_association
   AWS::Route53Resolver::FirewallConfig:
     as: aws_route53_resolver_firewall_config
   AWS::Route53Resolver::FirewallDomainList:
@@ -3125,7 +3157,8 @@ types:
   AWS::WAFv2::WebACLAssociation:
     as: aws_wafv2_web_acl_association
     settings:
-      resource_arn: {from: ResourceArn, to: [aws_amplify_app]}
+      resource_arn: {from: ResourceArn, to: [aws_alb, aws_amplify_app, aws_lb]}
+      web_acl_arn: {from: WebACLArn, to: [aws_wafv2_web_acl]}
   AWS::XRay::Group:
     as: aws_xray_group
     settings:

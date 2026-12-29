@@ -217,7 +217,8 @@
   "DistributionConfig.Origins[].OriginShield.Enabled": "boolean",
   "DistributionConfig.ViewerCertificate": "object",
   "DistributionConfig.ViewerCertificate.CloudFrontDefaultCertificate": "boolean",
-  "DistributionConfig.ViewerCertificate.SslSupportMethod": "string"
+  "DistributionConfig.ViewerCertificate.SslSupportMethod": "string",
+  "DistributionConfig.WebACLId": "string"
  },
  "AWS::CloudFront::Function": {
   "FunctionConfig": "object",
@@ -522,6 +523,9 @@
   "SpotFleetRequestConfigData.LaunchSpecifications[].BlockDeviceMappings[].Ebs.VolumeType": "string",
   "SpotFleetRequestConfigData.LaunchSpecifications[].ImageId": "string",
   "SpotFleetRequestConfigData.LaunchSpecifications[].InstanceType": "string",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].Placement": "object",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].Placement.Tenancy": "string",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].SubnetId": "string",
   "SpotFleetRequestConfigData.LaunchSpecifications[].WeightedCapacity": "number",
   "SpotFleetRequestConfigData.LaunchTemplateConfigs": "list",
   "SpotFleetRequestConfigData.LaunchTemplateConfigs[].LaunchTemplateSpecification": "object",
@@ -538,7 +542,12 @@
  },
  "AWS::EC2::Subnet": {
   "AvailabilityZone": "string",
-  "MapPublicIpOnLaunch": "boolean"
+  "MapPublicIpOnLaunch": "boolean",
+  "VpcId": "string"
+ },
+ "AWS::EC2::VPC": {
+  "InstanceTenancy": "string",
+  "VpcEncryptionControl": "object"
  },
  "AWS::EC2::VPCEndpoint": {
   "ServiceName": "string",
@@ -969,7 +978,9 @@
   "InfrastructureConfigurationArn": "string"
  },
  "AWS::ImageBuilder::InfrastructureConfiguration": {
-  "InstanceTypes": "list"
+  "InstanceTypes": "list",
+  "Placement": "object",
+  "Placement.Tenancy": "string"
  },
  "AWS::KMS::Key": {
   "EnableKeyRotation": "boolean",
@@ -1310,6 +1321,9 @@
   "HostedZoneFeatures.EnableAcceleratedRecovery": "boolean",
   "VPCs": "list"
  },
+ "AWS::Route53Profiles::ProfileAssociation": {
+  "ProfileId": "string"
+ },
  "AWS::Route53Resolver::FirewallDomainList": {
   "Domains": "list"
  },
@@ -1523,7 +1537,8 @@
   "Scope": "string"
  },
  "AWS::WAFv2::WebACLAssociation": {
-  "ResourceArn": "string"
+  "ResourceArn": "string",
+  "WebACLArn": "string"
  },
  "AWS::XRay::Group": {
   "InsightsConfiguration": "object",

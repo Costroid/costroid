@@ -41,6 +41,12 @@
 // each text at its path, whether or not they refer to this one, as the
 // virtual machines of the kind a reservation holds: one whose path is not
 // known until apply is left out, at defaulted_attribute.
+// shared(from, type, path, through, other, other_path) says whether each
+// resource of the type that refers to this one refers to what a resource of
+// other refers to as well, as the load balancers of a web ACL that Shield
+// protects, and in_plan(type) counts the plan's resources of a type. The path
+// of a reference may go through other resources, as
+// subnet_id > aws_subnet.vpc_id.
 // month_days() is the days of the month priced, for a
 // price stated a day, as month_hours() is its hours. own_arn() is the ARN that a
 // change set tells of a resource whose type in the provider states none, and
@@ -1463,7 +1469,19 @@ const (
 	// plan's resources of the type that state each text at its path.
 	planValuesFunction = "plan_values"
 	planValuesList     = "plan_values_list"
-	refReferrers       = "ref_referrers"
+	// shared(from, type, path, through, other, other_path) says whether each
+	// resource of the type that refers to this one at path refers, at through,
+	// to what a resource of other refers to at other_path, and there is one: as
+	// each load balancer a web ACL is associated with is one that Shield
+	// protects. An empty through is the referring resource itself. from is ""
+	// for this resource, or leads to another, as "web_acl_arn > aws_wafv2_web_acl".
+	sharedFunction = "shared"
+	sharedTrue     = "shared_true"
+	// in_plan(type) counts the resources of the type that the plan holds, on
+	// the side priced, as a subscription that changes what others cost.
+	inPlanFunction = "in_plan"
+	inPlanCount    = "in_plan_count"
+	refReferrers   = "ref_referrers"
 	// machine_image(id) is the AWS machine image with the id, as the plan read
 	// it: operation, what AWS bills its instances as; sold, whether it is sold
 	// on AWS Marketplace; root_device, root_type, root_gb, root_iops and
@@ -1564,6 +1582,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(refReferrers, 5, refReferrersMacro(schema, paths)),
 			cel.GlobalMacro(referrerNumbersFunction, 3, referrerNumbersMacro(schema)),
 			cel.GlobalMacro(planValuesFunction, 3, planValuesMacro(schema)),
+			cel.GlobalMacro(sharedFunction, 6, sharedMacro(schema, paths)),
+			cel.GlobalMacro(inPlanFunction, 1, inPlanMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 			cel.GlobalMacro(firstLastingFunction, 3, firstLastingMacro(tables)),
@@ -1669,6 +1689,10 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("ref_referrers_texts_path_type_other_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.ListType(cel.StringType), cel.LateFunctionBinding())),
 		cel.Function(planValuesList,
 			cel.Overload("plan_values_list_type_attribute_texts", []*cel.Type{cel.StringType, cel.StringType, cel.MapType(cel.StringType, cel.StringType)}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
+		cel.Function(inPlanCount,
+			cel.Overload("in_plan_count_type", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(sharedTrue,
+			cel.Overload("shared_true_from_type_path_through_other_path", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(machineImageFunction,
 			cel.Overload("machine_image_id", []*cel.Type{cel.StringType}, cel.MapType(cel.StringType, cel.DynType), cel.LateFunctionBinding())),
 		cel.Function(placeFunction,
@@ -2006,6 +2030,16 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 	if err != nil {
 		return "", "", err
 	}
+	if first, rest, further := strings.Cut(path, plan.Through); further {
+		// The steps of a path that goes through other resources are each one of
+		// the resource the step before leads to.
+		kind, attribute, _ := strings.Cut(rest, ".")
+		if _, _, err := referenceOf(eh, schema, paths, name, []ast.Expr{eh.NewLiteral(types.String(first)), eh.NewLiteral(types.String(kind))}); err != nil {
+			return "", "", err
+		}
+		_, other, err := referenceOf(eh, schema, schema.Types[kind].Paths, name, append([]ast.Expr{eh.NewLiteral(types.String(attribute))}, args[1:]...))
+		return path, other, err
+	}
 	if paths[indexes.ReplaceAllString(path, "[]")] != "string" {
 		return "", "", eh.NewError(args[0].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s that refers to a resource", path))
 	}
@@ -2272,6 +2306,54 @@ func planValuesMacro(schema schemaFile) cel.MacroFactory {
 			}
 		}
 		return eh.NewCall(planValuesList, args...), nil
+	}
+}
+
+// inPlanMacro checks that schema.json holds the type in_plan(type) counts.
+func inPlanMacro(schema schemaFile) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		other, err := literal(eh, inPlanFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := schema.Types[other]; !ok {
+			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
+		}
+		return eh.NewCall(inPlanCount, args...), nil
+	}
+}
+
+// sharedMacro checks the types and the paths of shared(from, type, path,
+// through, other, other_path).
+func sharedMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		from, err := literal(eh, sharedFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if from != "" {
+			at := strings.LastIndex(from, plan.Through)
+			if at < 0 {
+				return nil, eh.NewError(args[0].ID(), sharedFunction+" takes a path and the type it leads to, as web_acl_arn"+plan.Through+"aws_wafv2_web_acl")
+			}
+			if _, _, err := referenceOf(eh, schema, paths, sharedFunction, []ast.Expr{eh.NewLiteral(types.String(from[:at])), eh.NewLiteral(types.String(from[at+len(plan.Through):]))}); err != nil {
+				return nil, err
+			}
+		}
+		if _, _, _, err := ofReferrer(eh, schema, sharedFunction, append(slices.Clone(args[1:3]), args[2])); err != nil {
+			return nil, err
+		}
+		if through, err := literal(eh, sharedFunction, args[3:]); err != nil {
+			return nil, err
+		} else if through != "" {
+			if _, _, _, err := ofReferrer(eh, schema, sharedFunction, []ast.Expr{args[1], args[3], args[3]}); err != nil {
+				return nil, err
+			}
+		}
+		if _, _, _, err := ofReferrer(eh, schema, sharedFunction, []ast.Expr{args[4], args[5], args[5]}); err != nil {
+			return nil, err
+		}
+		return eh.NewCall(sharedTrue, args...), nil
 	}
 }
 
@@ -2831,6 +2913,9 @@ type Input struct {
 	RefReferrers func(path, resourceType, other, otherPath string) ([]plan.Object, bool)
 	// RefReferrerByKey is ReferrerByKey for what RefReferrers answers.
 	RefReferrerByKey func(path, resourceType, other, otherPath string) (from, to string)
+	// Shared says whether what the resources that refer to this one refer to
+	// is each what one of another type refers to, which shared() asks.
+	Shared func(from, resourceType, path, through, other, otherPath string) bool
 	// ReferrerAddresses answers the addresses of those resources, which
 	// referrer() reads.
 	ReferrerAddresses func(resourceType, path string) ([]string, bool)
@@ -3220,11 +3305,24 @@ var helpers = sync.OnceValue(func() map[string]helper {
 			}
 			return types.String(slices.Min(found))
 		},
-		referrerText:         (*evaluation).referrerAttr,
-		referrerNumber:       (*evaluation).referrerAttr,
-		anyReferrerTrue:      (*evaluation).anyReferrer,
-		refReferrersTexts:    (*evaluation).refReferrers,
-		planValuesList:       (*evaluation).planValues,
+		referrerText:      (*evaluation).referrerAttr,
+		referrerNumber:    (*evaluation).referrerAttr,
+		anyReferrerTrue:   (*evaluation).anyReferrer,
+		refReferrersTexts: (*evaluation).refReferrers,
+		planValuesList:    (*evaluation).planValues,
+		inPlanCount: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
+			if e.in.OfType == nil {
+				return types.Int(0)
+			}
+			return types.Int(len(e.in.OfType(string(args[0].(types.String)))))
+		},
+		sharedTrue: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
+			texts := make([]string, len(args))
+			for i, arg := range args {
+				texts[i] = string(arg.(types.String))
+			}
+			return types.Bool(e.in.Shared != nil && e.in.Shared(texts[0], texts[1], texts[2], texts[3], texts[4], texts[5]))
+		},
 		referrerNumbersList:  (*evaluation).referrerNumbers,
 		machineImageFunction: (*evaluation).machineImage,
 		placeFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {

@@ -31,13 +31,13 @@ aws_fms_policy.acls
   after policy fee: 1 Months x 0.1359 USD = 0.1359 USD, FMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
 aws_fms_policy.classic
-  after policy fee: 1 Months x 0.2089 USD = 0.2089 USD, FMSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after policy fee: 1 Months x 0.2089 USD = 0.2089 USD, FMSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: shield_advanced is no, from the usage file's aws_fms_policy.classic
   left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
 aws_fms_policy.edge
-  after policy fee: 1 Months x 0.1529 USD = 0.1529 USD, FMOSKU0002.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after policy fee: 1 Months x 0.1529 USD = 0.1529 USD, FMOSKU0002.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: shield_advanced is no, from the usage file's aws_fms_policy.edge
   left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
 aws_fms_policy.edge_list
-  after policy fee: 1 Months x 0.2691 USD = 0.2691 USD, FMOSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after policy fee: 1 Months x 0.2691 USD = 0.2691 USD, FMOSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: shield_advanced is no, from the usage file's aws_fms_policy.edge_list
   left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
 aws_fms_policy.firewall
   after policy fee: 1 Months x 0.1546 USD = 0.1546 USD, FMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -70,7 +70,7 @@ aws_fms_policy.own_firewall
 aws_fms_policy.shield
   priced elsewhere fee of shield advanced: The subscription to Shield Advanced includes the fee of this policy.
 aws_fms_policy.web
-  after policy fee: 1 Months x 0.1433 USD = 0.1433 USD, FMSSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after policy fee: 1 Months x 0.1433 USD = 0.1433 USD, FMSSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: shield_advanced is no, from the usage file's aws_fms_policy.web
   left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
 aws_globalaccelerator_accelerator.edge
   after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete

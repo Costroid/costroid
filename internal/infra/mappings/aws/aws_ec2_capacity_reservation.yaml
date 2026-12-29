@@ -55,7 +55,7 @@ let:
   fee_group: '!configured("outpost_arn") && attr("tenancy", "default") == "dedicated" ? "dedicated" : ""'
 location: location("availability_zone")
 rank_by: fee_group
-rank_with: [aws_autoscaling_group, aws_instance, aws_spot_instance_request]
+rank_with: [aws_autoscaling_group, aws_ec2_fleet, aws_instance, aws_spot_fleet_request, aws_spot_instance_request]
 not_priced:
   - name: capacity on an outpost
     when: 'configured("outpost_arn")'

@@ -1,0 +1,154 @@
+month 2026-12, 744 hours; before 0, after 4086.6888
+aws_dynamodb_global_secondary_index.orders_by_day
+  after read capacity: 8928 ReadCapacityUnit-Hours x 0.0002 USD = 1.7856 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after write capacity: 4464 WriteCapacityUnit-Hours x 0.0009 USD = 4.0176 USD, DDBSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  left out replicas: The index has the same cost again in the Region of each of its table's replicas, which is not priced here yet.
+aws_dynamodb_table.orders
+  after read capacity: 7440 ReadCapacityUnit-Hours x 0.0002 USD = 1.488 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after replicated write capacity: 3720 ReplicatedWriteCapacityUnit-Hours x 0.00095 USD = 3.534 USD, DDBSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table_replica.orders
+  after read capacity: 7440 ReadCapacityUnit-Hours x 0.00018 USD = 1.3392 USD, DDBSKU0100.JRTCKXETXF.PGHJ3S3EYE in us-east-1, complete
+  after replicated write capacity: 3720 ReplicatedWriteCapacityUnit-Hours x 0.000855 USD = 3.1806 USD, DDBSKU0102.JRTCKXETXF.PGHJ3S3EYE in us-east-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.315 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  left out index capacity: The replica's global indexes have the capacity of its table's, which is not priced here yet. Replicas stated in the table's own replica blocks are priced with it.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
+aws_ec2_fleet.dedicated
+  after compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after dedicated region fee: 744 Hours x 1.5 USD = 1116 USD, EUC1SKU0091.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  note on dedicated region fee of an account: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. An account that already runs one in the Region, outside this plan, pays the fee already.
+aws_fms_policy.web
+  priced elsewhere fee of shield advanced: The subscription to Shield Advanced includes the fee of this policy.
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_imagebuilder_image_pipeline.app
+  after build hours: 10 Hours x 0.15 USD = 1.5 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, build_hours is 10, from the usage file's aws_imagebuilder_image_pipeline.app
+  after storage: 20 GB-Months x 0.04 USD = 0.8 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 20, from the usage file's aws_imagebuilder_image_pipeline.app
+  left out volumes of the build: The volumes of the instance that builds the image are not priced yet.
+  left out dedicated region fee: AWS also bills a fee for each hour in which a Region runs Dedicated Instances. The plan does not say how many hours of the month hold a build.
+aws_imagebuilder_infrastructure_configuration.dedicated
+  free: https://aws.amazon.com/image-builder/ aws_imagebuilder_image
+aws_instance.alone
+  after compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to dedicated
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  priced on aws_ec2_fleet.dedicated, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_instance.istanbul
+  after compute: 744 Hours x 0.13 USD = 96.72 USD, IST1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_launch_template.dedicated
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+aws_lb.blog
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_lb.shop
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_rds_cluster.ledger
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster_activity_stream.ledger
+  after stream hours: 744 Stream-Hours x 0.08 USD = 59.52 USD, KNSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data written: 100 GB x 0.09 USD = 9 USD, KNSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: written_gb is 100, from the usage file's aws_rds_cluster_activity_stream.ledger
+  after data read: 100 GB x 0.11 USD = 11 USD, KNSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 100, from the usage file's aws_rds_cluster_activity_stream.ledger
+  note on changes to the stream: The stream is priced as AWS makes it, on demand in the mode On-demand Standard. An account in On-demand Advantage, and a stream moved to shards or told to keep its records longer, pay other prices.
+aws_route53_traffic_policy.site
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/aws-other/index.csv
+aws_route53_traffic_policy_instance.site
+  after policy record: 1 Months x 40 USD = 40 USD, R53SKU0009.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+aws_route53_zone.site
+  after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Queries
+aws_route53profiles_association.alone
+  after base fee: 744 Hours x 0.6 USD = 446.4 USD, RPRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on first associations of an account: One fee covers the first 100 associations of an account in a Region, over all its profiles. An account that pays the fee already pays nothing more for these.
+aws_route53profiles_association.main
+  note on first associations of an account: One fee covers the first 100 associations of an account in a Region, over all its profiles. An account that pays the fee already pays nothing more for these.
+  priced on aws_route53profiles_association.alone, base fee once: AWS bills one fee for the first 100 associations of an account in a Region. The estimate puts it on the first association of the plan.
+aws_route53profiles_association.shared
+  unsupported: profile: The plan does not hold the profile. The account that owns it pays for the association, and its first 100 in a Region share one fee
+  left out profile: The plan does not hold the profile. The account that owns it pays for the association, and its first 100 in a Region share one fee.
+aws_route53profiles_profile.names
+  free: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/sharing-profiles.html aws_route53profiles_association
+aws_shield_protection.shop
+  no fixed monthly charge
+  left out load balancer data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2603 per unit GB
+aws_shield_subscription.organization
+  after monthly fee: 1 Months x 0.2138 USD = 0.2138 USD, SHOSKU0004.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on one year: A subscription runs for a year and renews itself unless auto_renew is off. Leaving it out of the plan before does not end the fee.
+aws_spot_fleet_request.alone
+  after spot compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  priced on aws_ec2_fleet.dedicated, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_spot_fleet_request.stated
+  after spot compute: 2232 Hours x 0.15 USD = 334.8 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+  priced on aws_ec2_fleet.dedicated, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_spot_instance_request.alone
+  after spot compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to dedicated, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  priced on aws_ec2_fleet.dedicated, dedicated region fee once: AWS bills the hourly fee of Dedicated Instances once for a Region, however many run there. The estimate puts it on the first of the plan's resources that need it.
+aws_spot_instance_request.istanbul
+  after spot compute: 744 Hours x 0.13 USD = 96.72 USD, IST1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out root volume: root_volume_type is not set in the usage file, and the price depends on it
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB
+  note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_subnet.alone
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_subnet.istanbul
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc.alone
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc.main
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc_encryption_control.main
+  after encryption controls: 744 Hours x 0.13 USD = 96.72 USD, VECSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on empty vpc: AWS does not charge for a VPC with no network interface. The estimate prices the VPC as one that holds some.
+  note on transit gateway: A transit gateway with encryption support has AWS charge the same for each VPC attached to it, also for one without these controls, and once for one with them.
+aws_vpc_route_server.main
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv aws_vpc_route_server_endpoint
+aws_vpc_route_server_endpoint.a
+  after route server endpoint: 744 Hours x 0.7 USD = 520.8 USD, VRSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_vpc_route_server_endpoint.b
+  after route server endpoint: 744 Hours x 0.7 USD = 520.8 USD, VRSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl.blog
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rules: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 1000000 Requests x 0.00000051 USD = 0.51 USD, WFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_units defaulted to 1500, requests is 1000000, from the usage file's aws_wafv2_web_acl.blog
+  note on shield advanced: The fee of Shield Advanced includes those of a web ACL whose resources it protects. The plan does not show that it protects each of them, so the web ACL is priced. State shield_protected in the usage file.
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+aws_wafv2_web_acl.shop
+  priced elsewhere included in shield advanced: Shield Advanced protects what the web ACL is associated with. The fee of aws_shield_subscription includes those of the web ACL, its rules and the Anti-DDoS rule group, and up to 1,500 capacity units its first 50 billion requests a month.
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+aws_wafv2_web_acl_association.blog
+  free: https://aws.amazon.com/waf/pricing/ aws_wafv2_web_acl
+aws_wafv2_web_acl_association.shop
+  free: https://aws.amazon.com/waf/pricing/ aws_wafv2_web_acl

@@ -14,6 +14,15 @@ resources:
     data_out_gb: 10
   aws_shield_protection.named:
     data_out_gb: 10
+  # The subscription of the plan is of another organization than these.
+  aws_fms_policy.web:
+    shield_advanced: "no"
+  aws_fms_policy.edge:
+    shield_advanced: "no"
+  aws_fms_policy.edge_list:
+    shield_advanced: "no"
+  aws_fms_policy.classic:
+    shield_advanced: "no"
   aws_fms_policy.included:
     shield_advanced: "yes"
   aws_fms_policy.included_classic:

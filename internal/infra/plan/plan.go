@@ -1269,6 +1269,9 @@ func (p *Plan) ReferencedAddress(r Resource, path, resourceType string) string {
 // refers to: r uses a version of it that the plan does not state. It is empty
 // otherwise.
 func (p *Plan) NotStated(r Resource, path, resourceType string) string {
+	if strings.Contains(path, Through) {
+		return ""
+	}
 	found, _, ok := p.meant(r, path, resourceType, true)
 	if !ok {
 		return ""
@@ -1366,6 +1369,37 @@ func (p *Plan) ReferencedReferrers(r Resource, path, resourceType, other, otherP
 		return nil, false
 	}
 	return in.Referrers(found, other, otherPath)
+}
+
+// Through parts the steps of a path that goes from one resource to the next.
+const Through = " > "
+
+// Shared says whether what the resources of resourceType that refer to r at
+// path refer to at through, in each of them, is also what a resource of other
+// refers to at otherPath, as the load balancers a web ACL is associated with
+// are each one that a protection names. An empty through is the referrer
+// itself. It is false when there is none, and when the plan does not tell.
+//
+// With from it asks for the resource that from leads to, as web_acl_arn >
+// aws_wafv2_web_acl.
+func (p *Plan) Shared(r Resource, from, resourceType, path, through, other, otherPath string) bool {
+	if from != "" {
+		at := strings.LastIndex(from, Through)
+		in, found, _, ok := p.referenced(r, from[:at], from[at+len(Through):], true)
+		return ok && in.Shared(found, "", resourceType, path, through, other, otherPath)
+	}
+	found, known := p.ReferrerResources(r, resourceType, path)
+	return known && len(found) > 0 && !slices.ContainsFunc(found, func(between Resource) bool {
+		target, ok := between, true
+		if through != "" {
+			target, _, ok = p.meant(between, through, "", true)
+		}
+		if !ok {
+			return true
+		}
+		count, known := p.Referring(target, other, otherPath)
+		return !known || count == 0
+	})
 }
 
 // ReferrerAddresses answers the addresses of the resources Referrers
@@ -2054,7 +2088,19 @@ func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string)
 // referenced answers the one resource of resourceType the attribute at path
 // of r refers to, as r uses it, and the plan it is in: p, or that of what stood
 // before the change.
+//
+// A path with Through in it goes on from what its first part refers to, as
+// subnet_id > aws_subnet.vpc_id is the VPC of the subnet of an instance.
 func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (in *Plan, found Resource, byKey, ok bool) {
+	if first, rest, further := strings.Cut(path, Through); further {
+		kind, attribute, _ := strings.Cut(rest, ".")
+		in, between, picked, ok := p.referenced(r, first, kind, ownKey)
+		if !ok {
+			return p, Resource{}, false, false
+		}
+		in, found, byKey, ok = in.referenced(between, attribute, resourceType, ownKey)
+		return in, found, byKey || picked, ok
+	}
 	found, byKey, ok = p.meant(r, path, resourceType, ownKey)
 	if !ok {
 		return p, Resource{}, false, false

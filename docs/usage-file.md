@@ -131,8 +131,8 @@ resources:
 | `storage_gb` | `aws_opensearchserverless_collection` | GB the collection holds on average in a month. No fallback |
 | `ocus` | `aws_osis_pipeline` | The compute units the pipeline runs on average in a month. Without it, `min_units`, at `defaulted_attribute` |
 | `put_payload_units` | `aws_kinesis_stream` | Payload units written to a provisioned stream in a month, one for each 25 KB of each record. No fallback |
-| `written_gb` | `aws_kinesis_stream`, `aws_msk_cluster`, `aws_msk_serverless_cluster` | GB written in a month to an on-demand stream, to Express brokers or to a serverless cluster. No fallback |
-| `read_gb` | `aws_kinesis_stream`, `aws_kinesis_stream_consumer`, `aws_msk_serverless_cluster` | GB read in a month. On a stream, those that consumers without enhanced fan-out read from an on-demand one. No fallback |
+| `written_gb` | `aws_kinesis_stream`, `aws_msk_cluster`, `aws_msk_serverless_cluster`, `aws_rds_cluster_activity_stream` | GB written in a month to an on-demand stream, by a database to its activity stream, to Express brokers or to a serverless cluster. No fallback |
+| `read_gb` | `aws_kinesis_stream`, `aws_kinesis_stream_consumer`, `aws_msk_serverless_cluster`, `aws_rds_cluster_activity_stream` | GB read in a month. On a stream, those that consumers without enhanced fan-out read from an on-demand one. No fallback |
 | `extended_storage_gb`, `long_term_storage_gb`, `long_term_read_gb` | `aws_kinesis_stream` | GB on average of an on-demand stream's records between one and seven days old, GB on average of records older than seven days, and GB of those read from a provisioned stream in a month. No fallback |
 | `shards` | `aws_kinesis_stream_consumer` | The shards of a provisioned stream that is not in the plan. Without it, such a consumer has no figure |
 | `ingested_gb`, `vended_logs_gb` | `aws_kinesis_firehose_delivery_stream` | GB the stream takes in during a month, and GB of logs that AWS services send to it themselves. Count a record sent through the API or read from Kinesis Data Streams in steps of 5 KB. No fallback |
@@ -198,7 +198,8 @@ resources:
 | `ingested_gb` | `aws_securitylake_aws_log_source` | GB of the source taken in in a month, over all the accounts and Regions it names. No fallback |
 | `payer_subscriptions` | `aws_shield_subscription` | The subscriptions the payer account has besides this one. With one, the fee is paid already. None unless given |
 | `data_out_gb` | `aws_shield_protection` | GB the protected resource sends to the internet in a month. No fallback |
-| `shield_advanced` | `aws_fms_policy` | `yes` when the organization subscribes to Shield Advanced, which includes its web ACL policies. No subscription unless given |
+| `shield_advanced` | `aws_fms_policy` | `yes` when the organization subscribes to Shield Advanced, which includes its web ACL policies, and `no` when it does not. Without it, an `aws_shield_subscription` in the plan answers |
+| `shield_protected` | `aws_wafv2_web_acl`, `aws_wafv2_web_acl_rule`, `aws_wafv2_web_acl_rule_group_association`, `aws_wafv2_rule_group` | `yes` when Shield Advanced protects each resource that the web ACL is associated with, and `no` when it does not. Without it, the `aws_shield_protection` resources in the plan answer |
 | `resource_assessments` | `aws_auditmanager_assessment` | The pieces of evidence collected in a month, one for each resource and control each time it looks. No fallback |
 | `evaluations` | `aws_config_organization_managed_rule`, `aws_config_organization_custom_rule`, `aws_config_organization_custom_policy_rule`, `aws_config_organization_conformance_pack` | The checks of a month over all the accounts, one for each resource a rule checks. No fallback |
 | `operations`, `realtime_updates`, `connection_minutes` | `aws_appsync_graphql_api` | The queries and mutations of a month, the messages sent to subscribers, each step of 5 KB counted as one, and the minutes clients are connected. No fallback |

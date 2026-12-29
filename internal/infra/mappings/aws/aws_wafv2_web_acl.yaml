@@ -36,7 +36,15 @@ sources:
     retrieved: 2026-12-22
     for: web ACLs, rules and rule groups have no price from February 1, 2027 on
     quote: "There is no charge for web ACLs, rules, rule groups, or rules inside rule groups."
+  - url: https://aws.amazon.com/shield/pricing/
+    retrieved: 2026-12-29
+    for: the subscription to Shield Advanced includes the web ACLs of the resources it protects, their rules and, up to 1,500 capacity units, their requests
+    quote: "This includes the monthly fees for WebACLs, rules, and request fees for WebACLs with default (1,500) WCU limits."
 usage:
+  shield_protected:
+    kind: text
+    values: ["yes", "no"]
+    description: State yes when Shield Advanced protects each resource that the web ACL is associated with, and no when it does not. The plan tells it where it holds the protections too.
   requests:
     kind: number
     unit: requests
@@ -79,10 +87,21 @@ let:
   ddos: '"AWSManagedRulesAntiDDoSRuleSet" in managed'
   targeted: '"TARGETED" in values("rule[].statement[].managed_rule_group_statement[].managed_rule_group_configs[].aws_managed_rules_bot_control_rule_set[].inspection_level")'
   capacity: 'usage("capacity_units", 1500)'
+  # A web ACL is protected when each resource it is associated with is.
+  shielded: 'usage_stated("shield_protected") ? usage("shield_protected") == "yes" : shared("", "aws_cloudfront_distribution", "web_acl_id", "", "aws_shield_protection", "resource_arn") || shared("", "aws_wafv2_web_acl_association", "web_acl_arn", "resource_arn", "aws_shield_protection", "resource_arn")'
+  shield_here: 'in_plan("aws_shield_protection") > 0 || in_plan("aws_shield_subscription") > 0'
 location: 'attr("scope") == "CLOUDFRONT" ? "aws-other" : region()'
 bill_id:
   value: attr("arn")
 not_priced:
+  - name: included in shield advanced
+    elsewhere: true
+    when: '!changed && shielded'
+    reason: Shield Advanced protects what the web ACL is associated with. The fee of aws_shield_subscription includes those of the web ACL, its rules and the Anti-DDoS rule group, and up to 1,500 capacity units its first 50 billion requests a month.
+  - name: shield advanced
+    note: true
+    when: '!changed && !shielded && !usage_stated("shield_protected") && shield_here'
+    reason: The fee of Shield Advanced includes those of a web ACL whose resources it protects. The plan does not show that it protects each of them, so the web ACL is priced. State shield_protected in the usage file.
   - name: prices from february 2027
     when: 'changed'
     reason: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules. The price files do not state those prices yet.
@@ -112,7 +131,7 @@ components:
     class: ondemand
     category: Security
     unit: Months
-    when: '!changed'
+    when: '!changed && !shielded'
     where_ends:
       usageType: '"WebACLV2"'
     quantity: '1'
@@ -121,7 +140,7 @@ components:
     class: ondemand
     category: Security
     unit: Months
-    when: '!changed && configured("rule")'
+    when: '!changed && !shielded && configured("rule")'
     where_ends:
       usageType: '"RuleV2"'
     quantity: 'attr("rule").size()'
@@ -130,9 +149,9 @@ components:
     class: ondemand
     category: Security
     unit: Requests
-    when: '!changed'
+    when: '!changed && !(shielded && capacity <= 1500)'
     where_ends:
-      usageType: 'capacity <= 1500 ? "RequestV2-Tier1" : "RequestV2-Tier" + string((capacity + 499) / 500 - 2) + "-" + string((capacity + 499) / 500 * 500) + "WCU"'
+      usageType: 'capacity <= 1500 ? "RequestV2-Tier1" : (shielded ? "ShieldProtected-" : "") + "RequestV2-Tier" + string((capacity + 499) / 500 - 2) + "-" + string((capacity + 499) / 500 * 500) + "WCU"'
     quantity: 'usage("requests")'
   - name: bot control
     service: awswaf
@@ -157,7 +176,7 @@ components:
     class: ondemand
     category: Security
     unit: Months
-    when: '!changed && ddos'
+    when: '!changed && !shielded && ddos'
     where_ends:
       usageType: '"AMR-AntiDDoS"'
     quantity: '1'
@@ -202,7 +221,7 @@ components:
     class: ondemand
     category: Security
     unit: Requests
-    when: '!changed && (usage_stated("ddos_protection_requests") || ddos)'
+    when: '!changed && !shielded && (usage_stated("ddos_protection_requests") || ddos)'
     where_ends:
       usageType: '"AMR-AntiDDoS-Request"'
     quantity: 'usage("ddos_protection_requests")'

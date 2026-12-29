@@ -24,7 +24,15 @@ sources:
     retrieved: 2026-12-22
     for: web ACLs, rules and rule groups have no price from February 1, 2027 on
     quote: "There is no charge for web ACLs, rules, rule groups, or rules inside rule groups."
+  - url: https://aws.amazon.com/shield/pricing/
+    retrieved: 2026-12-29
+    for: the subscription to Shield Advanced includes the web ACLs of the resources it protects, their rules and, up to 1,500 capacity units, their requests
+    quote: "This includes the monthly fees for WebACLs, rules, and request fees for WebACLs with default (1,500) WCU limits."
 usage:
+  shield_protected:
+    kind: text
+    values: ["yes", "no"]
+    description: State yes when Shield Advanced protects each resource that the web ACLs with the rule group are associated with, and no when it does not. The plan tells it where it holds the protections too.
   web_acls:
     kind: number
     unit: web ACLs
@@ -32,8 +40,19 @@ usage:
 let:
   changed: 'month_hours_from(timestamp("2027-02-01T00:00:00Z")) > 0'
   used: 'referred_by("aws_wafv2_web_acl", "rule[].statement[].rule_group_reference_statement[].arn") + referred_by("aws_wafv2_web_acl_rule", "statement[].rule_group_reference_statement[].arn") + referred_by("aws_wafv2_web_acl_rule_group_association", "rule_group_reference[].arn")'
+  # A web ACL is protected when each resource it is associated with is.
+  shielded: 'usage_stated("shield_protected") ? usage("shield_protected") == "yes" : false'
+  shield_here: 'in_plan("aws_shield_protection") > 0 || in_plan("aws_shield_subscription") > 0'
 location: 'attr("scope") == "CLOUDFRONT" ? "aws-other" : region()'
 not_priced:
+  - name: included in shield advanced
+    elsewhere: true
+    when: '!changed && shielded'
+    reason: Shield Advanced protects what the web ACLs of the rule group are associated with. The fee of aws_shield_subscription includes that of its rules.
+  - name: shield advanced
+    note: true
+    when: '!changed && !shielded && !usage_stated("shield_protected") && shield_here'
+    reason: The fee of Shield Advanced includes the rules of a web ACL whose resources it protects. The rules of the group are priced as those of a web ACL without it. State shield_protected in the usage file.
   - name: prices from february 2027
     when: 'changed'
     reason: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules. The price files do not state those prices yet.
@@ -46,7 +65,7 @@ components:
     class: ondemand
     category: Security
     unit: Months
-    when: '!changed && configured("rule")'
+    when: '!changed && !shielded && configured("rule")'
     where_ends:
       usageType: '"RuleV2"'
     quantity: 'attr("rule").size() * (usage_stated("web_acls") || used == 0 ? usage("web_acls") : used)'

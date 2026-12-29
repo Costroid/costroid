@@ -98,6 +98,8 @@ func TestEveryAttributeAPriceReadsHasItsPropertyInCloudFormation(t *testing.T) {
 // noTwin are the resources of the golden plans whose price another resource
 // decides that CloudFormation has no type or no property for.
 var noTwin = map[string]string{
+	"aws-other-prices: aws_dynamodb_table.orders":                                   "its replica is an aws_dynamodb_table_replica",
+	"aws-other-prices: aws_fms_policy.web":                                          "CloudFormation has no type for the subscription to Shield Advanced that includes its fee",
 	"cloud-wan-typical: aws_networkmanager_site_to_site_vpn_attachment.office":      "its connection is in another Region, which only the provider of the connection states",
 	"image-volumes: aws_instance.untold":                                            "CloudFormation states the root volume in the same list, and tells the two by the name that the plan does not tell",
 	"firewalls-typical: aws_wafv2_rule_group.ours":                                  "a rule outside the ACL uses it, as aws_wafv2_web_acl_rule_group_association",

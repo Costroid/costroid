@@ -16,6 +16,10 @@ sources:
     retrieved: 2026-12-22
     for: the instance that builds the image and the image are billed
     quote: "Image Builder is offered at no cost, other than the cost of the underlying AWS resources"
+  - url: https://docs.aws.amazon.com/imagebuilder/latest/APIReference/API_Placement.html
+    retrieved: 2026-12-29
+    for: a build runs with the tenancy that its infrastructure configuration states
+    quote: "The tenancy of the instance. An instance with a tenancy of `dedicated` runs on single-tenant hardware."
 usage:
   instance_type:
     kind: text
@@ -35,6 +39,7 @@ usage:
 let:
   listed: 'ref_state("infrastructure_configuration_arn", "aws_imagebuilder_infrastructure_configuration", "instance_types") == "known" ? ref_attr("infrastructure_configuration_arn", "aws_imagebuilder_infrastructure_configuration", "instance_types") : []'
   kind: 'listed.size() == 1 ? string(listed.filter(t, true)[0]) : usage("instance_type")'
+  tenancy: 'ref_state("infrastructure_configuration_arn", "aws_imagebuilder_infrastructure_configuration", "placement[0].tenancy") == "known" ? ref_attr("infrastructure_configuration_arn", "aws_imagebuilder_infrastructure_configuration", "placement[0].tenancy") : "default"'
   container: 'configured("container_recipe_arn")'
 location: region()
 by_use: 'true'
@@ -45,6 +50,13 @@ not_priced:
     reason: The image is kept in ECR, which bills its storage on the repository.
   - name: volumes of the build
     reason: The volumes of the instance that builds the image are not priced yet.
+  - name: dedicated host
+    elsewhere: true
+    when: 'tenancy == "host"'
+    reason: The builds run on a Dedicated Host, which has a price of its own.
+  - name: dedicated region fee
+    when: 'tenancy == "dedicated"'
+    reason: AWS also bills a fee for each hour in which a Region runs Dedicated Instances. The plan does not say how many hours of the month hold a build.
 components:
   - name: build hours
     service: AmazonEC2
@@ -54,7 +66,7 @@ components:
     where:
       Instance Type: 'kind'
       Operating System: 'usage("operating_system", "Linux")'
-      Tenancy: '"Shared"'
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy == "" ? "default" : tenancy]'
       CapacityStatus: '"Used"'
       Pre Installed S/W: '"NA"'
       License Model: '"No License required"'

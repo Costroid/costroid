@@ -1,0 +1,32 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_route53_traffic_policy_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-29
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/aws-other/index.csv
+    retrieved: 2026-12-29
+    for: the usage type of a policy record, which AWS states once for every Region, under aws-other
+    sha256: 630c1024d80377ab2af3a64024454ff169411dbe6068f29c1120c17c41b45209
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-29
+    for: a policy record is what Terraform calls a traffic policy instance
+    quote: "when you associate a Route 53 Traffic Flow policy with a specific domain name"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-29
+    for: the policy itself has no price
+    quote: "There is no charge for traffic policies that are not associated with a domain name via a policy record."
+location: '"aws-other"'
+components:
+  - name: policy record
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Months
+    where:
+      usageType: '"Traffic-Flow-Policy-Records"'
+    quantity: '1'

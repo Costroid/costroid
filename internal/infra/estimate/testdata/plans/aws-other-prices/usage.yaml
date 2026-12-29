@@ -1,0 +1,12 @@
+version: 1
+resources:
+  aws_wafv2_web_acl.shop:
+    requests: 1000000
+  aws_wafv2_web_acl.blog:
+    requests: 1000000
+  aws_imagebuilder_image_pipeline.app:
+    build_hours: 10
+    storage_gb: 20
+  aws_rds_cluster_activity_stream.ledger:
+    written_gb: 100
+    read_gb: 100

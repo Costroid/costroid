@@ -976,6 +976,26 @@ groups:
       - aws_route53_resolver_rule
       - aws_route53_resolver_rule_association
   - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+      retrieved: 2026-12-29
+      for: the one usage type that the price list has for a route server is that of its endpoints
+      quote: "RouteServer-EndpointHours"
+    part_of: aws_vpc_route_server_endpoint
+    types:
+      - aws_vpc_route_server
+      - aws_vpc_route_server_peer
+      - aws_vpc_route_server_propagation
+      - aws_vpc_route_server_vpc_association
+  - source:
+      url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/sharing-profiles.html
+      retrieved: 2026-12-29
+      for: a profile is billed by its associations, each a resource of its own
+      quote: "Route 53 Profiles are billed based on the number of VPC associations."
+    part_of: aws_route53profiles_association
+    types:
+      - aws_route53profiles_profile
+      - aws_route53profiles_resource_association
+  - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/aws-other/index.csv
       retrieved: 2026-12-22
       for: the usage types of Route 53's price list, none of which is a set of name servers, a signature or a traffic policy without a record; the KMS key of a signature is charged as a key
@@ -1497,14 +1517,6 @@ groups:
       quote: "AWS does not charge an additional fee for zero-ETL integrations."
     types:
       - aws_rds_integration
-  - source:
-      url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/DBActivityStreams.html
-      retrieved: 2026-12-22
-      for: the stream itself has no charge; the Kinesis stream that carries it is charged for by Kinesis
-      quote: "Use of the database activity streams feature in Amazon Aurora is free, but Amazon Kinesis charges for a data stream."
-    part_of: aws_rds_cluster
-    types:
-      - aws_rds_cluster_activity_stream
   - source:
       url: https://aws.amazon.com/aws-transfer-family/pricing/
       retrieved: 2026-12-22

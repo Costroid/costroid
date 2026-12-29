@@ -9461,6 +9461,18 @@
         "warning_event_categories": "list"
       }
     },
+    "aws_rds_cluster_activity_stream": {
+      "schema_version": 0,
+      "paths": {
+        "engine_native_audit_fields_included": "bool",
+        "id": "string",
+        "kinesis_stream_name": "string",
+        "kms_key_id": "string",
+        "mode": "string",
+        "region": "string",
+        "resource_arn": "string"
+      }
+    },
     "aws_rds_cluster_instance": {
       "schema_version": 0,
       "paths": {
@@ -9888,6 +9900,18 @@
         "vpc_id": "string"
       }
     },
+    "aws_route53_traffic_policy_instance": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "hosted_zone_id": "string",
+        "id": "string",
+        "name": "string",
+        "traffic_policy_id": "string",
+        "traffic_policy_version": "number",
+        "ttl": "number"
+      }
+    },
     "aws_route53_zone": {
       "schema_version": 0,
       "paths": {
@@ -9910,6 +9934,45 @@
         "vpc[].vpc_id": "string",
         "vpc[].vpc_region": "string",
         "zone_id": "string"
+      }
+    },
+    "aws_route53profiles_association": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "id": "string",
+        "name": "string",
+        "owner_id": "string",
+        "profile_id": "string",
+        "region": "string",
+        "resource_id": "string",
+        "status": "string",
+        "status_message": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_route53profiles_profile": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "id": "string",
+        "name": "string",
+        "owner_id": "string",
+        "region": "string",
+        "share_status": "string",
+        "status": "string",
+        "status_message": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string"
       }
     },
     "aws_s3_bucket": {
@@ -12077,6 +12140,32 @@
         "tags_all": "map"
       }
     },
+    "aws_vpc_encryption_control": {
+      "schema_version": 0,
+      "paths": {
+        "egress_only_internet_gateway_exclusion": "string",
+        "elastic_file_system_exclusion": "string",
+        "id": "string",
+        "internet_gateway_exclusion": "string",
+        "lambda_exclusion": "string",
+        "mode": "string",
+        "nat_gateway_exclusion": "string",
+        "region": "string",
+        "resource_exclusions": "object",
+        "state": "string",
+        "state_message": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "virtual_private_gateway_exclusion": "string",
+        "vpc_id": "string",
+        "vpc_lattice_exclusion": "string",
+        "vpc_peering_exclusion": "string"
+      }
+    },
     "aws_vpc_endpoint": {
       "schema_version": 0,
       "paths": {
@@ -12219,6 +12308,24 @@
         "timeouts.create": "string",
         "timeouts.delete": "string",
         "timeouts.update": "string",
+        "vpc_id": "string"
+      }
+    },
+    "aws_vpc_route_server_endpoint": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "eni_address": "string",
+        "eni_id": "string",
+        "region": "string",
+        "route_server_endpoint_id": "string",
+        "route_server_id": "string",
+        "subnet_id": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
         "vpc_id": "string"
       }
     },

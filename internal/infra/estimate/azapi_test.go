@@ -128,6 +128,9 @@ func azapiTypes(t *testing.T) map[string]azapiType {
 var (
 	// ownPath is an attribute a mapping reads of its own resource.
 	ownPath = regexp.MustCompile(`\b(?:attr|known|known_later|configured|values|quantities|thousandths)\("([^"]+)"`)
+	// stepPath is an attribute that a reference passes through on its way, as
+	// the VPC of the subnet in "subnet_id > aws_subnet.vpc_id".
+	stepPath = regexp.MustCompile(` > ((?:azurerm|aws|google)_[a-z0-9_]+)\.([a-z0-9_.\[\]]+)`)
 	// otherPaths are the texts a mapping writes after another type, among
 	// them the attributes it reads of a resource of that type.
 	otherPaths = regexp.MustCompile(`"((?:azurerm|aws|google)_[a-z0-9_]+)"((?:, "[^"]*")+)`)
@@ -168,6 +171,9 @@ func attributesRead(t *testing.T, provider string, own ...string) map[string]map
 		kind := strings.TrimSuffix(directories.ReplaceAllString(file, ""), ".yaml")
 		for _, match := range ownPath.FindAllStringSubmatch(string(text), -1) {
 			read(kind, match[1])
+		}
+		for _, match := range stepPath.FindAllStringSubmatch(string(text), -1) {
+			read(match[1], match[2])
 		}
 		for _, match := range otherPaths.FindAllStringSubmatch(string(text), -1) {
 			for _, path := range strings.Split(strings.Trim(match[2], `, "`), `", "`) {

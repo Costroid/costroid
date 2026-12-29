@@ -6,7 +6,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- An estimate of Azure or Google Cloud can hold another amount for a plan that did not change. Of Azure, six kinds of resource cost more than before, or have a price for the first time, and one costs less. Of Google Cloud, seven cost more or have their first price, and nine cost less. A budget near its limit can stop a pull request that passed. Each is under "Fixed", with its direction.
+- An estimate can hold another amount for a plan that did not change. Of Azure, six kinds of resource cost more than before, or have a price for the first time, and one costs less. Of Google Cloud, seven cost more or have their first price, and nine cost less. Of AWS, eight cost more or have their first price, three cost less, and an instance in a Local Zone takes the prices of the zone. A budget near its limit can stop a pull request that passed. Each is under "Fixed", with its direction.
 
 ### Fixed
 
@@ -17,6 +17,16 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - Azure, less than before: the data of a metered ExpressRoute circuit on an ExpressRoute Direct port with the plan `UnlimitedData`. The port's fee holds it, and the estimate added it again.
 - Azure, a price for the first time: the rules of a load balancer, in a plan where another rule names a load balancer made elsewhere by a variable or a local value. One such rule left every load balancer of the plan without the price of its rules. The same holds wherever a price counts the resources that refer to another, for every provider.
 - Azure, a price for the first time: the backups of a VM or a file share in a Bicep deployment that makes the vault too. The estimate said that it could not tell which vault they belong to.
+- AWS, more than before: an EC2 fleet or a Spot fleet whose template or specifications ask for `dedicated` tenancy. Its instances were priced as on shared hardware, and the hourly fee of a Region with Dedicated Instances was left out.
+- AWS, more than before: an instance, a Spot request or a fleet that states no tenancy, in a VPC of the plan with `instance_tenancy = "dedicated"`. AWS runs it as a Dedicated Instance.
+- AWS, more than before: the builds of EC2 Image Builder on Dedicated Instances.
+- AWS, a price for the first time: `aws_vpc_encryption_control`, `aws_vpc_route_server_endpoint`, `aws_route53_traffic_policy_instance` and `aws_route53profiles_association`. An account pays one fee for its first 100 associations of Route 53 Profiles in a Region, and the estimate puts it on the first of the plan.
+- AWS, a price for the first time: `aws_rds_cluster_activity_stream`. AWS makes an on-demand Kinesis stream for it and charges for that stream. The estimate said that it costs nothing.
+- AWS, less than before: a web ACL of AWS WAF, its rules and its requests, where Shield Advanced protects each resource it is associated with. The subscription includes them, up to 1,500 WCUs. The new key `shield_protected` of the usage file says it where the plan cannot.
+- AWS, less than before: a web ACL policy of Firewall Manager in a plan that holds an `aws_shield_subscription`. The usage file's `shield_advanced: "no"` keeps the fee, for a policy of another organization.
+- AWS, less than before: a fleet or an image build on a Dedicated Host, as the host is charged for its instances.
+- AWS, another amount: an instance or a Spot request in the subnet of a Local Zone that does not state the zone itself. It was priced as in the Region, and has the prices of the zone.
+- AWS, named for the first time as not priced: a global index of DynamoDB in the Region of each replica, where the index and the replica are resources of their own.
 - Google Cloud, more than before: a custom machine type of N2D, N4, N4A or N4D with more than 8 GiB for each vCPU. Google charges the memory past that as extended memory, at about twice the rate. All of it was priced at the custom rate, on VMs, instance groups and GKE nodes alike.
 - Google Cloud, more than before: the operations on a bucket with a hierarchical namespace, which have prices of their own.
 - Google Cloud, a price for the first time: the C3 bare metal types, on everything that runs machines.

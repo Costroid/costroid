@@ -35,11 +35,11 @@ sources:
 usage:
   shield_advanced:
     kind: text
-    description: State yes when the organization subscribes to Shield Advanced, which includes the fee of its web ACL policies.
+    description: State yes when the organization subscribes to Shield Advanced, which includes the fee of its web ACL policies, and no when it does not. Without it a subscription in the plan answers.
 let:
   policy: 'attr("security_service_policy_data[0].type")'
   web: 'policy == "WAF" || policy == "WAFV2"'
-  subscriber: 'usage_stated("shield_advanced") && usage("shield_advanced") == "yes"'
+  subscriber: 'usage_stated("shield_advanced") ? usage("shield_advanced") == "yes" : in_plan("aws_shield_subscription") > 0'
   edge: 'web && (stands("resource_type", "resource_type_list") && attr("resource_type") == "AWS::CloudFront::Distribution" || stands("resource_type_list", "resource_type") && "AWS::CloudFront::Distribution" in attr("resource_type_list"))'
 location: 'edge ? "aws-other" : region()'
 not_priced:

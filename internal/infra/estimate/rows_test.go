@@ -69,7 +69,7 @@ func TestAResourceInALocalZoneIsPricedThereAndAnUnknownZoneInItsRegion(t *testin
 	}
 	result, _ = f.run(t, "testdata/plans/minimal")
 	compute := result.Resources[0].After[0]
-	if compute.Region != "eu-central-1" || !strings.Contains(strings.Join(compute.Reasons, ", "), "availability_zone defaulted to eu-central-1") {
+	if compute.Region != "eu-central-1" || !strings.Contains(strings.Join(compute.Reasons, ", "), "the zone of the subnets defaulted to eu-central-1") {
 		t.Errorf("an unknown zone gave %+v", compute)
 	}
 }

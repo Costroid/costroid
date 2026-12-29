@@ -40,6 +40,10 @@ sources:
     retrieved: 2026-12-22
     for: a replica's storage and reads are billed as a table's in its own Region
     quote: "you pay only for the resources your application uses on each replica table"
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-billing.html
+    retrieved: 2026-12-27
+    for: the replica pays for the indexes of its table too
+    quote: "you are charged write units for updates to GSIs in all regions that contain a GSI (which in a global table is all Regions that contain a replica table)"
 usage:
   read_request_units:
     kind: number
@@ -72,7 +76,7 @@ not_priced:
     when: '!table_known'
     reason: The plan does not hold the table this is a replica of, so its class, its billing mode and its capacity are not known.
   - name: index capacity
-    when: 'table_known && !on_demand && ref_state("global_table_arn", "aws_dynamodb_table", "global_secondary_index") != "unset"'
+    when: 'table_known && !on_demand && (ref_state("global_table_arn", "aws_dynamodb_table", "global_secondary_index") != "unset" || ref_referrers("global_table_arn", "aws_dynamodb_table", "aws_dynamodb_global_secondary_index", "table_name", "index_name").size() > 0)'
     reason: The replica's global indexes have the capacity of its table's, which is not priced here yet. Replicas stated in the table's own replica blocks are priced with it.
   - name: first copy
     note: true
