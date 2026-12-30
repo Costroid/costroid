@@ -194,6 +194,7 @@ var keptPaths = []string{
 	"payload.usage.output_tokens",
 	"payload.usage.reasoning_output_tokens",
 	"payload.usage.total_tokens",
+	"promptCacheRequested",
 	"querySource",
 	"requestId",
 	"requestRef",

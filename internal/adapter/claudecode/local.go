@@ -60,8 +60,9 @@ var projectName = regexp.MustCompile(`[^A-Za-z0-9]`)
 // counts it.
 //
 // A request the files hold no time for takes the first or last time its
-// session states. Writes whose lifetime a line does not state are taken as
-// one hour's, the rule for a session that states no API key.
+// session states. Writes whose lifetime a line does not state take the one
+// their request asked for, and where the line states neither, the default of a
+// session that states no API key.
 func ReadLocalSessions(configDir string, roots []string) (LocalSessions, error) {
 	files, err := localFiles(configDir, func(name string) bool { return projectOf(name, roots) || projectAbove(name, roots) })
 	if err != nil {
@@ -266,7 +267,7 @@ var errLineUnread = errors.New("claude-code: a line of the session's files could
 
 // readLocalSession reads one session's main file and its subagents' files.
 func readLocalSession(file string) ([]LocalRequest, error) {
-	builder := newRequestBuilder(focus.CacheWrite1h)
+	builder := newRequestBuilder(noKeyLifetimes)
 	facts, err := builder.read(file)
 	if err != nil {
 		return nil, err

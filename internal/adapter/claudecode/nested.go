@@ -133,7 +133,7 @@ func writtenBefore(file string, start time.Time) bool {
 // the window.
 func (s *Session) nestedSession(file, id, cwd string, counted map[string]bool) (adapter.Report, string) {
 	start, end := s.window()
-	builder := newRequestBuilder(s.unsplitWrite())
+	builder := newRequestBuilder(s.unstatedWrites())
 	facts, err := builder.read(file)
 	if err != nil {
 		return adapter.Report{}, fmt.Sprintf("session %s was not counted: %v", id, err)

@@ -92,7 +92,7 @@ What the runs showed:
 - On `error_max_budget_usd`, `usage` is zero in every field, and `modelUsage` still holds the spend.
 - The output count on a stream assistant message is a placeholder: 16 on the wire, 84 final. The session file holds the final figure.
 - A cap of 0.0001 USD ended at 0.0007324 USD. The check runs after a request, so the first request always completes. The agent then exited 1 with the tool call unexecuted.
-- The subagent's writes were five-minute and the main thread's were one-hour, on one subscription. The lifetime is per request, so the rule that assigns an unreported lifetime is a last resort. `costroid/assumed_ttl` sits on the class that took those tokens.
+- The subagent's writes were five-minute and the main thread's were one-hour, on one subscription. The lifetime is per request, so the rule that assigns an [unreported lifetime](#a-cache-write-with-no-lifetime) is a last resort. `costroid/assumed_ttl` sits on the class that took those tokens.
 - The pinned catalog equals Claude Code's own `total_cost_usd` on all three runs: 0.00060589, 0.001619725 and 0.0007324 USD. The rows never read that field.
 
 Under `costroid run --gateway`, `SubAccountId` is the id of the key made for the run, the SHA-256 that LiteLLM's spend logs carry, and never a credential the caller states. A gateway run reads `none` when the key lacks a budget at or under the run's, an expiry, a parallel-request limit, a largest request or this run's id, when the gateway's store did not answer before, during or after the run, or when its rows, priced at the catalog, passed the key's budget by more than the bound they state. The e2e journey `TestAGatewayKeyHoldsTheRunToItsBudgetAndIsGoneAfterTheJob` runs it against LiteLLM v1.108.1 and a mock upstream: the gateway refuses a key at USD 0.01 before the run passes it by more than the bound, no refused request reaches the upstream, the key is gone after the job, and a run whose gateway store was stopped reads `none`.
@@ -116,6 +116,25 @@ Nothing else marks a run:
 - A nested session. Its file states neither fact.
 
 The recording is `testdata/2.1.316/action-subscription/`: `claude-code-action` v1.0.248 on Claude Code 2.1.316, workflow run 42999335843 on 2026-11-11, signed in with `claude_code_oauth_token` and no API key. Its execution file states `apiKeySource` `none` and holds one `rate_limit_event`, whose body the scrub removed. Its rows come to 0.0302309 USD, list-equivalent. The run's own `total_cost_usd` reads 0.030230900000000005, the same figure in binary64. The three API-key recordings of `claude-code-action`, `action-session`, `action-budget-stop` and `execution-file`, state `ANTHROPIC_API_KEY` and hold no `rate_limit_event`. A test reads every recording and holds each to its mark.
+
+### A cache write with no lifetime
+
+A response usually states how long its cache writes last, and that decides their class. Where it states a total alone, as behind some gateways, the first of these that says something decides, and the row carries `costroid/assumed_ttl`:
+
+1. The lifetime the request asked for. Claude Code writes it on each response in the session file, as `promptCacheRequested`, since 2.1.318.
+2. `FORCE_PROMPT_CACHING_5M`, five minutes for every request.
+3. `CLAUDE_CODE_PROMPT_CACHE_TTL` for the main conversation, and `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL` for a subagent.
+4. The settings `promptCacheTtl` and `subagentPromptCacheTtl`, for the same two.
+5. `ENABLE_PROMPT_CACHING_1H`, an hour for every request.
+6. Claude Code's default: an hour for the main conversation on a subscription, and five minutes for a subagent, on an API key and on the key of a run's gateway.
+
+Steps 2 to 6 are [Claude Code's own order](https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself), retrieved 2026-12-29. They matter for an older session file, and for a run whose result alone was read. The result does not part a subagent's writes from the conversation's, so there every write takes the conversation's lifetime.
+
+Costroid reads the variables from its own environment, which the agent inherits, and from the `env` of the settings files, which replaces them. It reads the files as Claude Code ranks them: the command's `--settings`, then `.claude/settings.local.json` and `.claude/settings.json` in the run's directory, then `settings.json` in the config directory. `--setting-sources` and `--restricted` leave files out as they do for Claude Code. On 2026-12-29, Claude Code 2.1.358 ran against a local server that kept what each request asked for, in 48 setups of these variables, files and options. A test holds the reading to all of them.
+
+Three things only the session file shows: an organization's managed settings, a `cacheTtl` in a subagent's own file, and settings an Agent SDK program passes in its code.
+
+`costroid receipt` and `costroid sessions` read sessions of the past, whose environment is gone. They take step 1, then the default of a subscription.
 
 ### Nested sessions
 

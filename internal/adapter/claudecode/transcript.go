@@ -1,6 +1,7 @@
 package claudecode
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,8 +31,11 @@ type sessionEnvelope struct {
 	// RequestSessionID is on a line a session copied from the one it began as
 	// a fork of, and names the session that made the request.
 	RequestSessionID json.RawMessage `json:"requestSessionId"`
-	Timestamp        json.RawMessage `json:"timestamp"`
-	Message          json.RawMessage `json:"message"`
+	// CacheRequested is the cache lifetime the answered request asked for, on
+	// each response since 2.1.318: 5m, 1h, or off for no cache.
+	CacheRequested json.RawMessage `json:"promptCacheRequested"`
+	Timestamp      json.RawMessage `json:"timestamp"`
+	Message        json.RawMessage `json:"message"`
 }
 
 // sessionLine is what a session file line states about itself. A field that
@@ -48,6 +52,9 @@ type sessionLine struct {
 	requestRef string
 	// copied says that another session made the request the line answers.
 	copied bool
+	// lifetime is the class of the cache lifetime the request asked for, empty
+	// where the line states none.
+	lifetime focus.TokenClass
 	// requestID is kept raw, so a value that is not text is told from none.
 	requestID json.RawMessage
 	// at is zero when the line states no time that reads as RFC 3339.
@@ -79,6 +86,7 @@ func parseSessionLine(raw []byte) (sessionLine, bool) {
 		version:    text(envelope.Version),
 		id:         text(envelope.ID),
 		requestRef: text(envelope.RequestRef),
+		lifetime:   lifetimeClass(text(envelope.CacheRequested)),
 		requestID:  envelope.RequestID,
 		message:    envelope.Message,
 	}
@@ -164,7 +172,7 @@ func (s *Session) readSessionFiles() (transcript, error) {
 	if err != nil || len(files) == 0 {
 		return transcript{}, err
 	}
-	builder := newRequestBuilder(s.unsplitWrite())
+	builder := newRequestBuilder(s.unstatedWrites())
 	run := transcript{path: files[0]}
 	for i, file := range files {
 		facts, err := builder.read(file)
@@ -208,8 +216,9 @@ func (s *Session) sessionFiles() ([]string, error) {
 }
 
 type requestBuilder struct {
-	// unsplit is the class that takes writes with no stated lifetime.
-	unsplit   focus.TokenClass
+	// unstated are the classes that take writes with no stated lifetime, where
+	// the line does not say which one its request asked for.
+	unstated  cacheLifetimes
 	byID      map[string]*adapter.Request
 	order     []string
 	startedAt map[string]time.Time
@@ -229,9 +238,9 @@ type place struct {
 	copied      bool
 }
 
-func newRequestBuilder(unsplit focus.TokenClass) *requestBuilder {
+func newRequestBuilder(unstated cacheLifetimes) *requestBuilder {
 	return &requestBuilder{
-		unsplit:   unsplit,
+		unstated:  unstated,
 		byID:      map[string]*adapter.Request{},
 		startedAt: map[string]time.Time{},
 		refs:      map[string]string{},
@@ -387,7 +396,7 @@ func (b *requestBuilder) addResponse(id string, line sessionLine) error {
 	if err != nil {
 		return err
 	}
-	tokens, assumed, err := b.tokens(u)
+	tokens, assumed, err := responseTokens(u, cmp.Or(line.lifetime, b.unstated.of(line.sidechain)))
 	if err != nil {
 		return err
 	}
@@ -582,7 +591,9 @@ func optionalText(name string, raw json.RawMessage) (string, error) {
 	return value, nil
 }
 
-func (b *requestBuilder) tokens(u usage) (adapter.Tokens, focus.TokenClass, error) {
+// responseTokens are the counts one response states. unstated is the class
+// that takes its writes with no lifetime.
+func responseTokens(u usage, unstated focus.TokenClass) (adapter.Tokens, focus.TokenClass, error) {
 	tokens := adapter.Tokens{
 		InputUncached:       u.InputTokens,
 		CacheRead:           u.CacheRead,
@@ -596,7 +607,7 @@ func (b *requestBuilder) tokens(u usage) (adapter.Tokens, focus.TokenClass, erro
 	}
 	var assumed focus.TokenClass
 	var err error
-	tokens.CacheWrite5m, tokens.CacheWrite1h, assumed, err = splitWrites(u.CacheCreated, reported.FiveMinute, reported.OneHour, b.unsplit)
+	tokens.CacheWrite5m, tokens.CacheWrite1h, assumed, err = splitWrites(u.CacheCreated, reported.FiveMinute, reported.OneHour, unstated)
 	return tokens, assumed, err
 }
 

@@ -68,7 +68,7 @@ func (Agent) GatewayArgs(string) []string {
 // new, and only the run's user can read it.
 func (Agent) GatewaySettings(argv []string, base, key string) (args []string, remove func() error, err error) {
 	settings := map[string]json.RawMessage{}
-	if value, ok := lastSettings(argv); ok {
+	if value, ok := lastOption(argv, settingsFlag); ok {
 		if settings, _, err = readSettings(value); err != nil {
 			return nil, nil, err
 		}
@@ -127,8 +127,12 @@ func withGateway(settings map[string]json.RawMessage, base, key string) ([]byte,
 	return json.Marshal(settings)
 }
 
+// valueFlags are the options read here that take the next argument as their
+// value when they hold none after "=".
+var valueFlags = []string{settingsFlag, settingSourcesFlag}
+
 // option is one option of a command, with its value: the inline value after
-// "=", or for --settings the next argument when there is none inline.
+// "=", or for one of valueFlags the next argument when there is none inline.
 type option struct {
 	flag, value string
 }
@@ -141,7 +145,7 @@ func options(argv []string) []option {
 			break
 		}
 		flag, value, inline := strings.Cut(argv[i], "=")
-		if flag == settingsFlag && !inline && i+1 < len(argv) {
+		if slices.Contains(valueFlags, flag) && !inline && i+1 < len(argv) {
 			i++
 			value = argv[i]
 		}
@@ -150,12 +154,12 @@ func options(argv []string) []option {
 	return found
 }
 
-// lastSettings is the value of the command's last --settings, the one Claude
-// Code applies.
-func lastSettings(argv []string) (string, bool) {
+// lastOption is the value of the command's last option of that name, the one
+// Claude Code applies.
+func lastOption(argv []string, flag string) (string, bool) {
 	found := options(argv)
 	for i := len(found) - 1; i >= 0; i-- {
-		if found[i].flag == settingsFlag {
+		if found[i].flag == flag {
 			return found[i].value, true
 		}
 	}

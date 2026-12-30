@@ -2,16 +2,15 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
-## 1.0.0-alpha.79 (2027-01-01)
+## 1.0.0-alpha.78 (2026-12-31)
+
+### Before you move the pin
+
+- A run of Claude Code can cost more or less than before where the responses do not say how long their cache writes last, as behind some gateways. A budget near its limit can stop a pull request that passed. "Fixed" says which way each goes.
 
 ### Added
 
 - On GitHub, the report of a pull request that reverts a merged one says what the runs on that one cost: "Reverts #1482, whose recorded agent runs cost USD 3.10 at list prices." The amount is the total that the reverted pull request's own report stated, read from its check runs. It is a record that any job of the repository can write, so no rule, total or output reads it. A pull request that reverts nothing asks GitHub nothing more, and the job needs no other permission. [`docs/policy.md`](docs/policy.md#a-pull-request-that-reverts-another) says when the line stands.
-
-## 1.0.0-alpha.78 (2026-12-31)
-
-### Added
-
 - `costroid merged` tells Costroid Platform which merged pull requests a later one says it reverts, so the cost of work that was taken back can stand beside the cost of the rest. It reads the words that git and the Revert buttons of GitHub and GitLab write, and on GitHub it asks that the later one changes at least half of the other's files. A revert is the author's word and goes when the description no longer says it. The job, its token and its permissions stay as they are. It needs a platform that states `integration/v0.22`. [`docs/export.md`](docs/export.md#reverts) says what counts and what is not seen.
 - `costroid merged --dry-run` prints those reverts too, as `costroid.merged-revert/0.1`, after the closures.
 - With `comment.suggestions: true` in `costroid.yml`, a report on GitHub offers a cheaper setting as a suggestion on the changed line of a `.tf` file, and a person with write access commits it with a press. It offers `gp2` to `gp3`, for an EBS volume and for an instance's root volume. It is off by default, because an open suggestion holds a merge back where the branch asks for resolved conversations. [`docs/suggestions.md`](docs/suggestions.md) lists every case that gets none.
@@ -21,6 +20,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - `costroid receipt` on the branch of a forked Claude Code session. The fork's file repeats the first session's requests, and the receipt counted them again. It now starts where the fork began, so it can come to less than before, and to less than the whole conversation. The earlier requests stay in the receipt of the branch they were made on. `costroid receipt --last` does the same, where the file says that another session made a request. Claude Code 2.1.358 says it. [`docs/receipt.md`](docs/receipt.md#print-a-receipt) says what counts when the first session's file is gone.
 - On GitLab, two reports that write Costroid's note at the same moment. The later write took the other's run out of the note's list, so the merge request's total and the month stayed too low. A report now reads its note again 2 seconds after it wrote it, and writes its run back. The template runs one report at a time and was not affected. [`docs/policy.md`](docs/policy.md#earlier-runs-on-gitlab) says what remains.
 - `costroid merged` in a repository whose pull requests have long descriptions. GitHub's answer for 100 pull requests passed 2 MB there, Costroid stopped reading at that size, and the command ended with `unexpected EOF`. It reads up to 16 MB now.
+- The price of Claude Code's cache writes where a response does not state their lifetime. An hour's write costs 1.6 times a five-minute one, and Costroid read `ENABLE_PROMPT_CACHING_1H` alone to tell them apart. It now takes the lifetime each request asked for, which Claude Code writes in its session file since 2.1.318. For an older session, or where only the result is read, it follows Claude Code's own order: `FORCE_PROMPT_CACHING_5M`, `CLAUDE_CODE_PROMPT_CACHE_TTL` and `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`, the settings `promptCacheTtl` and `subagentPromptCacheTtl`, then `ENABLE_PROMPT_CACHING_1H`. A run on an API key that chose the hour by one of the newer ones costs more. A run on a gateway's key that chose nothing, a subagent on a subscription, and a run with `ENABLE_PROMPT_CACHING_1H` set to `0` cost less. [`docs/adapters.md`](docs/adapters.md#a-cache-write-with-no-lifetime) has the order and what it does not see.
+- [`docs/troubleshooting.md`](docs/troubleshooting.md#a-low-prompt-cache-hit-rate) names a long pause as a cause of a low prompt-cache hit rate, and says when an hour's cache costs more than it saves.
 
 ## 1.0.0-alpha.77 (2026-12-30)
 

@@ -271,7 +271,7 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.listStatuses(w, r)
 	case r.Method == http.MethodGet && strings.Contains(path, "/pulls/") && strings.HasSuffix(path, "/commits"):
 		s.listPullCommits(w, r)
-	case r.Method == http.MethodGet && strings.Contains(path, "/pulls/") && strings.HasSuffix(path, "/files"):
+	case r.Method == http.MethodGet && strings.Contains(path, "/pulls/") && strings.HasSuffix(path, "/files") && len(s.Changed) == 0:
 		s.listFiles(w, r)
 	case r.Method == http.MethodGet && strings.HasSuffix(path, "/pulls"):
 		s.listPulls(w, r)
