@@ -28,8 +28,7 @@ func ReadPast(configDir string, since time.Time) (adapter.Past, error) {
 		return cmp.Or(a.written.Compare(b.written), strings.Compare(a.id, b.id))
 	})
 	var past adapter.Past
-	at := map[string]int{}
-	copied := map[string]bool{}
+	var requests []pastRequest
 	for _, session := range sessions {
 		if session.err != nil {
 			return adapter.Past{}, session.err
@@ -38,18 +37,33 @@ func ReadPast(configDir string, since time.Time) (adapter.Past, error) {
 			past.Unread = append(past.Unread, session.unread)
 			continue
 		}
-		for _, request := range session.requests {
-			held, seen := at[request.ID]
-			switch {
-			case !seen:
-				at[request.ID], copied[request.ID] = len(past.Requests), request.copied
-				past.Requests = append(past.Requests, request.PastRequest)
-			case copied[request.ID] && !request.copied:
-				past.Requests[held], copied[request.ID] = request.PastRequest, false
-			}
-		}
+		requests = append(requests, session.requests...)
+	}
+	for _, request := range once(requests, func(r pastRequest) (string, bool) { return r.ID, r.copied }) {
+		past.Requests = append(past.Requests, request.PastRequest)
 	}
 	return past, nil
+}
+
+// once keeps one of the requests that share an id: the session's that made it,
+// else the first. of states a request's id and whether its line is a copy of
+// another session's.
+func once[T any](requests []T, of func(T) (id string, copied bool)) []T {
+	var kept []T
+	at := map[string]int{}
+	for _, request := range requests {
+		id, copied := of(request)
+		held, seen := at[id]
+		if !seen {
+			at[id] = len(kept)
+			kept = append(kept, request)
+			continue
+		}
+		if _, heldCopy := of(kept[held]); heldCopy && !copied {
+			kept[held] = request
+		}
+	}
+	return kept
 }
 
 // pastSession is what the files of one session hold.

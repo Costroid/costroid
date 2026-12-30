@@ -89,13 +89,15 @@ Or paste the body into a new comment in the browser. A browser can store a comme
 
 Printing opens no connection and holds no token. The command refuses to run in a CI job, where the run's own rows already hold the agent's sessions, and on a detached head, which has no branch. A receipt holds the sessions of Claude Code alone.
 
+The receipt of a forked session starts where the fork began, so it can come to less than the whole conversation. The fork's file repeats the requests of the session it was begun from, and those stay with that session, on the branch they were made on. Where the first session's file is gone, the fork's is the only record of them, and they count on the fork's branch.
+
 ## The cost of your last session
 
 ```sh
 costroid receipt --last
 ```
 
-It prices one session, the one of Claude Code or Codex used last, on any branch. In a git repository it looks at the sessions that ran in any of its worktrees. Elsewhere it looks at those that ran in the current directory or under it. A session that began in a directory above and came here later is one of them:
+It prices one session, the one of Claude Code or Codex used last, on any branch. In a git repository it looks at the sessions that ran in any of its worktrees. Elsewhere it looks at those that ran in the current directory or under it. A session that began in a directory above and came here later is one of them. Of a forked Claude Code session, the cost starts where the fork began: what came before is the first session's.
 
 ```text
 USD 0.029324 at list prices: the last Codex session in this directory.

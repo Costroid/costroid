@@ -52,23 +52,24 @@ func testdata() string {
 
 // Write copies the recorded session into config, under the project
 // directory Claude Code names for project, as session id, with its
-// subagents' files. place plants each line's working directory and branch,
+// subagents' files. Each request's id ends in the session's, since two sessions
+// that made their own requests share none. place plants each line's working directory and branch,
 // and edit, when given, changes the line after.
 func Write(t testing.TB, recorded, config, project, id string, place Place, edit func(Line)) {
 	t.Helper()
 	source := filepath.Join(testdata(), recorded)
 	directory := filepath.Join(config, "projects", projectName.ReplaceAllString(project, "-"))
-	copyFile(t, source, filepath.Join(directory, id+".jsonl"), place, edit)
+	copyFile(t, source, filepath.Join(directory, id+".jsonl"), id, place, edit)
 	subagents, err := filepath.Glob(filepath.Join(filepath.Dir(source), "subagents", "*.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, file := range subagents {
-		copyFile(t, file, filepath.Join(directory, id, "subagents", filepath.Base(file)), place, edit)
+		copyFile(t, file, filepath.Join(directory, id, "subagents", filepath.Base(file)), id, place, edit)
 	}
 }
 
-func copyFile(t testing.TB, source, target string, place Place, edit func(Line)) {
+func copyFile(t testing.TB, source, target, session string, place Place, edit func(Line)) {
 	t.Helper()
 	file, err := os.Open(source)
 	if err != nil {
@@ -84,6 +85,9 @@ func copyFile(t testing.TB, source, target string, place Place, edit func(Line))
 			t.Fatal(err)
 		}
 		dir, branch := place(line)
+		if request, ok := line.Fields["requestId"].(string); ok {
+			line.Fields["requestId"] = request + "_" + session
+		}
 		delete(line.Fields, "cwd")
 		delete(line.Fields, "gitBranch")
 		if dir != "" {

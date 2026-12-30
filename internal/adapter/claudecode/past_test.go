@@ -114,3 +114,39 @@ func TestReadPastOpensNoFileOlderThanTheWindow(t *testing.T) {
 		t.Errorf("no directory: %s", got)
 	}
 }
+
+// TestALocalSessionLeavesOutWhatItCopied: a fork's file repeats the first
+// session's request under the fork's branch, and a receipt counts it on the
+// branch it was made on. The fork's own cost is its own request.
+func TestALocalSessionLeavesOutWhatItCopied(t *testing.T) {
+	const first, fork = "00000000-0000-4000-8000-0000000000c1", "00000000-0000-4000-8000-0000000000c2"
+	copied := pastLine("r1", "fork", first) + pastLine("r2", "fork", "")
+	silent := strings.ReplaceAll(copied, `"requestSessionId":"`+first+`",`, "")
+	for name, c := range map[string]struct {
+		files []([2]string)
+		want  string
+		last  int
+	}{
+		"the first session left first": {[][2]string{{first + ".jsonl", pastLine("r1", "main", "")}, {fork + ".jsonl", copied}}, "main/r1 fork/r2", 1},
+		"the fork left first":          {[][2]string{{fork + ".jsonl", copied}, {first + ".jsonl", pastLine("r1", "main", "")}}, "main/r1 fork/r2", 1},
+		"the first session gone":       {[][2]string{{fork + ".jsonl", copied}}, "fork/r1 fork/r2", 1},
+		"a copy that says nothing":     {[][2]string{{first + ".jsonl", pastLine("r1", "main", "")}, {fork + ".jsonl", silent}}, "main/r1 fork/r2", 2},
+	} {
+		config := pastFiles(t, c.files...)
+		found, err := ReadLocalSessions(config, []string{"/work"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var words []string
+		for _, request := range found.Requests {
+			words = append(words, request.Branch+"/"+request.ID)
+		}
+		if got := strings.Join(words, " "); got != c.want || found.Read != len(c.files) {
+			t.Errorf("%s: %s of %d sessions, want %s", name, got, found.Read, c.want)
+		}
+		last, ok, _, err := ReadLastLocal(config, []string{"/work"})
+		if err != nil || !ok || len(last.Report.Requests) != c.last {
+			t.Errorf("%s: the last session holds %+v, want %d requests, err %v", name, last.Report.Requests, c.last, err)
+		}
+	}
+}
