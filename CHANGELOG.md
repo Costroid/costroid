@@ -4,10 +4,16 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ## 1.0.0-alpha.78 (2026-12-31)
 
+### Added
+
+- `costroid merged` tells Costroid Platform which merged pull requests a later one says it reverts, so the cost of work that was taken back can stand beside the cost of the rest. It reads the words that git and the Revert buttons of GitHub and GitLab write, and on GitHub it asks that the later one changes at least half of the other's files. A revert is the author's word and goes when the description no longer says it. The job, its token and its permissions stay as they are. It needs a platform that states `integration/v0.22`. [`docs/export.md`](docs/export.md#reverts) says what counts and what is not seen.
+- `costroid merged --dry-run` prints those reverts too, as `costroid.merged-revert/0.1`, after the closures.
+
 ### Fixed
 
 - `costroid receipt` on the branch of a forked Claude Code session. The fork's file repeats the first session's requests, and the receipt counted them again. It now starts where the fork began, so it can come to less than before, and to less than the whole conversation. The earlier requests stay in the receipt of the branch they were made on. `costroid receipt --last` does the same, where the file says that another session made a request. Claude Code 2.1.358 says it. [`docs/receipt.md`](docs/receipt.md#print-a-receipt) says what counts when the first session's file is gone.
 - On GitLab, two reports that write Costroid's note at the same moment. The later write took the other's run out of the note's list, so the merge request's total and the month stayed too low. A report now reads its note again 2 seconds after it wrote it, and writes its run back. The template runs one report at a time and was not affected. [`docs/policy.md`](docs/policy.md#earlier-runs-on-gitlab) says what remains.
+- `costroid merged` in a repository whose pull requests have long descriptions. GitHub's answer for 100 pull requests passed 2 MB there, Costroid stopped reading at that size, and the command ended with `unexpected EOF`. It reads up to 16 MB now.
 
 ## 1.0.0-alpha.77 (2026-12-30)
 

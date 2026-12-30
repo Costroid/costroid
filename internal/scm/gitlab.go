@@ -249,6 +249,10 @@ type gitLabMergeRequest struct {
 	SHA             string     `json:"sha"`
 	MergeCommitSHA  string     `json:"merge_commit_sha"`
 	SquashCommitSHA string     `json:"squash_commit_sha"`
+	Title           string     `json:"title"`
+	DiffRefs        struct {
+		BaseSHA string `json:"base_sha"`
+	} `json:"diff_refs"`
 }
 
 // mergedCommit is the commit a merge request put on its target branch: its
@@ -263,10 +267,19 @@ func (m gitLabMergeRequest) mergedCommit() string {
 // GitLab's page of that list does not say that it states merged_at, so each
 // one kept is read on its own.
 func (g *GitLab) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, error) {
+	requests, err := g.mergedAt(ctx, sha)
+	var pulls []MergedPull
+	for _, request := range requests {
+		pulls = append(pulls, request.pull())
+	}
+	return pulls, err
+}
+
+func (g *GitLab) mergedAt(ctx context.Context, sha string) ([]gitLabMergeRequest, error) {
 	if !vcs.IsCommit(sha) {
 		return nil, errors.New("scm: the commit is not a full SHA")
 	}
-	var pulls []MergedPull
+	var merged []gitLabMergeRequest
 	for page := 1; page <= maxPullPages; page++ {
 		var listed []gitLabMergeRequest
 		query := url.Values{"state": {"merged"}, "per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)}}
@@ -277,28 +290,36 @@ func (g *GitLab) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, e
 			if request.State != "merged" || request.mergedCommit() != sha || request.IID <= 0 {
 				continue
 			}
-			pull, err := g.mergedPull(ctx, request.IID, sha)
+			whole, err := g.mergeRequest(ctx, request.IID)
 			if err != nil {
 				return nil, err
 			}
-			pulls = append(pulls, pull)
+			if whole.MergedAt == nil || whole.mergedCommit() != sha {
+				return nil, fmt.Errorf("scm: merge request %d does not state when it merged as commit %s", request.IID, sha)
+			}
+			merged = append(merged, whole)
 		}
 		if len(listed) < pullsPerPage {
-			return pulls, nil
+			return merged, nil
 		}
 	}
 	return nil, fmt.Errorf("scm: more than %d merge requests name commit %s", maxPullPages*pullsPerPage, sha)
 }
 
-func (g *GitLab) mergedPull(ctx context.Context, number int, sha string) (MergedPull, error) {
+func (g *GitLab) mergeRequest(ctx context.Context, number int) (gitLabMergeRequest, error) {
 	var request gitLabMergeRequest
 	if err := g.do(ctx, http.MethodGet, g.projectPath(fmt.Sprintf("/merge_requests/%d", number)), nil, &request); err != nil {
-		return MergedPull{}, err
+		return gitLabMergeRequest{}, err
 	}
-	if request.IID != number || request.MergedAt == nil || request.mergedCommit() != sha {
-		return MergedPull{}, fmt.Errorf("scm: merge request %d does not state when it merged as commit %s", number, sha)
+	if request.IID != number {
+		return gitLabMergeRequest{}, fmt.Errorf("scm: the answer for merge request %d names number %d", number, request.IID)
 	}
-	return MergedPull{Number: number, MergedAt: request.MergedAt.UTC(), MergeCommitSHA: sha, Body: textOf(request.Description)}, nil
+	return request, nil
+}
+
+// pull is a merged merge request as MergedPullsAt lists it.
+func (m gitLabMergeRequest) pull() MergedPull {
+	return MergedPull{Number: m.IID, MergedAt: m.MergedAt.UTC(), MergeCommitSHA: m.mergedCommit(), Body: textOf(m.Description)}
 }
 
 // PullsChangedSince lists the project's merge requests in one state, as the
@@ -353,7 +374,7 @@ func (g *GitLab) changedPage(ctx context.Context, state string, since time.Time,
 		switch {
 		case state == "merged" && request.MergedAt != nil:
 			listed.Merged, listed.MergedAt, listed.ClosedAt = true, request.MergedAt.UTC(), request.MergedAt.UTC()
-			listed.MergeCommitSHA, listed.Body = request.mergedCommit(), textOf(request.Description)
+			listed.MergeCommitSHA, listed.Body, listed.Title = request.mergedCommit(), textOf(request.Description), request.Title
 		case state == "closed" && request.ClosedAt != nil:
 			listed.ClosedAt = request.ClosedAt.UTC()
 		}

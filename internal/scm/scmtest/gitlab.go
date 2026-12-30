@@ -73,6 +73,8 @@ type GitLab struct {
 	// JobToken is a job's own token, which the stub takes in JOB-TOKEN for
 	// the reads GitLab lets one make. Empty takes none.
 	JobToken string
+	// Landed are the commits merge requests merged as, by commit.
+	Landed map[string]Landed
 	// Merges are the project's other merge requests, each merged or not.
 	Merges []MergeRequest
 	// ListDate, when set, is the Date header of each answer of the project's
@@ -93,6 +95,8 @@ type MergeRequest struct {
 	// Commits are the commits of its branch, its head aside.
 	Commits     []string
 	Description string
+	// Title is its title, and Base the commit its changes start from.
+	Title, Base string
 	// Target is the branch it merges into, main for none.
 	Target string
 	// UpdatedAt and ClosedAt are what the project's list states. A zero
@@ -185,6 +189,8 @@ func (s *GitLab) route(w http.ResponseWriter, r *http.Request, path string, body
 		s.listMerges(w, r)
 	case jobTokenRead.MatchString(path) && r.Method == http.MethodGet && len(s.Merges) > 0:
 		s.readMerges(w, r, jobTokenRead.FindStringSubmatch(path))
+	case commitRead.MatchString(path) && r.Method == http.MethodGet:
+		s.readCommit(w, commitRead.FindStringSubmatch(path)[1])
 	case path == "" && r.Method == http.MethodGet:
 		s.readProject(w)
 	case path == own && r.Method == http.MethodGet:
@@ -410,6 +416,24 @@ func (s *GitLab) listStatuses(w http.ResponseWriter, r *http.Request) {
 // request, and the project's.
 var jobTokenRead = regexp.MustCompile(`^/(?:repository/commits/([0-9a-f]{40})/merge_requests|merge_requests/([0-9]+)|merge_requests)$`)
 
+// commitRead is the read of one commit, which a job token may do too.
+var commitRead = regexp.MustCompile(`^/repository/commits/([0-9a-f]{40})$`)
+
+// Landed is a commit by its message and its parents.
+type Landed struct {
+	Message string
+	Parents []string
+}
+
+func (s *GitLab) readCommit(w http.ResponseWriter, sha string) {
+	landed, found := s.Landed[sha]
+	if !found {
+		s.message(w, http.StatusNotFound, "404 Commit Not Found")
+		return
+	}
+	s.answer(w, http.StatusOK, map[string]any{"id": sha, "message": landed.Message, "parent_ids": landed.Parents})
+}
+
 // listMerges answers a page of the project's merge requests in one state, the
 // latest change first, as GitLab orders them by updated_at.
 func (s *GitLab) listMerges(w http.ResponseWriter, r *http.Request) {
@@ -467,7 +491,7 @@ const gitLabInstant = "2006-01-02T15:04:05.000Z07:00"
 
 func (s *GitLab) takesJobToken(r *http.Request) bool {
 	path, _ := strings.CutPrefix(r.URL.Path, gitLabRoot+"/projects/"+s.Project)
-	return s.JobToken != "" && r.Header.Get("JOB-TOKEN") == s.JobToken && r.Method == http.MethodGet && jobTokenRead.MatchString(path)
+	return s.JobToken != "" && r.Header.Get("JOB-TOKEN") == s.JobToken && r.Method == http.MethodGet && (jobTokenRead.MatchString(path) || commitRead.MatchString(path))
 }
 
 // readMerges answers a commit's merge requests, or one merge request. The list
@@ -510,7 +534,7 @@ func (m MergeRequest) answer() map[string]any {
 		return text
 	}
 	return map[string]any{
-		"iid": m.Number, "state": m.State, "sha": m.Head, "description": optional(m.Description), "project_id": 4242, "target_project_id": 4242,
+		"iid": m.Number, "state": m.State, "sha": m.Head, "description": optional(m.Description), "title": m.Title, "diff_refs": map[string]string{"base_sha": m.Base}, "project_id": 4242, "target_project_id": 4242,
 		"target_branch": cmp.Or(m.Target, "main"), "merge_commit_sha": optional(m.MergeCommitSHA), "squash_commit_sha": optional(m.SquashCommitSHA),
 	}
 }

@@ -17,12 +17,12 @@ import (
 var contractV14 = contract{Version: "0.14", TagSet: "tags/v0.8", FocusRow: "focus-row/v0.13"}
 
 // gitLabMergedContracts are the versions merged sends by from GitLab CI,
-// newest first. A run token goes by the first two alone.
-var gitLabMergedContracts = append([]contract{contractV15, contractV14}, mergedContracts[1:]...)
+// newest first. A run token goes by the first three alone.
+var gitLabMergedContracts = append([]contract{contractV22, contractV15, contractV14}, mergedContracts[2:]...)
 
 // takesGitLabToken reports a version that takes GitLab's ID token with a merge
 // fact.
-func (c contract) takesGitLabToken() bool { return c == contractV15 || c == contractV14 }
+func (c contract) takesGitLabToken() bool { return c.holdsToRunToken() || c == contractV14 }
 
 // mergeTokenVariable holds the ID token of a GitLab job that runs merged.
 const mergeTokenVariable = "COSTROID_PLATFORM_RUN_TOKEN"
@@ -51,7 +51,7 @@ func mergedOnGitLab(ctx context.Context, flags mergedFlags, client *http.Client,
 	send.gitLab, send.refProtected = true, getenv("CI_COMMIT_REF_PROTECTED")
 	versions := gitLabMergedContracts
 	if ownGitLab(send.installation) != "" {
-		versions = []contract{contractV15}
+		versions = []contract{contractV22, contractV15}
 	}
 	return send.run(ctx, host, push, since, now, flags.dryRun, func() int {
 		_, code := send.negotiate(ctx, versions)

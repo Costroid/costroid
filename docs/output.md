@@ -83,7 +83,7 @@ Two lines stay under `--quiet`, because the command then waits on a person: the 
 | `costroid run`, `costroid report`, `costroid result` | The result object, `costroid.result/<version>` | [`agents.md`](agents.md) |
 | `costroid policy` | `costroid.policy/0.2`: the verdict, as the check's machine block carries it, and `rows_origin`, which says whether the rows are a recorded run's | [`policy.md`](policy.md) |
 | `costroid reconcile` | `costroid.reconcile/0.1`: the reconciliation rows, the credentials no row names, the days a figure stopped and the count of misses. `costroid.reconcile/0.2` adds `compared_at`, what each row's dollars were compared at, and is written only when a row was compared at the place the cost report rounds to | [`reconcile.md`](reconcile.md) |
-| `costroid merged` | `costroid.merged/0.1`, one object per fact sent, one a line. `--dry-run` prints `costroid.merged-fact/0.1`, one per fact it would send, then `costroid.merged-closure/0.1`, one per closure | [`export.md`](export.md) |
+| `costroid merged` | `costroid.merged/0.1`, one object per fact sent, one a line. `--dry-run` prints `costroid.merged-fact/0.1`, one per fact it would send, then `costroid.merged-closure/0.1`, one per closure, then `costroid.merged-revert/0.1`, one per [revert](export.md#reverts) | [`export.md`](export.md) |
 | `costroid egress report` | `costroid.egress/0.1`: the counters | [`ledger.md`](ledger.md) |
 | `costroid infra savings` | `costroid.savings/0.1`: what the resources of a state cost and the settings that cost less, with exact amounts. | [`savings.md`](savings.md) |
 | `costroid sessions` | `costroid.sessions/0.1`: what the machine's past sessions cost, with exact amounts, and names only with `--names` | [`sessions.md`](sessions.md) |

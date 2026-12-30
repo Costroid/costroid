@@ -368,7 +368,7 @@ A fact can have more than one cause, and each gets its line. A merge queue's gro
 | 201 | `costroid: merge <id>, pull request <number> of <repo>: stored as <grade>`, and on a `token_verified` fact by `integration/v0.6` or later, `, from a push to the protected branch <branch>` | 0 |
 | 200 | The same line, with `already held as <grade>` and ending `, so nothing changed` | 0 |
 | 402 `PLAN_WRITES_REFUSED` | A warning. Nothing in the fact is wrong, and nothing keeps it: run the job again once the plan allows writes | 0 |
-| 429 `QUOTA_MERGES_PER_DAY` | A warning. The tenant stored as many merge facts today as it may, and nothing keeps this one: run the job again after midnight UTC. A sweep and a closure have limits of their own, `QUOTA_SWEEPS_PER_DAY` and `QUOTA_CLOSURES_PER_DAY`, and the same cure | 0 |
+| 429 `QUOTA_MERGES_PER_DAY` | A warning. The tenant stored as many merge facts today as it may, and nothing keeps this one: run the job again after midnight UTC. A sweep, a closure and a revert have limits of their own, `QUOTA_SWEEPS_PER_DAY`, `QUOTA_CLOSURES_PER_DAY` and `QUOTA_REVERTS_PER_DAY`, and the same cure | 0 |
 | Any other 429 | A warning, with the seconds in `Retry-After`: run the job again later | 0 |
 | 409 `INSTALLATION_NOT_BOUND` | A warning that names `costroid connect`, then run the job again | 0 |
 | 409 `MERGE_FACT_CONFLICT` | The refusal line, then that the pull request already holds a different fact. A pull request merges once, so the command does not send it again. By `integration/v0.11` it adds that a `Costroid-Opportunity:` line changed after the merge makes a different fact, and a [sweep](#closures-and-sweeps) warns and exits 0 | 1 |
@@ -436,6 +436,8 @@ How the command finds them:
 4. It withdraws the closure of each open pull request that holds one, and sends a closure for each closed pull request that did not merge, unless the platform holds the same `closed_at` as `token_verified` already.
 5. It sends the sweep. The sweep ends at the instant in the `Date` header of GitHub's first answer to the closed list, or at the runner's clock when that is earlier, so a runner's clock ahead of GitHub's claims no second the list could not hold.
 
+By `integration/v0.22` it sends the [reverts](#reverts) too, before the sweep.
+
 The span starts 14 days before the run, which covers a daily job that missed a few days. Pass `--since` with a day once to send the closures of a longer past, up to 400 days back:
 
 ```sh
@@ -448,11 +450,55 @@ A closure and a sweep go with the run token, as a merge fact does, and are grade
 
 ##### By `integration/v0.15`
 
-`costroid merged` asks for [`integration/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.15#the-merge-fact) before every version named above. By it a run cannot vouch for what came after its token: a merge or a close more than 60 seconds later than the run token is refused. So the command leaves such a pull request to the next run and says how many, and its sweep ends when the token was issued, if that is earlier than the instant step 5 names.
+`costroid merged` asks for [`integration/v0.22`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.22#the-merge-fact) first, then for [`integration/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.15#the-merge-fact), before every version named above. By both a run cannot vouch for what came after its token: a merge or a close more than 60 seconds later than the run token is refused. So the command leaves such a pull request to the next run and says how many, and its sweep ends when the token was issued, if that is earlier than the instant step 5 names.
 
 A GitLab job gets its one token when it starts. What closes while the job runs therefore waits for the next one, and the merged share follows at the next push or schedule.
 
 What the platform makes of them is in [`docs/terms.md`](terms.md#merged-share-unmerged-cost-and-cost-per-merged-pull-request).
+
+#### Reverts
+
+A merged pull request can be taken back by a later one. The merge fact stays true, and a revert stands beside it: this merged pull request says that it reverts that one. With it the platform can tell how many of the merged pull requests were reverted since, and what their runs cost. By [`integration/v0.22`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.22#the-revert), after the closures, `costroid merged` sends a revert by `PUT /reverts/{revert_id}` for each such pair:
+
+```json
+{"repo":"github.com/example/widgets","pull_request":1482,"reverted_by":1490,"reverted_at":"2026-12-05T09:12:40Z","stated_in":"description"}
+```
+
+`pull_request` is the one that was reverted, and `reverted_by` the one that says so. `reverted_at` is the instant `reverted_by` merged. `stated_in` is `description`, or `commit` when the words stand in the message of a commit. The revert id is the repository id and the two numbers, the reverting one first: `903114-1490-1482`.
+
+The command reads the words that git, GitHub and GitLab write by themselves, and guesses nothing from the code:
+
+| Where | The words |
+| ----- | --------- |
+| The description | `Reverts example/widgets#1482` or `Reverts #1482`, which GitHub's Revert button writes |
+| The description | `This reverts merge request !1482`, which GitLab writes |
+| The description | `This reverts commit <sha>`, which `git revert` writes, with the whole SHA |
+| A commit's message, when the description says none of these and the title begins with `Revert` or `Reapply` | `This reverts commit <sha>`, or on GitLab `This reverts merge request !1482` |
+
+It then asks whether the words stand for the whole of a pull request that merged earlier:
+
+- A commit stands for a pull request when the pull request merged as that commit, or when as many of its commits are named as it has. One that reverts some of another's commits is not sent, and the command says how many it named.
+- On GitHub the reverting pull request must change at least half of the files the other one changed. Below that it is not sent, and the command says so.
+- Words in a comment that the page does not show, in a block of code or in a quoted line name nothing. `Reverts #1482 except the migration` names nothing either.
+- One pull request states 20 reverts at most, those of the highest numbers.
+
+A revert is the pull request's own word. Nobody compares the code before and after, so it does not prove that the change is gone. A revert pushed to the branch without a pull request, or written by hand in other words, is not seen. A pull request merged by rebase lands as several commits and GitHub names the last one, so a revert of that commit alone reads as a revert of the whole, unless it changes fewer than half of the files. The branches the two pull requests merged into are not compared either: a revert that merged into a release branch counts for a pull request that still stands on the default branch.
+
+**To take a wrong one back**, correct the description of the merged pull request, or its title when the words stand in a commit. The command asks the platform which reverts each pull request holds, by `GET /reverts?repo=&reverted_by=`, and withdraws by `DELETE /reverts/{revert_id}` each one that the pull request no longer states. An edit updates the pull request, so the next run finds it.
+
+Once every revert is stored, the sweep says so with one more key:
+
+```json
+{"repo":"github.com/example/widgets","from":"2026-11-22T03:17:04Z","to":"2026-12-06T03:17:04Z","reverts":true}
+```
+
+When a pull request's words cannot be read, or the platform refuses a revert, the command warns or names the refusal, and the sweep goes without the key. The merged share then stays up to date, and the platform does not know the reverts of those days. A refused revert exits as a refused closure does, and `QUOTA_REVERTS_PER_DAY` has the cure of the other daily limits. One run stops after 500 questions about reverts, since GitHub gives the workflows of a repository 1,000 requests an hour together. It reads the newest pull requests first. A run with `--since` of a longer past can need more than that in a large repository, and then its sweep goes without the key.
+
+The job needs nothing new. GitHub is asked with `pull-requests: read`, GitLab with the job's `CI_JOB_TOKEN`, and the platform token's `merges:write` covers the paths. A platform that states an earlier version gets no revert, and the command says so.
+
+**On GitLab** no check of the files stands behind a revert. A job's token reads neither the diff nor the commits of a merge request ([fine-grained permissions](https://docs.gitlab.com/ci/jobs/fine_grained_permissions/), read 2026-12-29), so the command reads the description and the message of the one commit that the merge request merged as. The revert id is `gitlab-`, the project's id and the two numbers: `gitlab-4242-16-12`. On 2026-12-29 the command, run dry with a job's token, found the reverts of a self-managed GitLab CE 19.7 so. Nobody has run it on gitlab.com yet.
+
+`--dry-run` prints each revert after the closures, as one object, `costroid.merged-revert/0.1` with its `revert_id` and `document`. Which reverts would be withdrawn needs the platform's answer, so none is printed.
 
 ## Files for another tool
 

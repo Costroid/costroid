@@ -47,6 +47,8 @@ type closureStub struct {
 	held   map[string]storedClosure
 	merged map[int]bool
 	sweeps map[string]sweepDocument
+	// reverts are the reverts by id, nil for a platform with no revert path.
+	reverts map[string]heldRevert
 	// answers, by method and path, answer in place of the table.
 	answers map[string][]turn
 
@@ -130,9 +132,9 @@ func (c *closureStub) serve(w http.ResponseWriter, r *http.Request, rest string)
 	installation, token := r.Header.Get("Costroid-Installation-Id"), r.Header.Get("Costroid-Run-Token")
 	switch {
 	case r.Method == http.MethodGet:
-	case token != "" && (installation == ownInstallation || installation == mergeNamespace && !strings.HasPrefix(r.URL.Path, contractV15.path()+"/")):
+	case token != "" && (installation == ownInstallation || installation == mergeNamespace && !strings.HasPrefix(r.URL.Path, contractV15.path()+"/") && !strings.HasPrefix(r.URL.Path, contractV22.path()+"/")):
 		// integration/v0.14 takes GitLab's run token with a merge fact alone,
-		// and 0.15 GitLab.com's here and no other GitLab's.
+		// and 0.15 and later GitLab.com's here and no other GitLab's.
 		refuse(w, http.StatusForbidden, "RUN_TOKEN_OWNER_MISMATCH")
 		return
 	case installation != testInstallation && installation != mergeNamespace && installation != ownInstallation:
@@ -140,6 +142,8 @@ func (c *closureStub) serve(w http.ResponseWriter, r *http.Request, rest string)
 		return
 	}
 	switch {
+	case strings.HasPrefix(rest, "/reverts") && c.reverts != nil:
+		c.serveReverts(w, r, rest, body.Bytes())
 	case r.Method == http.MethodGet && rest == "/closures":
 		c.list(w, r)
 	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/closures/"):
@@ -162,10 +166,14 @@ func (c *closureStub) serve(w http.ResponseWriter, r *http.Request, rest string)
 		json.Unmarshal(body.Bytes(), &document)
 		id := strings.TrimPrefix(rest, "/sweeps/")
 		c.sweeps[id] = document
-		answer, _ := json.Marshal(map[string]any{"sweep_id": id, "repo": document.Repo, "from": document.From, "to": document.To, "run_identity": unverified, "ref": nil})
-		if grade := c.grade(r); grade == tokenVerified {
-			answer, _ = json.Marshal(map[string]any{"sweep_id": id, "repo": document.Repo, "from": document.From, "to": document.To, "run_identity": grade, "ref": c.parent.ref})
+		stored := map[string]any{"sweep_id": id, "repo": document.Repo, "from": document.From, "to": document.To, "run_identity": unverified, "ref": nil}
+		if document.Reverts {
+			stored["reverts"] = true
 		}
+		if c.grade(r) == tokenVerified {
+			stored["run_identity"], stored["ref"] = tokenVerified, c.parent.ref
+		}
+		answer, _ := json.Marshal(stored)
 		c.valid("Sweep", answer)
 		w.WriteHeader(http.StatusCreated)
 		w.Write(answer)
@@ -263,6 +271,7 @@ func TestMergedSweepsTheClosuresOfAPlatformThatStatesV09(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	if want := []string{
+		"GET /api/integration/v0.22/identity",
 		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
@@ -283,7 +292,7 @@ func TestMergedSweepsTheClosuresOfAPlatformThatStatesV09(t *testing.T) {
 	if err := json.Unmarshal(stub.closures.bodies["PUT /closures/903114-1483"], &sent); err != nil || sent != (closureDocument{"github.com/" + testRepository, 1483, closedAt1483}) {
 		t.Errorf("the closure is %s", stub.closures.bodies["PUT /closures/903114-1483"])
 	}
-	if got := stub.closures.sweeps[sweepID]; got != (sweepDocument{"github.com/" + testRepository, sweepFrom, sweepTo}) {
+	if got := stub.closures.sweeps[sweepID]; got != (sweepDocument{"github.com/" + testRepository, sweepFrom, sweepTo, false}) {
 		t.Errorf("the sweep is %+v", got)
 	}
 	for index, call := range stub.closures.calls {
@@ -487,19 +496,20 @@ func TestMergedClosureRefusalsAreTheContracts(t *testing.T) {
 			} `json:"schemas"`
 		} `json:"components"`
 	}
-	if err := json.Unmarshal([]byte(readFile(t, contractCopy(contractV15))), &document); err != nil {
+	if err := json.Unmarshal([]byte(readFile(t, contractCopy(contractV22))), &document); err != nil {
 		t.Fatal(err)
 	}
 	listed := append(slices.Clone(document.Components.Schemas["ClosureRefusalCode"].Enum), document.Components.Schemas["SweepRefusalCode"].Enum...)
+	listed = append(listed, document.Components.Schemas["RevertRefusalCode"].Enum...)
 	listed = append(listed, "AUTH_TOKEN_INVALID")
 	for code := range closureRefusals {
 		if !slices.Contains(listed, code) {
-			t.Errorf("merged names %s, which integration/v0.15 does not list", code)
+			t.Errorf("merged names %s, which integration/v0.22 does not list", code)
 		}
 	}
-	for _, code := range []string{closureMerged, closureNotFound, closureConflict, closureHeld} {
+	for _, code := range []string{closureMerged, closureNotFound, closureConflict, closureHeld, revertNotFound} {
 		if !slices.Contains(listed, code) {
-			t.Errorf("%s is not integration/v0.15's", code)
+			t.Errorf("%s is not integration/v0.22's", code)
 		}
 	}
 }

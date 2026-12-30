@@ -16,6 +16,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/opportunity"
+	"github.com/Costroid/costroid/internal/revert"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/vcs"
 )
@@ -27,17 +28,21 @@ import (
 var contractV09 = contract{Version: "0.9", TagSet: "tags/v0.6", FocusRow: "focus-row/v0.8"}
 
 // mergedContracts are the versions merged sends by, newest first. Versions 0.8,
-// 0.10, 0.12 and 0.13 changed no merge fact and no closure, and 0.14 only what
-// GitLab sends, so a platform that states one of them states the version before
-// it as well.
-var mergedContracts = []contract{contractV15, contractV11, contractV09, contractV07, contractV06, contractV05}
+// 0.10, 0.12, 0.13 and 0.16 to 0.21 changed no merge fact and no closure, and
+// 0.14 only what GitLab sends, so a platform that states one of them states the
+// version before it as well.
+var mergedContracts = []contract{contractV22, contractV15, contractV11, contractV09, contractV07, contractV06, contractV05}
 
 // takesClosures reports a version with the closure and sweep paths, and
 // takesOpportunities one whose merge fact names savings opportunities.
 func (c contract) takesClosures() bool { return c.takesOpportunities() || c == contractV09 }
 func (c contract) takesOpportunities() bool {
-	return c == contractV15 || c == contractV14 || c == contractV11
+	return c.holdsToRunToken() || c == contractV14 || c == contractV11
 }
+
+// holdsToRunToken reports a version that refuses a merge or a close later than
+// the run token, and takes GitLab.com's token with a closure and a sweep.
+func (c contract) holdsToRunToken() bool { return c == contractV22 || c == contractV15 }
 
 const (
 	// sweepDays is how far back a sweep reads closed and reopened pull
@@ -54,8 +59,9 @@ const (
 	closureHeld     = "CLOSURE_HELD"
 )
 
-// closureRefusals are the meanings integration/v0.9 gives the refusals of a
-// closure, a withdrawal and a sweep that merged prints no other sentence for.
+// closureRefusals are the meanings the contract gives the refusals of a
+// closure, a revert, a withdrawal and a sweep that merged prints no other
+// sentence for.
 var closureRefusals = map[string]string{
 	"AUTH_TOKEN_INVALID":                  "The token is absent, unknown, expired or revoked",
 	"AUTH_TOKEN_SCOPE":                    "The token lacks merges:write",
@@ -66,6 +72,12 @@ var closureRefusals = map[string]string{
 	"CLOSURE_IDENTITY_MISMATCH":           "A verified run token names another repository than repo",
 	"CLOSURE_INVALID":                     "A key is missing, unknown or of the wrong form",
 	"CLOSURE_AFTER_RUN_TOKEN":             "closed_at is more than 60 seconds after the run token was issued. Run this job again, for a new token",
+	"REVERT_CONFLICT":                     "The revert id, or the pair of pull requests, holds a revert this document may not replace",
+	"REVERT_LIMIT":                        "The reverting pull request holds 20 other reverts",
+	"REVERT_HELD":                         "A token_verified revert is withdrawn only under a run token that would store one",
+	"REVERT_IDENTITY_MISMATCH":            "A verified run token names another repository than repo",
+	"REVERT_AFTER_RUN_TOKEN":              "reverted_at is more than 60 seconds after the run token was issued. Run this job again, for a new token",
+	"REVERT_INVALID":                      "A key is missing, unknown or of the wrong form",
 	"SWEEP_CONFLICT":                      "The sweep id holds a different document",
 	"SWEEP_IDENTITY_MISMATCH":             "A verified run token names another repository than repo",
 	"SWEEP_INVALID":                       "A key is missing, unknown or of the wrong form, or the span is not one the platform takes",
@@ -85,6 +97,9 @@ type sweepDocument struct {
 	Repo string `json:"repo"`
 	From string `json:"from"`
 	To   string `json:"to"`
+	// Reverts states as much of the span's reverts. The key is absent where
+	// it cannot be said.
+	Reverts bool `json:"reverts,omitempty"`
 }
 
 type closure struct {
@@ -110,7 +125,10 @@ type sweepRun struct {
 // are withdrawn, and the span the lists cover. moved names a list that kept
 // moving while it was read, which may be missing a pull request.
 type sweepPlan struct {
-	merges   []mergeFact
+	merges []mergeFact
+	// merged are the pull requests of merges as the host lists them, whose
+	// text says what they reverted.
+	merged   []scm.ChangedPull
 	closures []closure
 	open     []int
 	from, to time.Time
@@ -165,8 +183,10 @@ func (s *mergedSend) readSweep(ctx context.Context, host endedHost, run sweepRun
 			case pull.Merged && later(pull.MergedAt) || !pull.Merged && later(pull.ClosedAt):
 				plan.later++
 			case pull.Merged && !vcs.IsCommit(pull.MergeCommitSHA):
+				plan.merged = append(plan.merged, pull)
 				fmt.Fprintf(s.stderr, "costroid: warning: %s names %s %d merged with no merge commit, so the sweep sends no merge fact for it\n", s.host(), s.noun(), pull.Number)
 			case pull.Merged:
+				plan.merged = append(plan.merged, pull)
 				plan.merges = append(plan.merges, mergedAs(run.repo, run.repositoryID, scm.MergedPull{
 					Number: pull.Number, MergedAt: pull.MergedAt, MergeCommitSHA: pull.MergeCommitSHA, Body: pull.Body, HeadSHA: pull.HeadSHA,
 				}))
@@ -206,7 +226,7 @@ func sweepStart(since string, now time.Time) (time.Time, error) {
 // push half of this run did not send, each closure the platform does not
 // already hold, each withdrawal, and, once every one of them is stored, the
 // sweep. It returns the exit code of the worst answer.
-func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan, sent []mergeFact) int {
+func (s *mergedSend) sweep(ctx context.Context, host revert.Host, run sweepRun, plan sweepPlan, sent []mergeFact) int {
 	if plan.later > 0 {
 		cli.Say(s.stderr, "costroid: %s ended after this job's run token was issued, and the next run sends what they say\n", count(plan.later, s.noun(), s.noun()+"s"))
 	}
@@ -263,7 +283,11 @@ func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan, se
 	case !plan.from.Before(plan.to):
 		cli.Say(s.stderr, "costroid: no sweep was sent, because the lists of %ss cover no time\n", s.noun())
 	default:
-		worst = max(worst, s.sendSweep(ctx, run, plan))
+		code, reverts := s.sweepReverts(ctx, host, run, plan)
+		if code == exitFailure {
+			return code
+		}
+		worst = max(worst, code, s.sendSweep(ctx, run, plan, reverts))
 	}
 	return worst
 }
@@ -440,9 +464,9 @@ func (s *mergedSend) withdraw(ctx context.Context, id string, number int, repo s
 }
 
 // sendSweep states that every closure of the span was sent.
-func (s *mergedSend) sendSweep(ctx context.Context, run sweepRun, plan sweepPlan) int {
+func (s *mergedSend) sendSweep(ctx context.Context, run sweepRun, plan sweepPlan, reverts bool) int {
 	id := strings.Join([]string{run.repositoryID, run.runID, run.attempt}, "-")
-	document := sweepDocument{Repo: run.repo, From: plan.from.Format(mergedInstant), To: plan.to.Format(mergedInstant)}
+	document := sweepDocument{Repo: run.repo, From: plan.from.Format(mergedInstant), To: plan.to.Format(mergedInstant), Reverts: reverts}
 	body, _ := json.Marshal(document)
 	_, data, err := s.closureRequest(ctx, http.MethodPut, "/sweeps/"+id, body, true, "sweep "+id)
 	var refused *refusal
@@ -456,7 +480,11 @@ func (s *mergedSend) sendSweep(ctx context.Context, run sweepRun, plan sweepPlan
 	if json.Unmarshal(data, &stored) != nil || stored.RunIdentity != tokenVerified && stored.RunIdentity != unverified {
 		stored.RunIdentity = "a grade the integration contract does not define"
 	}
-	cli.Say(s.stderr, "costroid: sweep %s of %s: every %s closed without a merge from %s to %s is sent, stored as %s\n", id, run.repo, s.noun(), document.From, document.To, stored.RunIdentity)
+	also := ""
+	if reverts {
+		also = ", and every revert the merged ones state,"
+	}
+	cli.Say(s.stderr, "costroid: sweep %s of %s: every %s closed without a merge from %s to %s%s is sent, stored as %s\n", id, run.repo, s.noun(), document.From, document.To, also, stored.RunIdentity)
 	return 0
 }
 
@@ -490,7 +518,7 @@ func (s *mergedSend) closureRefused(refused *refusal) int {
 // tenant's own GitLab signed, so from such a job they go without one and are
 // stored as unverified.
 func (s *mergedSend) closureToken() string {
-	if s.gitLab && (s.version != contractV15 || ownGitLab(s.installation) != "") {
+	if s.gitLab && (!s.version.holdsToRunToken() || ownGitLab(s.installation) != "") {
 		return ""
 	}
 	return s.runToken
