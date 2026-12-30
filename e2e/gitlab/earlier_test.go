@@ -58,3 +58,29 @@ func earlierRunsCounted(t *testing.T, gitlab *instance, user *client) {
 	head = project.commit("other", "", "Go on with the other change", update("other.txt", "two\n"))
 	expect(second.IID, head, withinBudget, "the P95 limit needs 20 earlier runs of this agent and 3 reached the check", "USD 0.1957645 at list (every basis together) over this month's runs")
 }
+
+// crossingReportsStayListed has three reports at a time on one merge request.
+// GitLab lets the later write replace the earlier one, and the note still lists
+// all sixteen runs.
+func crossingReportsStayListed(t *testing.T, gitlab *instance, user *client) {
+	project := newProject(t, gitlab, user, "crossing")
+	project.commit("main", "", "Add the pipeline and the budget",
+		create(".gitlab-ci.yml", read(t, "testdata/gitlab-ci-crossing.yml")),
+		create("costroid-gitlab-ci.yml", read(t, "../../recipes/gitlab-ci.yml")),
+		create("costroid.yml", budget("9")),
+		create("recorded-rows.jsonl", read(t, "../../cmd/costroid/demo/rows.jsonl")))
+	head := project.commit(sourceBranch, "main", "Start the change", create("change.txt", "one\n"))
+	request := project.openMergeRequest(agentLabel)
+	run := project.awaitPipeline(request, head)
+	trace := project.trace(project.jobs(run)[reportJob])
+	if strings.Contains(trace, "later reports can miss this run") {
+		t.Errorf("a report did not keep its run listed:\n%s", trace)
+	}
+	sticky := project.stickyNote(request, head, withinBudget)
+	if listed := strings.Count(sticky.Body[strings.LastIndex(sticky.Body, "costroid:runs"):], "rows_sha256"); listed != 16 {
+		t.Errorf("note %d lists %d runs, want 16:\n%s\n%s", sticky.ID, listed, sticky.Body, trace)
+	}
+	if !strings.Contains(sticky.Body, "from 16 reports") {
+		t.Errorf("no total from 16 reports in note %d:\n%s", sticky.ID, sticky.Body)
+	}
+}

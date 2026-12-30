@@ -57,6 +57,7 @@ func TestMain(m *testing.M) {
 		}
 	}
 	catalogClock = catalogRead
+	noteSettles = 0
 	os.Exit(agenttest.Main(m.Run))
 }
 

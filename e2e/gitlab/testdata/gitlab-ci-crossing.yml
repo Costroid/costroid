@@ -1,0 +1,26 @@
+# The project's pipeline, as gitlab-ci-earlier.yml has it, whose report's job
+# then has three reports at a time on one merge request, five times, each of a
+# run of its own. The template's own job never has two at a time.
+include:
+  - local: costroid-gitlab-ci.yml
+
+.costroid-install:
+  before_script:
+    - costroid version
+
+costroid:claude:
+  script:
+    - sed -E "s/(\"x_CostroidRowId\":\"[0-9a-f]{56})[0-9a-f]{8}\"/\1${CI_COMMIT_SHORT_SHA}\"/" recorded-rows.jsonl > costroid-rows.jsonl
+
+costroid:report:
+  script:
+    - costroid report --rows costroid-rows.jsonl
+    - |
+      for round in 1 2 3 4 5; do
+        for report in 1 2 3; do
+          sed -E "s/(\"x_CostroidRowId\":\"[0-9a-f]{54})[0-9a-f]{2}/\1$round$report/" costroid-rows.jsonl > "rows-$round$report.jsonl"
+          costroid report --rows "rows-$round$report.jsonl" &
+        done
+        wait
+      done
+    - costroid report --rows costroid-rows.jsonl

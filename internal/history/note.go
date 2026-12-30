@@ -76,8 +76,7 @@ func ReadNote(note scm.Note) (NoteRuns, error) {
 	if missing.MissingBefore.Before(note.UpdatedAt) {
 		missing.MissingBefore = note.UpdatedAt
 	}
-	body := strings.TrimRight(note.Body, "\r\n\t ")
-	line, listed := strings.CutPrefix(body[strings.LastIndexByte(body, '\n')+1:], noteOpen)
+	_, line, listed := cutList(note.Body)
 	if !listed {
 		return missing, nil
 	}
@@ -95,6 +94,16 @@ func ReadNote(note scm.Note) (NoteRuns, error) {
 		runs.MissingBefore = note.OthersUpdatedAt
 	}
 	return runs, nil
+}
+
+// cutList cuts the list off a note's text. line is what follows noteOpen.
+func cutList(body string) (text, line string, listed bool) {
+	body = strings.TrimRight(body, "\r\n\t ")
+	last := strings.LastIndexByte(body, '\n') + 1
+	if line, listed = strings.CutPrefix(body[last:], noteOpen); !listed {
+		return body, "", false
+	}
+	return body[:last], line, true
 }
 
 // check refuses a list that a report did not write.
@@ -121,10 +130,10 @@ func (n NoteRuns) check() error {
 func (n NoteRuns) With(own Report, at time.Time) NoteRuns {
 	n.Version, n.Runs = noteVersion, slices.Clone(n.Runs)
 	switch {
-	case len(own.Block.Figures) == 0 || own.Block.Recorded != nil || own.Block.RowsOrigin != "":
+	case n.Holds(own, at):
 	case own.RowsSHA256 == "":
 		n.MissingBefore = at.UTC()
-	case !slices.ContainsFunc(n.Runs, func(run NoteRun) bool { return run.RowsSHA256 == own.RowsSHA256 }):
+	default:
 		run := NoteRun{RowsSHA256: own.RowsSHA256, At: at.UTC().Truncate(time.Second), Agents: own.Block.Data.Agents}
 		for _, figure := range own.Block.Figures {
 			run.Figures = append(run.Figures, NoteFigure{Currency: figure.Currency, CostBasis: figure.CostBasis, ListCost: figure.ListCost})
@@ -139,6 +148,29 @@ func (n NoteRuns) With(own Report, at time.Time) NoteRuns {
 		n.Runs = n.Runs[over:]
 	}
 	return n
+}
+
+// Holds says that With adds nothing: the list has own's run, or says that it is
+// missing.
+func (n NoteRuns) Holds(own Report, at time.Time) bool {
+	switch {
+	case len(own.Block.Figures) == 0 || own.Block.Recorded != nil || own.Block.RowsOrigin != "":
+		return true
+	case own.RowsSHA256 == "":
+		return !n.MissingBefore.Before(at)
+	}
+	return slices.ContainsFunc(n.Runs, func(run NoteRun) bool { return run.RowsSHA256 == own.RowsSHA256 })
+}
+
+// Under is a note's text with this list as its last line, in place of the list
+// it has.
+func (n NoteRuns) Under(body string) (string, error) {
+	line, err := n.Line()
+	if err != nil {
+		return "", err
+	}
+	text, _, _ := cutList(body)
+	return strings.TrimRight(text, "\n") + "\n\n" + line + "\n", nil
 }
 
 // Line is the list as the note's last line. JSON writes < and > escaped, so
