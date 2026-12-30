@@ -103,6 +103,15 @@ func TestARuleThatCannotBeHeldToIsRefusedAtLoad(t *testing.T) {
 			t.Errorf("%s: %v, want %q", tc.line, err, tc.want)
 		}
 	}
+	for _, line := range []string{
+		"set: [{path: kind, to: 'attr(\"kind\")'}]",
+		"check: {image_drivers: the image has the driver.}",
+		"apply: {when: at_once, does: It stops., before: Copy it first., page: 'https://example.com/change'}",
+	} {
+		if _, err := loadRules(t, ruleFile("suggest: true", line)); err == nil || !strings.Contains(err.Error(), "needs suggest only where its first setting gets a plain text") {
+			t.Errorf("suggest beside %s: %v", line, err)
+		}
+	}
 	if _, err := loadRules(t, ruleFile("paid_by: [{type: example_disk, through: kind}]", "parts: [tape]")); err == nil || !strings.Contains(err.Error(), `names the part "tape"`) {
 		t.Errorf("a part no payer has: %v", err)
 	}

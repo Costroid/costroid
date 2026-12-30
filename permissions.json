@@ -316,10 +316,11 @@
       "permissions": {
         "pull-requests": "read"
       },
-      "what": "the files a pull request changed",
-      "why": "Holds a pull request that says it reverts another to the files both changed: it counts as a revert where it changes at least half of the other's files. It keeps the names of the files alone, and only while it compares them.",
+      "what": "the files and lines a pull request changes",
+      "why": "Holds a pull request that says it reverts another to the files both changed: it counts as a revert where it changes at least half of the other's files. Of the other pull request it keeps the names of the files alone, and only while it compares them. It also finds the lines a suggestion can stand on, where `comment.suggestions` turns them on.",
       "by": [
-        "scm.GitHub.PullFiles"
+        "scm.GitHub.PullFiles",
+        "scm.GitHub.ShownLines"
       ],
       "commands": [
         "costroid report",
@@ -372,9 +373,10 @@
         "pull-requests": "read"
       },
       "what": "a pull request's reviews",
-      "why": "Reads the reviews, to find an approval that turns a failed check neutral.",
+      "why": "Reads the reviews, to find an approval that turns a failed check neutral, and to suggest no setting a second time.",
       "by": [
-        "scm.GitHub.Reviews"
+        "scm.GitHub.Reviews",
+        "scm.GitHub.OwnReviews"
       ],
       "commands": [
         "costroid report",
@@ -385,6 +387,81 @@
         "url": "https://docs.github.com/en/rest/pulls/reviews#list-reviews-for-a-pull-request",
         "read": "2026-11-24",
         "says": "The fine-grained token must have the following permission set: \"Pull requests\" repository permissions (read) This endpoint can be used without authentication or the aforementioned permissions if only public resources are requested."
+      }
+    },
+    {
+      "id": "list-line-comments",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/comments",
+      "access": "read",
+      "permissions": {
+        "pull-requests": "read"
+      },
+      "what": "the comments on a pull request's lines",
+      "why": "Finds the suggestions Costroid made earlier, where `comment.suggestions` turns them on.",
+      "by": [
+        "scm.GitHub.LineComments"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/pulls/comments#list-review-comments-on-a-pull-request",
+        "read": "2026-12-17",
+        "says": "The fine-grained token must have the following permission set: \"Pull requests\" repository permissions (read)"
+      }
+    },
+    {
+      "id": "create-review",
+      "host": "github",
+      "base": "api",
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}/reviews",
+      "access": "write",
+      "permissions": {
+        "pull-requests": "write"
+      },
+      "what": "Costroid's suggestions",
+      "why": "Posts the suggestions as one review that approves nothing, where `comment.suggestions` turns them on.",
+      "by": [
+        "scm.GitHub.PostReview"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/pulls/reviews#create-a-review-for-a-pull-request",
+        "read": "2026-12-24",
+        "says": "The fine-grained token must have the following permission set: \"Pull requests\" repository permissions (write)"
+      }
+    },
+    {
+      "id": "update-line-comment",
+      "host": "github",
+      "base": "api",
+      "method": "PATCH",
+      "path": "/repos/{owner}/{repo}/pulls/comments/{comment_id}",
+      "access": "write",
+      "permissions": {
+        "pull-requests": "write"
+      },
+      "what": "Costroid's suggestions",
+      "why": "Edits a suggestion the same account made earlier, or takes it back, and no other comment.",
+      "by": [
+        "scm.GitHub.EditLineComment"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/pulls/comments#update-a-review-comment-for-a-pull-request",
+        "read": "2026-12-17",
+        "says": "The fine-grained token must have the following permission set: \"Pull requests\" repository permissions (write)"
       }
     },
     {
@@ -1900,6 +1977,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -1986,6 +2066,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2073,6 +2156,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2159,6 +2245,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2245,6 +2334,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2331,6 +2423,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2418,6 +2513,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2504,6 +2602,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2590,6 +2691,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2676,6 +2780,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -2993,6 +3100,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -3080,6 +3190,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -3167,6 +3280,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -3254,6 +3370,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []
@@ -3370,6 +3489,9 @@
             "list-pull-files",
             "read-comment-editor",
             "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
             "list-commit-pulls"
           ],
           "steps": []

@@ -163,6 +163,10 @@ var switchReaders = map[string]func([]byte) (bool, error){
 		settings, err := policy.ParseSettings(data)
 		return settings.Enforce, err
 	},
+	"comment.suggestions": func(data []byte) (bool, error) {
+		config, _, err := ParseConfig(data)
+		return config.Suggestions, err
+	},
 	"policy.auto_demote": func(data []byte) (bool, error) {
 		settings, err := policy.ParseSettings(data)
 		return !settings.DemotionOff, err

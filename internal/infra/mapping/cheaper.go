@@ -125,6 +125,11 @@ type Cheaper struct {
 	// Check is what a person looks at first, by its kind, as the end of the
 	// sentence "Check first: ...".
 	Check map[string]string `yaml:"check"`
+	// Suggest says that a report can offer the settings as a suggestion on the
+	// line of the pull request that holds them. Who accepts one looks at nothing
+	// else, so the rule leaves nothing to check and takes nothing down. The value
+	// of its first setting is a text it writes itself.
+	Suggest bool `yaml:"suggest"`
 
 	when cel.Program
 }
@@ -196,6 +201,7 @@ var (
 	// mention, a tag or a link of Markdown's.
 	cheaperSentence = regexp.MustCompile("^[A-Za-z][A-Za-z0-9 .,:;'%/`_-]{0,239}$")
 	cheaperPage     = regexp.MustCompile(`^https://[A-Za-z0-9._~/#%=?&-]{1,240}$`)
+	cheaperText     = regexp.MustCompile(`^"[A-Za-z0-9._-]{1,48}"$`)
 	cheaperPath     = regexp.MustCompile(`^[a-z][a-z0-9_]*(?:\[0\]\.[a-z][a-z0-9_]*)*$`)
 )
 
@@ -245,6 +251,9 @@ func (c Cheaper) unsound() string {
 		return "needs now and product where running is upgrade, and nowhere else"
 	case (c.Running == RunsRestart) != (c.Down != "") || c.Down != "" && !(cheaperSentence.MatchString(c.Down) && strings.HasSuffix(c.Down, ".")):
 		return "needs down, a sentence, where running is restart, and nowhere else"
+	}
+	if c.Suggest && (!cheaperText.MatchString(c.Set[0].To) || len(c.Check) > 0 || len(c.PaidBy) > 0 || c.Running != RunsSame || c.Apply.When != ApplyAtOnce || c.Apply.Before != "" || c.Apply.Steps != "" || len(c.Apply.Also) > 0) {
+		return "needs suggest only where its first setting gets a plain text, nothing is to check or to do first, and a resource that runs stays up"
 	}
 	if c.MadeFrom && (len(c.PaidBy) == 0 || c.Running != RunsNone) {
 		return "needs paid_by and running: none where made_from is set"

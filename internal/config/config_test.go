@@ -24,6 +24,7 @@ comment:
   show_cost: false
   cheaper_settings:
     except: [aws_ebs_volume.data, module.search.*]
+  suggestions: true
 policy:
   run_budget_usd: "5.00"
   max_run_cost_usd: "0.75"
@@ -60,6 +61,7 @@ func TestABrokenFileNamesThePlace(t *testing.T) {
 		{"typo in a nested key", "comment:\n  showcost: false\n", "showcost"},
 		{"string for a boolean", "comment:\n  show_cost: \"no\"\n", "/comment/show_cost"},
 		{"a word for the cheaper settings", "comment:\n  cheaper_settings: none\n", "/comment/cheaper_settings"},
+		{"a word for the suggestions", "comment:\n  suggestions: some\n", "/comment/suggestions"},
 		{"a star inside an address", "comment:\n  cheaper_settings: {except: [\"a*b\"]}\n", "/comment/cheaper_settings"},
 		{"a pin that is no version", "catalog: latest\n", "/catalog"},
 		{"an agent that is no name", "agents: [Claude Code]\n", "/agents/0"},

@@ -1,10 +1,15 @@
 package opportunity
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"path"
 	"regexp"
 	"slices"
+	"strings"
+	"unicode"
 
 	"github.com/Costroid/costroid/internal/decimal"
 )
@@ -42,6 +47,26 @@ type CheaperOffer struct {
 	// Less is the sum over the instances, and Quality the worst of theirs.
 	Less    string `json:"list_cost_decrease"`
 	Quality string `json:"quality"`
+	// Place is where the settings are written, nil where they cannot be changed
+	// in one place, or where costroid.yml asks for no suggestions.
+	Place *Place `json:"place,omitempty"`
+}
+
+// Place is the file of the repository that writes a block.
+type Place struct {
+	// File is its path from the repository's root, and SHA256 the digest of the
+	// text the plan was made from.
+	File   string `json:"file"`
+	SHA256 string `json:"sha256"`
+}
+
+// maxPath bounds a path of the repository, in bytes.
+const maxPath = 512
+
+// IsPath says that the text is a path a note holds: one from the repository's
+// root that stays in it, of characters that print.
+func IsPath(name string) bool {
+	return len(name) <= maxPath && fs.ValidPath(name) && !strings.ContainsFunc(name, func(r rune) bool { return !unicode.IsPrint(r) || r == '\\' })
 }
 
 // CheaperSetting is one setting, what the plan states and the value to give
@@ -89,6 +114,9 @@ func (o CheaperOffer) check() error {
 			return errors.New("a cheaper setting is not one a rule gives")
 		}
 	}
+	if o.Place != nil && (!IsPath(o.Place.File) || o.Place.File == "." || !planPattern.MatchString(o.Place.SHA256)) {
+		return errors.New("a cheaper setting is written in no file of the repository")
+	}
 	if o.Until != "" && !instantPattern.MatchString(o.Until) {
 		return errors.New("a cheaper setting holds until no instant")
 	}
@@ -134,6 +162,27 @@ type CheaperRule struct {
 	Does, Steps, Before, Look, ApplyPage string
 	// Check is what a person looks at first, in words, by its kind.
 	Check map[string]string
+	// Suggests is set for a rule whose settings a report can offer as a
+	// suggestion.
+	Suggests *Suggests
+}
+
+// Suggests is what a suggestion of a rule changes. A note's own words for it are
+// held to these, because the job that writes the note is not the one that posts.
+type Suggests struct {
+	// Type is the resource type, Paths the settings, and To the first one's
+	// value as JSON.
+	Type  string
+	Paths []string
+	To    string
+}
+
+// changes says that the settings are those of the rule, and that no value but the
+// first one is a text.
+func (s *Suggests) changes(settings []CheaperSetting) bool {
+	return s != nil && string(settings[0].To) == s.To &&
+		slices.EqualFunc(settings, s.Paths, func(setting CheaperSetting, path string) bool { return setting.Path == path }) &&
+		!slices.ContainsFunc(settings[1:], func(setting CheaperSetting) bool { return setting.To[0] == '"' })
 }
 
 // CheaperFound is the cheaper_settings object of a check's result.
@@ -169,16 +218,45 @@ type CheaperEntry struct {
 	// Words are the rule's. The comment writes them, and the object does not
 	// hold them.
 	Words CheaperRule `json:"-"`
+	// Place is where a suggestion of the settings stands, nil where there is
+	// none to make. The object does not hold it.
+	Place *Place `json:"-"`
+}
+
+// place is where a suggestion of the offer stands, nil where there is none to
+// make. Another plan of the same directory, as of another workspace, has to take
+// the same settings for the block, because one change of the file is a change of
+// both.
+func (n Notes) place(of Note, offer CheaperOffer, rule CheaperRule) *Place {
+	if offer.Place == nil || !rule.Suggests.changes(offer.Settings) || path.Dir(offer.Place.File) != of.Directory {
+		return nil
+	}
+	for _, other := range n {
+		if other.Directory != of.Directory {
+			continue
+		}
+		if other.Cheaper == nil || !slices.ContainsFunc(other.Cheaper.Offers, func(same CheaperOffer) bool {
+			return same.Rule == offer.Rule && same.Address == offer.Address && same.Place != nil && *same.Place == *offer.Place &&
+				slices.EqualFunc(same.Settings, offer.Settings, CheaperSetting.same)
+		}) {
+			return nil
+		}
+	}
+	return offer.Place
+}
+
+func (s CheaperSetting) same(other CheaperSetting) bool {
+	return s.Path == other.Path && bytes.Equal(s.From, other.From) && bytes.Equal(s.To, other.To)
 }
 
 // addCheaper adds the note's offers to what the report found.
-func (n Note) addCheaper(found *CheaperFound, rules []CheaperRule, leftOut func(address string) bool) {
-	if n.Cheaper == nil {
+func (n Notes) addCheaper(note Note, found *CheaperFound, rules []CheaperRule, leftOut func(address string) bool) {
+	if note.Cheaper == nil {
 		return
 	}
-	found.EntriesOmitted += n.Cheaper.Omitted
-	found.NotOffered.ConditionUnknown += n.Cheaper.Unknown
-	for _, offer := range n.Cheaper.Offers {
+	found.EntriesOmitted += note.Cheaper.Omitted
+	found.NotOffered.ConditionUnknown += note.Cheaper.Unknown
+	for _, offer := range note.Cheaper.Offers {
 		at := slices.IndexFunc(rules, func(rule CheaperRule) bool { return rule.Name == offer.Rule })
 		if at < 0 {
 			continue
@@ -190,12 +268,12 @@ func (n Note) addCheaper(found *CheaperFound, rules []CheaperRule, leftOut func(
 			continue
 		}
 		entry := CheaperEntry{
-			Project: n.Project,
+			Project: note.Project,
 			Address: address, Construct: CleanAddress(offer.Construct), Instances: offer.Instances, Rule: rule.Name, AlreadyRuns: offer.Runs, Settings: offer.Settings,
-			Page: rule.Page, PageRead: rule.Read, Check: []string{}, Words: rule,
+			Page: rule.Page, PageRead: rule.Read, Check: []string{}, Words: rule, Place: n.place(note, offer, rule),
 			Change: Change{
-				Currency: n.Currency, ChargePeriodStart: n.Start, ChargePeriodEnd: n.End, CostBasis: "estimate",
-				ListCostDecrease: offer.Less, Quality: offer.Quality, PriceBundle: n.PriceBundle,
+				Currency: note.Currency, ChargePeriodStart: note.Start, ChargePeriodEnd: note.End, CostBasis: "estimate",
+				ListCostDecrease: offer.Less, Quality: offer.Quality, PriceBundle: note.PriceBundle,
 			},
 		}
 		for kind := range rule.Check {

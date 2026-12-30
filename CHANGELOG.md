@@ -14,6 +14,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - `costroid merged` tells Costroid Platform which merged pull requests a later one says it reverts, so the cost of work that was taken back can stand beside the cost of the rest. It reads the words that git and the Revert buttons of GitHub and GitLab write, and on GitHub it asks that the later one changes at least half of the other's files. A revert is the author's word and goes when the description no longer says it. The job, its token and its permissions stay as they are. It needs a platform that states `integration/v0.22`. [`docs/export.md`](docs/export.md#reverts) says what counts and what is not seen.
 - `costroid merged --dry-run` prints those reverts too, as `costroid.merged-revert/0.1`, after the closures.
+- With `comment.suggestions: true` in `costroid.yml`, a report on GitHub offers a cheaper setting as a suggestion on the changed line of a `.tf` file, and a person with write access commits it with a press. It offers `gp2` to `gp3`, for an EBS volume and for an instance's root volume. It is off by default, because an open suggestion holds a merge back where the branch asks for resolved conversations. [`docs/suggestions.md`](docs/suggestions.md) lists every case that gets none.
 
 ### Fixed
 

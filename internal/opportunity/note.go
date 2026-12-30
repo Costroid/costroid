@@ -31,6 +31,9 @@ type Note struct {
 	Plan string `json:"plan_sha256"`
 	// Project is the project the plan is of, when the estimate names one.
 	Project string `json:"project,omitempty"`
+	// Directory is the one that holds the plan's configuration, from the
+	// repository's root, where costroid.yml asks for suggestions.
+	Directory string `json:"directory,omitempty"`
 	// PriceBundle, Currency, Start, End and PricesFrom say how the figures
 	// were made: the bundle and its manifest's digest, the month priced with
 	// End exclusive, and the day the oldest price list was published.
@@ -152,6 +155,9 @@ func (n Note) check() error {
 	}
 	if n.Project != "" && !focusfile.IsProjectName(n.Project) {
 		return errors.New("it names a project in no form an estimate writes")
+	}
+	if n.Directory != "" && !IsPath(n.Directory) {
+		return errors.New("it names a directory outside the repository")
 	}
 	if !bundlePattern.MatchString(n.PriceBundle) || !currencyPattern.MatchString(n.Currency) {
 		return errors.New("it names no price bundle or no currency")

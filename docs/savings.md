@@ -150,6 +150,8 @@ The rules are the ones of [Cheaper settings](infrastructure.md#cheaper-settings)
 
 [Before you take one](infrastructure.md#before-you-take-one) says more on each kind of change.
 
+On a pull request on GitHub, `comment.suggestions: true` also puts one on its line as a suggestion to accept, and an open suggestion holds a merge back where the branch asks for resolved conversations: [`suggestions.md`](suggestions.md) says when.
+
 A NAT gateway that carries the data of S3 or DynamoDB gets [the price of a GB](infrastructure.md#data-that-a-free-endpoint-carries) and no sum, because a state does not say how much data goes there.
 
 ### What it does not know

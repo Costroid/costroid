@@ -13,7 +13,7 @@
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [Say what a Kubernetes change asks for](#say-what-a-kubernetes-change-asks-for) puts the CPU and the memory that a change to a Helm chart, an overlay or a manifest asks for in the comment. It prices [the volumes, the load balancers and the pods that are billed apart from nodes](#price-what-is-billed-apart-from-the-nodes), and says [what the room on the nodes is worth](#say-what-the-room-is-worth).
 - [Price a change before the pull request](agents.md#price-a-change-before-the-pull-request) lets a coding agent ask for the estimate and the verdict while it works.
-- [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes.
+- [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes, and GitHub can show it as [a suggestion on its line](suggestions.md).
 - [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state.
 - [What it prices](priced-resources.md) lists each resource type and what is left out of it.
 - [The usage file](usage-file.md) states what a plan cannot, such as the gigabytes a gateway carries.
@@ -2564,7 +2564,7 @@ comment:
       - module.legacy.*
 ```
 
-An address without an index, such as `aws_ebs_volume.data`, stands for every instance of the resource. A `*` at the end takes every address that starts with the text before it. `cheaper_settings: false` turns off every offer. The machine block counts what is left out. The same setting turns off the charges a free endpoint would keep away, and nothing counts those.
+An address without an index, such as `aws_ebs_volume.data`, stands for every instance of the resource. A `*` at the end takes every address that starts with the text before it. `cheaper_settings: false` turns off every offer. The machine block counts what is left out. The same setting turns off the charges a free endpoint would keep away, and nothing counts those. What is left out here gets no [suggestion on its line](suggestions.md).
 
 ## Savings opportunities
 

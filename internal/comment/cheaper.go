@@ -101,15 +101,7 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 			text += "."
 		}
 	} else {
-		var settings []string
-		for n, setting := range entry.Settings {
-			set := fmt.Sprintf("%s to %s", span(setting.Path), settingText(setting.To))
-			if n == 0 {
-				set = fmt.Sprintf("%s set to %s", span(setting.Path), settingText(setting.To))
-			}
-			settings = append(settings, set)
-		}
-		text = fmt.Sprintf("%s %s with %s.", resource, less, listed(settings, 0))
+		text = fmt.Sprintf("%s %s with %s.", resource, less, cheaperSettings(entry))
 		if until != "" {
 			text += " " + capital(until)
 		}
@@ -128,13 +120,31 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 			text += " Check first: " + words.Check[kind]
 		}
 	}
-	switch change.Quality {
-	case opportunity.AssumedUsage:
-		text += " The figure rests on assumed usage."
-	case opportunity.Defaulted:
-		text += onADefault
+	return text + onQuality(change.Quality)
+}
+
+// cheaperSettings names the settings of an entry, each with its new value.
+func cheaperSettings(entry opportunity.CheaperEntry) string {
+	var settings []string
+	for n, setting := range entry.Settings {
+		set := fmt.Sprintf("%s to %s", span(setting.Path), settingText(setting.To))
+		if n == 0 {
+			set = fmt.Sprintf("%s set to %s", span(setting.Path), settingText(setting.To))
+		}
+		settings = append(settings, set)
 	}
-	return text
+	return listed(settings, 0)
+}
+
+// onQuality is what a figure below complete says of itself.
+func onQuality(quality string) string {
+	switch quality {
+	case opportunity.AssumedUsage:
+		return " The figure rests on assumed usage."
+	case opportunity.Defaulted:
+		return onADefault
+	}
+	return ""
 }
 
 // settingText is a value of a setting as a code span.

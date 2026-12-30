@@ -215,7 +215,14 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.PullsChangedSince": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
 			_, _ = g.PullsChangedSince(ctx, "closed", time.Time{})
 		}),
-		"scm.GitHub.Reviews": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Reviews(ctx, 3) }),
+		"scm.GitHub.LineComments": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.LineComments(ctx, 3, walkMarker) }),
+		"scm.GitHub.OwnReviews":   gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.OwnReviews(ctx, 3, walkMarker) }),
+		"scm.GitHub.ShownLines":   gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.ShownLines(ctx, 3, []string{"main.tf"}) }),
+		"scm.GitHub.PostReview": gh(`{}`, func(ctx context.Context, g *scm.GitHub) {
+			_ = g.PostReview(ctx, 3, walkCommit, "body", []scm.LineComment{{Path: "main.tf", Lines: scm.LineRange{From: 1, To: 2}, Body: "body"}})
+		}),
+		"scm.GitHub.EditLineComment": gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _ = g.EditLineComment(ctx, 5, "body") }),
+		"scm.GitHub.Reviews":         gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Reviews(ctx, 3) }),
 
 		"scm.GitLab.PostCheck":   func(ctx context.Context, w *walker) { _, _ = w.gitlab().PostCheck(ctx, scm.CheckRun{}) },
 		"scm.GitLab.UpdateCheck": func(ctx context.Context, w *walker) { _ = w.gitlab().UpdateCheck(ctx, 1, scm.CheckRun{}) },
@@ -578,7 +585,9 @@ func holdBases(t *testing.T, manifest docstest.Manifest) {
 			continue
 		}
 		for name, level := range call.Permissions {
-			if want := stated(call, name, level); !strings.Contains(call.Source.Says, want) {
+			// GitHub also lists every call under the permission it takes.
+			listed := fmt.Sprintf("Repository permissions for %q: %s %s %s", githubTitles[name], call.Method, call.Path, level)
+			if want := stated(call, name, level); !strings.Contains(call.Source.Says, want) && call.Source.Says != listed {
 				t.Errorf("%s needs %s: %s, and its basis does not say %s", call.ID, name, level, want)
 			}
 		}

@@ -118,6 +118,11 @@ type Stub struct {
 	Token    string
 	Comments []Comment
 	Checks   []Check
+	// LineComments are the comments on lines of the pull request, Reviews the
+	// reviews, and Changed the files the pull request changes.
+	LineComments []LineComment
+	Reviews      []Review
+	Changed      []ChangedFile
 	// CheckLists maps a commit to a recorded answer of GitHub's list of its
 	// check runs, which the stub serves as it is in place of Checks.
 	CheckLists map[string][]byte
@@ -289,6 +294,12 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.patchCheck(w, path, body)
 	case strings.Contains(path, "/issues/comments/") && r.Method == http.MethodPatch:
 		s.patchComment(w, path, body)
+	case strings.Contains(path, "/pulls/comments/") && r.Method == http.MethodPatch:
+		s.patchLineComment(w, path, body)
+	case strings.Contains(path, "/pulls/") && r.Method == http.MethodGet && (strings.HasSuffix(path, "/comments") || strings.HasSuffix(path, "/reviews") || strings.HasSuffix(path, "/files")):
+		s.listOfPull(w, r, path)
+	case strings.Contains(path, "/pulls/") && strings.HasSuffix(path, "/reviews") && r.Method == http.MethodPost:
+		s.postReview(w, body)
 	case strings.HasSuffix(path, "/comments") && r.Method == http.MethodGet:
 		s.listComments(w, r)
 	case strings.HasSuffix(path, "/comments") && r.Method == http.MethodPost:
