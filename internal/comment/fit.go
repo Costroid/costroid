@@ -59,6 +59,11 @@ func (i Input) past() (int, error) {
 // comes off before what the run did, and each list ends on what counts least.
 var trims = []func(*Input) bool{
 	func(i *Input) bool {
+		stated := len(i.Reverted) > 0
+		i.Reverted = nil
+		return stated
+	},
+	func(i *Input) bool {
 		found := i.AvoidableCharges
 		if found == nil || len(found.Entries) < 2 {
 			return false

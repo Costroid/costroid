@@ -67,7 +67,7 @@
         "checks": "read"
       },
       "what": "a commit's `costroid` check runs",
-      "why": "Reads the results earlier reports posted, for the pull request's total, a baseline, an approval and a failure that stands on the commit.",
+      "why": "Reads the results earlier reports posted, for the pull request's total, a baseline, an approval, a failure that stands on the commit, and what a pull request cost that this one says it reverts.",
       "by": [
         "scm.GitHub.CheckRuns",
         "scm.GitHub.HeadCheckRuns"
@@ -226,7 +226,7 @@
         "pull-requests": "read"
       },
       "what": "a pull request's head, base and author",
-      "why": "Reads the pull request's head commit, base branch and author as GitHub states them, for an approval, a receipt and a key's budget. Reads when a pull request merged that another one says it reverted.",
+      "why": "Reads the pull request's head commit, base branch and author as GitHub states them, for an approval, a receipt and a key's budget. Reads when a pull request merged that another one says it reverts, and its last commit, whose check runs say what it cost.",
       "by": [
         "scm.GitHub.PullRequest",
         "scm.GitHub.PullOrigin",
@@ -317,11 +317,12 @@
         "pull-requests": "read"
       },
       "what": "the files a pull request changed",
-      "why": "Holds a pull request that says it reverts another to the files both changed: the revert is sent where it changes at least half of the other's files. It keeps the names of the files alone, and only while it compares them.",
+      "why": "Holds a pull request that says it reverts another to the files both changed: it counts as a revert where it changes at least half of the other's files. It keeps the names of the files alone, and only while it compares them.",
       "by": [
         "scm.GitHub.PullFiles"
       ],
       "commands": [
+        "costroid report",
         "costroid merged"
       ],
       "source": {
@@ -403,6 +404,7 @@
         "scm.GitHub.PullsWith"
       ],
       "commands": [
+        "costroid report",
         "costroid merged"
       ],
       "source": {
@@ -1895,8 +1897,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -1979,8 +1983,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2064,8 +2070,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2148,8 +2156,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2232,8 +2242,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2316,8 +2328,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2401,8 +2415,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2485,8 +2501,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2569,8 +2587,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2653,8 +2673,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -2968,8 +2990,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -3053,8 +3077,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -3138,8 +3164,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -3223,8 +3251,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }
@@ -3337,8 +3367,10 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "list-pull-files",
             "read-comment-editor",
-            "list-reviews"
+            "list-reviews",
+            "list-commit-pulls"
           ],
           "steps": []
         }

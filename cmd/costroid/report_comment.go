@@ -42,6 +42,7 @@ type writtenPull struct {
 	number        int
 	actor         string
 	defaultBranch string
+	title         string
 	description   string
 	// fallback is the commit costroid.yml is read at when the default branch's
 	// head cannot be.
@@ -56,6 +57,7 @@ func readWrittenPull(eventName, path string) (writtenPull, error) {
 	}
 	type request struct {
 		Number int     `json:"number"`
+		Title  string  `json:"title"`
 		Body   *string `json:"body"`
 		// PullRequest is set on an issue that is a pull request.
 		PullRequest *struct{} `json:"pull_request"`
@@ -90,7 +92,7 @@ func readWrittenPull(eventName, path string) (writtenPull, error) {
 	if pull == nil || pull.Number <= 0 || event.Sender.Login == "" {
 		return writtenPull{}, errCommentUnnamed
 	}
-	written := writtenPull{number: pull.Number, actor: event.Sender.Login, defaultBranch: event.Repository.DefaultBranch, fallback: fallback}
+	written := writtenPull{number: pull.Number, actor: event.Sender.Login, defaultBranch: event.Repository.DefaultBranch, title: pull.Title, fallback: fallback}
 	if pull.Body != nil {
 		written.description = *pull.Body
 	}
@@ -153,6 +155,7 @@ func bindWrittenPull(ctx context.Context, reporter scm.Reporter, eventName strin
 		baseBranch:  cmp.Or(written.defaultBranch, current.BaseBranch),
 		pullRequest: written.number,
 		fork:        fork,
+		title:       written.title,
 		description: written.description,
 	}, nil
 }

@@ -827,6 +827,8 @@ type MergedPull struct {
 	Number         int
 	MergedAt       time.Time
 	MergeCommitSHA string
+	// Title is empty where the host's answer was not asked for it.
+	Title string
 	// Body is its description as the host holds it now, empty when it has none.
 	Body string
 	// HeadSHA is its last commit, empty where the host's answer names none.
@@ -868,6 +870,7 @@ func (g *GitHub) mergedPullsWith(ctx context.Context, sha string) ([]MergedPull,
 			Number         int        `json:"number"`
 			MergedAt       *time.Time `json:"merged_at"`
 			MergeCommitSHA string     `json:"merge_commit_sha"`
+			Title          string     `json:"title"`
 			Body           *string    `json:"body"`
 			Head           headCommit `json:"head"`
 		}
@@ -877,7 +880,7 @@ func (g *GitHub) mergedPullsWith(ctx context.Context, sha string) ([]MergedPull,
 		}
 		for _, pull := range answer {
 			if pull.MergedAt != nil && pull.Number > 0 {
-				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: pull.MergeCommitSHA, Body: textOf(pull.Body), HeadSHA: pull.Head.SHA})
+				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: pull.MergeCommitSHA, Title: pull.Title, Body: textOf(pull.Body), HeadSHA: pull.Head.SHA})
 			}
 		}
 		if len(answer) < pullsPerPage {

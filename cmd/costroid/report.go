@@ -1033,6 +1033,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
 		input.AvoidableCharges = readAvoidableCharges(notes, settings, stderr)
 	}
+	reverted := askReverted(ctx, target, pull, input, stderr)
 	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0 || pull.branch}
 	base := readBaseConfig(ctx, host, commits)
 	prices := sync.OnceValues(catalog.Load)
@@ -1122,6 +1123,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input = input.WithNothingPlanned(target.plansEnded)
 	input.Opportunities = found()
 	input.StatedOpportunities = statedOpportunities(input.Opportunities, pull.description)
+	input.Reverted = reverted()
 	input, unchecked := postInputCheck(ctx, host, input, stderr)
 	var unsaid error
 	if pull.pullRequest > 0 {

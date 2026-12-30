@@ -82,8 +82,11 @@ type Left struct {
 // Over counts the ones past Max.
 type Found struct {
 	Reverts []Revert
-	Left    []Left
-	Over    int
+	// Pulls are the pull requests of Reverts, in its order, as the host
+	// answered them.
+	Pulls []scm.MergedPull
+	Left  []Left
+	Over  int
 }
 
 // named is a merged pull request that a text names: by its number, or by
@@ -94,23 +97,16 @@ type named struct {
 	commits  []string
 }
 
-// Of reads what the merged pull request by says it reverted. A sign is taken
+// Of reads what the pull request by says it reverts. One that has not merged
+// is read as if it merged at by.MergedAt. A sign is taken
 // from its description, or, where that has none and the title opens with
 // git's word, from the messages of its commits. Three checks follow, and each
 // can only take a revert away: the sign leads to the whole of a merged pull
 // request, that one merged first, and by changes at least half of its files.
 func (r *Reader) Of(ctx context.Context, by scm.ChangedPull) (Found, error) {
-	read, statedIn := described(by.Body, r.repository, r.gitLab), InDescription
-	if read.empty() && titled(by.Title) {
-		statedIn = InCommit
-		r.asked++
-		messages, err := r.host.Messages(ctx, by)
-		if err != nil {
-			return Found{}, err
-		}
-		for _, message := range messages {
-			read.add(written(message, r.repository, r.gitLab))
-		}
+	read, statedIn, err := r.signs(ctx, by)
+	if err != nil {
+		return Found{}, err
 	}
 	candidates, err := r.lead(ctx, by, read)
 	if err != nil {
@@ -140,8 +136,35 @@ func (r *Reader) Of(ctx context.Context, by scm.ChangedPull) (Found, error) {
 			continue
 		}
 		found.Reverts = append(found.Reverts, Revert{PullRequest: candidate.pull.Number, StatedIn: statedIn})
+		found.Pulls = append(found.Pulls, candidate.pull)
 	}
 	return found, nil
+}
+
+// States says whether a merged pull request names one that it reverts, by the
+// signs Of starts from and none of its checks.
+func (r *Reader) States(ctx context.Context, pull scm.MergedPull) (bool, error) {
+	read, _, err := r.signs(ctx, scm.ChangedPull{Number: pull.Number, Title: pull.Title, Body: pull.Body, MergeCommitSHA: pull.MergeCommitSHA})
+	return !read.empty(), err
+}
+
+// signs reads what the pull request names, and the place that names it. The
+// host is asked only where the title opens with git's word and the description
+// names nothing.
+func (r *Reader) signs(ctx context.Context, by scm.ChangedPull) (signs, string, error) {
+	read := described(by.Body, r.repository, r.gitLab)
+	if !read.empty() || !titled(by.Title) {
+		return read, InDescription, nil
+	}
+	r.asked++
+	messages, err := r.host.Messages(ctx, by)
+	if err != nil {
+		return signs{}, "", err
+	}
+	for _, message := range messages {
+		read.add(written(message, r.repository, r.gitLab))
+	}
+	return read, InCommit, nil
 }
 
 // lead asks the host which pull requests the signs lead to, and keeps those

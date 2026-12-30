@@ -2,6 +2,12 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.79 (2027-01-01)
+
+### Added
+
+- On GitHub, the report of a pull request that reverts a merged one says what the runs on that one cost: "Reverts #1482, whose recorded agent runs cost USD 3.10 at list prices." The amount is the total that the reverted pull request's own report stated, read from its check runs. It is a record that any job of the repository can write, so no rule, total or output reads it. A pull request that reverts nothing asks GitHub nothing more, and the job needs no other permission. [`docs/policy.md`](docs/policy.md#a-pull-request-that-reverts-another) says when the line stands.
+
 ## 1.0.0-alpha.78 (2026-12-31)
 
 ### Added

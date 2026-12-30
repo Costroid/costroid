@@ -164,7 +164,7 @@ func TestARevertLeadsToTheWholeOfAMergedPullRequest(t *testing.T) {
 				c.change(held)
 			}
 			got, err := NewReader(held, "github.com/example/widgets", false).Of(context.Background(), scm.ChangedPull{Number: 20, Title: c.title, Body: c.body, MergedAt: at(5)})
-			if err != nil || !slices.Equal(got.Reverts, c.want) || !slices.Equal(got.Left, c.left) || got.Over != 0 {
+			if err != nil || !slices.Equal(got.Reverts, c.want) || !slices.Equal(got.Left, c.left) || got.Over != 0 || len(got.Pulls) != len(c.want) {
 				t.Errorf("read %+v, %v", got, err)
 			}
 		})
@@ -225,5 +225,27 @@ func TestAHostThatListsNoFilesChecksNone(t *testing.T) {
 	got, err := NewReader(plain{held}, "gitlab.com/example/tools/widgets", true).Of(context.Background(), scm.ChangedPull{Number: 20, Body: "This reverts merge request example/tools/widgets!10", MergedAt: at(5)})
 	if err != nil || !slices.Equal(got.Reverts, []Revert{{10, InDescription}}) || !slices.Equal(held.calls, []string{"pull 10"}) {
 		t.Errorf("read %+v, %v, after %q", got, err, held.calls)
+	}
+}
+
+// TestARevertOfARevertIsKnownByItsOwnWord holds the one question States asks,
+// and only of a title that says what the description does not.
+func TestARevertOfARevertIsKnownByItsOwnWord(t *testing.T) {
+	for _, c := range []struct {
+		name, title, body string
+		want              bool
+		calls             int
+	}{
+		{"by its description", `Revert "Add a table"`, "Reverts #12", true, 0},
+		{"by a commit", `Revert "Add a table"`, "", true, 1},
+		{"with a title alone", "Reverting is easier now", "", false, 0},
+		{"with neither", "Add a table", "Closes #4", false, 0},
+	} {
+		held := host()
+		held.pulls[11] = pull{commits: []scm.PullCommit{{SHA: sha("3"), Message: git("a")}}}
+		got, err := NewReader(held, "github.com/example/widgets", false).States(context.Background(), scm.MergedPull{Number: 11, Title: c.title, Body: c.body})
+		if err != nil || got != c.want || len(held.calls) != c.calls {
+			t.Errorf("%s: %v, %v, after %q", c.name, got, err, held.calls)
+		}
 	}
 }

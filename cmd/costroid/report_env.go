@@ -33,7 +33,8 @@ type pullContext struct {
 	// fork says the pull request's head is in another repository, or in one
 	// the event no longer names.
 	fork bool
-	// description is the pull request's body when the run started.
+	// title and description are the pull request's when the run started.
+	title       string
 	description string
 	// branch says that head is the head of a branch with no pull request yet,
 	// which the agent made for an issue. Its limits are the default branch's.
@@ -55,15 +56,15 @@ func readPullContext() (pullContext, error) {
 		pull.pullRequest = event.PullRequest.Number
 		pull.head = cmp.Or(event.PullRequest.Head.SHA, pull.head)
 		pull.base = event.PullRequest.Base.SHA
-		pull.baseBranch, pull.description, pull.fork = readPullEvent(os.Getenv("GITHUB_EVENT_PATH"))
+		pull.baseBranch, pull.title, pull.description, pull.fork = readPullEvent(os.Getenv("GITHUB_EVENT_PATH"))
 	}
 	return pull, nil
 }
 
 // readPullEvent reads what cicontext.Event does not carry of a pull request:
-// the base branch's name, the description, and whether the head is a fork's. A
+// the base branch's name, the title, the description, and whether the head is a fork's. A
 // file that cannot be read names no branch and no fork.
-func readPullEvent(path string) (baseBranch, description string, fork bool) {
+func readPullEvent(path string) (baseBranch, title, description string, fork bool) {
 	type side struct {
 		Ref  string `json:"ref"`
 		Repo *struct {
@@ -72,20 +73,21 @@ func readPullEvent(path string) (baseBranch, description string, fork bool) {
 	}
 	var event struct {
 		PullRequest *struct {
-			Body *string `json:"body"`
-			Head side    `json:"head"`
-			Base side    `json:"base"`
+			Title string  `json:"title"`
+			Body  *string `json:"body"`
+			Head  side    `json:"head"`
+			Base  side    `json:"base"`
 		} `json:"pull_request"`
 	}
 	if readJSON(path, &event) != nil || event.PullRequest == nil {
-		return "", "", false
+		return "", "", "", false
 	}
 	pull := event.PullRequest
 	if pull.Body != nil {
 		description = *pull.Body
 	}
 	fork = pull.Base.Repo != nil && (pull.Head.Repo == nil || pull.Head.Repo.ID != pull.Base.Repo.ID)
-	return pull.Base.Ref, description, fork
+	return pull.Base.Ref, pull.Title, description, fork
 }
 
 // onOwnBranch reports a job of a pull request or a merge request whose head is

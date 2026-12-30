@@ -397,6 +397,21 @@ The sentence is at most 255 characters. A longer one is cut in a fixed order: th
 
 The sentence is written for a reader, and its words can change between releases. A script reads the `conclusion` output or the result object, never the title.
 
+### A pull request that reverts another
+
+On GitHub, the report of a pull request that says it reverts a merged one states what the runs on that one cost, on a line of its own under this run's cost:
+
+> Reverts #1482, whose recorded agent runs cost USD 3.10 at list prices.
+
+[The words that count as a revert](export.md#reverts) are the ones `costroid merged` reads: a line such as `Reverts #1482` in the description, or `This reverts commit <sha>` there or in a commit's message, for the whole of a merged pull request. A pull request that reverts a revert brings work back, so it gets no line.
+
+- **The amount** is the total that the reverted pull request's own report stated, digit for digit, read from the `costroid` check runs on its last commit. It is the list price of its runs over every basis, each currency on its own. Up to three pull requests are named with their own amounts. More are counted and added up.
+- **It is a claim**, so the line says recorded. Any job of the repository can write a check run. No rule, no total and no output reads the amount, the check's conclusion does not change, and the machine block does not hold it.
+- **`at least`** stands before an amount that can leave a run out: one of the runs on the last commit has no price or no rows, this release cannot read its record, or the total was read in part. A run on an earlier commit that left no price is not seen.
+- **No line** stands where the reverted pull request has no check run of Costroid, where the job may not read them, and where [the comment withholds amounts](configuration.md). The line is also the first thing to go when the comment is full.
+
+The report asks GitHub about it only when the title or the description uses one of those words: four requests for one that GitHub's Revert button named, three more for each further one, and five where the words stand in a commit. They run beside the report's other requests and end after 6 seconds. The job needs no other permission. GitLab and Azure Repos get no line.
+
 ## The warn-only period
 
 For 7 days from the commit that added the Costroid workflow to the base branch, a rule that would fail warns instead, and the check concludes `neutral`. When the period holds a failure back, the comment says when the period ends and gives the one line that ends it early:
