@@ -96,6 +96,10 @@ func GitHub() Issuer {
 	}
 }
 
+// EnterpriseIssuer matches the issuer of an enterprise on github.com that has
+// GitHub put the enterprise's name behind the common one.
+var EnterpriseIssuer = regexp.MustCompile(`^https://token\.actions\.githubusercontent\.com/[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
+
 // ServerIssuerPath is the path of the issuer on a GitHub Enterprise Server that
 // states no other.
 const ServerIssuerPath = "/_services/token"

@@ -72,6 +72,22 @@ costroid serve --github-host github.example.com \
 - **The audience.** A token that names none carries `https://<host>/<owner>`. The service does not start with an audience on a host it trusts this way, as it does not with `https://github.com/<owner>`.
 - **No `exact` rows are promised.** They need [the claim `ref_protected`](#which-credential-earns-exact), which GitHub's page for servers does not name. Without it, rows read `windowed`.
 
+### An enterprise on github.com with an issuer of its own
+
+An enterprise can have GitHub put its name behind the issuer of its tokens [9]. The service refuses such a token until you state the issuer, because by default it trusts the common one alone:
+
+```sh
+costroid serve --github-host github.com=https://token.actions.githubusercontent.com/octo \
+  --bind github-owner:7204411 \
+  --egress-allow token.actions.githubusercontent.com
+```
+
+The host stays github.com, so bindings, rows and totals stay the ones you have.
+
+**After the switch, only the issuer you state is trusted.** Tokens of the common issuer answer `401`, those of your own repositories too. While some jobs still hold them, state both, the second as `--github-host github.com=https://token.actions.githubusercontent.com`, and drop that one once each workflow has run again.
+
+Nobody has run this against a real enterprise's tokens yet.
+
 ### A certificate of your own
 
 Your company's own authority may have signed the certificate of your GitHub or GitLab. The service trusts the public authorities that its image holds. Until it trusts yours too, it reads no keys: a token answers `503` `ISSUER_KEYS_UNAVAILABLE`, nothing is stored, and the log says `issuer's key set cannot be read` with the cure beside it.
@@ -436,7 +452,7 @@ GitLab's token: `ref` is "the source branch ref" in a merge request pipeline, an
 
 A token without both ids, or with one in another form, answers `401` `AUTH_TOKEN_INVALID`. GitHub's ids are read as JSON strings of digits, the form the [integration contract](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7) reads; GitHub's reference does not show their form. GitLab's page writes both as strings of digits [3]. No real GitLab token has been read, so the service also takes the same digits as a JSON number. GitHub says these ids "do not change between renames of entities" [1]. GitLab's `namespace_id` is the "Namespace ID of the project running the job", the project's own namespace, a subgroup's where the project is in one, and in a merge request pipeline it is the source project's, as `project_path` is [3].
 
-A GitHub Enterprise Server issues tokens from its own URL [10] with the claims above, and the service trusts one that [`--github-host`](#a-github-enterprise-server) names. A GitHub Enterprise on github.com can state an issuer of its own [9], which the service does not trust. A GitLab instance other than gitlab.com takes `--gitlab-host`, and [states its issuer](#a-gitlab-on-another-port-path-or-issuer) there when it is not `https://` and its host.
+A GitHub Enterprise Server issues tokens from its own URL [10] with the claims above, and the service trusts one that [`--github-host`](#a-github-enterprise-server) names. An enterprise on github.com can [state an issuer of its own](#an-enterprise-on-githubcom-with-an-issuer-of-its-own) [9]. A GitLab instance other than gitlab.com takes `--gitlab-host`, and [states its issuer](#a-gitlab-on-another-port-path-or-issuer) there when it is not `https://` and its host.
 
 1. https://docs.github.com/en/actions/reference/security/oidc
 2. https://token.actions.githubusercontent.com/.well-known/openid-configuration

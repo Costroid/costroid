@@ -7,6 +7,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Added
 
 - `costroid serve --github-host github.example.com` trusts the Actions tokens of a GitHub Enterprise Server, so a ledger of your own keeps the rows of that server's pull requests. `--bind github-owner:42@github.example.com` binds an owner there. An owner bound without a host stays github.com's. A token of one GitHub opens nothing of the other's. The keys are read at the address the server's discovery document names. Nobody has run it against a real server yet. [`docs/serve.md`](docs/serve.md#a-github-enterprise-server) has the steps.
+- `--github-host github.com=https://token.actions.githubusercontent.com/octo` trusts the tokens of an enterprise on github.com that has an issuer of its own. They were refused before. The common issuer is then trusted only where it is stated too.
 - `recipes/github-enterprise-server.yml` sends the priced rows to that ledger, in a job of its own, where `COSTROID_INGEST_URL` is set. The job asks for `id-token: write` and never fails a pull request.
 - A ledger can trust a certificate that your company's own authority signed. The chart takes a ConfigMap in `certificates`. Without it, the log names the cure where it said `x509` alone.
 

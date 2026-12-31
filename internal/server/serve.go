@@ -82,6 +82,12 @@ own. GitHub Actions and gitlab.com are trusted by default. HOST is the name in
 the server's address, with no port and no path. The service reads the address of
 its keys at https://HOST/_services/token/.well-known/openid-configuration.
 
+An enterprise on github.com can have an issuer of its own, with its name behind
+the common one. The service trusts it only where it is stated, and then trusts
+the common one no longer unless that is stated too:
+
+  --github-host github.com=https://token.actions.githubusercontent.com/octo
+
 --gitlab-host trusts the CI tokens of one more GitLab instance. HOST is what
 CI_SERVER_HOST holds in that instance's jobs, with no port and no path.
 
@@ -289,11 +295,20 @@ func kindOf(issuers []oidc.Issuer, host string) oidc.Kind {
 }
 
 // trustedIssuers answers github.com's and gitlab.com's issuers, and one for
-// each --github-host and --gitlab-host. One issuer answers for one host, and
+// each --github-host and --gitlab-host. A --github-host that names github.com
+// states what is trusted there, in place of the common issuer, so an enterprise
+// with an issuer of its own can end its trust in the one all others share. One
+// issuer answers for one host, and
 // one host is one kind of server: a second host under an issuer is refused,
 // because a token states its issuer and never its host.
 func trustedIssuers(githubs, gitlabs []string) ([]oidc.Issuer, error) {
 	issuers := []oidc.Issuer{oidc.GitHub(), oidc.GitLab(gitlabHost)}
+	if slices.ContainsFunc(githubs, func(text string) bool {
+		host, _, _ := strings.Cut(text, "=")
+		return strings.EqualFold(host, githubHost)
+	}) {
+		issuers = issuers[1:]
+	}
 	add := func(flagName, text string, issuer oidc.Issuer) error {
 		for _, held := range issuers {
 			switch {
@@ -331,12 +346,14 @@ func trustedIssuers(githubs, gitlabs []string) ([]oidc.Issuer, error) {
 
 // githubIssuer reads one --github-host, HOST or HOST=ISSUER. A host in capitals
 // is the same host, and a port, a dot at the end or a letter outside ASCII
-// makes it none. github.com and its issuers are refused, because their tokens
-// would then stand for the server's repositories.
+// makes it none. An issuer of github.com's is refused for any other host,
+// because its tokens would then stand for that host's repositories.
 func githubIssuer(text string) (oidc.Issuer, error) {
 	name, stated, found := strings.Cut(text, "=")
 	host := strings.ToLower(name)
 	switch {
+	case host == githubHost:
+		return enterpriseIssuer(text, stated, found)
 	case !serverHost.MatchString(host) || host == gitlabHost || ofGitHub(host):
 		return oidc.Issuer{}, fmt.Errorf("--github-host %q names %q, which is not the host of a GitHub Enterprise Server. Name the host alone: --github-host github.example.com", text, name)
 	case !found:
@@ -350,6 +367,18 @@ func githubIssuer(text string) (oidc.Issuer, error) {
 		return oidc.Issuer{}, fmt.Errorf("%s %q states an issuer of github.com, whose tokens are not the server's", githubHostFlag, text)
 	}
 	return oidc.GitHubAt(host, stated), nil
+}
+
+// enterpriseIssuer reads --github-host github.com=ISSUER: the common issuer, or
+// the one an enterprise there has of its own.
+func enterpriseIssuer(text, stated string, found bool) (oidc.Issuer, error) {
+	switch {
+	case !found || stated == oidc.GitHub().URL:
+		return oidc.GitHub(), nil
+	case oidc.EnterpriseIssuer.MatchString(stated):
+		return oidc.GitHubAt(githubHost, stated), nil
+	}
+	return oidc.Issuer{}, fmt.Errorf("--github-host %q states an issuer that github.com does not use: it is https://token.actions.githubusercontent.com, and behind it a slash and your enterprise's name where the enterprise has an issuer of its own", text)
 }
 
 // ofGitHub reports whether a host is github.com's own or a name below one.

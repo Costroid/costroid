@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -34,6 +35,13 @@ func TestServeRefusesAGitHubHostNoTokenCouldName(t *testing.T) {
 		{""},
 		{"gitlab.com"},
 		{"github.com."},
+		{"github.com=https://token.actions.githubusercontent.com/"},
+		{"github.com=https://token.actions.githubusercontent.com/octo/more"},
+		{"github.com=https://token.actions.githubusercontent.com/octo?a=b"},
+		{"github.com=http://token.actions.githubusercontent.com/octo"},
+		{"github.com=https://token.actions.githubusercontent.com:8443/octo"},
+		{"github.com=https://token.actions.githubusercontent.com.example.com/octo"},
+		{"github.com=https://github.example.com/_services/token"},
 		{"api.github.com"},
 		{"token.actions.githubusercontent.com"},
 		{"github.example.com="},
@@ -182,4 +190,42 @@ func serveProcess(t *testing.T, env []string, args ...string) (string, *lockedBu
 	go func() { defer close(done); _ = command.Wait() }()
 	t.Cleanup(func() { _ = command.Process.Signal(syscall.SIGTERM); <-done })
 	return listeningAddress(t, log, done), log
+}
+
+// TestAnEnterprisesOwnIssuerIsTrustedOnlyWhereItIsStated states the issuer of an
+// enterprise on github.com. By default none with a name behind it is trusted.
+// Stated, it stands in place of the common one, unless that is stated too.
+func TestAnEnterprisesOwnIssuerIsTrustedOnlyWhereItIsStated(t *testing.T) {
+	const common = "https://token.actions.githubusercontent.com"
+	for _, tc := range []struct {
+		flags []string
+		want  []string
+	}{
+		{nil, []string{common}},
+		{[]string{"github.com"}, []string{common}},
+		{[]string{"GitHub.com=" + common + "/octo"}, []string{common + "/octo"}},
+		{[]string{"github.com=" + common + "/octo", "github.com=" + common}, []string{common + "/octo", common}},
+		{[]string{ghesHost}, []string{common, "https://" + ghesHost + "/_services/token"}},
+	} {
+		issuers, err := trustedIssuers(tc.flags, nil)
+		if err != nil {
+			t.Fatalf("%v: %v", tc.flags, err)
+		}
+		var got []string
+		for _, issuer := range issuers {
+			if issuer.Kind != oidc.GitHubActions {
+				continue
+			}
+			got = append(got, issuer.URL)
+			if want := issuer.URL != "https://"+ghesHost+"/_services/token"; (issuer.Host == "github.com") != want {
+				t.Errorf("%s is of %s", issuer.URL, issuer.Host)
+			}
+			if own := issuer.URL != common; own != (issuer.DiscoveryURL == issuer.URL+"/.well-known/openid-configuration") {
+				t.Errorf("%s: its keys are read at %q%q", issuer.URL, issuer.JWKSURL, issuer.DiscoveryURL)
+			}
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%v trusts %v, want %v", tc.flags, got, tc.want)
+		}
+	}
 }
