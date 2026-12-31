@@ -1400,8 +1400,8 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 // as they stand in it.
 func ofType(p *plan.Plan, resource plan.Resource, resourceType string) []mapping.Other {
 	var found []mapping.Other
-	for _, other := range p.Resources {
-		if other.Type != resourceType || providers[other.Provider] != providers[resource.Provider] || other.Deletes() {
+	for _, other := range p.AllOf(resourceType) {
+		if providers[other.Provider] != providers[resource.Provider] {
 			continue
 		}
 		p.Miss(other.Untold)

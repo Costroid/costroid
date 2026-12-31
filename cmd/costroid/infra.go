@@ -424,6 +424,9 @@ type estimateAsk struct {
 	now                                      func() time.Time
 	// built holds the prices of every plan of a directory, nil for one plan.
 	built *prices.Bundle
+	// mappings are those of every plan of a directory, read once, nil for one
+	// plan.
+	mappings *mapping.Set
 	// source finds the prices the plan needs where pricesDir names none: nil
 	// builds them, as pricesForPlan does.
 	source priceSource
@@ -445,6 +448,15 @@ func (a estimateAsk) prices(ctx context.Context, needs []estimate.Need, stderr i
 		return a.source(ctx, needs, a.now, stderr)
 	}
 	return pricesForPlan(ctx, needs, a.now, stderr)
+}
+
+// mappingsFor answers the mappings, with those of the plan's types ready to
+// price.
+func (a estimateAsk) mappingsFor(p *plan.Plan) (*mapping.Set, error) {
+	if a.mappings == nil {
+		return mapping.Load(mappings.Files, p.Types())
+	}
+	return a.mappings, a.mappings.Ready(p.Types())
 }
 
 // estimatePlan prices one plan.
@@ -481,7 +493,7 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 	if err != nil {
 		return err
 	}
-	mappingSet, err := mapping.Load(mappings.Files, p.Types())
+	mappingSet, err := ask.mappingsFor(p)
 	if err != nil {
 		return err
 	}

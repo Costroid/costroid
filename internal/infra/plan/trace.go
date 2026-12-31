@@ -379,8 +379,12 @@ func (p *Plan) onlyOne(r Resource, path, resourceType string) (found Resource, b
 			}
 		}
 	}
+	candidates := p.inModuleOf(r, resourceType)
+	if text, isText := value.Raw.(string); value.State == Known && isText {
+		candidates = p.holding(resourceType, "id", plainID(text))
+	}
 	var made []Resource
-	for _, other := range p.ofType[resourceType] {
+	for _, other := range candidates {
 		id, err := other.After.Get("id")
 		switch {
 		case err != nil:
