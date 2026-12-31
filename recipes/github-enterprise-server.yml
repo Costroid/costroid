@@ -164,6 +164,7 @@ jobs:
               printf "export TF_DIRECTORY='%s' COSTROID_PROJECT='%s'\n" "$directory" "$project" >"$private/list/$number.sh"
             done
           fi
+          # shellcheck disable=SC1090 # the lines above wrote the files
           for file in "$private"/list/*.sh; do
             [ -e "$file" ] || continue
             . "$file"
@@ -219,12 +220,14 @@ jobs:
           export TF_PLUGIN_CACHE_DIR="${TF_PLUGIN_CACHE_DIR:-$private/plugins}"
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
           # Until its turn comes, a plan is one the job had no time for.
+          # shellcheck disable=SC1090 # the step above wrote the files
           for file in "$private"/list/*.sh; do
             [ ! -e "$file" ] || (. "$file" && echo no_time >"$private/plans/$COSTROID_PROJECT/plan.reason")
           done
           end=$(($(cat "$RUNNER_TEMP/started") + COSTROID_PLAN_MINUTES * 60))
           failed=0
           number=1
+          # shellcheck disable=SC1090 # the step above wrote the files
           while [ -e "$private/list/$number.sh" ]; do
             if [ "$(date +%s)" -ge "$end" ]; then
               echo "costroid: $COSTROID_PLAN_MINUTES minutes of the job are over, so it starts no more plans, and the comment names the ones it did not make" >&2

@@ -167,14 +167,13 @@ lint-shell: $(SHELLCHECK)
 REPORT_WORKFLOW = .github/workflows/report.yml
 # The recipe for GitHub Enterprise Server uses version 3 of the artifact actions,
 # the last a server takes. actionlint judges by github.com, which refuses it, so
-# that finding is ignored, in this recipe alone. So is the one on the files that
-# costroid infra changed writes for the job to read: they exist in the job alone.
+# that finding alone is ignored, and in this recipe alone.
 SERVER_RECIPE = recipes/github-enterprise-server.yml
 
 lint-workflows: $(ACTIONLINT) $(SHELLCHECK)
 	$(ACTIONLINT) -shellcheck=$(SHELLCHECK) -pyflakes= $(filter-out $(REPORT_WORKFLOW),$(wildcard .github/workflows/*.yml)) $(filter-out $(SERVER_RECIPE),$(wildcard recipes/github-*.yml))
 	$(ACTIONLINT) -shellcheck=$(SHELLCHECK) -pyflakes= -ignore '^property "workflow_sha" is not defined in object type \{' -ignore '^property "workflow_ref" is not defined in object type \{' $(REPORT_WORKFLOW)
-	$(ACTIONLINT) -shellcheck=$(SHELLCHECK) -pyflakes= -ignore '^the runner of "actions/(upload|download)-artifact@v3" action is too old ' -ignore 'SC1090:' $(SERVER_RECIPE)
+	$(ACTIONLINT) -shellcheck=$(SHELLCHECK) -pyflakes= -ignore '^the runner of "actions/(upload|download)-artifact@v3" action is too old ' $(SERVER_RECIPE)
 
 # Fails on a function that no program of the module reaches and .deadcode-allow
 # does not name, and on a name in .deadcode-allow that a program now reaches.
