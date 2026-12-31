@@ -83,7 +83,7 @@ func writeOpportunityNote(flags ingestRunFlags, options estimate.Options, result
 	note := opportunityNote(result, touches, named)
 	note.Plan, note.Project = planDigest(of.plan), flags.estimate.project
 	note.Cheaper, note.Avoidable = cheaperNote(offers), avoidableNote(result.Avoidable(options))
-	if of.alone && asksSuggestions() {
+	if of.alone && placesOffers() {
 		placeOffers(&note, options.Plan, of.path)
 	}
 	path := opportunityNotePath(flags.out)

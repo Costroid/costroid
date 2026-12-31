@@ -1035,6 +1035,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
 		input.AvoidableCharges = readAvoidableCharges(notes, settings, stderr)
 	}
+	could := couldSuggest(ctx, target, pull, settings, input)
 	reverted := askReverted(ctx, target, pull, input, stderr)
 	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0 || pull.branch}
 	base := readBaseConfig(ctx, host, commits)
@@ -1125,13 +1126,14 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input = input.WithNothingPlanned(target.plansEnded)
 	input.Opportunities = found()
 	input.StatedOpportunities = statedOpportunities(input.Opportunities, pull.description)
+	input.CouldSuggest = could()
 	input.Reverted = reverted()
 	input, unchecked := postInputCheck(ctx, host, input, stderr)
 	var unsaid error
 	if pull.pullRequest > 0 {
 		unsaid = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, noted, stderr)
 	}
-	if suggestionsAsked(target, pull, settings, input) {
+	if settings != nil && settings.Suggestions && speaksForSuggestions(target, pull, input) {
 		suggest(ctx, host, pull, input, planned, stderr)
 	}
 	if pull.fork && forbidden(unchecked) && forbidden(unsaid) {

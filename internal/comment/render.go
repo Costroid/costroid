@@ -230,6 +230,9 @@ type Input struct {
 	// CheaperSettings are the settings that cost less at list price for the
 	// resources the change touches, nil when there is nothing to say of any.
 	CheaperSettings *opportunity.CheaperFound
+	// CouldSuggest is how many of them a report could suggest on their lines,
+	// where costroid.yml says nothing of suggestions.
+	CouldSuggest int
 	// AvoidableCharges are the charges by use of those resources that a free
 	// resource beside them ends, nil when there is none.
 	AvoidableCharges *opportunity.AvoidableFound
@@ -654,6 +657,8 @@ type view struct {
 	Opportunities  []string
 	PayLess        []string
 	PayLessSummary string
+	// CouldSuggest closes that fold with the switch that puts them on their lines.
+	CouldSuggest string
 	// CacheLines say how well the prompt cache worked on the models that
 	// took most of the input's cost, and Cache folds every figure in a table.
 	CacheLines []string
@@ -787,6 +792,7 @@ func (i Input) view() view {
 	result.Opportunities = i.opportunityParagraphs(shown)
 	result.PayLess = slices.Concat(i.cheaperParagraphs(shown), i.avoidableParagraphs(shown))
 	result.PayLessSummary = i.payLessSummary(len(result.PayLess))
+	result.CouldSuggest = i.couldSuggest(len(result.PayLess))
 	result.Receipt = i.receiptLine(shown)
 	result.Reverted = i.revertedLine(shown)
 	if shown && i.capCheck().passed() {

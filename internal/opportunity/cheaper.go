@@ -48,7 +48,7 @@ type CheaperOffer struct {
 	Less    string `json:"list_cost_decrease"`
 	Quality string `json:"quality"`
 	// Place is where the settings are written, nil where they cannot be changed
-	// in one place, or where costroid.yml asks for no suggestions.
+	// in one place, or where costroid.yml turns suggestions off.
 	Place *Place `json:"place,omitempty"`
 }
 

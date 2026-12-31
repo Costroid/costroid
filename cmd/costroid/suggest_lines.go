@@ -33,13 +33,44 @@ type suggestion struct {
 	scm.LineComment
 }
 
-// suggestionsAsked says that this report can speak for suggestions: costroid.yml asks for
-// them, the comment shows amounts, and the run made an estimate of this commit
-// or says why it has none. A run of an agent alone knows nothing of them.
-func suggestionsAsked(target reportTarget, pull pullContext, settings *comment.Config, input comment.Input) bool {
-	return settings != nil && settings.Suggestions && input.Amounts == comment.AmountsShown &&
+// speaksForSuggestions says that this report can: the comment shows amounts,
+// and the run made an estimate of this commit or says why it has none. A run of
+// an agent alone knows nothing of them.
+func speaksForSuggestions(target reportTarget, pull pullContext, input comment.Input) bool {
+	return input.Amounts == comment.AmountsShown &&
 		pull.pullRequest > 0 && !pull.fork && !target.started && input.Refused == nil && input.Recorded == nil &&
 		(len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateNote != nil)
+}
+
+// couldSuggest counts, beside what else the report asks, the suggestions it
+// could make where costroid.yml says nothing of them. A host that does not
+// answer costs the comment that one line alone, so it is not reported.
+func couldSuggest(ctx context.Context, target reportTarget, pull pullContext, settings *comment.Config, input comment.Input) func() int {
+	on, ok := target.host.(suggestionHost)
+	if !ok || settings == nil || settings.SuggestionsStated || !speaksForSuggestions(target, pull, input) || planFailed(input) {
+		return func() int { return 0 }
+	}
+	counted := make(chan int, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, settingsTimeout)
+		defer cancel()
+		files := headFiles{host: on, head: pull.head, read: map[string]headFile{}}
+		offered, err := files.suggestions(ctx, input.CheaperSettings)
+		if err == nil && len(offered) > 0 {
+			offered, err = onShownLines(ctx, on, pull.pullRequest, offered)
+		}
+		if err != nil {
+			offered = nil
+		}
+		counted <- len(offered)
+	}()
+	return func() int { return <-counted }
+}
+
+// planFailed says that another plan of the same files may be missing, which can
+// offer other settings for a block.
+func planFailed(input comment.Input) bool {
+	return input.EstimateNote != nil && input.EstimateNote.Failed()
 }
 
 // suggest puts the cheaper settings the comment names on their lines, as
@@ -65,23 +96,16 @@ func makeSuggestions(ctx context.Context, host suggestionHost, pull pullContext,
 		return err
 	}
 	files := headFiles{host: host, head: pull.head, read: map[string]headFile{}}
-	var offered []suggestion
-	for _, entry := range comment.NamedCheaper(input.CheaperSettings) {
-		one, err := files.suggestion(ctx, entry)
-		if err != nil {
-			return err
-		}
-		if one != nil {
-			offered = append(offered, *one)
-		}
+	offered, err := files.suggestions(ctx, input.CheaperSettings)
+	if err != nil {
+		return err
 	}
 	edits, known, err := editsOf(ctx, standing, offered, planned, &files)
 	if err != nil {
 		return err
 	}
 	fresh := slices.DeleteFunc(offered, func(one suggestion) bool { return slices.Contains(known, one.mark.Setting) })
-	if input.EstimateNote != nil && input.EstimateNote.Failed() {
-		// Another plan of the same files may be the one that is missing.
+	if planFailed(input) {
 		fresh = nil
 	}
 	if len(fresh) > 0 {
@@ -173,6 +197,14 @@ func freshOnes(ctx context.Context, host suggestionHost, pullRequest int, offere
 	if len(offered) == 0 || len(known) >= comment.MaxSuggestions {
 		return nil, nil
 	}
+	if offered, err = onShownLines(ctx, host, pullRequest, offered); err != nil {
+		return nil, err
+	}
+	return offered[:min(len(offered), comment.MaxSuggestions-len(known))], nil
+}
+
+// onShownLines are the suggestions whose lines the pull request shows.
+func onShownLines(ctx context.Context, host suggestionHost, pullRequest int, offered []suggestion) ([]suggestion, error) {
 	paths := []string{}
 	for _, one := range offered {
 		if !slices.Contains(paths, one.Path) {
@@ -183,10 +215,9 @@ func freshOnes(ctx context.Context, host suggestionHost, pullRequest int, offere
 	if err != nil {
 		return nil, err
 	}
-	offered = slices.DeleteFunc(offered, func(one suggestion) bool {
+	return slices.DeleteFunc(offered, func(one suggestion) bool {
 		return !slices.ContainsFunc(shown[one.Path], func(part scm.LineRange) bool { return part.From <= one.Lines.From && one.Lines.To <= part.To })
-	})
-	return offered[:min(len(offered), comment.MaxSuggestions-len(known))], nil
+	}), nil
 }
 
 // headFiles reads files at the commit under review, each once.
@@ -211,6 +242,21 @@ func (f *headFiles) at(ctx context.Context, name string) (headFile, error) {
 	}
 	f.read[name] = headFile{text: text, there: err == nil}
 	return f.read[name], nil
+}
+
+// suggestions are those that the settings the comment names ask for.
+func (f *headFiles) suggestions(ctx context.Context, found *opportunity.CheaperFound) ([]suggestion, error) {
+	var offered []suggestion
+	for _, entry := range comment.NamedCheaper(found) {
+		one, err := f.suggestion(ctx, entry)
+		if err != nil {
+			return nil, err
+		}
+		if one != nil {
+			offered = append(offered, *one)
+		}
+	}
+	return offered, nil
 }
 
 // suggestion is the one the entry asks for, nil where its file is not the one

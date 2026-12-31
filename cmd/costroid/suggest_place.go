@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -22,15 +24,16 @@ const planDirectoryVariable = "COSTROID_PLAN_DIRECTORY"
 // rootBlock is the address of a block of the root module, by its type and name.
 var rootBlock = regexp.MustCompile(`^([a-z][a-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_-]*)$`)
 
-// asksSuggestions says that costroid.yml in the working directory asks for
-// suggestions. The report reads the setting again, at the base branch.
-func asksSuggestions() bool {
+// placesOffers says that a report can have a use for the places of the offers:
+// costroid.yml in the working directory asks for suggestions, or does not say.
+// The report reads the setting again, at the base branch.
+func placesOffers() bool {
 	data, err := os.ReadFile(configFile)
 	if err != nil {
-		return false
+		return errors.Is(err, fs.ErrNotExist)
 	}
 	config, _, err := comment.ParseConfig(data)
-	return err == nil && config.Suggestions
+	return err == nil && (config.Suggestions || !config.SuggestionsStated)
 }
 
 // placeOffers names in the note the file that writes the settings of each offer

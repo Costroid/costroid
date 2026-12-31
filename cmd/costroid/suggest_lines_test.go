@@ -307,6 +307,72 @@ func TestNoSuggestionIsMade(t *testing.T) {
 	})
 }
 
+// TestTheCommentSaysThatSuggestionsCanBeOn reports a setting that could stand
+// on its line. The comment says so where costroid.yml does not speak of
+// suggestions, and only there.
+func TestTheCommentSaysThatSuggestionsCanBeOn(t *testing.T) {
+	says := docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/suggestions.md", Heading: "Accept a cheaper setting on its line", Language: "markdown"})[1]
+	unsaid := func(job *suggestionJob) {
+		if err := os.Remove(filepath.Join(job.root, configFile)); err != nil {
+			t.Fatal(err)
+		}
+		job.estimate()
+		job.push(headCommit)
+		delete(job.stub.Files, configFile)
+	}
+	for name, tc := range map[string]struct {
+		change func(job *suggestionJob)
+		want   bool
+	}{
+		"no costroid.yml": {unsaid, true},
+		"a costroid.yml that says nothing of them": {func(job *suggestionJob) {
+			job.write(configFile, "comment:\n  show_cost: true\n")
+			job.estimate()
+			job.push(headCommit)
+			job.stub.Files[configFile] = "comment:\n  show_cost: true\n"
+		}, true},
+		"they are off": {func(job *suggestionJob) {
+			job.write(configFile, "comment:\n  suggestions: false\n")
+			job.estimate()
+			job.push(headCommit)
+			job.stub.Files[configFile] = "comment:\n  suggestions: false\n"
+		}, false},
+		"they are on": {func(job *suggestionJob) { job.estimate(); job.push(headCommit) }, false},
+		"the line is not in the change": {func(job *suggestionJob) {
+			unsaid(job)
+			job.stub.Changed[1].Patch = "@@ -4,2 +4,2 @@\n"
+		}, false},
+		"the head's file is another": {func(job *suggestionJob) {
+			unsaid(job)
+			job.stub.Files["infra/main.tf"] += "\n"
+		}, false},
+		"another plan is missing": {func(job *suggestionJob) {
+			unsaid(job)
+			done(job.t, "infra", "estimate", "--unavailable", "plan_failed", "--project", "other", "--out", job.rows)
+		}, false},
+		"the host does not answer": {func(job *suggestionJob) {
+			unsaid(job)
+			job.stub.Fail["GET /repos/example/widgets/pulls/7/files"] = 500
+		}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			job := newSuggestionJob(t)
+			tc.change(job)
+			said := job.report()
+			body := job.stub.Comments[0].Body
+			if !strings.Contains(body, "`aws_ebs_volume.data` would cost USD 16.12 a month less") {
+				t.Fatalf("the comment does not name the setting:\n%s", body)
+			}
+			if strings.Contains(body, "\n"+says+"\n\n</details>") != tc.want || strings.Contains(body, "comment.suggestions") != tc.want {
+				t.Errorf("the line stands: %t, want %t:\n%s\nIt said:\n%s", !tc.want, tc.want, body, said)
+			}
+			if made := len(job.stub.LineComments); (made != 0) != (name == "they are on") {
+				t.Errorf("%d suggestions were made", made)
+			}
+		})
+	}
+}
+
 // note adds a copy of the note beside the rows, changed.
 func (j *suggestionJob) note(change func(note map[string]any)) {
 	j.t.Helper()

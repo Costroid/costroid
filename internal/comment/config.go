@@ -30,6 +30,9 @@ type Config struct {
 	// Suggestions is true when comment.suggestions asks for a suggestion on
 	// the line that a cheaper setting changes.
 	Suggestions bool
+	// SuggestionsStated is true where the file sets comment.suggestions, to
+	// whatever value.
+	SuggestionsStated bool
 }
 
 // CheaperLeftOut says whether the file leaves the cheaper settings of a
@@ -135,6 +138,7 @@ func ParseConfig(data []byte) (Config, []string, error) {
 	config.CheaperSettingsOff, config.CheaperExcept = except == nil, except
 	// Suggestions are made only where the file asks for them.
 	if section := child(&root, "comment"); section != nil && child(section, "suggestions") != nil {
+		config.SuggestionsStated = true
 		config.Suggestions, word, err = readSwitch(&root, "suggestions")
 		warnings = append(warnings, word...)
 		if err != nil {

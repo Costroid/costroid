@@ -21,6 +21,14 @@ Under it stand the lines as they would read, in the form of `terraform fmt` wher
   throughput        = 250
 ```
 
+As long as `costroid.yml` does not mention `comment.suggestions`, a comment that names a setting which could stand on its line says so under its list:
+
+```markdown
+`comment.suggestions: true` in `costroid.yml` puts one of these on its line, to accept with a press ([page](https://docs.costroid.com/suggestions)).
+```
+
+`suggestions: false` leaves that line out.
+
 The recipes need no change and no new permission for it: the report's `pull-requests: write` covers a suggestion.
 
 ## It can hold a merge back

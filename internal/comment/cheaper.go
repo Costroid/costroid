@@ -52,6 +52,26 @@ func (i Input) cheaperParagraphs(shown bool) []string {
 	return paragraphs
 }
 
+// couldSuggest says, under the fold's ways to pay less, that costroid.yml can
+// put some of them on their lines. It is empty where a report could put none.
+func (i Input) couldSuggest(ways int) string {
+	could := min(i.CouldSuggest, MaxSuggestions)
+	if could == 0 || ways == 0 {
+		return ""
+	}
+	which := fmt.Sprintf("%d of these", could)
+	switch {
+	case ways == 1:
+		which = "this"
+	case could == ways:
+		which = "these"
+	case could == 1:
+		which = "one of these"
+	}
+	return fmt.Sprintf("`comment.suggestions: true` in `costroid.yml` puts %s on %s, to accept with a press ([page](https://docs.costroid.com/suggestions)).",
+		which, plural(could, "its line", "their lines"))
+}
+
 // payLessSummary labels the fold with the ways to pay less: how many it names,
 // and what the first setting would take off, which is the most. It is empty when
 // there is none.

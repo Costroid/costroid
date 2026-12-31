@@ -151,6 +151,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{range .PayLess}}
 {{.}}
 {{end}}
+{{- with .CouldSuggest}}
+{{.}}
+{{end}}
 </details>
 {{- end -}}
 

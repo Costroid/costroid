@@ -236,3 +236,41 @@ func TestManyCheaperSettingsStayInsideTheCommentsLimit(t *testing.T) {
 		t.Error(problem)
 	}
 }
+
+// TestTheFoldSaysHowManyCouldBeSuggested counts the ways to pay less that a
+// report could put on their lines. A comment without amounts has no fold.
+func TestTheFoldSaysHowManyCouldBeSuggested(t *testing.T) {
+	const after = ", to accept with a press ([page](https://docs.costroid.com/suggestions))."
+	for _, tc := range []struct {
+		state string
+		could int
+		want  string
+	}{
+		{"cheaper-settings", 0, ""},
+		{"cheaper-settings", 1, "one of these on its line"},
+		{"cheaper-settings", 2, "2 of these on their lines"},
+		{"cheaper-settings", 3, "these on their lines"},
+		{"cheaper-settings", 9, "these on their lines"},
+		{"cheaper-settings-new", 1, "this on its line"},
+	} {
+		input := cheaperStates(t)[tc.state]
+		input.CouldSuggest = tc.could
+		comment, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.want == "" {
+			if strings.Contains(comment, "comment.suggestions") {
+				t.Errorf("%s: a line for no suggestion:\n%s", tc.state, comment)
+			}
+			continue
+		}
+		if line := "\n\n`comment.suggestions: true` in `costroid.yml` puts " + tc.want + after + "\n\n</details>"; !strings.Contains(payLessFold.FindString(comment), line) {
+			t.Errorf("%s with %d: no\n%s\nin\n%s", tc.state, tc.could, line, payLessFold.FindString(comment))
+		}
+		input.Amounts = AmountsOff
+		if comment, err = Comment(input); err != nil || strings.Contains(comment, "comment.suggestions") {
+			t.Errorf("%s: %v, and without amounts it reads\n%s", tc.state, err, comment)
+		}
+	}
+}

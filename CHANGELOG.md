@@ -19,6 +19,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - An amount in a sentence goes to the cent: `USD 16.12 a month less`, where it read `USD 16.1171875`. A small amount keeps its first two digits, so `USD 0.0016` never reads as zero, and a currency without cents shows none. Next to a budget or a limit an amount keeps the digits that show which side it is on, and the check still compares the exact amounts. [`docs/bases.md`](docs/bases.md#how-an-amount-is-written) says where every digit stands.
 - The table that computes a run's cost ends on a total with every digit.
+- On GitHub, a comment that names a cheaper setting which could stand on its line says that `comment.suggestions: true` puts it there. The line is gone once `costroid.yml` sets `comment.suggestions`, to `true` or to `false`.
 
 ## 1.0.0-alpha.79 (2027-01-01)
 
