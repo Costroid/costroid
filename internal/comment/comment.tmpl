@@ -138,7 +138,7 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{- end -}}
 
 {{- define "projects" -}}
-| Project | {{if .ShowChanges}}Change a month, and the month after it{{else}}Amount{{end}} | Basis |
+| Project | {{if .ShowChanges}}Monthly change, and the new monthly cost{{else}}Amount{{end}} | Basis |
 | --- | --- | --- |
 {{range .Rows -}}
 | {{.Project}} | {{.Amount}} | {{.Basis}} |

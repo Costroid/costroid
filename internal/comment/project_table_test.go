@@ -39,7 +39,7 @@ func openText(t *testing.T, input Input) string {
 // and a fall by their size alone, then each project with no estimate by a word
 // and with no amount, then the rest in one line that adds them up.
 func TestAReportOfManyProjectsHasALineForEach(t *testing.T) {
-	const table = "\n| Project | Change a month, and the month after it | Basis |\n| --- | --- | --- |\n" +
+	const table = "\n| Project | Monthly change, and the new monthly cost | Basis |\n| --- | --- | --- |\n" +
 		"| `app-02` | -USD 90.00, to USD 164.27 | Estimated |\n" +
 		"| `app-04` | +USD 40.00, to USD 164.27 | Estimated |\n" +
 		"| `app-12` | +USD 12.00, to USD 164.27 | Estimated |\n" +
@@ -57,7 +57,7 @@ func TestAReportOfManyProjectsHasALineForEach(t *testing.T) {
 	if open := openPart(openText(t, states["projects-many"])); !strings.Contains(open, table) {
 		t.Errorf("the open part of the comment does not hold\n%s\nbut\n%s", table, open)
 	}
-	if text := openText(t, states["projects-many-withheld"]); strings.Contains(text, "| Project | Change a month") || !strings.Contains(text, "`broken`") {
+	if text := openText(t, states["projects-many-withheld"]); strings.Contains(text, "| Project | Monthly change, and") || !strings.Contains(text, "`broken`") {
 		t.Errorf("a report that withholds amounts has a table of them, or does not name the plan that failed:\n%s", text)
 	}
 }
@@ -92,7 +92,7 @@ func TestTheTableStartsAtThreeProjects(t *testing.T) {
 		}
 		input := noAgentInput(t, rows.String(), "", insidePeriod)
 		input.EstimateNote = c.note
-		if stands := strings.Contains(openText(t, input), "| Project | Change a month"); stands != c.stands {
+		if stands := strings.Contains(openText(t, input), "| Project | Monthly change, and"); stands != c.stands {
 			t.Errorf("%s: the table stands: %t, want %t", name, stands, c.stands)
 		}
 	}

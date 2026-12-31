@@ -6,10 +6,10 @@ A repository can hold a directory for each team, region or environment. In one w
 
 ## A line for each project
 
-From three projects on, the comment holds a table with what the change adds to each one's month or takes off, and the month after it:
+From three projects on, the comment holds a table with each one's monthly change and its new monthly cost:
 
 ```markdown
-| Project | Change a month, and the month after it | Basis |
+| Project | Monthly change, and the new monthly cost | Basis |
 | --- | --- | --- |
 | `app-02` | -USD 90.00, to USD 164.27 | Estimated |
 | `app-04` | +USD 40.00, to USD 164.27 | Estimated |

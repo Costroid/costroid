@@ -5,7 +5,7 @@
 
 Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`.
 
-| Project | Change a month, and the month after it | Basis |
+| Project | Monthly change, and the new monthly cost | Basis |
 | --- | --- | --- |
 | `web prod` | +USD 5.00, to USD 164.27 | Estimated |
 | `app prod` | +USD 2.00, to USD 164.27 | Estimated |

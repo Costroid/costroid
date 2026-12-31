@@ -8,7 +8,7 @@ Not decided, because another estimate is missing: an infrastructure estimate tak
 
 Infrastructure, estimated: USD 1971.24 for 2026-12, from `hcp-terraform`.
 
-| Project | Change a month, and the month after it | Basis |
+| Project | Monthly change, and the new monthly cost | Basis |
 | --- | --- | --- |
 | `app-02` | -USD 90.00, to USD 164.27 | Estimated |
 | `app-04` | +USD 40.00, to USD 164.27 | Estimated |
