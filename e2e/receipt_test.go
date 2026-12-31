@@ -58,7 +58,7 @@ func TestAReceiptCommentIsShownApartFromTheRunsCost(t *testing.T) {
 	line := "Developer-machine sessions, unchecked: " + comment.Cents("USD", figure.Cost.String()) + " at list (List-equivalent, not billed), 1 session of Claude Code on " + stated.Sessions[0].FirstDay +
 		" (UTC), as `octocat` stated them in [a comment](https://" + repository + "/pull/" + pull + "#issuecomment-40) on "
 	for name, text := range map[string]string{"comment": read.comment, "check summary": read.summary, "job summary": read.jobSummary} {
-		if !strings.Contains(text, line) || !strings.Contains(text, "USD "+recordedTotal) {
+		if !strings.Contains(text, line) || !strings.Contains(text, "USD "+statedTotal) {
 			t.Errorf("the %s lacks the receipt's line or the run's figure:\n%s", name, text)
 		}
 	}
