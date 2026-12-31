@@ -978,7 +978,8 @@
         "costroid gateway mint",
         "costroid gateway close",
         "costroid export --platform-url",
-        "action/ingest.sh"
+        "action/ingest.sh",
+        "curl \"$ACTIONS_ID_TOKEN_REQUEST_URL\""
       ],
       "source": {
         "kind": "page",
@@ -2841,6 +2842,24 @@
           "steps": [
             "actions/checkout"
           ]
+        }
+      }
+    },
+    {
+      "name": "github-enterprise-server.yml, job ingest",
+      "file": "recipes/github-enterprise-server.yml",
+      "job": "ingest",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "curl \"$ACTIONS_ID_TOKEN_REQUEST_URL\""
+      ],
+      "permissions": {
+        "id-token": {
+          "level": "write",
+          "calls": [
+            "request-oidc-token"
+          ],
+          "steps": []
         }
       }
     },

@@ -36,6 +36,9 @@ spec:
             {{- range .Values.bindings }}
             - --bind={{ . }}
             {{- end }}
+            {{- range .Values.githubHosts }}
+            - --github-host={{ . }}
+            {{- end }}
             {{- range .Values.gitlabHosts }}
             - --gitlab-host={{ . }}
             {{- end }}
@@ -44,6 +47,10 @@ spec:
               value: {{ .Values.oidcAudience | quote }}
             - name: COSTROID_EGRESS_ALLOW
               value: {{ join "," .Values.egressAllow | quote }}
+            {{- if .Values.certificates }}
+            - name: SSL_CERT_DIR
+              value: /etc/costroid/certificates
+            {{- end }}
             - name: COSTROID_DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -81,10 +88,22 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+          {{- if .Values.certificates }}
+          volumeMounts:
+            - name: certificates
+              mountPath: /etc/costroid/certificates
+              readOnly: true
+          {{- end }}
           {{- with .Values.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+      {{- with .Values.certificates }}
+      volumes:
+        - name: certificates
+          configMap:
+            name: {{ . }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

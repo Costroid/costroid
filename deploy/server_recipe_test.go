@@ -129,20 +129,31 @@ type serverRun struct {
 	checkout string
 	// trusted is the file SSL_CERT_FILE names, or empty.
 	trusted string
-	output  strings.Builder
+	// vars are the repository's variables, a name and then its value, and more
+	// what the runner adds to a job that may ask for a token.
+	vars, more []string
+	output     strings.Builder
 	// failed says that a step of the job in hand failed.
 	failed bool
 }
 
-func newServerRun(t *testing.T) *serverRun {
+// readServerRecipe reads the workflow beside a server and a mirror that hold
+// nothing to run it with yet.
+func readServerRecipe(t *testing.T) *serverRun {
 	t.Helper()
 	r := &serverRun{t: t, g: newGHES(t), checkout: t.TempDir()}
 	r.source = string(read(t, serverRecipe))
 	if err := yaml.Unmarshal([]byte(r.source), &r.file); err != nil {
 		t.Fatal(err)
 	}
+	r.m = newMirror(t, r.file.Env["COSTROID_VERSION"], r.file.Env["COSTROID_COMMIT"])
+	return r
+}
+
+func newServerRun(t *testing.T) *serverRun {
+	t.Helper()
+	r := readServerRecipe(t)
 	version, commit := r.file.Env["COSTROID_VERSION"], r.file.Env["COSTROID_COMMIT"]
-	r.m = newMirror(t, version, commit)
 	r.m.put("costroid-linux-amd64", string(serverBinary(t, version, commit)), 0o755)
 	r.m.put("SHA256SUMS", r.m.sum("costroid-linux-amd64")+"  costroid-linux-amd64\n", 0o644)
 	r.m.sign(version, commit)
@@ -228,8 +239,8 @@ func (r *serverRun) job(name, kept, planned string) string {
 	if err := os.WriteFile(event, []byte(text), 0o600); err != nil {
 		r.t.Fatal(err)
 	}
-	values := strings.NewReplacer("github.repository_owner", "acme", "runner.temp", temp, "github.token", "ghs_made_up", "needs.plan.result", planned,
-		"secrets.AWS_ACCESS_KEY_ID", "id", "secrets.AWS_SECRET_ACCESS_KEY", "secret")
+	values := strings.NewReplacer(append(r.vars, "github.repository_owner", "acme", "runner.temp", temp, "github.token", "ghs_made_up", "needs.plan.result", planned,
+		"secrets.AWS_ACCESS_KEY_ID", "id", "secrets.AWS_SECRET_ACCESS_KEY", "secret")...)
 	fill := func(value string) string {
 		return expression.ReplaceAllStringFunc(value, func(found string) string { return values.Replace(expression.FindStringSubmatch(found)[1]) })
 	}
@@ -254,6 +265,7 @@ func (r *serverRun) job(name, kept, planned string) string {
 		env := r.m.env("RUNNER_TEMP="+temp, "GITHUB_PATH="+added, "GITHUB_ACTIONS=true", "CI=true", "GITHUB_SERVER_URL="+r.g.url, "GITHUB_API_URL="+r.g.url+"/api/v3", "GITHUB_GRAPHQL_URL="+r.g.url+"/api/graphql",
 			"GITHUB_REPOSITORY=acme/widgets", "GITHUB_REPOSITORY_ID=1", "GITHUB_REPOSITORY_OWNER=acme", "GITHUB_REPOSITORY_OWNER_ID=9", "GITHUB_EVENT_NAME=pull_request", "GITHUB_EVENT_PATH="+event,
 			"GITHUB_SHA="+serverHead, "GITHUB_RUN_ID=19", "GITHUB_RUN_ATTEMPT=1", "GITHUB_BASE_REF=main", "GITHUB_HEAD_REF=change", "GITHUB_REF=refs/pull/7/merge", "GITHUB_WORKFLOW_REF=acme/widgets/.github/workflows/costroid.yml@refs/pull/7/merge", "RUNNER_ENVIRONMENT=self-hosted")
+		env = append(env, r.more...)
 		if r.trusted != "" {
 			env = append(env, "SSL_CERT_FILE="+r.trusted)
 		}
@@ -567,5 +579,74 @@ func TestAReportSaysOnceThatItDoesNotTrustTheServer(t *testing.T) {
 	want := "costroid: not posted: this machine does not trust the certificate of " + strings.TrimPrefix(r.g.url, "https://") + ": name a file that holds your company's certificate in SSL_CERT_FILE, or add the certificate to the runner's own store, as https://docs.costroid.com/github-enterprise-server#a-certificate-of-your-own shows\n"
 	if strings.Count(said, want) != 1 || strings.Count(said, "certificate") != strings.Count(want, "certificate") {
 		t.Errorf("the report said\n%s\nwant once\n%s", said, want)
+	}
+}
+
+// TestTheServersWorkflowSendsItsRowsToALedger runs the job that sends the rows
+// against a stand-in for the server's tokens and the ledger. The rows of two
+// files arrive under a token for the ledger's audience, once the ledger can read
+// the server's keys. A ledger that refuses them, or a server that gives no
+// token, costs a warning and never the job.
+func TestTheServersWorkflowSendsItsRowsToALedger(t *testing.T) {
+	const audience = "https://costroid.example"
+	for name, tc := range map[string]struct {
+		audience string
+		tokens   int
+		answers  []int
+		rows     bool
+		sent     int
+		says     string
+	}{
+		"taken":                {audience, 200, []int{200}, true, 1, "costroid: the ledger took the rows"},
+		"taken once it can":    {audience, 200, []int{503, 200}, true, 2, "costroid: the ledger took the rows"},
+		"an owner of no one's": {audience, 200, []int{403}, true, 1, "::warning::costroid: the ledger answered 403, so the ledger holds no rows of this run"},
+		"no token":             {audience, 403, nil, true, 0, "::warning::costroid: the server gave the job no token, so the ledger"},
+		"no audience":          {"", 200, nil, true, 0, "::warning::costroid: the variable COSTROID_INGEST_AUDIENCE is not set, so the ledger"},
+		"no rows":              {audience, 200, nil, false, 0, "costroid: this run left no rows to send"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := readServerRecipe(t)
+			r.m.tools("bash", "curl", "cat", "sed")
+			var mu sync.Mutex
+			var sent []string
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				bearer := request.Header.Get("Authorization")
+				switch request.URL.Path {
+				case "/token":
+					if bearer != "Bearer ask" || request.URL.Query().Get("api-version") != "2.0" || request.URL.Query().Get("audience") != audience {
+						t.Errorf("the job asked for a token with %q and %s", bearer, request.URL.RawQuery)
+					}
+					w.WriteHeader(tc.tokens)
+					fmt.Fprint(w, `{"count": 1, "value": "made.up.token"}`)
+				case "/v1/rows":
+					body, _ := io.ReadAll(request.Body)
+					if bearer != "Bearer made.up.token" || request.Header.Get("Content-Type") != "application/x-ndjson" {
+						t.Errorf("the rows came with %q as %q", bearer, request.Header.Get("Content-Type"))
+					}
+					sent = append(sent, string(body))
+					w.Header().Set("Retry-After", "1")
+					w.WriteHeader(tc.answers[min(len(sent), len(tc.answers))-1])
+				}
+			}))
+			t.Cleanup(server.Close)
+			r.vars = []string{"vars.COSTROID_INGEST_URL", server.URL + "/v1/rows", "vars.COSTROID_INGEST_AUDIENCE", tc.audience}
+			r.more = []string{"ACTIONS_ID_TOKEN_REQUEST_URL=" + server.URL + "/token?api-version=2.0", "ACTIONS_ID_TOKEN_REQUEST_TOKEN=ask"}
+			artifact := t.TempDir()
+			write(t, filepath.Join(artifact, "changed.infrastructure.json"), []byte("{}"))
+			if tc.rows {
+				write(t, filepath.Join(artifact, "changed.jsonl"), []byte("{\"a\":1}\n"))
+				write(t, filepath.Join(artifact, "plans.jsonl"), []byte("{\"b\":2}\n"))
+			}
+			result := r.job("ingest", artifact, "success")
+			if output := r.output.String(); result != "success" || !strings.Contains(output, tc.says) {
+				t.Errorf("the job ends in %s, want success and %q:\n%s", result, tc.says, output)
+			}
+			if len(sent) != tc.sent || slices.ContainsFunc(sent, func(body string) bool { return body != "{\"a\":1}\n{\"b\":2}\n" }) {
+				t.Errorf("the ledger was sent %q", sent)
+			}
+			r.alone()
+		})
 	}
 }

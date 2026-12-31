@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/egress"
 	"github.com/Costroid/costroid/internal/oidc"
 	"github.com/Costroid/costroid/internal/store"
@@ -41,6 +42,16 @@ func (s *Server) authenticate(r *http.Request) (caller, error) {
 
 func invalidToken() *refusal {
 	return refuse(http.StatusUnauthorized, codeAuth, "The token is absent, expired or not valid for this service.")
+}
+
+// keySetLine says why an issuer's key set cannot be read, and names the cure
+// where the service does not know the authority that signed the certificate.
+func keySetLine(err error) []any {
+	line := []any{"error", err}
+	if egress.UnknownAuthority(err) {
+		line = append(line, "next", "the service does not trust this certificate: put your company's certificate in a directory and name it in SSL_CERT_DIR, as "+cli.Documentation+"/serve#a-certificate-of-your-own shows")
+	}
+	return line
 }
 
 // offTheList names a host the operator configured, or one a listed host
@@ -80,7 +91,7 @@ func (s *Server) authenticateToken(ctx context.Context, token string) (caller, e
 		return caller{}, offTheList(blocked.Host)
 	}
 	if errors.Is(err, oidc.ErrKeySetUnavailable) {
-		s.Logger.Warn("issuer's key set cannot be read", "error", err)
+		s.Logger.Warn("issuer's key set cannot be read", keySetLine(err)...)
 		return caller{}, keysUnavailable()
 	}
 	if err != nil {
@@ -194,7 +205,7 @@ func (s *Server) logHeld(identity oidc.Identity, held *store.LoginHeldError) {
 }
 
 func (s *Server) logAdmitted(identity oidc.Identity, admission store.Admission) {
-	binding := bindingFlag(identity.Host, identity.OwnerID)
+	binding := bindingFlag(identity.Kind, identity.Host, identity.OwnerID)
 	if admission.Pinned != "" {
 		s.Logger.Warn("binding by login, carried by its owner id", "binding", admission.Pinned, "name", identity.Namespace,
 			"owner_id", identity.OwnerID, "repository", identity.Repository, "replace_with", binding)
@@ -204,17 +215,17 @@ func (s *Server) logAdmitted(identity oidc.Identity, admission store.Admission) 
 	}
 }
 
-// bindingFlag is the --bind value of an owner's id on a host: github-owner on
-// github.com, and gitlab-namespace on a GitLab host, which names the host
-// unless it is gitlab.com.
-func bindingFlag(host, id string) string {
-	switch host {
-	case githubHost:
-		return kindGitHubOwner + ":" + id
-	case gitlabHost:
-		return kindGitLabNamespace + ":" + id
+// bindingFlag is the --bind value of an owner's id on a host, github-owner or
+// gitlab-namespace. It names the host unless that is github.com or gitlab.com.
+func bindingFlag(kind oidc.Kind, host, id string) string {
+	prefix, usual := kindGitLabNamespace, gitlabHost
+	if kind == oidc.GitHubActions {
+		prefix, usual = kindGitHubOwner, githubHost
 	}
-	return kindGitLabNamespace + ":" + id + "@" + host
+	if host == usual {
+		return prefix + ":" + id
+	}
+	return prefix + ":" + id + "@" + host
 }
 
 // refusalReason names a verification failure for the log, and never echoes

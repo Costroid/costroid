@@ -504,10 +504,25 @@ func TestDefaultAudienceRefused(t *testing.T) {
 			}
 		})
 	}
-	for _, value := range []string{audience, "https://costroid.example", "https://github.company.example/acme", "costroid"} {
-		if err := ownAudience(value); err != nil {
+	public, err := trustedIssuers(nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server, err := trustedIssuers([]string{"github.company.example"}, []string{"gitlab.company.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ofServer := "https://github.company.example/acme"
+	for _, value := range []string{audience, "https://costroid.example", "https://gitlab.company.example", "costroid"} {
+		if err := ownAudience(value, server); err != nil {
 			t.Errorf("%s: %v", value, err)
 		}
+	}
+	if err := ownAudience(ofServer, public); err != nil {
+		t.Errorf("%s with no --github-host: %v", ofServer, err)
+	}
+	if err := ownAudience(ofServer, server); err == nil {
+		t.Errorf("%s, which every token of that --github-host carries by default, was taken", ofServer)
 	}
 }
 

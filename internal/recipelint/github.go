@@ -261,7 +261,7 @@ func (l *linter) job(root *yaml.Node, job entry, workflowPermissions *yaml.Node,
 	l.receiptsInputs(steps)
 	if agent == "" {
 		attests := gateway && namesEnvironment(job.value)
-		if granted["id-token"] == "write" && !ingest && !attests && !l.pricing.plan && !slices.ContainsFunc(steps, connects) && !slices.ContainsFunc(steps, merges) {
+		if granted["id-token"] == "write" && !ingest && !attests && !l.pricing.plan && !slices.ContainsFunc(steps, connects) && !slices.ContainsFunc(steps, merges) && !(serverWorkflow(root) && sendsFromServer(steps)) {
 			l.add(job.key, RuleIDTokenScope, "id-token: write belongs on the ingest job, the connect job, the job that runs costroid merged, a job that mints or closes gateway keys in an environment, and a job with no agent that signs in to a cloud to plan and sets infrastructure-plan")
 		}
 		return

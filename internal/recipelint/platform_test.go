@@ -74,10 +74,12 @@ func TestRecipesSendToThePlatform(t *testing.T) {
 		name := filepath.Base(path)
 		file := readWorkflow(t, name)
 		if name == serverRecipe {
-			// No ledger takes a token that a server of a company's own signed, so
-			// its workflow sends nothing on.
-			if _, found := file.Jobs["ingest"]; found {
-				t.Errorf("%s sends its rows to a ledger", name)
+			// Costroid Platform takes no token that a server of a company's own
+			// signed, so its workflow sends to a ledger alone, with no action.
+			ingest := file.Jobs["ingest"]
+			condition := strings.Join(strings.Fields(ingest.If), " ")
+			if !strings.HasSuffix(condition, "&& vars.COSTROID_INGEST_URL != ''") || !maps.Equal(ingest.Permissions, map[string]string{"id-token": "write"}) {
+				t.Errorf("%s: the ingest job runs if %q and holds %v", name, condition, ingest.Permissions)
 			}
 			continue
 		}

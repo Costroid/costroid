@@ -50,7 +50,7 @@ services:
       COSTROID_MIGRATION_DATABASE_URL: postgres://costroid_owner:${COSTROID_OWNER_PASSWORD}@postgres/costroid
       COSTROID_OIDC_AUDIENCE: ${COSTROID_OIDC_AUDIENCE:?set COSTROID_OIDC_AUDIENCE}
       COSTROID_PSEUDONYM_KEY: ${COSTROID_PSEUDONYM_KEY:?set COSTROID_PSEUDONYM_KEY}
-      # For OIDC ingest, add token.actions.githubusercontent.com, gitlab.com and each --gitlab-host, comma-separated.
+      # For OIDC ingest, add token.actions.githubusercontent.com, gitlab.com and each --github-host and --gitlab-host, comma-separated.
       COSTROID_EGRESS_ALLOW: ${COSTROID_EGRESS_ALLOW:-}
     ports:
       - ${COSTROID_LISTEN:-127.0.0.1}:${COSTROID_PORT:-8080}:8080

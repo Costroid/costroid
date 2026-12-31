@@ -69,6 +69,7 @@ The service makes one kind of outbound call: it reads the signing keys of the CI
 | -------------------- | ------------------------------------- |
 | GitHub Actions       | `token.actions.githubusercontent.com` |
 | gitlab.com           | `gitlab.com`                          |
+| Each `--github-host` | That host, or its issuer's host where the flag [states one](serve.md#a-github-enterprise-server) |
 | Each `--gitlab-host` | That host, or its issuer's host where the flag [states one](serve.md#a-gitlab-on-another-port-path-or-issuer) |
 
 ```sh

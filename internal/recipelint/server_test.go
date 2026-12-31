@@ -3,6 +3,7 @@ package recipelint
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -195,5 +196,33 @@ func TestTheServersCredentialAndTokenStandApart(t *testing.T) {
 	}
 	if said := text(report); strings.Contains(said, "secrets.") || strings.Contains(said, "checkout") || !strings.Contains(said, "github.token") {
 		t.Error("the job that comments holds more than its token")
+	}
+}
+
+// TestOnlyTheJobThatSendsAServersRowsMayAskForAToken changes the ingest job of a
+// server's workflow into ones that could use its token for more.
+func TestOnlyTheJobThatSendsAServersRowsMayAskForAToken(t *testing.T) {
+	source := read(t, filepath.Join(recipesDir, serverRecipe))
+	asks := func(source string) bool {
+		return slices.ContainsFunc(LintBytes("recipe.yml", []byte(source)).Findings, func(f Finding) bool { return f.Rule == RuleIDTokenScope })
+	}
+	if asks(source) {
+		t.Fatal("the shipped ingest job is refused")
+	}
+	const send, address = "      - name: Send the rows\n        env:\n", "COSTROID_INGEST_URL: ${{ vars.COSTROID_INGEST_URL }}\n"
+	for name, change := range map[string][2]string{
+		"a checkout first":         {send, "      - uses: actions/checkout@v6\n" + send},
+		"a secret beside":          {send, send + "          KEY: ${{ secrets.KEY }}\n"},
+		"an address of a branch":   {address, "COSTROID_INGEST_URL: ${{ github.head_ref }}\n"},
+		"the report's token":       {"      checks: write\n", "      checks: write\n      id-token: write\n"},
+		"a job github.com can run": {"    runs-on: [self-hosted, linux, x64]\n    timeout-minutes: 30\n", "    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n"},
+	} {
+		if strings.Count(source, change[0]) != 1 {
+			t.Fatalf("%s: the recipe holds %d of %q", name, strings.Count(source, change[0]), change[0])
+		}
+		changed := strings.Replace(source, change[0], change[1], 1)
+		if !asks(changed) {
+			t.Errorf("%s passes", name)
+		}
 	}
 }

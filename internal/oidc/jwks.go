@@ -9,6 +9,7 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 )
@@ -31,6 +32,8 @@ const (
 	// maxReadTime bounds one read of a key set, beside any timeout of the
 	// client it is read through.
 	maxReadTime = 10 * time.Second
+	// maxRedirects bounds the redirects one read follows from a server.
+	maxRedirects = 3
 )
 
 // issuerKeys caches one issuer's key set. A key the set holds is used for
@@ -126,21 +129,16 @@ type keySet struct {
 }
 
 func (i *issuerKeys) fetch(ctx context.Context) (map[string]*rsa.PublicKey, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, i.issuer.JWKSURL, nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
-	}
-	response, err := i.client.Do(request)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
-	}
-	defer func() { _ = response.Body.Close() }()
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: status %d", ErrKeySetUnavailable, response.StatusCode)
+	address := i.issuer.JWKSURL
+	if i.issuer.DiscoveryURL != "" {
+		var err error
+		if address, err = i.discover(ctx); err != nil {
+			return nil, err
+		}
 	}
 	var set keySet
-	if err := json.NewDecoder(io.LimitReader(response.Body, maxJWKSBytes)).Decode(&set); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
+	if err := i.get(ctx, address, &set); err != nil {
+		return nil, err
 	}
 	if set.Keys == nil {
 		return nil, fmt.Errorf("%w: the answer holds no keys", ErrKeySetUnavailable)
@@ -157,6 +155,67 @@ func (i *issuerKeys) fetch(ctx context.Context) (map[string]*rsa.PublicKey, erro
 		keys[entry.ID] = key
 	}
 	return keys, nil
+}
+
+// discover answers the address of the keys that the issuer's own document
+// names. A document of another issuer is refused, as OpenID Connect Discovery
+// asks. So are keys that would cross the network unprotected, and keys at
+// another port of the issuer's own host. Another host is the allowlist's to
+// refuse, where the client keeps one.
+func (i *issuerKeys) discover(ctx context.Context) (string, error) {
+	var document struct {
+		Issuer string `json:"issuer"`
+		Keys   string `json:"jwks_uri"`
+	}
+	if err := i.get(ctx, i.issuer.DiscoveryURL, &document); err != nil {
+		return "", err
+	}
+	if document.Issuer != i.issuer.URL {
+		return "", fmt.Errorf("%w: the discovery document at %s is of the issuer %q", ErrKeySetUnavailable, i.issuer.DiscoveryURL, document.Issuer)
+	}
+	keys, err := url.Parse(document.Keys)
+	if err != nil || keys.Scheme != "https" || keys.Hostname() == "" {
+		return "", fmt.Errorf("%w: the discovery document at %s names %q for the keys, not an https:// address", ErrKeySetUnavailable, i.issuer.DiscoveryURL, document.Keys)
+	}
+	if own, err := url.Parse(i.issuer.URL); err != nil || keys.Hostname() == own.Hostname() && keys.Port() != own.Port() {
+		return "", fmt.Errorf("%w: the discovery document at %s names %q for the keys, another port of the issuer's own host", ErrKeySetUnavailable, i.issuer.DiscoveryURL, document.Keys)
+	}
+	return document.Keys, nil
+}
+
+// httpsAlone is client, following no redirect off https.
+func httpsAlone(client *http.Client) *http.Client {
+	bound := *client
+	bound.CheckRedirect = func(request *http.Request, via []*http.Request) error {
+		switch {
+		case request.URL.Scheme != "https":
+			return fmt.Errorf("a redirect to %s leaves https", request.URL.Host)
+		case len(via) >= maxRedirects:
+			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		}
+		return nil
+	}
+	return &bound
+}
+
+// get reads one JSON answer of the issuer into target.
+func (i *issuerKeys) get(ctx context.Context, address string, target any) error {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
+	}
+	response, err := i.client.Do(request)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: %s answered status %d", ErrKeySetUnavailable, address, response.StatusCode)
+	}
+	if err := json.NewDecoder(io.LimitReader(response.Body, maxJWKSBytes)).Decode(target); err != nil {
+		return fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
+	}
+	return nil
 }
 
 func rsaKey(modulus, exponent string) (*rsa.PublicKey, error) {

@@ -51,8 +51,9 @@ var ServeUsage = cli.Page{
 	Command: "serve",
 	Summary: "serve runs the ingest service.",
 	Usage: []string{
-		"costroid serve [--addr :8080] [--gitlab-host HOST[=ISSUER]]...",
-		"               [--bind KIND:ID]... [--egress-allow HOST]...",
+		"costroid serve [--addr :8080] [--github-host HOST[=ISSUER]]...",
+		"               [--gitlab-host HOST[=ISSUER]]... [--bind KIND:ID]...",
+		"               [--egress-allow HOST]...",
 	},
 	Examples: []string{
 		"costroid serve",
@@ -62,19 +63,27 @@ var ServeUsage = cli.Page{
 	},
 	Flags: []cli.Row{
 		{"--addr ADDRESS", "the address to listen on"},
+		{"--github-host HOST[=ISSUER]", `a GitHub Enterprise Server whose Actions tokens
+are trusted, and the issuer they state when it is
+not https://HOST/_services/token`},
 		{"--gitlab-host HOST[=ISSUER]", `a GitLab host whose CI tokens are trusted, and
 the issuer they state when it is not https://HOST`},
 		{"--bind KIND:ID", `an SCM owner for this instance's tenant,
-github-owner:ID or gitlab-namespace:ID`},
+github-owner:ID or gitlab-namespace:ID, with
+@HOST after the ID on a server of your own`},
 		{"--egress-allow HOST", "an exact host the service may call"},
 	},
 	Sections: []cli.Section{
 		{Heading: "The address, the hosts and the tenant", Body: []cli.Block{cli.Text(`--addr is the address it listens on, :8080 by
 default.
 
---gitlab-host trusts the CI tokens of one more GitLab instance. GitHub Actions
-and gitlab.com are trusted by default. HOST is what CI_SERVER_HOST holds in that
-instance's jobs, with no port and no path.
+--github-host trusts the Actions tokens of a GitHub Enterprise Server of your
+own. GitHub Actions and gitlab.com are trusted by default. HOST is the name in
+the server's address, with no port and no path. The service reads the address of
+its keys at https://HOST/_services/token/.well-known/openid-configuration.
+
+--gitlab-host trusts the CI tokens of one more GitLab instance. HOST is what
+CI_SERVER_HOST holds in that instance's jobs, with no port and no path.
 
 Its tokens state https://HOST as their issuer, unless GitLab answers on another
 port, under a path or on http, or was given an issuer of its own. Then state the
@@ -90,8 +99,9 @@ tokens for any project on that GitLab.
 --bind gives an SCM owner to this instance's tenant, and needs the owner role.
 It names the owner by the number its CI tokens state, which stays with the
 account when its login changes hands: github-owner:ID for repository_owner_id,
-gitlab-namespace:ID for namespace_id, and gitlab-namespace:ID@HOST on a
---gitlab-host. A binding added on a later start joins the same tenant.
+and gitlab-namespace:ID for namespace_id. On a --github-host or a --gitlab-host
+the host follows, as in github-owner:ID@HOST, because each server counts its
+owners from one. A binding added on a later start joins the same tenant.
 
 A binding by login, HOST:LOGIN, that the ledger already holds is carried over
 to its owner's id by the next token of that login, while the command line
@@ -111,7 +121,8 @@ docs/serve.md says why.`)}},
 		{envMigration, `the owner role's connection; when set,
 migrations run before the service starts`},
 		{envAudience, `the audience CI tokens must name, never
-GitHub's default, https://github.com/<owner>`},
+GitHub's default, https://github.com/<owner>, or
+that of a --github-host`},
 		{envPseudonym, `at least 32 bytes in base64, the master key
 for per-tenant address pseudonyms`},
 		{envEgress, `hosts for the egress allowlist,
@@ -141,7 +152,7 @@ with; a key ARN names its own region`},
 
 type serveOptions struct {
 	addr        string
-	gitlabs     []oidc.Issuer
+	issuers     []oidc.Issuer
 	bindings    []store.Binding
 	egressAllow []string
 }
@@ -159,8 +170,9 @@ func (r *repeated) Set(value string) error {
 func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 	set := flag.NewFlagSet("serve", flag.ContinueOnError)
 	options := serveOptions{}
-	var gitlab, binds, allow repeated
+	var github, gitlab, binds, allow repeated
 	set.StringVar(&options.addr, "addr", ":8080", "the address to listen on")
+	set.Var(&github, "github-host", "a GitHub Enterprise Server whose Actions tokens are trusted, HOST or HOST=ISSUER")
 	set.Var(&gitlab, "gitlab-host", "a GitLab host whose CI tokens are trusted, HOST or HOST=ISSUER")
 	set.Var(&binds, "bind", "an SCM owner for this instance's tenant, github-owner:ID or gitlab-namespace:ID")
 	set.Var(&allow, "egress-allow", "an exact host the service may call")
@@ -171,7 +183,7 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 		return serveOptions{}, err
 	}
 	var err error
-	options.gitlabs, err = gitlabIssuers(gitlab)
+	options.issuers, err = trustedIssuers(github, gitlab)
 	if err != nil {
 		return serveOptions{}, cli.Mistaken("serve", err)
 	}
@@ -180,10 +192,10 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 		if err != nil {
 			return serveOptions{}, cli.Mistaken("serve", err)
 		}
+		if err := trustedHost(text, binding, options.issuers); err != nil {
+			return serveOptions{}, cli.Mistaken("serve", err)
+		}
 		options.bindings = append(options.bindings, binding)
-	}
-	if err := trustedHosts(options.bindings, options.gitlabs); err != nil {
-		return serveOptions{}, cli.Mistaken("serve", err)
 	}
 	options.egressAllow, err = egress.ParseList(allow, os.Getenv(envEgress))
 	if err != nil {
@@ -197,6 +209,8 @@ const (
 	kindGitHubOwner     = "github-owner"
 	kindGitLabNamespace = "gitlab-namespace"
 	gitlabHost          = "gitlab.com"
+	githubHostFlag      = "--github-host"
+	gitlabHostFlag      = "--gitlab-host"
 	// loginsEnd is the release that stops reading bindings by login.
 	loginsEnd = "the first release on or after 2027-01-15"
 )
@@ -204,29 +218,39 @@ const (
 var (
 	bindingID   = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
 	bindingHost = regexp.MustCompile(`^[a-z0-9.-]+$`)
+	// serverHost is a host's one spelling: lower case, no port and no dot at
+	// its end.
+	serverHost = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
 )
 
 // parseBinding reads an owner by the number its CI tokens state,
-// github-owner:ID, gitlab-namespace:ID or gitlab-namespace:ID@HOST, or a
-// binding by login, host:login, as a ledger that bound owners by login holds.
+// github-owner:ID or gitlab-namespace:ID, with @HOST after the ID on a server
+// of its own, or a binding by login, host:login, as a ledger that bound owners
+// by login holds.
 func parseBinding(flagName, text string) (store.Binding, error) {
 	kind, value, found := strings.Cut(text, ":")
 	switch {
 	case kind == kindGitHubOwner:
-		return idBinding(flagName, text, githubHost, value)
+		return hostBinding(flagName, text, value, githubHost, gitlabHost)
 	case kind == kindGitLabNamespace:
-		id, host, named := strings.Cut(value, "@")
-		if !named {
-			host = gitlabHost
-		}
-		if !bindingHost.MatchString(host) || host == githubHost {
-			return store.Binding{}, fmt.Errorf("%s %q names %q, which is not a GitLab host", flagName, text, host)
-		}
-		return idBinding(flagName, text, host, id)
+		return hostBinding(flagName, text, value, gitlabHost, githubHost)
 	case !found || kind == "" || value == "":
 		return store.Binding{}, fmt.Errorf("%s %q is not github-owner:ID or gitlab-namespace:ID", flagName, text)
 	}
 	return store.Binding{Host: strings.ToLower(kind), Owner: value}, nil
+}
+
+// hostBinding reads ID or ID@HOST. An id with no host is of the kind's public
+// host, usual, and never of the other kind's.
+func hostBinding(flagName, text, value, usual, other string) (store.Binding, error) {
+	id, host, named := strings.Cut(value, "@")
+	if !named {
+		host = usual
+	}
+	if !bindingHost.MatchString(host) || host == other {
+		return store.Binding{}, fmt.Errorf("%s %q names %q, which is not a host of that kind", flagName, text, host)
+	}
+	return idBinding(flagName, text, host, id)
 }
 
 func idBinding(flagName, text, host, id string) (store.Binding, error) {
@@ -236,40 +260,103 @@ func idBinding(flagName, text, host, id string) (store.Binding, error) {
 	return store.Binding{Host: host, ID: id}, nil
 }
 
-// trustedHosts refuses a binding of a GitLab namespace on a host whose tokens
-// the service does not trust, since no token could ever reach it.
-func trustedHosts(bindings []store.Binding, gitlabs []oidc.Issuer) error {
-	for _, binding := range bindings {
-		if binding.ID == "" || binding.Host == githubHost || binding.Host == gitlabHost {
-			continue
-		}
-		if !slices.ContainsFunc(gitlabs, func(issuer oidc.Issuer) bool { return issuer.Host == binding.Host }) {
-			return fmt.Errorf("--bind %s names %s, which no --gitlab-host trusts", bindingFlag(binding.Host, binding.ID), binding.Host)
-		}
+// trustedHost refuses a binding of an owner on a host whose tokens of that
+// kind the service does not trust, since no token could ever reach it. A
+// binding by login names no kind, and the ledger holds it already.
+func trustedHost(text string, binding store.Binding, issuers []oidc.Issuer) error {
+	if binding.ID == "" {
+		return nil
+	}
+	kind, flagName := oidc.GitHubActions, githubHostFlag
+	if strings.HasPrefix(text, kindGitLabNamespace) {
+		kind, flagName = oidc.GitLabCI, gitlabHostFlag
+	}
+	if !slices.ContainsFunc(issuers, func(issuer oidc.Issuer) bool { return issuer.Host == binding.Host && issuer.Kind == kind }) {
+		return fmt.Errorf("--bind %s names %s, which no %s trusts", text, binding.Host, flagName)
 	}
 	return nil
 }
 
-// gitlabIssuers reads each --gitlab-host. One issuer answers for one host: a
-// second host under it, and any host under GitHub's or gitlab.com's, is
-// refused, because a token states its issuer and never its host.
-func gitlabIssuers(flags []string) ([]oidc.Issuer, error) {
-	hosts := map[string]string{oidc.GitHub().URL: githubHost, oidc.GitLab(gitlabHost).URL: gitlabHost}
-	var issuers []oidc.Issuer
-	for _, text := range flags {
-		issuer, err := gitlabIssuer(text)
+// kindOf is the kind of tokens a trusted host's jobs carry. A host the command
+// line does not name is a GitLab's: an earlier start bound its owner.
+func kindOf(issuers []oidc.Issuer, host string) oidc.Kind {
+	for _, issuer := range issuers {
+		if issuer.Host == host {
+			return issuer.Kind
+		}
+	}
+	return oidc.GitLabCI
+}
+
+// trustedIssuers answers github.com's and gitlab.com's issuers, and one for
+// each --github-host and --gitlab-host. One issuer answers for one host, and
+// one host is one kind of server: a second host under an issuer is refused,
+// because a token states its issuer and never its host.
+func trustedIssuers(githubs, gitlabs []string) ([]oidc.Issuer, error) {
+	issuers := []oidc.Issuer{oidc.GitHub(), oidc.GitLab(gitlabHost)}
+	add := func(flagName, text string, issuer oidc.Issuer) error {
+		for _, held := range issuers {
+			switch {
+			case held.URL == issuer.URL && held.Host != issuer.Host:
+				return fmt.Errorf("%s %q states the issuer of %s, and one issuer answers for one host", flagName, text, held.Host)
+			case held.Host == issuer.Host && held.Kind != issuer.Kind:
+				return fmt.Errorf("%s %q names %s, which another flag names as a server of another kind", flagName, text, held.Host)
+			case held == issuer:
+				return nil
+			}
+		}
+		issuers = append(issuers, issuer)
+		return nil
+	}
+	for _, text := range githubs {
+		issuer, err := githubIssuer(text)
+		if err == nil {
+			err = add(githubHostFlag, text, issuer)
+		}
 		if err != nil {
 			return nil, err
 		}
-		switch host, taken := hosts[issuer.URL]; {
-		case !taken:
-			hosts[issuer.URL] = issuer.Host
-			issuers = append(issuers, issuer)
-		case host != issuer.Host:
-			return nil, fmt.Errorf("--gitlab-host %q states the issuer of %s, and one issuer answers for one host", text, host)
+	}
+	for _, text := range gitlabs {
+		issuer, err := gitlabIssuer(text)
+		if err == nil {
+			err = add(gitlabHostFlag, text, issuer)
+		}
+		if err != nil {
+			return nil, err
 		}
 	}
 	return issuers, nil
+}
+
+// githubIssuer reads one --github-host, HOST or HOST=ISSUER. A host in capitals
+// is the same host, and a port, a dot at the end or a letter outside ASCII
+// makes it none. github.com and its issuers are refused, because their tokens
+// would then stand for the server's repositories.
+func githubIssuer(text string) (oidc.Issuer, error) {
+	name, stated, found := strings.Cut(text, "=")
+	host := strings.ToLower(name)
+	switch {
+	case !serverHost.MatchString(host) || host == gitlabHost || ofGitHub(host):
+		return oidc.Issuer{}, fmt.Errorf("--github-host %q names %q, which is not the host of a GitHub Enterprise Server. Name the host alone: --github-host github.example.com", text, name)
+	case !found:
+		return oidc.GitHubAt(host, "https://"+host+oidc.ServerIssuerPath), nil
+	}
+	issuer, err := statedIssuer(stated)
+	if err != nil || issuer.Scheme != "https" {
+		return oidc.Issuer{}, fmt.Errorf("%s %q states an issuer that is not an https:// address of a host, a port and a path", githubHostFlag, text)
+	}
+	if ofGitHub(strings.ToLower(strings.TrimSuffix(issuer.Hostname(), "."))) {
+		return oidc.Issuer{}, fmt.Errorf("%s %q states an issuer of github.com, whose tokens are not the server's", githubHostFlag, text)
+	}
+	return oidc.GitHubAt(host, stated), nil
+}
+
+// ofGitHub reports whether a host is github.com's own or a name below one.
+func ofGitHub(host string) bool {
+	return slices.ContainsFunc([]string{githubHost, "githubusercontent.com"}, func(own string) bool {
+		return host == own || strings.HasSuffix(host, "."+own)
+	})
 }
 
 // gitlabIssuer reads one --gitlab-host, HOST or HOST=ISSUER. The issuer is kept
@@ -286,12 +373,22 @@ func gitlabIssuer(text string) (oidc.Issuer, error) {
 	if host == gitlabHost {
 		return oidc.Issuer{}, fmt.Errorf("--gitlab-host %q states an issuer for gitlab.com, which has its own and is trusted without the flag", text)
 	}
-	issuer, err := url.Parse(stated)
-	if err != nil || (issuer.Scheme != "https" && issuer.Scheme != "http") || issuer.Hostname() == "" ||
-		issuer.User != nil || strings.ContainsAny(stated, "?#") {
+	if _, err := statedIssuer(stated); err != nil {
 		return oidc.Issuer{}, fmt.Errorf("--gitlab-host %q states an issuer that is not an https:// or http:// address of a host, a port and a path", text)
 	}
 	return oidc.GitLabAt(host, stated), nil
+}
+
+// statedIssuer reads an issuer an operator stated after a host.
+func statedIssuer(stated string) (*url.URL, error) {
+	issuer, err := url.Parse(stated)
+	if err != nil {
+		return nil, err
+	}
+	if (issuer.Scheme != "https" && issuer.Scheme != "http") || issuer.Hostname() == "" || issuer.User != nil || strings.ContainsAny(stated, "?#") {
+		return nil, errors.New("not an address of a host, a port and a path")
+	}
+	return issuer, nil
 }
 
 // Main runs costroid serve until ctx ends and returns an exit code. An
@@ -380,7 +477,7 @@ func run(ctx context.Context, options serveOptions, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := ownAudience(audience); err != nil {
+	if err := ownAudience(audience, options.issuers); err != nil {
 		return err
 	}
 	key, err := pseudonymKey()
@@ -413,21 +510,20 @@ func run(ctx context.Context, options serveOptions, stderr io.Writer) error {
 		return err
 	}
 	defer ledger.Close()
-	carried, err := bindOwners(ctx, ledger, ownerURL, options.bindings, logger)
+	carried, err := bindOwners(ctx, ledger, ownerURL, options, logger)
 	if err != nil {
 		return err
 	}
 	counters := egress.NewCounters(ledger, time.Now, logger)
 	gate := egress.New(options.egressAllow, counters)
-	issuers := issuersOf(options)
-	logAllowlist(logger, gate, issuers)
+	logAllowlist(logger, gate, options.issuers)
 	hosts, err := appKeyHosts(os.Getenv, scm.DefaultAPI, gate, logger)
 	if err != nil {
 		return err
 	}
 	config := Config{
 		Ledger:             ledger,
-		Verifier:           oidc.NewVerifier(audience, gate.Client(keySetTimeout), nil, issuers...),
+		Verifier:           oidc.NewVerifier(audience, gate.Client(keySetTimeout), nil, options.issuers...),
 		Catalog:            pinned,
 		PseudonymKey:       key,
 		GatewayEnvironment: cmp.Or(os.Getenv(envGatewayEnv), defaultGatewayEnvironment),
@@ -455,23 +551,21 @@ func run(ctx context.Context, options serveOptions, stderr io.Writer) error {
 }
 
 // ownAudience refuses GitHub's default audience, the URL of the repository's
-// owner on github.com. A workflow that asks for a token without naming an
+// owner on github.com or on a trusted server. A workflow that asks for a token without naming an
 // audience gets that one, whatever service it meant the token for, so a token
 // minted for any other service would pass here too.
-func ownAudience(audience string) error {
+func ownAudience(audience string, issuers []oidc.Issuer) error {
 	text := strings.ToLower(strings.TrimSpace(audience))
 	if !strings.Contains(text, "://") {
 		text = "https://" + text
 	}
 	parsed, err := url.Parse(text)
-	if err == nil && (parsed.Hostname() == "github.com" || parsed.Hostname() == "www.github.com") {
+	if err == nil && slices.ContainsFunc(issuers, func(issuer oidc.Issuer) bool {
+		return issuer.Kind == oidc.GitHubActions && strings.TrimPrefix(parsed.Hostname(), "www.") == issuer.Host
+	}) {
 		return fmt.Errorf("%s is GitHub's default audience, which a token for any other service also carries. Set an audience of this service's own, such as https://costroid.example", envAudience)
 	}
 	return nil
-}
-
-func issuersOf(options serveOptions) []oidc.Issuer {
-	return append([]oidc.Issuer{oidc.GitHub(), oidc.GitLab(gitlabHost)}, options.gitlabs...)
 }
 
 // logAllowlist states the list once, and names each trusted issuer whose keys
@@ -494,14 +588,14 @@ func logAllowlist(logger *slog.Logger, gate *egress.Gate, issuers []oidc.Issuer)
 // id no binding holds joins the instance's tenant. Every binding of that
 // tenant is then logged. It answers the bindings by login the command line
 // states, which alone a token may carry over to its owner's id.
-func bindOwners(ctx context.Context, ledger *store.Store, ownerURL string, bindings []store.Binding, logger *slog.Logger) (map[string]bool, error) {
+func bindOwners(ctx context.Context, ledger *store.Store, ownerURL string, options serveOptions, logger *slog.Logger) (map[string]bool, error) {
 	named := map[store.TenantID]bool{}
 	var missing []store.Binding
-	for _, binding := range bindings {
+	for _, binding := range options.bindings {
 		tenant, err := boundTenant(ctx, ledger, binding)
 		switch {
 		case errors.Is(err, store.ErrNotFound) && binding.ID == "":
-			return nil, cli.Mistaken("serve", loginRefused(binding))
+			return nil, cli.Mistaken("serve", loginRefused(binding, options.issuers))
 		case errors.Is(err, store.ErrNotFound):
 			missing = append(missing, binding)
 		case err != nil:
@@ -511,13 +605,13 @@ func bindOwners(ctx context.Context, ledger *store.Store, ownerURL string, bindi
 		}
 	}
 	if len(missing) > 0 {
-		tenant, err := joinTenant(ctx, ownerURL, named, missing)
+		tenant, err := joinTenant(ctx, ownerURL, named, missing, options.issuers)
 		if err != nil {
 			return nil, err
 		}
 		named[tenant] = true
 	}
-	return statedLogins(bindings), logBindings(ctx, ledger, named, bindings, logger)
+	return statedLogins(options.bindings), logBindings(ctx, ledger, named, options, logger)
 }
 
 func boundTenant(ctx context.Context, ledger *store.Store, binding store.Binding) (store.TenantID, error) {
@@ -530,19 +624,19 @@ func boundTenant(ctx context.Context, ledger *store.Store, binding store.Binding
 
 // loginRefused names a binding by login the ledger does not hold. Pinning it
 // would trust whoever sends first, and a ledger with no jobs loses none.
-func loginRefused(binding store.Binding) error {
+func loginRefused(binding store.Binding, issuers []oidc.Issuer) error {
 	return fmt.Errorf("--bind %s:%s names an owner by login, and a login can change hands. Name it by its id: --bind %s. %s says where to find the id",
-		binding.Host, binding.Owner, bindingFlag(binding.Host, "<id>"), cli.Documentation+"/serve#bind-an-owner-by-its-id")
+		binding.Host, binding.Owner, bindingFlag(kindOf(issuers, binding.Host), binding.Host, "<id>"), cli.Documentation+"/serve#bind-an-owner-by-its-id")
 }
 
 // joinTenant gives the bindings no tenant holds to the instance's one tenant:
 // the tenant the other bindings stated are in, or the ledger's only tenant, or
 // a new one in a ledger that holds none.
-func joinTenant(ctx context.Context, ownerURL string, named map[store.TenantID]bool, missing []store.Binding) (store.TenantID, error) {
+func joinTenant(ctx context.Context, ownerURL string, named map[store.TenantID]bool, missing []store.Binding, issuers []oidc.Issuer) (store.TenantID, error) {
 	if ownerURL == "" {
 		return store.TenantID{}, fmt.Errorf("--bind needs %s", envMigration)
 	}
-	first := bindingFlag(missing[0].Host, missing[0].ID)
+	first := bindingFlag(kindOf(issuers, missing[0].Host), missing[0].Host, missing[0].ID)
 	if len(named) > 1 {
 		return store.TenantID{}, fmt.Errorf("--bind %s cannot join this instance's tenant: the other bindings stated are in %d tenants. State the bindings of one tenant", first, len(named))
 	}
@@ -583,8 +677,8 @@ func statedLogins(bindings []store.Binding) map[string]bool {
 // one the command line does not state, which no token carries over, or one it
 // states, not yet carried over, and each name carried over to an id. Then each
 // id the command line states.
-func logBindings(ctx context.Context, ledger *store.Store, tenants map[store.TenantID]bool, stated []store.Binding, logger *slog.Logger) error {
-	carried := statedLogins(stated)
+func logBindings(ctx context.Context, ledger *store.Store, tenants map[store.TenantID]bool, options serveOptions, logger *slog.Logger) error {
+	carried := statedLogins(options.bindings)
 	for _, tenant := range slices.SortedFunc(maps.Keys(tenants), func(a, b store.TenantID) int { return strings.Compare(a.String(), b.String()) }) {
 		logins, err := ledger.LoginBindings(ctx, tenant)
 		if err != nil {
@@ -601,13 +695,13 @@ func logBindings(ctx context.Context, ledger *store.Store, tenants map[store.Ten
 			host, _, _ := strings.Cut(login.Key, ":")
 			for _, pin := range login.Pins {
 				logger.Warn("binding by login, carried by its owner id", "binding", login.Key, "name", pin.Name,
-					"owner_id", pin.ID, "pinned_at", pin.At, "replace_with", bindingFlag(host, pin.ID))
+					"owner_id", pin.ID, "pinned_at", pin.At, "replace_with", bindingFlag(kindOf(options.issuers, host), host, pin.ID))
 			}
 		}
 	}
-	for _, binding := range stated {
+	for _, binding := range options.bindings {
 		if binding.ID != "" {
-			logger.Info("binding by owner id", "binding", bindingFlag(binding.Host, binding.ID), "first_token", "none since start")
+			logger.Info("binding by owner id", "binding", bindingFlag(kindOf(options.issuers, binding.Host), binding.Host, binding.ID), "first_token", "none since start")
 		}
 	}
 	return nil

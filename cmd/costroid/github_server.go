@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/egress"
 	"github.com/Costroid/costroid/internal/scm"
 )
 
@@ -95,10 +94,7 @@ func (e untrustedError) finding() finding {
 // server's certificate is not known here. A certificate that ended, or that
 // names another host, has another cure, and err says so itself.
 func certificateError(err error, server string) error {
-	var refused *tls.CertificateVerificationError
-	var ended x509.CertificateInvalidError
-	var other x509.HostnameError
-	if err == nil || !errors.As(err, &refused) || errors.As(err, &ended) || errors.As(err, &other) {
+	if !egress.UnknownAuthority(err) {
 		return err
 	}
 	return untrustedError{server: server, cause: err}

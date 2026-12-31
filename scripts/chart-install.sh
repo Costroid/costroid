@@ -11,7 +11,8 @@
 #   bundled   The chart's own Postgres and the Secret the chart makes.
 #   external  A Postgres the script starts as a plain Deployment, with the roles
 #             of deploy/postgres-init, and a Secret the script makes, named by
-#             ci/external-postgres-values.yaml.
+#             ci/external-postgres-values.yaml. Its fresh install also trusts a
+#             GitHub Enterprise Server and a certificate of a company's own.
 #
 # The image is built from this tree and loaded into the cluster, and the chart
 # runs it with pullPolicy Never, so no published image stands in for it. The
@@ -504,7 +505,12 @@ walk_external() {
   local namespace=costroid-external
   phase="a fresh install"
   start_external_postgres "$namespace"
-  helm_tree install "$namespace" --values "$chart/ci/external-postgres-values.yaml"
+  step="making a company's own certificate"
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Example authority" \
+    -keyout "$work/company.key" -out "$work/company.crt" 2>"$work/openssl.log"
+  kubectl create configmap company-ca --namespace "$namespace" --from-file="$work/company.crt"
+  helm_tree install "$namespace" --values "$chart/ci/external-postgres-values.yaml" \
+    --set 'githubHosts={github.example.com}' --set certificates=company-ca
   await_service "$namespace"
   ingest_and_read "$namespace" "a fresh install" "$owner" "$work/run-1.jsonl"
   uninstall "$namespace"

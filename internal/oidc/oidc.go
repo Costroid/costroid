@@ -6,6 +6,7 @@
 package oidc
 
 import (
+	"cmp"
 	"context"
 	"crypto"
 	"crypto/rsa"
@@ -61,19 +62,26 @@ const (
 
 // Issuer is one trusted token issuer.
 type Issuer struct {
-	Kind    Kind
-	URL     string
+	Kind Kind
+	URL  string
+	// JWKSURL is where its signing keys are read. An issuer whose vendor
+	// documents its discovery document and no key set path has none here, and
+	// DiscoveryURL in its place.
 	JWKSURL string
+	// DiscoveryURL is an OpenID configuration that names the key set.
+	DiscoveryURL string
 	// Host is the SCM host its repositories live on.
 	Host string
 }
 
 // KeySetHost is the host the issuer's signing keys are read from, the one an
-// egress allowlist must hold. GitHub's is not Host.
+// egress allowlist must hold. GitHub's is not Host. Where a discovery document
+// names the keys, it is the document's.
 func (i Issuer) KeySetHost() string {
-	parsed, err := url.Parse(i.JWKSURL)
+	address := cmp.Or(i.JWKSURL, i.DiscoveryURL)
+	parsed, err := url.Parse(address)
 	if err != nil {
-		return i.JWKSURL
+		return address
 	}
 	return parsed.Hostname()
 }
@@ -85,6 +93,21 @@ func GitHub() Issuer {
 		URL:     "https://token.actions.githubusercontent.com",
 		JWKSURL: "https://token.actions.githubusercontent.com/.well-known/jwks",
 		Host:    "github.com",
+	}
+}
+
+// ServerIssuerPath is the path of the issuer on a GitHub Enterprise Server that
+// states no other.
+const ServerIssuerPath = "/_services/token"
+
+// GitHubAt is the Actions issuer of a GitHub other than github.com. GitHub documents the discovery document below it, and not
+// the path of the keys, so the document is read for them.
+func GitHubAt(host, issuer string) Issuer {
+	return Issuer{
+		Kind:         GitHubActions,
+		URL:          issuer,
+		DiscoveryURL: strings.TrimRight(issuer, "/") + "/.well-known/openid-configuration",
+		Host:         host,
 	}
 }
 
@@ -115,6 +138,8 @@ func GitLabAt(host, issuer string) Issuer {
 // when CommitIsHead says so: on GitHub's pull_request event it is a merge
 // commit, and on a GitLab merged results pipeline a temporary one.
 type Identity struct {
+	// Kind is the CI system that signed the token.
+	Kind  Kind
 	Host  string
 	Owner string
 	// OwnerID is the number the issuer gives the owner: GitHub's
@@ -163,6 +188,10 @@ func NewVerifier(audience string, client *http.Client, now func() time.Time, iss
 	}
 	v := &Verifier{audience: audience, now: now, issuers: map[string]*issuerKeys{}}
 	for _, issuer := range issuers {
+		client := client
+		if issuer.DiscoveryURL != "" {
+			client = httpsAlone(client)
+		}
 		v.issuers[issuer.URL] = &issuerKeys{issuer: issuer, client: client, now: now, keys: map[string]*rsa.PublicKey{}}
 	}
 	return v
@@ -348,7 +377,7 @@ type gitlabClaims struct {
 }
 
 func readIdentity(issuer Issuer, payload string) (Identity, error) {
-	identity := Identity{Host: strings.ToLower(issuer.Host)}
+	identity := Identity{Kind: issuer.Kind, Host: strings.ToLower(issuer.Host)}
 	var path string
 	var ownerID, repositoryID string
 	switch issuer.Kind {

@@ -19,17 +19,26 @@ service:
 oidcAudience: https://costroid.example
 
 # SCM owners this instance's tenant holds, each by the number its CI tokens
-# state: github-owner:<id> or gitlab-namespace:<id>, as docs/serve.md says.
+# state: github-owner:<id> or gitlab-namespace:<id>, with @<host> after the number
+# on a githubHost or a gitlabHost, as docs/serve.md says.
 bindings: []
+
+# GitHub Enterprise Servers whose Actions tokens are trusted, besides github.com: each
+# a host, or host=issuer where its tokens state another issuer than the server's own.
+githubHosts: []
 
 # GitLab instances whose CI tokens are trusted, besides gitlab.com: each a host, or
 # host=issuer where its tokens state another issuer than https:// and the host.
 gitlabHosts: []
 
 # Exact hosts the service may call. Empty refuses every outbound call. For OIDC
-# ingest, add token.actions.githubusercontent.com, gitlab.com and each gitlabHost,
-# or its issuer's host.
+# ingest, add token.actions.githubusercontent.com, gitlab.com and each githubHost and
+# gitlabHost, or its issuer's host.
 egressAllow: []
+
+# A ConfigMap of your company's certificates in PEM, trusted beside the public
+# authorities, for a server whose certificate your own authority signed.
+certificates: ""
 
 # A Secret you manage, holding the three keys below. Empty means the chart makes
 # one, and keeps its values across upgrades.

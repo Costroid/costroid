@@ -45,6 +45,19 @@ func serverWorkflow(root *yaml.Node) bool {
 	})
 }
 
+// sendsFromServer reports the steps of a job that sends the kept rows from a
+// server, where Costroid's action cannot run: a download of the artifact, then
+// one script, which takes a ledger's address and audience and no secret.
+func sendsFromServer(steps []*yaml.Node) bool {
+	if len(steps) != 2 || scalarField(steps[0], "uses") != serverDownload || field(steps[0], "run") != nil || field(steps[1], "uses") != nil {
+		return false
+	}
+	env := entries(field(steps[1], "env"))
+	return len(env) == 2 && !slices.ContainsFunc(env, func(variable entry) bool {
+		return !slices.Contains([]string{"COSTROID_INGEST_URL", "COSTROID_INGEST_AUDIENCE"}, variable.key.Value) || variable.value.Value != "${{ vars."+variable.key.Value+" }}"
+	})
+}
+
 // shippedWithServer reports a reference that may stand by its major version in
 // a workflow of a server.
 func shippedWithServer(ref string) bool {

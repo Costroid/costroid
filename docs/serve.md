@@ -22,7 +22,7 @@ costroid serve --addr :8080 --bind github-owner:7204411
 
 `COSTROID_OIDC_AUDIENCE` names this service. The service refuses to start on GitHub's default audience, any URL on `github.com` such as `https://github.com/example`. A workflow that requests a token without naming an audience gets that one, so a token meant for any other service would pass here too. GitHub's [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) gives the repository owner's URL as the default.
 
-`--bind` gives an SCM owner to this instance's tenant, by its id, as [Bind an owner by its id](#bind-an-owner-by-its-id) says. `--gitlab-host` trusts one more GitLab instance. GitHub Actions and gitlab.com are trusted by default, and their keys still need their hosts on the egress allowlist. [`docs/ledger.md`](ledger.md#egress) has the list and its report.
+`--bind` gives an SCM owner to this instance's tenant, by its id, as [Bind an owner by its id](#bind-an-owner-by-its-id) says. `--github-host` trusts [a GitHub Enterprise Server](#a-github-enterprise-server), and `--gitlab-host` one more GitLab instance. GitHub Actions on github.com and gitlab.com are trusted by default, and their keys still need their hosts on the egress allowlist. [`docs/ledger.md`](ledger.md#egress) has the list and its report.
 
 Migrations run forward only. The service refuses a migration edited after it was applied, and a database ahead of the binary.
 
@@ -39,6 +39,7 @@ Upgrade the service before the CLI or the Action that send it rows. A service re
 | Owner | `--bind` | The token's claim |
 | --- | --- | --- |
 | A GitHub account or organization | `github-owner:<id>` | `repository_owner_id` |
+| An account or organization on a `--github-host` | `github-owner:<id>@<host>` | `repository_owner_id` |
 | A namespace on gitlab.com | `gitlab-namespace:<id>` | `namespace_id` |
 | A namespace on a `--gitlab-host` | `gitlab-namespace:<id>@<host>` | `namespace_id` |
 
@@ -51,6 +52,50 @@ The service logs the id and the login of each token it refuses for its owner, so
 Each binding joins this instance's one tenant: the tenant a binding stated beside it is in, or the ledger's only tenant, or a new tenant in an empty ledger. A ledger that holds two tenants, started with a new id and no binding of either, stops at start with exit code 125.
 
 No command ends a binding. A binding by id dropped from the command line stays in the ledger, and its owner's tokens are still taken. A binding by login dropped from the command line is no longer carried over: its login's tokens are refused, and the ids it carried over stay bound.
+
+### A GitHub Enterprise Server
+
+Nobody has run this against a real server yet. It ran against a stand-in with a certificate of its own.
+
+```sh
+costroid serve --github-host github.example.com \
+  --bind github-owner:42@github.example.com \
+  --egress-allow github.example.com
+```
+
+`--github-host` takes the name in the server's address, with no port and no path. The service then trusts the tokens that server's Actions sign, and rows name their repository as `github.example.com/acme/widgets`. The [workflow for a server](github-enterprise-server.md#send-the-rows-to-a-ledger) sends the rows.
+
+- **The owner.** Each server counts its owners from one, so the binding names the host after the id. `github-owner:42` with no host is an owner on github.com alone.
+- **The two never mix.** A token of github.com opens nothing of a server's owner, and the other way round, whatever name, number or repository it states. The host comes from the issuer that signed it. Whoever administers a server can sign tokens for every repository on it, and for none elsewhere.
+- **The keys.** GitHub documents a server's issuer, `https://<host>/_services/token`, and its discovery document [10]. No page names the path of the keys, so the service reads the document and takes the address it holds. That address must be on `https`, on the issuer's own port, or on another host that the egress allowlist holds.
+- **Another issuer.** Where the tokens state another one, put it after the host as the tokens write it, as in `--github-host acme.ghe.com=https://token.actions.acme.ghe.com` for GitHub Enterprise Cloud with data residency. It must be `https`.
+- **The audience.** A token that names none carries `https://<host>/<owner>`. The service does not start with an audience on a host it trusts this way, as it does not with `https://github.com/<owner>`.
+- **No `exact` rows are promised.** They need [the claim `ref_protected`](#which-credential-earns-exact), which GitHub's page for servers does not name. Without it, rows read `windowed`.
+
+### A certificate of your own
+
+Your company's own authority may have signed the certificate of your GitHub or GitLab. The service trusts the public authorities that its image holds. Until it trusts yours too, it reads no keys: a token answers `503` `ISSUER_KEYS_UNAVAILABLE`, nothing is stored, and the log says `issuer's key set cannot be read` with the cure beside it.
+
+Put the certificate of the authority in PEM into a directory, and name the directory in `SSL_CERT_DIR`. It adds to the public ones. `SSL_CERT_FILE` replaces them. No setting turns the check off.
+
+With the chart, make a ConfigMap of the file and name it:
+
+```sh
+kubectl create configmap company-ca --from-file=company.crt
+helm upgrade costroid deploy/helm/costroid --reuse-values --set certificates=company-ca
+```
+
+With Compose, write a second file beside a directory `certificates` that holds the certificate, and pass both files with `-f`. The command in it replaces the one in `deploy/compose.yaml`:
+
+```yaml
+services:
+  costroid:
+    command: ["serve", "--addr", ":8080", "--github-host", "github.example.com", "--bind", "github-owner:42@github.example.com"]
+    environment:
+      SSL_CERT_DIR: /certificates
+    volumes:
+      - ./certificates:/certificates:ro
+```
 
 ### A GitLab on another port, path or issuer
 
@@ -381,7 +426,7 @@ Every fact here was read on 2026-11-01 from the page named beside it, and the tw
 | Ref            | `ref` [1]                                                       | `ref_path` is not read, because it never names a merge request  |
 | Lifetime       | Not documented. The example token's `exp` is 300 s after `iat` [5] | The job's timeout, or five minutes without one [3]           |
 
-The vendors document no key set path. Each comes from the `jwks_uri` of the issuer's discovery document, which a change at the vendor would move. The service reads the fixed path and fails closed if it stops answering.
+The vendors document no key set path. For github.com and GitLab each comes from the `jwks_uri` of the issuer's discovery document, which a change at the vendor would move. The service reads the fixed path and fails closed if it stops answering.
 
 GitHub's `pull_request` event: the workflow reference says "`GITHUB_SHA` is the SHA of the merge commit on the merge branch", and `GITHUB_REF` is `refs/pull/<n>/merge` [6]. `pull_request_target` and `issue_comment` run on the last commit of the default branch, with the default branch as their ref [6]. Neither names a pull request. Dependabot's update jobs have the event `dynamic` [1].
 
@@ -391,7 +436,7 @@ GitLab's token: `ref` is "the source branch ref" in a merge request pipeline, an
 
 A token without both ids, or with one in another form, answers `401` `AUTH_TOKEN_INVALID`. GitHub's ids are read as JSON strings of digits, the form the [integration contract](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7) reads; GitHub's reference does not show their form. GitLab's page writes both as strings of digits [3]. No real GitLab token has been read, so the service also takes the same digits as a JSON number. GitHub says these ids "do not change between renames of entities" [1]. GitLab's `namespace_id` is the "Namespace ID of the project running the job", the project's own namespace, a subgroup's where the project is in one, and in a merge request pipeline it is the source project's, as `project_path` is [3].
 
-GitHub Enterprise can issue tokens from its own URL [9], and the service does not trust one by default. A GitLab instance other than gitlab.com takes `--gitlab-host`, and [states its issuer](#a-gitlab-on-another-port-path-or-issuer) there when it is not `https://` and its host.
+A GitHub Enterprise Server issues tokens from its own URL [10] with the claims above, and the service trusts one that [`--github-host`](#a-github-enterprise-server) names. A GitHub Enterprise on github.com can state an issuer of its own [9], which the service does not trust. A GitLab instance other than gitlab.com takes `--gitlab-host`, and [states its issuer](#a-gitlab-on-another-port-path-or-issuer) there when it is not `https://` and its host.
 
 1. https://docs.github.com/en/actions/reference/security/oidc
 2. https://token.actions.githubusercontent.com/.well-known/openid-configuration
@@ -402,6 +447,7 @@ GitHub Enterprise can issue tokens from its own URL [9], and the service does no
 7. https://docs.gitlab.com/ci/pipelines/merged_results_pipelines/
 8. https://docs.gitlab.com/ci/jobs/job_rules/
 9. https://raw.githubusercontent.com/github/docs/main/content/actions/reference/security/oidc.md
+10. https://docs.github.com/en/enterprise-server@3.20/actions/reference/security/oidc (read 2026-12-31)
 
 ## What is dropped
 

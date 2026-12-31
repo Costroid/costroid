@@ -39,16 +39,62 @@ type Issuer struct {
 func New(t testing.TB) *Issuer {
 	t.Helper()
 	i := &Issuer{t: t, Key: NewKey(t)}
-	i.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	i.Server = httptest.NewServer(i.handler())
+	t.Cleanup(i.Server.Close)
+	return i
+}
+
+func (i *Issuer) handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		i.hits.Add(1)
 		if answer := i.answer.Load(); answer != nil {
 			(*answer).ServeHTTP(w, r)
 			return
 		}
 		WriteKeySet(w, map[string]*rsa.PublicKey{KeyID: &i.Key.PublicKey})
+	})
+}
+
+// The paths of the stand-in for a GitHub Enterprise Server. GitHub documents
+// the issuer and the discovery document. It names no path for the keys, so this
+// one is made up, and only the document leads to it.
+const (
+	serverIssuer    = "/_services/token"
+	serverDiscovery = serverIssuer + "/.well-known/openid-configuration"
+	serverKeys      = serverIssuer + "/keys-of-this-server"
+)
+
+// NewServer starts a stand-in for the Actions issuer of a GitHub Enterprise
+// Server: on https, with a certificate no public authority signed, and with its
+// keys where its discovery document says. Nobody has compared it with a real
+// server.
+func NewServer(t testing.TB) *Issuer {
+	t.Helper()
+	i := &Issuer{t: t, Key: NewKey(t)}
+	i.Answer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case serverDiscovery:
+			WriteDiscovery(w, i.ServerIssuer(), i.ServerKeys())
+		case serverKeys:
+			WriteKeySet(w, map[string]*rsa.PublicKey{KeyID: &i.Key.PublicKey})
+		default:
+			http.NotFound(w, r)
+		}
 	}))
+	i.Server = httptest.NewTLSServer(i.handler())
 	t.Cleanup(i.Server.Close)
 	return i
+}
+
+// ServerIssuer is the issuer the tokens of a NewServer state.
+func (i *Issuer) ServerIssuer() string { return i.URL() + serverIssuer }
+
+// ServerKeys is where a NewServer keeps its keys.
+func (i *Issuer) ServerKeys() string { return i.URL() + serverKeys }
+
+// WriteDiscovery answers an OpenID configuration.
+func WriteDiscovery(w http.ResponseWriter, issuer, keys string) {
+	_ = json.NewEncoder(w).Encode(map[string]string{"issuer": issuer, "jwks_uri": keys})
 }
 
 // Answer replaces what the key set endpoint answers, as an issuer that fails

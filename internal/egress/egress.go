@@ -11,6 +11,9 @@ package egress
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -178,4 +181,14 @@ func (g *Gate) DialContext(ctx context.Context, network, address string) (net.Co
 		return nil, err
 	}
 	return g.dialer.DialContext(ctx, network, address)
+}
+
+// UnknownAuthority reports whether err says that the authority behind a
+// server's certificate is not known here. A certificate that ended, or that
+// names another host, has another cure, and err says so itself.
+func UnknownAuthority(err error) bool {
+	var refused *tls.CertificateVerificationError
+	var ended x509.CertificateInvalidError
+	var other x509.HostnameError
+	return errors.As(err, &refused) && !errors.As(err, &ended) && !errors.As(err, &other)
 }

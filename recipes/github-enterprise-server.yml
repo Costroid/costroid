@@ -304,6 +304,53 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Sends the priced rows to a ledger of your own, where the repository or its
+  # organization sets the variable COSTROID_INGEST_URL. It holds no cloud credential and
+  # nothing of the branch, and never fails the pull request.
+  # https://docs.costroid.com/github-enterprise-server#send-the-rows-to-a-ledger
+  ingest:
+    needs: plan
+    if: always() && needs.plan.result != 'skipped' && vars.COSTROID_INGEST_URL != ''
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 5
+    permissions:
+      # The ledger reads the repository and the run from this job's own token.
+      id-token: write
+    steps:
+      - name: Fetch the rows
+        continue-on-error: true
+        uses: actions/download-artifact@v3
+        with:
+          name: costroid-rows
+          path: ${{ runner.temp }}/costroid-rows
+      - name: Send the rows
+        env:
+          COSTROID_INGEST_URL: ${{ vars.COSTROID_INGEST_URL }}
+          COSTROID_INGEST_AUDIENCE: ${{ vars.COSTROID_INGEST_AUDIENCE }}
+        run: |
+          set -euo pipefail
+          unsent() { echo "::warning::costroid: $1, so the ledger holds no rows of this run"; exit 0; }
+          rows="$RUNNER_TEMP/rows.jsonl"
+          cat "$RUNNER_TEMP"/costroid-rows/*.jsonl >"$rows" 2>/dev/null || true
+          [ -s "$rows" ] || { echo "costroid: this run left no rows to send" >&2; exit 0; }
+          [ -n "$COSTROID_INGEST_AUDIENCE" ] || unsent "the variable COSTROID_INGEST_AUDIENCE is not set"
+          answer=$(printf 'Authorization: Bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
+            curl "$ACTIONS_ID_TOKEN_REQUEST_URL" --fail --silent --show-error --get --header @- --data-urlencode "audience=$COSTROID_INGEST_AUDIENCE") ||
+            unsent "the server gave the job no token"
+          token=$(printf '%s' "$answer" | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
+          [ -n "$token" ] || unsent "the server gave the job no token"
+          echo "::add-mask::$token"
+          # A ledger that cannot read the server's keys for the moment answers 503 and
+          # says when to ask again. A row sent twice counts once.
+          code=$(printf 'Authorization: Bearer %s\n' "$token" |
+            curl --silent --show-error --proto '=https' --max-time 30 --retry 2 --retry-max-time 150 --header @- \
+              --header 'Content-Type: application/x-ndjson' --output /dev/null --write-out '%{http_code}' \
+              --data-binary "@$rows" "$COSTROID_INGEST_URL") || unsent "the ledger could not be reached"
+          case "$code" in
+            2??) echo "costroid: the ledger took the rows" >&2 ;;
+            *) unsent "the ledger answered $code" ;;
+          esac
+
   # Holds the token that can comment, no cloud credential and nothing of the branch.
   report:
     needs: plan

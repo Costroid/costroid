@@ -38,8 +38,12 @@ func (s *stubIssuer) verifier(kind Kind) *Verifier {
 }
 
 func (s *stubIssuer) claims() map[string]any {
+	return githubClaimsOf(s.URL())
+}
+
+func githubClaimsOf(issuer string) map[string]any {
 	return map[string]any{
-		"iss":                 s.URL(),
+		"iss":                 issuer,
 		"aud":                 testAudience,
 		"exp":                 testNow.Add(5 * time.Minute).Unix(),
 		"nbf":                 testNow.Add(-time.Minute).Unix(),
@@ -63,7 +67,7 @@ func TestVerifyReadsAGitHubRunFromTheToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Identity{
-		Host: "github.com", Owner: "acme", OwnerID: "7204411", Namespace: "acme", Repository: "github.com/acme/widgets",
+		Kind: GitHubActions, Host: "github.com", Owner: "acme", OwnerID: "7204411", Namespace: "acme", Repository: "github.com/acme/widgets",
 		RepositoryID: "903114", RunID: "16873409921", RunAttempt: "2", CommitSHA: testSHA, Actor: "octo-dev",
 		Event: "pull_request", PullRequest: "1423", Ref: "refs/pull/1423/merge",
 	}
@@ -104,7 +108,7 @@ func TestVerifyReadsAGitLabRunFromTheToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Identity{
-		Host: "github.com", Owner: "acme", OwnerID: "4410287", Namespace: "acme/platform",
+		Kind: GitLabCI, Host: "github.com", Owner: "acme", OwnerID: "4410287", Namespace: "acme/platform",
 		Repository: "github.com/acme/platform/widgets", RepositoryID: "61200345", RunID: "991",
 		CommitSHA: testSHA, Actor: "gl-dev", Event: "merge_request_event",
 	}

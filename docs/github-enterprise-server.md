@@ -90,6 +90,17 @@ The workflow uses three actions, all GitHub's own, and a server ships each. They
 
 `costroid lint-recipes` holds every other action to a full commit SHA, here too.
 
+## Send the rows to a ledger
+
+The workflow can keep every run's rows in [a ledger you host](ledger.md). Start the ledger with the server and its owner named, as [`docs/serve.md`](serve.md#a-github-enterprise-server) shows, then set two variables on the repository or its organization:
+
+| Variable | Value |
+| --- | --- |
+| `COSTROID_INGEST_URL` | The ledger's address and `/v1/rows`, as in `https://costroid.example/v1/rows` |
+| `COSTROID_INGEST_AUDIENCE` | What the ledger's `COSTROID_OIDC_AUDIENCE` holds |
+
+Without the first, the job `ingest` is skipped. With it, the job asks the server for a token that names the repository and the run, and sends the rows under it. The ledger has to reach the server, to read the keys that sign those tokens. A ledger that refuses the rows or does not answer costs a warning in the log, and the pull request keeps its check and its comment.
+
 ## Another kind of plan
 
 The workflow runs `terraform` or `tofu`. `costroid infra estimate --plan` reads the plans of [Pulumi](infrastructure.md#estimate-a-pulumi-stack), [CloudFormation](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) and [Bicep](infrastructure.md#estimate-a-bicep-or-arm-deployment) too. In the `Plan` step, put the command in place of `init`, `plan` and `show`, and leave its output as `$made/plan.json`.
@@ -100,13 +111,14 @@ From a build system other than Actions, the server's pull requests take [the sam
 
 - The recipes that run a coding agent. They call Costroid's action, which moves its files with an artifact action a server refuses.
 - Terragrunt. The workflow plans the directories that `terraform` or `tofu` plans alone.
-- Sending the rows on. `costroid serve` and Costroid Platform take a proof that github.com signed, so the workflow sends nothing to either.
+- Sending the rows to Costroid Platform. It takes a proof that github.com or gitlab.com signed.
 
 ## What each job can reach
 
 | Job | Holds | Can change |
 | --- | ----- | ---------- |
 | `plan` | The branch's code, and in one step your cloud's credential | What the credential allows: nothing, when it can only read |
+| `ingest`, where a ledger is named | A token that proves the run to the ledger, and the priced rows. No code and no cloud credential | The ledger's rows of this repository |
 | `report` | The job's token and the priced rows. No code and no cloud credential | Costroid's comment and its check |
 
 The plan can hold passwords. It is written where only the runner's user can read it, priced there and deleted. The artifact holds the priced rows and two notes, for seven days. A pull request from a fork gets no plan and no comment. [`docs/permissions.md`](permissions.md#github-enterprise-serveryml) lists what the token reads.
@@ -120,5 +132,7 @@ Tests in the repository run every step of the workflow with every change to Cost
 - A pull request changes three plans of a list of five, then 52 of 52, then none.
 - The time runs out after two plans of four, and in the middle of a plan that never ends. What was planned is priced, and the comment names the rest.
 - The job does not trust the certificate. Nothing is posted, and one line says why.
+- The rows go to a stand-in for a ledger. It takes them, answers `503` first, or refuses them. The server gives no token.
+- `costroid serve` itself reads a token of a second stand-in, whose keys are where its discovery document says.
 
-What a real server adds is its Actions service, its copies of the three actions and a runner. None of these was tried.
+What a real server adds is its Actions service with the tokens it signs, its copies of the three actions and a runner. None of these was tried.

@@ -63,6 +63,12 @@ func TestServeRefusesABindThatIsNotAnOwner(t *testing.T) {
 		{"--bind", "gitlab-namespace:4410287@gitlab.example.com"},
 		{"--gitlab-host", "gitlab.example.com", "--bind", "gitlab-namespace:4410287@GitLab.example.com"},
 		{"--gitlab-host", "gitlab.example.com=https://other.example.com", "--bind", "gitlab-namespace:4410287@other.example.com"},
+		{"--bind", "github-owner:7204411@gitlab.com"},
+		{"--bind", "github-owner:7204411@github.example.com"},
+		{"--bind", "github-owner:acme@github.example.com", "--github-host", "github.example.com"},
+		{"--bind", "github-owner:7204411@", "--github-host", "github.example.com"},
+		{"--bind", "gitlab-namespace:7204411@github.example.com", "--github-host", "github.example.com"},
+		{"--bind", "github-owner:7204411@gitlab.example.com", "--gitlab-host", "gitlab.example.com"},
 	} {
 		var stderr bytes.Buffer
 		if code := Main(context.Background(), args, new(bytes.Buffer), &stderr); code != cli.ExitUsage {

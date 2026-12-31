@@ -116,11 +116,11 @@ func logged(t *testing.T, allow []string, gitlabHosts ...string) []logEntry {
 	t.Helper()
 	var buffer bytes.Buffer
 	gate := egress.New(allow, failingCounters())
-	issuers, err := gitlabIssuers(gitlabHosts)
+	issuers, err := trustedIssuers(nil, gitlabHosts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	logAllowlist(slog.New(slog.NewJSONHandler(&buffer, nil)), gate, issuersOf(serveOptions{gitlabs: issuers}))
+	logAllowlist(slog.New(slog.NewJSONHandler(&buffer, nil)), gate, issuers)
 	var entries []logEntry
 	decoder := json.NewDecoder(&buffer)
 	for decoder.More() {
