@@ -23,26 +23,37 @@ import (
 )
 
 // plannedProject is a project of a directory of plans. Its file is empty where
-// the run that planned it says that it has no plan.
+// the run that planned it says that it has no plan, and reason then says why.
 type plannedProject struct {
-	name, file string
+	name, file, reason string
 }
+
+// reasonFile stands in the place of a project's plan.json where a run made none.
+// It holds a reason of the closed list, as --unavailable takes one.
+const reasonFile = "plan.reason"
 
 // usage is the usage file of the project's estimate: the one given, or the one
 // at the working directory, or else the one in the project's own directory
-// there. It is empty where usageFile is to look.
+// there. The name of a project ends with its environment, if it has one. It is
+// empty where usageFile is to look.
 func (p plannedProject) usage(given string) string {
 	if given != "" {
 		return given
 	}
-	own := filepath.Join(filepath.FromSlash(p.name), defaultUsageFile)
-	if _, err := os.Stat(defaultUsageFile); err == nil || !filepath.IsLocal(own) {
+	if _, err := os.Stat(defaultUsageFile); err == nil {
 		return ""
 	}
-	if _, err := os.Stat(own); err != nil {
-		return ""
+	of := []string{p.name}
+	if space := strings.LastIndex(p.name, " "); space > 0 {
+		of = append(of, p.name[:space])
 	}
-	return own
+	for _, directory := range of {
+		own := filepath.Join(filepath.FromSlash(directory), defaultUsageFile)
+		if _, err := os.Stat(own); err == nil && filepath.IsLocal(own) {
+			return own
+		}
+	}
+	return ""
 }
 
 // plansFound is a directory of plans, one for each project, as
@@ -62,16 +73,21 @@ func (u unitRun) planned() bool { return u.Result == "succeeded" || u.Result == 
 
 // readPlanDirectory finds the plans under a directory. A project has the name
 // of the directory its plan.json or tfplan.json lies in, and of the file's own
-// path for another name.
+// path for another name. One with a reasonFile and no plan has none.
 func readPlanDirectory(root string) (plansFound, error) {
 	var found plansFound
-	files, runs := map[string]string{}, []unitRun(nil)
+	files, reasons, runs := map[string]string{}, map[string]string{}, []unitRun(nil)
 	err := filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
-		if err != nil || !entry.Type().IsRegular() || filepath.Ext(file) != ".json" {
+		if err != nil || !entry.Type().IsRegular() || filepath.Ext(file) != ".json" && entry.Name() != reasonFile {
 			return err
 		}
 		within, err := filepath.Rel(root, file)
 		if err != nil {
+			return err
+		}
+		if entry.Name() == reasonFile {
+			name := projectOf(path.Join(path.Dir(filepath.ToSlash(within)), "plan.json"))
+			reasons[name], err = readReason(file)
 			return err
 		}
 		if units, ok, err := readRunReport(file); err != nil {
@@ -95,11 +111,27 @@ func readPlanDirectory(root string) (plansFound, error) {
 			files[name] = ""
 		}
 	}
+	for name := range reasons {
+		files[name] = cmp.Or(files[name], "")
+	}
 	for name, file := range files {
-		found.projects = append(found.projects, plannedProject{name, file})
+		found.projects = append(found.projects, plannedProject{name, file, cmp.Or(reasons[name], focusfile.ReasonPlanFailed)})
 	}
 	slices.SortFunc(found.projects, func(a, b plannedProject) int { return cmp.Compare(a.name, b.name) })
 	return found, nil
+}
+
+// readReason reads why a project has no plan.
+func readReason(file string) (string, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return "", err
+	}
+	reason := strings.TrimSpace(string(data))
+	if !(focusfile.EstimateNote{Reason: reason}).Failed() {
+		return "", fmt.Errorf("%s holds %q, which is no reason this release knows for a plan that is missing", file, reason)
+	}
+	return reason, nil
 }
 
 // projectOf names the project of a plan by its path in the directory.
@@ -236,7 +268,7 @@ func estimateProject(ctx context.Context, ask estimateAsk, project plannedProjec
 		ask.planPath, ask.usagePath = project.file, own
 		return estimatePlan(ctx, ask, flags, stdout, stderr)
 	}
-	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonPlanFailed)
+	note := focusfile.NotAvailableFor(flags.estimate.source, project.reason)
 	if flags.out == "" {
 		fmt.Fprintf(stdout, "No estimate: %s.\n", note.Sentence())
 		return nil

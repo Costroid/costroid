@@ -23,6 +23,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`infrastructure.md`](infrastructure.md): estimate what a Terraform plan costs, on your machine or on each pull request.
 - [`priced-resources.md`](priced-resources.md): each resource type of AWS, Azure and Google Cloud that the estimate prices, and what it leaves out.
 - [`usage-file.md`](usage-file.md): state what a plan cannot, such as the gigabytes a gateway carries, with every key the file takes.
+- [`many-plans.md`](many-plans.md): price a repository of many Terraform directories, where a pull request plans the ones it changes.
 - [`savings.md`](savings.md): find what would cost less in the infrastructure that already runs, from its Terraform state.
 - [`suggestions.md`](suggestions.md): accept a cheaper setting on the changed line of a pull request.
 - [`receipt.md`](receipt.md): show your own Claude Code sessions on the pull request, apart from the run's cost.

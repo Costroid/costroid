@@ -30,6 +30,7 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Cheaper settings", Language: "markdown"}, []string{"cheaper-settings"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Before you take one", Language: "markdown"}, []string{"cheaper-settings"}, nil},
 	{docstest.Place{Page: "docs/policy.md", Heading: "What a verdict records", Language: "json"}, []string{"fail-shown"}, member("policy")},
+	{docstest.Place{Page: "docs/many-plans.md", Heading: "A line for each project", Language: "markdown"}, []string{"projects-many"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment shows", Language: "markdown"}, []string{"infrastructure", "infrastructure"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "A fork's pull request", Language: "markdown"}, []string{"infrastructure-not-available"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment adds", Language: "markdown"}, []string{"infrastructure-hcp-terraform", "infrastructure-hcp-terraform"}, nil},

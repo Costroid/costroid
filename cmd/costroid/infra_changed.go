@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -131,6 +132,7 @@ func infraChanged(args []string, stdin io.Reader, stdout, stderr io.Writer) (fai
 	variables := set.String("variables", "", "")
 	deployments := set.String("deployments", "", "")
 	workflow := set.String("workflow", "", "")
+	most := set.Int("most", maxPlanJobs, "")
 	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
 		return err
 	}
@@ -142,6 +144,8 @@ func infraChanged(args []string, stdin io.Reader, stdout, stderr io.Writer) (fai
 		return mistaken(errors.New("infra changed needs --plans, the list of plans, and --files, the files of the change"))
 	case *list == "-" && *files == "-":
 		return mistaken(errors.New("--plans and --files both read stdin: give one of them a file"))
+	case *most < 1:
+		return mistaken(fmt.Errorf("--most is how many plans a run makes, so it is 1 or more, and not %d", *most))
 	case *deployments != "" && *variables == "":
 		return mistaken(errors.New("--deployments needs --variables, the directory where changed says that the change reaches them"))
 	}
@@ -174,13 +178,12 @@ func infraChanged(args []string, stdin io.Reader, stdout, stderr io.Writer) (fai
 	// of them reaches everything, as in the pull request that adds them.
 	everything := *workflow != "" && (slices.Contains(names, path.Clean(*workflow)) || slices.Contains(names, configFile))
 	reached, rest := plansChanged(".", plans, names, everything, stderr)
-	most := maxPlanJobs
 	// A pipeline's matrix stands before its first job runs, so where one of its
 	// plans is reached, all of them run.
 	if fixedPlans(data) && len(reached) > 0 {
-		reached, rest, most = plans, 0, len(plans)
+		reached, rest, *most = plans, 0, len(plans)
 	}
-	made := reached[:min(len(reached), most)]
+	made := reached[:min(len(reached), *most)]
 	unchanged := focusfile.Unchanged{Plans: rest}
 	clusters := false
 	if *deployments != "" {
@@ -207,7 +210,7 @@ func infraChanged(args []string, stdin io.Reader, stdout, stderr io.Writer) (fai
 			err = sayNothingToPrice(noted(focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonNoProject)), flags, stderr)
 		}
 	case len(left) > 0:
-		cli.Say(stderr, "costroid: the change reaches %d of the %d plans, and a run makes %d. It makes %s, and not %s\n", len(reached), len(plans), maxPlanJobs, projectsOf(made), projectsOf(left))
+		cli.Say(stderr, "costroid: the change reaches %d of the %d plans, and a run makes %d. It makes %s, and not %s\n", len(reached), len(plans), *most, projectsOf(made), projectsOf(left))
 		projects := make([]string, len(left))
 		for i, p := range left {
 			projects[i] = focusfile.ProjectName(p.project())
@@ -393,20 +396,19 @@ func projectsOf(plans []listedPlan) string {
 }
 
 // writePlanVariables writes a file for each plan, numbered from one, with what
-// the job of that number runs to get the plan's variables.
+// the job of that number runs to get the plan's variables. Each states the
+// directory and the name the comment gives the plan, also where the list leaves
+// them to other words.
 func writePlanVariables(directory string, plans []listedPlan) error {
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		return err
 	}
 	for i, p := range plans {
 		var lines strings.Builder
-		names := make([]string, 0, len(p))
-		for name := range p {
-			names = append(names, name)
-		}
-		slices.Sort(names)
-		for _, name := range names {
-			fmt.Fprintf(&lines, "export %s='%s'\n", name, strings.ReplaceAll(p[name], "'", `'\''`))
+		all := maps.Clone(p)
+		all["TF_DIRECTORY"], all["COSTROID_PROJECT"] = p.directory(), p.project()
+		for _, name := range slices.Sorted(maps.Keys(all)) {
+			fmt.Fprintf(&lines, "export %s='%s'\n", name, strings.ReplaceAll(all[name], "'", `'\''`))
 		}
 		if err := replaceFile(filepath.Join(directory, fmt.Sprintf("%d.sh", i+1)), []byte(lines.String())); err != nil {
 			return err

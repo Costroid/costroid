@@ -139,6 +139,29 @@ func TestAPlanThatCannotBeReadLeavesTheOthersTheirFigures(t *testing.T) {
 	}
 }
 
+// TestAReasonStandsInThePlaceOfAPlan gives three projects a word in place of a
+// plan. The comment says each, and a word nobody knows is refused.
+func TestAReasonStandsInThePlaceOfAPlan(t *testing.T) {
+	bundle, directory, rows := estimatetest.Bundle(t), t.TempDir(), filepath.Join(t.TempDir(), "rows.jsonl")
+	// A plan that was made counts, whatever stands beside it.
+	plansIn(t, directory, map[string]string{"a/plan.json": "update"})
+	for project, reason := range map[string]string{"a": focusfile.ReasonShowFailed, "live/b prod": focusfile.ReasonNoTime, "live/c": focusfile.ReasonPlanFailed, "live/d": focusfile.ReasonPastMost} {
+		writeFile(t, filepath.Join(directory, filepath.FromSlash(project), "plan.reason"), reason+"\n")
+	}
+	args := []string{"infra", "estimate", "--plan", directory, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--replace", "--out", rows}
+	execute(t, args...)
+	comment, _ := previewed(t, rows)
+	for _, want := range []string{"USD 91.68 for 2026-12", "`live/c` (the plan ended in an error", "`live/b prod` (the run had no time left to plan it)", "`live/d` (the change reaches more plans than one run makes)", "| `live/b prod` | Not planned |"} {
+		if !strings.Contains(comment, want) {
+			t.Errorf("the comment does not hold %q:\n%s", want, comment)
+		}
+	}
+	writeFile(t, filepath.Join(directory, "live", "d", "plan.reason"), "tired\n")
+	if code, _, stderr := execute(t, args...); code != exitFailure || !strings.Contains(strings.Join(strings.Fields(stderr), " "), `holds "tired", which is no reason`) {
+		t.Errorf("a word nobody knows: exit %d: %s", code, stderr)
+	}
+}
+
 // TestADirectoryWithNoPlanSaysWhy tells a run that had nothing to plan from a
 // directory that holds nothing.
 func TestADirectoryWithNoPlanSaysWhy(t *testing.T) {
@@ -212,7 +235,7 @@ func TestADirectorysPricesAreBuiltOnce(t *testing.T) {
 // directory of the repository. One at the root is read in its place.
 func TestAProjectsOwnUsageFileIsRead(t *testing.T) {
 	bundle, root := estimatetest.Bundle(t), t.TempDir()
-	plansIn(t, root, map[string]string{"plans/@HEAD/live/a/tfplan.json": "update", "plans/@HEAD/live/b/tfplan.json": "update"})
+	plansIn(t, root, map[string]string{"plans/@HEAD/live/a/tfplan.json": "update", "plans/@HEAD/live/b/tfplan.json": "update", "each/live/a prod/plan.json": "update"})
 	t.Chdir(root)
 	usage := "version: 1\nresources:\n  aws_nat_gateway.main:\n    data_processed_gb: 200\n"
 	own := filepath.Join("live", "a", defaultUsageFile)
@@ -225,6 +248,13 @@ func TestAProjectsOwnUsageFileIsRead(t *testing.T) {
 	writeFile(t, defaultUsageFile, usage)
 	if code, _, stderr = execute(t, args...); code != 0 || strings.Count(stderr, "costroid: read the usage file "+defaultUsageFile+"\n") != 2 {
 		t.Errorf("with one at the root: exit %d: %s", code, stderr)
+	}
+	// The name of a project can end with its environment.
+	if err := os.Remove(defaultUsageFile); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr = execute(t, "infra", "estimate", "--plan", "each", "--prices", bundle, "--at", "2026-12-15T12:00:00Z"); code != 0 || !strings.Contains(stderr, "costroid: read the usage file "+own+"\n") {
+		t.Errorf("a project with an environment: exit %d: %s", code, stderr)
 	}
 	// An address of no resource is told of a project's own file, and not of one
 	// that several read.

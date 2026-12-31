@@ -225,9 +225,13 @@ func (m *mirror) tools(names ...string) string {
 	return bin
 }
 
-// stub writes a program into the directory on PATH.
+// stub writes a program into the directory on PATH, in the place of a link that
+// tools made there: written through the link, it would replace the machine's own.
 func (m *mirror) stub(name, body string) {
 	m.t.Helper()
+	if err := os.Remove(filepath.Join(m.root, "bin", name)); err != nil && !os.IsNotExist(err) {
+		m.t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(m.root, "bin", name), []byte("#!/usr/bin/env bash\n"+body+"\n"), 0o755); err != nil {
 		m.t.Fatal(err)
 	}

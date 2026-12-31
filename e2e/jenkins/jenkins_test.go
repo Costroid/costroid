@@ -68,19 +68,20 @@ exec /tools/costroid-built "$@"
 # A plan prints values that a log should not keep, and show prints the
 # recorded one.
 case $1 in
+  init) [ -d "$TF_PLUGIN_CACHE_DIR" ] || { echo "Error: no copy of the providers to share" >&2; exit 1; } ;;
   plan) echo "`+secret+`"; [ -z "$PLAN_FAILS" ] || { echo "Error: no valid credential sources found" >&2; exit 1; } ;;
   show) cat /tools/plan.json; exit ;;
 esac
 `)
-	const within, reads = "Within budget, by the job's own figures: an infrastructure estimate is USD 91.68", "The comment on the pull request says why."
+	const within, reads = "Within budget, by the job's own figures: the change takes USD 18.88 a month off, to an estimate of USD 91.68", "The comment on the pull request says why."
 	for _, one := range []build{
 		{name: "within the limit", limit: "200", passes: true, says: []string{within}, comments: 1},
 		{name: "a merge with the target", limit: "200", merged: true, passes: true, says: []string{within}, comments: 1},
-		{name: "over the limit", limit: "50", says: []string{"Over budget: an infrastructure estimate is USD 91.68"}, log: "Costroid ended with exit code 1", comments: 1},
+		{name: "over the limit", limit: "50", says: []string{"Over budget: the change takes USD 18.88 a month off, to an estimate of USD 91.68"}, log: "Costroid ended with exit code 1", comments: 1},
 		{name: "no limit is set", limit: noLimit, passes: true, says: []string{"USD 91.68 for 2026-12"}, log: reads, comments: 1},
 		{name: "the plan fails", limit: "200", fails: true, says: []string{"No infrastructure estimate: the plan ended in an error"}, log: reads, comments: 1},
-		{name: "two directories", limit: "200", directories: "infra, live", passes: true, says: []string{"Within budget, by the job's own figures: an infrastructure estimate is USD 183.36", "In `live`, "}, comments: 1},
-		{name: "two directories and one plan", limit: "200", directories: "gone, infra", says: []string{"because another estimate is missing: an infrastructure estimate is USD 91.68", "not available for `gone` (the plan ended in an error"}, log: "the plan of gone failed", comments: 1},
+		{name: "two directories", limit: "200", directories: "infra, live", passes: true, says: []string{"Within budget, by the job's own figures: the change takes USD 37.76 a month off, to an estimate of USD 183.36", "In `live`, "}, comments: 1},
+		{name: "two directories and one plan", limit: "200", directories: "gone, infra", says: []string{"because another estimate is missing: the change takes USD 18.88 a month off, to an estimate of USD 91.68", "not available for `gone` (the plan ended in an error"}, log: "the plan of gone failed", comments: 1},
 		{name: "a newer push", limit: "200", stale: true, log: "a newer push has a build of its own"},
 		{name: "a fork", limit: "200", fork: "someone", passes: true, log: "This pull request comes from a fork"},
 	} {

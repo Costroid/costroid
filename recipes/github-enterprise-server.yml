@@ -19,6 +19,15 @@ env:
   # Terraform or OpenTofu: the directory it runs in, from the repository's root, or
   # several with commas between them, which are planned one after another.
   TF_DIRECTORY: infra
+  # In place of TF_DIRECTORY, a list of any length. A pull request then plans the
+  # entries that it changes: fifty at most, production first.
+  # https://docs.costroid.com/github-enterprise-server#more-than-ten-directories
+  # shows one.
+  PLANS: ""
+  # Once so many minutes of the job are over, it starts no more plans. It prices the
+  # ones it has, and the comment names the others. To raise it, raise the
+  # timeout-minutes of the job and of its plan step by as much.
+  COSTROID_PLAN_MINUTES: "20"
   # A bundle costroid prices build wrote, by its path in the repository. Empty, the
   # job builds the prices from the clouds' public price lists.
   COSTROID_PRICES: ""
@@ -55,16 +64,20 @@ jobs:
     # Same-repository branches only: a plan runs the providers and the data
     # sources the branch names, and the job holds your cloud's credential.
     if: github.event.pull_request.head.repo.full_name == github.repository
-    # A runner of your own: Linux on x86-64 with bash, curl, CA certificates,
+    # A runner of your own: Linux on x86-64 with bash, git, curl, CA certificates,
     # sha256sum and unzip.
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - name: Note the time
+        run: date +%s >"$RUNNER_TEMP/started"
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          # The merge commit and the base branch's commit before it.
+          fetch-depth: 2
       - name: Install Costroid
         id: install
         run: |
@@ -126,10 +139,49 @@ jobs:
           echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
           rm -rf "$scratch"
           echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+      # One file for each plan to make, numbered from one, and a directory by the
+      # name the comment gives it.
+      - name: List the plans
+        run: |
+          set -euo pipefail
+          umask 077
+          private="$RUNNER_TEMP/costroid"
+          kept="$RUNNER_TEMP/costroid-rows"
+          rm -rf "$private" "$kept"
+          mkdir "$private" "$private/list" "$private/plans" "$kept"
+          if [ -n "$PLANS" ]; then
+            git diff --no-renames --name-only -z HEAD^1 HEAD >"$private/files"
+            # This file, by its path in the repository. A change to it runs everything.
+            workflow=${GITHUB_WORKFLOW_REF#"$GITHUB_REPOSITORY"/}
+            printf '%s' "$PLANS" | costroid infra changed --plans - --files "$private/files" --workflow "${workflow%%@*}" \
+              --most 50 --variables "$private/list" --out "$kept/changed.jsonl" >/dev/null
+          else
+            number=0
+            printf '%s\n' "$TF_DIRECTORY" | tr ',' '\n' | sed "s/^ *//; s/ *\$//; s#/*\$##; s#^\./##; /^\$/d; s/'/'\\\\''/g" | while IFS= read -r directory; do
+              number=$((number + 1))
+              project=$directory
+              [ "$project" != . ] || project=root
+              printf "export TF_DIRECTORY='%s' COSTROID_PROJECT='%s'\n" "$directory" "$project" >"$private/list/$number.sh"
+            done
+          fi
+          for file in "$private"/list/*.sh; do
+            [ -e "$file" ] || continue
+            . "$file"
+            case "/$COSTROID_PROJECT/" in */../*) echo "costroid: $COSTROID_PROJECT is no directory of the repository" >&2; exit 1 ;; esac
+            if [ -e "$private/plans/$COSTROID_PROJECT/plan.reason" ]; then
+              echo "costroid: two plans have the name $COSTROID_PROJECT: give each an environment of its own in PLANS" >&2
+              exit 1
+            fi
+            mkdir -p "$private/plans/$COSTROID_PROJECT"
+            echo plan_failed >"$private/plans/$COSTROID_PROJECT/plan.reason"
+          done
       # The plan reads your state, so it holds the resources before the change
       # and after it. This step alone gets the credential. It takes no lock and
       # writes no state, and the plan stays on the runner, out of the log.
       - name: Plan
+        # Past COSTROID_PLAN_MINUTES, so a plan that never ends leaves the time to price
+        # the others.
+        timeout-minutes: 25
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -146,56 +198,66 @@ jobs:
           set -eu
           umask 077
           private="$RUNNER_TEMP/costroid"
-          rm -rf "$private"
-          mkdir "$private"
-          # One line for each directory. Plan number n is made in n.
-          printf '%s\n' "$TF_DIRECTORY" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d' >"$private/directories"
           case "$TERRAFORM_DISTRIBUTION" in
             terraform)
-              tool=terraform release=$TERRAFORM_VERSION sum=$TERRAFORM_SHA256
+              name=terraform release=$TERRAFORM_VERSION sum=$TERRAFORM_SHA256
               from="https://releases.hashicorp.com/terraform/${release}/terraform_${release}_linux_amd64.zip" ;;
             opentofu)
-              tool=tofu release=$OPENTOFU_VERSION sum=$OPENTOFU_SHA256
+              name=tofu release=$OPENTOFU_VERSION sum=$OPENTOFU_SHA256
               from="https://github.com/opentofu/opentofu/releases/download/v${release}/tofu_${release}_linux_amd64.zip" ;;
             *) { echo "costroid: TERRAFORM_DISTRIBUTION is terraform or opentofu, not $TERRAFORM_DISTRIBUTION" >&2; exit 1; } ;;
           esac
-          terraform=$(command -v "$tool" || command -v tofu || true)
-          if [ -z "$terraform" ]; then
-            curl --fail --silent --show-error --location --proto '=https' --output "$private/$tool.zip" "$from"
-            echo "$sum  $private/$tool.zip" | sha256sum -c >/dev/null 2>&1 ||
-              { echo "costroid: $tool $release does not match its pinned SHA-256" >&2; exit 1; }
-            unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
-            terraform="$private/bin/$tool"
+          tool=$(command -v "$name" || command -v tofu || true)
+          if [ -z "$tool" ]; then
+            curl --fail --silent --show-error --location --proto '=https' --output "$private/$name.zip" "$from"
+            echo "$sum  $private/$name.zip" | sha256sum -c >/dev/null 2>&1 ||
+              { echo "costroid: $name $release does not match its pinned SHA-256" >&2; exit 1; }
+            unzip -q "$private/$name.zip" "$name" -d "$private/bin"
+            tool="$private/bin/$name"
           fi
           # The directories share one copy of each provider, or the runner's own cache.
           export TF_PLUGIN_CACHE_DIR="${TF_PLUGIN_CACHE_DIR:-$private/plugins}"
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          # Until its turn comes, a plan is one the job had no time for.
+          for file in "$private"/list/*.sh; do
+            [ ! -e "$file" ] || (. "$file" && echo no_time >"$private/plans/$COSTROID_PROJECT/plan.reason")
+          done
+          end=$(($(cat "$RUNNER_TEMP/started") + COSTROID_PLAN_MINUTES * 60))
           failed=0
-          number=0
-          while IFS= read -r directory; do
-            number=$((number + 1))
-            mkdir "$private/$number"
-            echo plan_failed >"$private/$number/reason"
+          number=1
+          while [ -e "$private/list/$number.sh" ]; do
+            if [ "$(date +%s)" -ge "$end" ]; then
+              echo "costroid: $COSTROID_PLAN_MINUTES minutes of the job are over, so it starts no more plans, and the comment names the ones it did not make" >&2
+              break
+            fi
             # A plan that fails leaves the next one its turn.
             set +e
             (
               set -e
-              export TF_DATA_DIR="$private/$number/terraform"
-              cd "$directory"
+              . "$private/list/$number.sh"
+              # What an entry of PLANS states, by the names Terraform reads.
+              export TF_CLI_ARGS_init="${init:-${TF_CLI_ARGS_init:-}}" TF_CLI_ARGS_plan="${plan:-${TF_CLI_ARGS_plan:-}}"
+              [ -z "${workspace:-}" ] || export TF_WORKSPACE="$workspace"
+              export TF_DATA_DIR="$private/work/$number"
+              made="$private/plans/$COSTROID_PROJECT"
+              mkdir -p "$TF_DATA_DIR"
+              echo plan_failed >"$made/plan.reason"
+              cd "$TF_DIRECTORY"
               # It reads your state, takes no lock and writes no state.
-              "$terraform" init -input=false
-              "$terraform" plan -input=false -lock=false -out="$private/$number/plan.tfplan" >/dev/null
-              echo show_failed >"$private/$number/reason"
-              "$terraform" show -json "$private/$number/plan.tfplan" >"$private/$number/answer.json"
-              mv "$private/$number/answer.json" "$private/$number/plan.json"
+              "$tool" init -input=false
+              "$tool" plan -input=false -lock=false -out="$made/plan.tfplan" >/dev/null
+              echo show_failed >"$made/plan.reason"
+              "$tool" show -json "$made/plan.tfplan" >"$made/answer"
+              mv "$made/answer" "$made/plan.json"
             ) </dev/null
             code=$?
             set -e
             if [ "$code" -ne 0 ]; then
-              echo "costroid: the plan of $directory failed, as the lines above say" >&2
+              (. "$private/list/$number.sh" && echo "costroid: the plan of $COSTROID_PROJECT failed, as the lines above say" >&2)
               failed=$code
             fi
-          done <"$private/directories"
+            number=$((number + 1))
+          done
           exit "$failed"
       # Runs when the plan failed too, and then leaves the note that says why. A plan
       # that could not be priced does not fail the job. A runner that keeps its disk
@@ -209,34 +271,26 @@ jobs:
           private="$RUNNER_TEMP/costroid"
           kept="$RUNNER_TEMP/costroid-rows"
           trap 'rm -rf "$private"' EXIT
-          rm -rf "$kept"
-          mkdir "$kept"
-          several=$(sed -n 2p "$private/directories")
-          number=0
-          while IFS= read -r directory; do
-            number=$((number + 1))
-            rows="$kept/costroid-rows.jsonl"
-            project=
-            if [ -n "$several" ]; then
-              rows="$kept/$number.jsonl"
-              project=$directory
-              [ "$project" != . ] || project=root
-            fi
-            # The usage file at the root is read, or else the one beside the plan.
-            usage=
-            if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
-              usage="$directory/costroid-usage.yaml"
-            fi
-            plan="$private/$number/plan.json"
-            if [ -e "$plan" ]; then
-              costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows" ||
-                echo "costroid: the plan was not priced, and the comment says why" >&2
-            else
-              reason=plan_failed
-              [ ! -f "$private/$number/reason" ] || reason=$(cat "$private/$number/reason")
-              costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows"
-            fi
-          done <"$private/directories"
+          # A change that reaches no plan leaves none to price.
+          [ -e "$private/list/1.sh" ] || exit 0
+          if [ -n "$PLANS" ] || [ -e "$private/list/2.sh" ]; then
+            costroid infra estimate --plan "$private/plans" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out "$kept/plans.jsonl" ||
+              echo "costroid: not every plan was priced, and the comment says why" >&2
+            exit 0
+          fi
+          . "$private/list/1.sh"
+          plan="$private/plans/$COSTROID_PROJECT"
+          # The usage file at the root is read, or else the one beside the plan.
+          usage=
+          if [ ! -e costroid-usage.yaml ] && [ -e "$TF_DIRECTORY/costroid-usage.yaml" ]; then
+            usage="$TF_DIRECTORY/costroid-usage.yaml"
+          fi
+          if [ -e "$plan/plan.json" ]; then
+            costroid infra estimate --plan "$plan/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${usage:+--usage "$usage"} --out "$kept/costroid-rows.jsonl" ||
+              echo "costroid: the plan was not priced, and the comment says why" >&2
+          else
+            costroid infra estimate --unavailable "$(cat "$plan/plan.reason")" --out "$kept/costroid-rows.jsonl"
+          fi
       # The priced rows and two notes for the report, and nothing of the plan.
       - name: Keep the rows
         if: always() && steps.install.outcome == 'success'
@@ -337,7 +391,7 @@ jobs:
           set -eu
           mkdir -p "$RUNNER_TEMP/costroid-rows"
           rows="$RUNNER_TEMP/costroid-rows/costroid-rows.jsonl"
-          # Several plans each left a file of rows.
-          for file in "$RUNNER_TEMP"/costroid-rows/1.*; do [ ! -f "$file" ] || rows="$RUNNER_TEMP/costroid-rows"; done
+          # Several plans are in a file of their own, and what is said of the ones left out.
+          for file in "$RUNNER_TEMP"/costroid-rows/plans.* "$RUNNER_TEMP"/costroid-rows/changed.*; do [ ! -f "$file" ] || rows="$RUNNER_TEMP/costroid-rows"; done
           [ -d "$rows" ] || touch "$rows"
           costroid report --rows "$rows"

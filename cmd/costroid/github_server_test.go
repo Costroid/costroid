@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -10,7 +12,10 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	costroid "github.com/Costroid/costroid"
+	"github.com/Costroid/costroid/internal/recipelint"
 )
 
 // TestGitHubServerKnowsAServerByItsRemote tells a server of a company's own from
@@ -145,6 +150,65 @@ func TestInitOnAServerReadsTheCloudAndTheDirectories(t *testing.T) {
 		writeFile(t, filepath.Join(root, filepath.FromSlash(file)), "")
 		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes); code != 0 || !strings.Contains(strings.Join(strings.Fields(stderr), " "), want) {
 			t.Errorf("%s: exit %d, want %q: %s", file, code, want, stderr)
+		}
+	}
+}
+
+// TestInitOnAServerListsPlansPastTenOrWithEnvironments writes the list of the
+// workflow for seven directories of two environments, and for twelve of none. The
+// command that the workflow gives the list to reads it, and doctor finds each
+// directory.
+func TestInitOnAServerListsPlansPastTenOrWithEnvironments(t *testing.T) {
+	const remote = "https://github.corp.example/acme/shop.git"
+	environments := manyPlans(t, githubHost)
+	runGit(t, environments, "remote", "set-url", "origin", remote)
+	twelve := serverRepository(t, remote, awsBucket)
+	for n := range 11 {
+		writeFile(t, filepath.Join(twelve, "live", fmt.Sprintf("app%02d", n), "main.tf"), awsBucket)
+	}
+	for root, want := range map[string]struct {
+		count             int
+		entry, said, gone string
+	}{
+		environments: {14, "    - directory: web\n      environment: prod\n      workspace: prod\n      plan: -var-file=prod.tfvars\n", "and web (prod and dev). A pull request plans the ones of the list that it changes, production first and one after another: fifty at most, and as many as start in 20 minutes.", "web"},
+		twelve:       {12, "    - directory: live/app03\n    - directory: live/app04\n", "and 2 more. A pull request plans the ones of the list that it changes,", "live/app03"},
+	} {
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes)
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		written := readFile(t, filepath.Join(root, initOut[githubHost]))
+		if !strings.Contains(written, want.entry) || !strings.Contains(written, "\n  TF_DIRECTORY: \"\"\n") || !strings.Contains(strings.Join(strings.Fields(stderr), " "), want.said) {
+			t.Errorf("the workflow does not hold %q, or init does not say %q:\n%s\n%s", want.entry, want.said, written[:3000], stderr)
+		}
+		if findings := recipelint.LintBytes("costroid.yml", []byte(written)).Findings; len(findings) != 0 {
+			t.Errorf("the workflow breaks the rules for one: %v", findings)
+		}
+		var workflow struct{ Env map[string]string }
+		if err := yaml.Unmarshal([]byte(written), &workflow); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(root)
+		variables := t.TempDir()
+		done(t, "infra", "changed", "--plans", writeTemp(t, "plans.yml", workflow.Env["PLANS"]), "--files", writeTemp(t, "files", "costroid.yml"), "--workflow", "a.yml", "--most", "50", "--variables", variables)
+		if made, err := os.ReadDir(variables); err != nil || len(made) != want.count {
+			t.Errorf("%d plans are made of the list, want %d: %v", len(made), want.count, err)
+		}
+		named := func() string {
+			var stdout strings.Builder
+			host := serverDoctor(remote).host()
+			host.client = &http.Client{Transport: refusing{}}
+			doctor(context.Background(), root, releaseBuild, host, nil, &stdout, io.Discard)
+			return stdout.String()
+		}
+		if said := named(); strings.Contains(said, "does not hold") {
+			t.Errorf("doctor says of the list: %s", said)
+		}
+		if err := os.RemoveAll(filepath.Join(root, filepath.FromSlash(want.gone))); err != nil {
+			t.Fatal(err)
+		}
+		if said := named(); strings.Count(said, " sets TF_DIRECTORY to "+want.gone+", which this repository does not hold") != 1 {
+			t.Errorf("doctor does not say once that %s is gone: %s", want.gone, said)
 		}
 	}
 }

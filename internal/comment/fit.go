@@ -110,7 +110,6 @@ var trims = []func(*Input) bool{
 		}
 		return false
 	},
-
 	func(i *Input) bool {
 		if i.EstimateNote == nil || len(i.EstimateNote.Missing) < 2 {
 			return false

@@ -13,11 +13,19 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - `recipes/github-enterprise-server.yml` prices the Terraform plan of each pull request on a GitHub Enterprise Server of version 3.20 or later, and posts the comment and the check there. It runs on your own runner, calls no action of Costroid's and no workflow on github.com, and installs from a mirror where the runner cannot reach github.com. `costroid init` writes it, with the directories and the cloud's credential it found. It ran against a stand-in for a server, and nobody has tried it on a real one yet. [`docs/github-enterprise-server.md`](docs/github-enterprise-server.md) goes from there to the first figure.
 - `costroid doctor` names what a workflow asks for that a server does not have: Costroid's action, a later version of the artifact actions, a runner that GitHub hosts. It asks the server for its version, with no token, and says whether this machine trusts its certificate.
+- The comment on a pull request of three projects or more holds a table with a line for each, with what the change adds to its month or takes off, the largest first. A project whose plan failed or was not made stands in it with that word and no amount. With one or two projects the comment stays as it was. [`docs/many-plans.md`](docs/many-plans.md#a-line-for-each-project) shows it.
+- On a GitHub Enterprise Server, one run takes a repository of any number of directories. `PLANS` lists them, a pull request plans the ones it changes, 50 at most, and `costroid init` writes the list. The job starts no plan once it has run for 20 minutes. It prices the ones it has, and the comment names the others and says why. [`docs/github-enterprise-server.md`](docs/github-enterprise-server.md#more-than-ten-directories) says how to give it longer.
+- `costroid infra changed --most N` makes another number of plans than ten. In a directory of plans, a file `plan.reason` says why a project has none.
+
+### Changed
+
+- Where a run leaves out plans, the comment names up to a hundred of them. It named five and counted the rest. The machine block still names five.
+- On Jenkins, the directories of one build share one copy of each provider. Each unpacked its own before, 777 MB for AWS's.
 
 ### Fixed
 
 - A report on a server whose certificate the job does not trust. The job stayed green, nothing was posted, and the log held nine lines about x509. It now says once that the certificate is the cause, and names `SSL_CERT_FILE` and the runner's own store as the ways to cure it.
-- The time a large plan takes. A plan of 10,010 new resources with 3,640 autoscaling groups did not end in 100 seconds, because each resource searched the whole plan for the ones that name it. It takes 9.5 seconds on two processors now, and no figure of any plan changes. 200 plans in one run take 14 seconds, where they took 51.
+- The time a large plan takes. A plan of 10,010 new resources with 3,640 autoscaling groups did not end in 100 seconds, because each resource searched the whole plan for the ones that name it. It takes 9.5 seconds on two processors now, and no figure of any plan changes. One `costroid infra estimate --plan` over a folder of 200 plans prices them in 14 seconds, where it took 51. That is the pricing alone, and not the time Terraform takes to plan.
 
 ## 1.0.0-alpha.78 (2026-12-31)
 
