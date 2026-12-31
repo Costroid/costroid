@@ -343,7 +343,7 @@ func TestSessionsPrintsItsTables(t *testing.T) {
 	p := aPast(t)
 	p.run()
 	want := `
-USD 0.1097 at list prices: 4 sessions of Claude Code and Codex on this machine,
+USD 0.11 at list prices: 4 sessions of Claude Code and Codex on this machine,
 from 2026-10-26 to 2026-12-15 (Europe/Istanbul).
 
 This is what the tokens cost by the API. Whether a subscription covered them,
@@ -491,10 +491,10 @@ func TestSessionsSaysWhatAPlanCovered(t *testing.T) {
 		func() { p.environment[sessionsPlanVariable] = "all"; p.run() },
 	} {
 		all()
-		mustHold(t, unspaced(), "Covered by your plan, as you say. By the API the same tokens cost USD 0.1097 at list prices: 4 sessions of", "The plan bills its own price in place of this amount.")
+		mustHold(t, unspaced(), "Covered by your plan, as you say. By the API the same tokens cost USD 0.11 at list prices: 4 sessions of", "The plan bills its own price in place of this amount.")
 	}
 	p.run("--plan-for", "codex")
-	mustHold(t, unspaced(), "USD 0.1097 at list prices: 4 sessions of", "Covered by your plan, as you say: USD 0.0213 of Codex. Whether a subscription covered the USD 0.0884 of Claude Code, costroid does not know.")
+	mustHold(t, unspaced(), "USD 0.11 at list prices: 4 sessions of", "Covered by your plan, as you say: USD 0.021 of Codex. Whether a subscription covered the USD 0.088 of Claude Code, costroid does not know.")
 	object := p.object("--plan-for", "codex")
 	if object.Agents[0].CoveredByPlan != nil || object.Agents[1].CoveredByPlan == nil || !*object.Agents[1].CoveredByPlan {
 		t.Errorf("agents %+v", object.Agents)

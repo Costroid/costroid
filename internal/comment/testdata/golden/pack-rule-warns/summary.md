@@ -1,4 +1,4 @@
-**Pack rule warned (large_run): this run cost USD 0.001619725 at list (List-equivalent, not billed). The rule is this repository's own, and a warning never fails the check.**
+**Pack rule warned (large_run): this run cost USD 0.0016 at list (List-equivalent, not billed). The rule is this repository's own, and a warning never fails the check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -10,12 +10,12 @@ The policy pack `.costroid/policy.rego` returned:
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>
 
-Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.0016 at list (List-equivalent, not billed), USD 4.998 under the cap.
 
 A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 

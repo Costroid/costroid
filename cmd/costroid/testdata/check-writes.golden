@@ -8,9 +8,9 @@ costroid: check run 1001, conclusion failure
 costroid: comment on pull request 7
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
 -- title
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
 -- summary
-**Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
+**Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -20,7 +20,7 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -51,7 +51,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -62,6 +62,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text
@@ -196,9 +197,9 @@ costroid: check run 1001, conclusion neutral
 costroid: comment on pull request 7
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
 -- title
-Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
+Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
 -- summary
-**Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
+**Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
 
 `reviewer` approved commit `9f2c6e1` at <time>, so the check concludes neutral. The policy's verdict stays failure, and a new push ends the approval.
 
@@ -208,7 +209,7 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -239,7 +240,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -250,6 +251,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text
@@ -392,9 +394,9 @@ costroid: warning: check run 1001 does not name itself: scm: PATCH /repos/exampl
 costroid: comment on pull request 7
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
 -- title
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
 -- summary
-**Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
+**Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -404,7 +406,7 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -435,7 +437,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -446,6 +448,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text
@@ -577,9 +580,9 @@ PATCH /repos/example/widgets/check-runs/1001
 costroid: check run 1001, conclusion neutral
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
 -- title
-Over budget, on a fork's own rows: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. A fork's rows are the fork's own claim, so the check is neutral.
+Over budget, on a fork's own rows: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. A fork's rows are the fork's own claim, so the check is neutral.
 -- summary
-**Over budget, on a fork's own rows: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. A fork's rows are the fork's own claim, so the check is neutral.**
+**Over budget, on a fork's own rows: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. A fork's rows are the fork's own claim, so the check is neutral.**
 
 This pull request comes from a fork, and the fork's own run wrote these rows. Its check concludes neutral at most, so a rule that fails here warns and does not block a merge.
 
@@ -589,7 +592,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -620,7 +623,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -631,6 +634,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text
@@ -830,9 +834,9 @@ PATCH /repos/example/widgets/check-runs/1003
 costroid: check run 1003, conclusion neutral
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
 -- title
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
 -- summary
-**Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
+**Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -842,7 +846,7 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -873,7 +877,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -884,6 +888,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text
@@ -1010,9 +1015,9 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 ```
 -- check 1003 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
 -- title
-Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
+Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
 -- summary
-**Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
+**Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
 
 `reviewer` approved commit `9f2c6e1` at <time>, so the check concludes neutral. The policy's verdict stays failure, and a new push ends the approval.
 
@@ -1149,9 +1154,9 @@ costroid: warning: no approval counts: scm: no review approves the pull request'
 costroid: check run 1004, conclusion failure
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
 -- title
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
 -- summary
-**Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
+**Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -1161,7 +1166,7 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -1192,7 +1197,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -1203,6 +1208,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text
@@ -1329,9 +1335,9 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 ```
 -- check 1003 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
 -- title
-Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
+Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
 -- summary
-**Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
+**Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
 
 `reviewer` approved commit `9f2c6e1` at <time>, so the check concludes neutral. The policy's verdict stays failure, and a new push ends the approval.
 
@@ -1461,9 +1467,9 @@ Check run 1001 carries this report in full.
 ```
 -- check 1004 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
 -- title
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
 -- summary
-**Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
+**Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
 
 No approval binds commit `9f2c6e1`, so the check concludes as the policy does.
 
@@ -1600,9 +1606,9 @@ costroid: check run 1003, conclusion neutral
 costroid: warning: check run 1003 does not name itself: scm: PATCH /repos/example/widgets/check-runs/1003 answered 500
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
 -- title
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
 -- summary
-**Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
+**Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -1612,7 +1618,7 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -1643,7 +1649,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -1654,6 +1660,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text
@@ -1780,9 +1787,9 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 ```
 -- check 1003 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
 -- title
-Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
+Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
 -- summary
-**Over budget, approved by reviewer: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
+**Over budget, approved by reviewer: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.**
 
 `reviewer` approved commit `9f2c6e1` at <time>, so the check concludes neutral. The policy's verdict stays failure, and a new push ends the approval.
 
@@ -1917,9 +1924,9 @@ POST /repos/example/widgets/check-runs
 costroid: not posted: scm: POST /repos/example/widgets/check-runs answered 500
 -- check 1001 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
 -- title
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
 -- summary
-**Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
+**Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -1929,7 +1936,7 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`).
 
@@ -1960,7 +1967,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -1971,6 +1978,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 -- text

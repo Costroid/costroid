@@ -23,6 +23,7 @@ const (
 	// actionSession names the session file the recording's result points to.
 	actionSession = "00000000-0000-4000-8000-000000000001"
 	demoTotal     = "0.0391529"
+	demoCost      = "0.039" // as a sentence states it
 )
 
 // demoComment is the comment demo renders for a state, as Markdown.
@@ -57,16 +58,16 @@ func TestDemoRendersForATerminal(t *testing.T) {
 	if len(lines) > 58 {
 		t.Errorf("the demo prints %d lines", len(lines))
 	}
-	want := "Within budget, by the job's own figures: this run cost USD " + demoTotal + " at list\n(Measured) of the USD 5.00 run budget. Nothing outside the job checked the\nfigures, so the check is neutral.\n\nCostroid\n\n"
+	want := "Within budget, by the job's own figures: this run cost USD " + demoCost + " at list\n(Measured) of the USD 5.00 run budget. Nothing outside the job checked the\nfigures, so the check is neutral.\n\nCostroid\n\n"
 	if !strings.HasPrefix(stdout, want) || strings.Contains(stdout, "Unchecked:") {
 		t.Errorf("the demo does not open on the verdict sentence, or says twice who vouched for the figures:\n%s", stdout)
 	}
-	header := "Cost           Basis     Enforcement"
-	row := "USD " + demoTotal + "  Measured  no cap held the run"
+	header := "Cost       Basis     Enforcement"
+	row := "USD " + demoCost + "  Measured  no cap held the run"
 	if !strings.Contains(stdout, "\n"+header+"\n"+row+"\n") {
 		t.Errorf("no aligned cost table in\n%s", stdout)
 	}
-	computed := strings.Index(stdout, "\nHow USD "+demoTotal+" at list (Measured) was computed:\n\nCatalog  Token class  ")
+	computed := strings.Index(stdout, "\nHow USD "+demoCost+" at list (Measured) was computed:\n\nCatalog                   Token class ")
 	if computed < 0 {
 		t.Fatalf("no computation in\n%s", stdout)
 	}
@@ -94,7 +95,7 @@ func TestDemoMarkdownKeepsTheComment(t *testing.T) {
 	if _, want, _ := strings.Cut(readFile(t, docsExample), comment.Marker); stdout != comment.Marker+want {
 		t.Errorf("costroid demo --markdown does not print %s:\n%s", docsExample, stdout)
 	}
-	if !strings.HasPrefix(stdout, comment.Marker+"\n**Within budget, by the job's own figures: this run cost USD "+demoTotal+" at list (Measured) of the USD 5.00 run budget. ") {
+	if !strings.HasPrefix(stdout, comment.Marker+"\n**Within budget, by the job's own figures: this run cost USD "+demoCost+" at list (Measured) of the USD 5.00 run budget. ") {
 		t.Errorf("the demo does not open on the recorded run's figure:\n%s", stdout)
 	}
 	for _, state := range demoStates {
@@ -137,7 +138,7 @@ func TestDemoEndsOnTheVerdictSentence(t *testing.T) {
 			t.Errorf("--state %s --markdown prints more than the comment", state)
 		}
 	}
-	if _, plain, _ := execute(t, "demo", "--state", demoFailure); !strings.HasSuffix(plain, "\n\nOver budget: this run cost USD "+demoTotal+" at list (Measured), over the USD 0.01\nrun budget.\n") {
+	if _, plain, _ := execute(t, "demo", "--state", demoFailure); !strings.HasSuffix(plain, "\n\nOver budget: this run cost USD "+demoCost+" at list (Measured), over the USD 0.01 run\nbudget.\n") {
 		t.Errorf("the failure state does not end on its sentence:\n%s", plain)
 	}
 }
@@ -152,12 +153,12 @@ func TestPreviewEndsOnTheVerdictSentenceOnStandardError(t *testing.T) {
 	rows := absolute(t, demoRowsFile)
 	directory := t.TempDir()
 	t.Chdir(directory)
-	figure := "this run cost USD " + demoTotal + " at list (Measured)"
+	figure := "this run cost USD " + demoCost + " at list (Measured)"
 	for config, sentence := range map[string]string{
 		"":                "No budget set: " + figure + ". No rule decides this check.",
 		demoConfig:        "Within budget, by the job's own figures: " + figure + " of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.",
 		demoFailingConfig: "Over budget, warn-only: " + figure + ", over the USD 0.01 run budget. After the warn-only period this fails the check.",
-		"policy: [\n":     "Not decided: costroid.yml is not valid, so no rule ran. This run cost USD " + demoTotal + " at list (Measured).",
+		"policy: [\n":     "Not decided: costroid.yml is not valid, so no rule ran. This run cost USD " + demoCost + " at list (Measured).",
 	} {
 		os.Remove(configFile)
 		if config != "" {
@@ -186,9 +187,9 @@ func TestPreviewEndsOnTheVerdictSentenceOnStandardError(t *testing.T) {
 // the line would open on the budget and leave the cap to the lines below.
 func TestDemoStateOpensOnWhatItsNameAsksFor(t *testing.T) {
 	for state, want := range map[string]string{
-		demoNeutral: "Within budget, by the job's own figures: this run cost USD " + demoTotal + " at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.",
-		demoCapped:  "Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No budget is set, so no rule decides this check.",
-		demoFailure: "Over budget: this run cost USD " + demoTotal + " at list (Measured), over the USD 0.01 run budget.",
+		demoNeutral: "Within budget, by the job's own figures: this run cost USD " + demoCost + " at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.",
+		demoCapped:  "Over the cap: this run cost USD 0.028 at list (Measured), USD 0.027 over its USD 0.001 cap. No budget is set, so no rule decides this check.",
+		demoFailure: "Over budget: this run cost USD " + demoCost + " at list (Measured), over the USD 0.01 run budget.",
 		demoSkipped: "No agent run: the workflow skipped the agent's job on this pull request, so there is no cost to report.",
 	} {
 		body := demoComment(t, state)
@@ -219,11 +220,11 @@ func TestDemoStateShowsEachState(t *testing.T) {
 	for state, want := range map[string][]string{
 		demoNeutral: {"so the check is neutral.", "no cap held the run", "No cap held this run.", `"conclusion": "neutral"`},
 		demoCapped: {
-			"Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over\nits USD 0.001 cap. No budget is set, so no rule decides this check.",
-			"Enforcement\nUSD 0.0283136  Measured  the wrapper stops the process at the cap\n\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136\nat list (Measured), USD 0.0273136 and 16960 tokens over the cap.",
+			"Over the cap: this run cost USD 0.028 at list (Measured), USD 0.027 over its USD\n0.001 cap. No budget is set, so no rule decides this check.",
+			"Enforcement\nUSD 0.028  Measured  the wrapper stops the process at the cap\n\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.028 at\nlist (Measured), USD 0.027 and 16960 tokens over the cap.",
 			`"overshoot": "0.0273136"`,
 		},
-		demoFailure: {"Over budget: this run cost USD " + demoTotal + " at list (Measured), over the USD 0.01\nrun budget.", `"conclusion": "failure"`},
+		demoFailure: {"Over budget: this run cost USD " + demoCost + " at list (Measured), over the USD 0.01 run\nbudget.", `"conclusion": "failure"`},
 		demoSkipped: {"No agent run: the workflow skipped the agent's job on this pull request", `"agent_skipped": true`},
 	} {
 		_, plain, _ := execute(t, "demo", "--state", state)
@@ -368,7 +369,7 @@ func TestPreviewPrintsTheCommentWithoutAHost(t *testing.T) {
 
 func assertPreview(t *testing.T, stdout string) {
 	t.Helper()
-	if !strings.HasPrefix(stdout, comment.Marker+"\n**") || !strings.Contains(stdout, "this run cost USD "+demoTotal+" at list (Measured)") || !strings.Contains(stdout, "\n\n### Costroid\n\n") {
+	if !strings.HasPrefix(stdout, comment.Marker+"\n**") || !strings.Contains(stdout, "this run cost USD "+demoCost+" at list (Measured)") || !strings.Contains(stdout, "\n\n### Costroid\n\n") {
 		t.Errorf("the preview does not open as the comment does:\n%s", stdout)
 	}
 	if !strings.Contains(stdout, "```json\n{\n  \"schema\": \"costroid.result/0.17\"") {
@@ -431,8 +432,8 @@ func TestPreviewShowsTheOvershoot(t *testing.T) {
 	rows := absolute(t, demoRowsFile)
 	t.Chdir(t.TempDir())
 	for budget, want := range map[string]string{
-		"0.01": "No cap held this run. Cap: USD 0.01, which nothing enforced. Cost: USD " + demoTotal + " at list (Measured), USD 0.0291529 and 36120 tokens over the cap.\n",
-		"5":    "No cap held this run. Cap: USD 5.00, which nothing enforced. Cost: USD " + demoTotal + " at list (Measured), USD 4.9608471 under the cap.\n",
+		"0.01": "No cap held this run. Cap: USD 0.01, which nothing enforced. Cost: USD " + demoCost + " at list (Measured), USD 0.029 and 36120 tokens over the cap.\n",
+		"5":    "No cap held this run. Cap: USD 5.00, which nothing enforced. Cost: USD " + demoCost + " at list (Measured), USD 4.96 under the cap.\n",
 	} {
 		code, stdout, stderr := execute(t, "report", "--preview", "--rows", rows, "--budget-usd", budget)
 		if code != 0 {
@@ -452,7 +453,7 @@ func TestPreviewShowsTheOvershoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := execute(t, "report", "--preview", "--rows", capped, "--budget-usd", demoCap)
-	if code != 0 || !strings.Contains(stdout, "\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.0283136 at list (Measured), USD 0.0273136 and 16960 tokens over the cap. If the cap stopped the agent before its work was done, its job log says so.\n") || strings.Contains(stdout, "nothing enforced") {
+	if code != 0 || !strings.Contains(stdout, "\nCap: USD 0.001 (the wrapper stops the process at the cap). Cost: USD 0.028 at list (Measured), USD 0.027 and 16960 tokens over the cap. If the cap stopped the agent before its work was done, its job log says so.\n") || strings.Contains(stdout, "nothing enforced") {
 		t.Errorf("a held run's cap line changed: exit %d:\n%s%s", code, stdout, stderr)
 	}
 }

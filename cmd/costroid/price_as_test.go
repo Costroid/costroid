@@ -213,8 +213,8 @@ func TestARowPricedByTheHeadsEntryIsReadAtTheBase(t *testing.T) {
 	}
 	for _, want := range []string{
 		repricedSentence(renamedModel, "claude-haiku-5-5", "nothing of it"),
-		"**Over budget, warn-only: this run cost USD 0.2527874",
-		"USD 0.2527874, fallback price",
+		"**Over budget, warn-only: this run cost USD 0.25",
+		"USD 0.25, fallback price",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("no %q in\n%s", want, body)
@@ -237,7 +237,7 @@ func TestARowTheBaseMapsAndTheRunDidNotIsReadAtTheBase(t *testing.T) {
 	for _, want := range []string{
 		repricedSentence(renamedModel, renamedModel, "`claude-opus-5-5`"),
 		mappedSentence(renamedModel, "claude-opus-5-5", "Anthropic"),
-		"**Within budget, by the job's own figures: this run cost USD 0.0516717",
+		"**Within budget, by the job's own figures: this run cost USD 0.052",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("no %q in\n%s", want, body)
@@ -285,8 +285,8 @@ func TestAReceiptsNameIsPricedAsTheBasesEntry(t *testing.T) {
 func TestPolicyHoldsTheRowsToTheFileItReads(t *testing.T) {
 	rows := renamedRows(t, "")
 	for base, want := range map[string]string{
-		mapsToOpus + tightBudget: "Within budget, by the job's own figures: this run cost USD " + originalFigure,
-		tightBudget:              "Over budget, warn-only: this run cost USD " + fallbackFigure,
+		mapsToOpus + tightBudget: "Within budget, by the job's own figures: this run cost " + comment.Cents("USD", originalFigure),
+		tightBudget:              "Over budget, warn-only: this run cost " + comment.Cents("USD", fallbackFigure),
 	} {
 		_, stdout, stderr := execute(t, "policy", "--rows", rows, "--config", writeConfig(t, base))
 		if !strings.Contains(stdout, want) {
@@ -309,11 +309,11 @@ func rowsOfFile(t *testing.T, path string) []string {
 func TestAMappedRecordingPricesAsItsOriginal(t *testing.T) {
 	home := codexActionHome(t)
 	_, stderr := ingestIn(t, "", "execution-file="+writeEdited(t, recordedExecution, `"claude-opus-5-5"`, `"corp-claude-opus"`))
-	if !strings.Contains(stderr, "USD "+fallbackFigure+" at list") {
+	if !strings.Contains(stderr, comment.Cents("USD", fallbackFigure)+" at list") {
 		t.Fatalf("the renamed run without an entry: %s", stderr)
 	}
 	_, stderr = ingestIn(t, mapsToOpus, "execution-file="+writeEdited(t, recordedExecution, `"claude-opus-5-5"`, `"corp-claude-opus"`))
-	if !strings.Contains(stderr, "USD "+originalFigure+" at list") {
+	if !strings.Contains(stderr, comment.Cents("USD", originalFigure)+" at list") {
 		t.Errorf("Claude Code, mapped back: %s", stderr)
 	}
 
@@ -338,8 +338,8 @@ func TestAMappedRecordingPricesAsItsOriginal(t *testing.T) {
 		t.Fatal(err)
 	}
 	for head, want := range map[string]string{
-		"": "USD 1.82424 at list",
-		"prices:\n  models:\n    - name: my-gpt-deployment\n      price_as: openai/gpt-6.1-sol\n": "USD 0.029324 at list",
+		"": "USD 1.82 at list",
+		"prices:\n  models:\n    - name: my-gpt-deployment\n      price_as: openai/gpt-6.1-sol\n": "USD 0.029 at list",
 	} {
 		_, stderr := ingestIn(t, head, "codex-home="+home, "--since", since)
 		if !strings.Contains(stderr, want) {
@@ -423,7 +423,7 @@ func TestAMappedRowMeetsThePublishedContracts(t *testing.T) {
 func TestAPullRequestCannotLowerItsOwnFigureByAddingAnEntry(t *testing.T) {
 	head := "prices:\n  models:\n    - name: claude-opus-5-5\n      price_as: anthropic/claude-haiku-5-5\n"
 	rows, stderr := ingestIn(t, head, "execution-file="+recordedExecution)
-	if !strings.Contains(stderr, "USD "+haikuFigure+" at list") {
+	if !strings.Contains(stderr, comment.Cents("USD", haikuFigure)+" at list") {
 		t.Fatalf("the head's run: %s", stderr)
 	}
 	block, body := reportAtBase(t, rows, "policy:\n  run_budget_usd: \"0.03\"\n")
@@ -431,7 +431,7 @@ func TestAPullRequestCannotLowerItsOwnFigureByAddingAnEntry(t *testing.T) {
 		t.Errorf("the head's entry priced the run:\n%s", block)
 	}
 	for _, want := range []string{
-		"**Over budget, warn-only: this run cost USD " + originalFigure + " at list (Measured), over the USD 0.03 run budget.",
+		"**Over budget, warn-only: this run cost " + comment.Cents("USD", originalFigure) + " at list (Measured), over the USD 0.03 run budget.",
 		repricedSentence("claude-opus-5-5", "claude-haiku-5-5", "nothing of it"),
 	} {
 		if !strings.Contains(body, want) {
@@ -551,7 +551,7 @@ func TestAReportThatCannotHoldItsRowsSaysSoInTheComment(t *testing.T) {
 		t.Fatal(err)
 	}
 	const said = "The rows could not be held to the base branch's `prices.models`, so this figure is as the run priced it."
-	if !strings.Contains(body, said) || !strings.Contains(check.Summary, said) || !strings.Contains(body, "USD "+haikuFigure) {
+	if !strings.Contains(body, said) || !strings.Contains(check.Summary, said) || !strings.Contains(body, comment.Cents("USD", haikuFigure)) {
 		t.Errorf("the comment reads\n%s", body)
 	}
 	if verdict.Conclusion != policy.Neutral {

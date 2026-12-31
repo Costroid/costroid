@@ -47,7 +47,7 @@ func TestAPreviewAtATerminalIsPlainText(t *testing.T) {
 			t.Errorf("the terminal shows %q:\n%s", markup, shown)
 		}
 	}
-	for _, said := range []string{comment.Money("USD", "0.0391529") + " at list", "Prompt cache, claude-opus-5-5", "decides this check."} {
+	for _, said := range []string{comment.Cents("USD", demoTotal) + " at list", "Prompt cache, claude-opus-5-5", "decides this check."} {
 		if !strings.Contains(shown, said) {
 			t.Errorf("the terminal does not show %q:\n%s", said, shown)
 		}
@@ -76,7 +76,7 @@ func TestAReceiptAtATerminalSaysWhatTheSessionsCost(t *testing.T) {
 		t.Fatalf("exit %d", code)
 	}
 	printed := shown()
-	if !strings.Contains(printed, "\n"+amount+" at list prices: 1 Claude Code session on branch\n"+receiptBranch) || strings.Contains(printed, "{") {
+	if !strings.Contains(printed, "\n"+amount+" at list prices: 1 Claude Code session on branch "+receiptBranch+",\n") || strings.Contains(printed, "{") {
 		t.Errorf("the terminal does not open on %s, or shows JSON:\n%s", amount, printed)
 	}
 	if wide := tooWide(printed); len(wide) > 0 {
@@ -155,7 +155,7 @@ func TestAReceiptAtATerminalNeedsNoCommit(t *testing.T) {
 	if code := printReceipt(nil, getenv, now, find, terminal, terminal); code != 0 {
 		t.Errorf("exit %d", code)
 	}
-	if printed := shown(); !strings.Contains(printed, " at list prices: 1 Claude Code session on branch\n"+receiptBranch) {
+	if printed := shown(); !strings.Contains(printed, " at list prices: 1 Claude Code session on branch "+receiptBranch+",\n") {
 		t.Errorf("the terminal states no cost:\n%s", printed)
 	}
 	if code, stdout, stderr := runReceipt(t, getenv, find); code != exitFailure || stdout != "" || !strings.HasPrefix(stderr, "costroid: the branch "+receiptBranch+" has no commit yet\n") {

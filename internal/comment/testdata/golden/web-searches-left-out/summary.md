@@ -1,19 +1,19 @@
-**Within budget, by the job's own figures: this run cost USD 0.0517 at list (Tokens only, web searches left out) of the USD 0.06 run budget. Nothing outside the job checked the figures, so the check is neutral.**
+**Within budget, by the job's own figures: this run cost USD 0.052 at list (Tokens only, web searches left out) of the USD 0.06 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
-Pull request budget: USD 0.0717 at list (Tokens only, web searches left out) over this pull request's runs is within the USD 0.08 budget, by the job's own figures, so this rule stays neutral.
+Pull request budget: USD 0.072 at list (Tokens only, web searches left out) over this pull request's runs is within the USD 0.08 budget, by the job's own figures, so this rule stays neutral.
 
 ### Costroid
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0517 | Tokens only, web searches left out | the wrapper stops the process at the cap |
+| USD 0.052 | Tokens only, web searches left out | the wrapper stops the process at the cap |
 
-3 web searches are left out of USD 0.0517: no row prices them. At list they cost USD 0.03, so the run comes to USD 0.0817 with them. The budgets of this check do not count them.
+3 web searches are left out of USD 0.052: no row prices them. At list they cost USD 0.03, so the run comes to USD 0.082 with them. The budgets of this check do not count them.
 
 <details>
 <summary>Cap, budget, policy, agents, models, catalog and tokens</summary>
 
-Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.0517 at list (Tokens only, web searches left out), USD 0.0083 under the cap.
+Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.052 at list (Tokens only, web searches left out), USD 0.0083 under the cap.
 
 Run budget: USD 0.06, from `policy.run_budget_usd` in `costroid.yml`. The verdict checks this budget, never the cap.
 

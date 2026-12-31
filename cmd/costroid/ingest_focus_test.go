@@ -90,7 +90,7 @@ func TestFocusFileRowsAreEstimates(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	for _, want := range []string{"added 2 rows from ", "each figure read from ListCost, with the basis estimate", "EUR 35.008 for 2026-12, estimated, from infrastructure, 2 rows", "warning: 1 row of "} {
+	for _, want := range []string{"added 2 rows from ", "each figure read from ListCost, with the basis estimate", "EUR 35.01 for 2026-12, estimated, from infrastructure, 2 rows", "warning: 1 row of "} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("no %q in %s", want, stderr)
 		}
@@ -196,7 +196,7 @@ func TestMissingOptionalFileSaysWhy(t *testing.T) {
 	if code, _, stderr := execute(t, "ingest-run", "--from", "focus="+found, "--optional", "--out", out); code != 0 || !strings.Contains(stderr, "costroid: warning: an earlier estimate for "+out+" is not available: the step before it failed or did not run") {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if _, comment, _ := execute(t, "report", "--rows", out, "--preview"); !strings.Contains(comment, "Another infrastructure estimate: not available (") || !strings.Contains(comment, "Infrastructure, estimated: EUR 35.008 for 2026-12") {
+	if _, comment, _ := execute(t, "report", "--rows", out, "--preview"); !strings.Contains(comment, "Another infrastructure estimate: not available (") || !strings.Contains(comment, "Infrastructure, estimated: EUR 35.01 for 2026-12") {
 		t.Errorf("the report once another file is read: %s", comment)
 	}
 	if err := os.Remove(estimateNotePath(out)); err != nil {

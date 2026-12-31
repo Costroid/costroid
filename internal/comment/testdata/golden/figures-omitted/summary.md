@@ -11,7 +11,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 | XAC 0.10 | Measured | the wrapper stops the process at the cap |
 | XAD 0.10 | Measured | the wrapper stops the process at the cap |
 | XAE 0.10 | Measured | the wrapper stops the process at the cap |
-| XAF 0.10 | Measured | the wrapper stops the process at the cap |
+| XAF 0.1 | Measured | the wrapper stops the process at the cap |
 | XAG 0.10 | Measured | the wrapper stops the process at the cap |
 | XAH 0.10 | Measured | the wrapper stops the process at the cap |
 | XAI 0.10 | Measured | the wrapper stops the process at the cap |

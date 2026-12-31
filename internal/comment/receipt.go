@@ -265,7 +265,7 @@ func (i Input) receiptLine(shown bool) string {
 	if shown {
 		amounts := make([]string, len(r.Figures))
 		for index, figure := range r.Figures {
-			amounts[index] = Money(figure.Currency, figure.Cost.String()) + atList([]string{receiptBasis})
+			amounts[index] = Cents(figure.Currency, figure.Cost.String()) + atList([]string{receiptBasis})
 		}
 		line += listed(amounts, 0) + ", " + sessions + ", " + stated + "."
 	} else {

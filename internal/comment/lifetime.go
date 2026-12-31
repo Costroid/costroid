@@ -72,12 +72,12 @@ const replacedShort = "Reports on commits that a force push replaced can be miss
 // sentences states each figure, then what the figures leave out. request is
 // the host's word for a change, and partial are the bases of this run's
 // figures that leave web searches out, so a total that adds one does too.
-func (l Lifetime) sentences(request string, partial map[spendKey]string) []string {
+func (l Lifetime) sentences(request string, partial map[spendKey]string, limits limitsBy) []string {
 	shown := l.Figures[:min(len(l.Figures), maxLifetimeFigures)]
 	var lines []string
 	for _, figure := range shown {
 		line := fmt.Sprintf("Across this %s: %s at list (%s), from %d %s",
-			request, Money(figure.Currency, figure.Cost.String()), basisLabel(markedBasis(partial, figure.Currency, figure.Basis)), figure.Reports, plural(figure.Reports, "report", "reports"))
+			request, limits.cents(figure.Currency, figure.Cost.String()), basisLabel(markedBasis(partial, figure.Currency, figure.Basis)), figure.Reports, plural(figure.Reports, "report", "reports"))
 		if figure.Undigested && figure.Reports > 1 {
 			line += ", which may include a repeated report"
 		}
@@ -132,7 +132,7 @@ func (i Input) comment(lifetime *Lifetime) (string, error) {
 	}
 	if lifetime != nil && i.Amounts == AmountsShown {
 		totals := plural(min(len(lifetime.Figures), maxLifetimeFigures), "total", "totals")
-		data.setBeside("this "+i.request()+"'s "+totals, lifetime.sentences(i.request(), i.Ledger.partial())...)
+		data.setBeside("this "+i.request()+"'s "+totals, lifetime.sentences(i.request(), i.Ledger.partial(), i.limits())...)
 	}
 	return render("comment", data)
 }

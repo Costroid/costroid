@@ -6,12 +6,12 @@ The infrastructure budget is judged without 1 resource of the plan that has no p
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>
 
-Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.0016 at list (List-equivalent, not billed), USD 4.998 under the cap.
 
 [The policy page](https://docs.costroid.com/policy) says what lets a rule pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 

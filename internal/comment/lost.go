@@ -26,7 +26,7 @@ func (i Input) lostTitle() string {
 
 // lostCost is what stood before the change, with its month.
 func lostCost(lost focusfile.Lost) string {
-	return Money(lost.Currency, lost.Prior) + " a month for " + lost.Month
+	return Cents(lost.Currency, lost.Prior) + " a month for " + lost.Month
 }
 
 // lostLines say the same in the open under the title, a paragraph for each month

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/decimal"
 )
 
@@ -160,7 +161,7 @@ func TestGhAwStatedCreditsNeverAddToUSD(t *testing.T) {
 		}
 		total = total.Add(cost)
 	}
-	usdLine := "costroid: USD " + total.String() + " at list (Measured)\n"
+	usdLine := "costroid: " + comment.Cents("USD", total.String()) + " at list (Measured)\n"
 	if !strings.Contains(stderr, usdLine) || !strings.Contains(largerStderr, usdLine) {
 		t.Errorf("no %q in\n%s\n%s", usdLine, stderr, largerStderr)
 	}
@@ -426,7 +427,7 @@ func TestGhAwCommentStatesTheCreditsPastTheCap(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	for _, line := range []string{"costroid: gh-aw, 2 requests\n", "costroid: USD 0.1180342 at list (Measured)\n", "costroid: enforcement " + passed + "\n"} {
+	for _, line := range []string{"costroid: gh-aw, 2 requests\n", "costroid: USD 0.12 at list (Measured)\n", "costroid: enforcement " + passed + "\n"} {
 		if !strings.Contains(stderr, line) {
 			t.Errorf("ingest-run printed no %q:\n%s", line, stderr)
 		}
@@ -435,7 +436,7 @@ func TestGhAwCommentStatesTheCreditsPastTheCap(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	for _, want := range []string{"| USD 0.1180342 | Measured | " + cell + " |", "gh-aw stated 11.80342 AI credits for this run. Costroid does not convert credits."} {
+	for _, want := range []string{"| USD 0.12 | Measured | " + cell + " |", "gh-aw stated 11.80342 AI credits for this run. Costroid does not convert credits."} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("the comment holds no %q:\n%s", want, stdout)
 		}

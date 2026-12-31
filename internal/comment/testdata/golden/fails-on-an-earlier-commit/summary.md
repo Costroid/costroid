@@ -1,10 +1,10 @@
-**Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.**
+**Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.0016 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.**
 
 [The last infrastructure estimate](https://github.com/example/widgets/runs/88001) of this pull request, on commit `4444444`, failed on the infrastructure increase limit: USD 164.27 estimated for 2026-12. This commit has no infrastructure estimate, and a push by an agent that a comment or a review started does not clear the failure. Run the plan on this commit, or have a reviewer approve it.
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral. Infrastructure increase: the rows hold no infrastructure estimate, so the rule did not run.
+Run budget: USD 0.0016 at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral. Infrastructure increase: the rows hold no infrastructure estimate, so the rule did not run.
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 
@@ -12,12 +12,12 @@ Run budget: USD 0.001619725 at list (List-equivalent, not billed) is within the 
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
 <summary>Cap, budget, policy, agents, models, catalog and tokens</summary>
 
-Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.0016 at list (List-equivalent, not billed), USD 4.998 under the cap.
 
 Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`. The verdict checks this budget, never the cap.
 

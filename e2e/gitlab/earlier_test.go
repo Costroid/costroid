@@ -56,7 +56,7 @@ func earlierRunsCounted(t *testing.T, gitlab *instance, user *client) {
 	expect(first, head, withinBudget, "from 3 reports")
 	project.expectMerged(first)
 	head = project.commit("other", "", "Go on with the other change", update("other.txt", "two\n"))
-	expect(second.IID, head, withinBudget, "the P95 limit needs 20 earlier runs of this agent and 3 reached the check", "USD 0.1957645 at list (every basis together) over this month's runs")
+	expect(second.IID, head, withinBudget, "the P95 limit needs 20 earlier runs of this agent and 3 reached the check", "USD 0.20 at list (every basis together) over this month's runs")
 }
 
 // crossingReportsStayListed has three reports at a time on one merge request.

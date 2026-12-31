@@ -256,7 +256,7 @@ func TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun(t *testing.T) {
 	outputShown := docstest.At(t, repositoryRoot, page)
 	t.Chdir(t.TempDir())
 	const (
-		cost   = " cost USD " + demoTotal + " at list (Measured)"
+		cost   = " cost USD " + demoCost + " at list (Measured)"
 		figure = "the recorded run" + cost
 	)
 	note := "costroid: rows.jsonl holds the demo's recorded run: no spend of yours\n"

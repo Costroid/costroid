@@ -1,4 +1,4 @@
-**Over limit, on a fork's own rows: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run cost limit. A fork's rows are the fork's own claim, so the check is neutral.**
+**Over limit, on a fork's own rows: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run cost limit. A fork's rows are the fork's own claim, so the check is neutral.**
 
 This pull request comes from a fork, and the fork's own run wrote these rows. Its check concludes neutral at most, so a rule that fails here warns and does not block a merge.
 
@@ -8,12 +8,12 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
 <summary>Cap, limit, policy, agents, models, catalog and tokens</summary>
 
-Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.0016 at list (List-equivalent, not billed), USD 4.998 under the cap.
 
 Run cost limit: USD 0.001, from `policy.max_run_cost_usd` in `costroid.yml`. The verdict checks this limit, never the cap.
 

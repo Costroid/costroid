@@ -14,6 +14,8 @@ import (
 // compared with one figure only: the figures of one currency and one basis.
 type capCheck struct {
 	amount decimal.Decimal
+	// limits are what the line's amounts are drawn beside.
+	limits limitsBy
 	// grade is the weakest enforcement grade of the figures, empty with none.
 	grade string
 	// compared says one currency and basis matched the budget's, and the
@@ -36,7 +38,7 @@ func (i Input) capCheck() *capCheck {
 	if i.Budget == nil {
 		return nil
 	}
-	check := &capCheck{amount: *i.Budget, grade: weakestGrade(i.Ledger.Figures), partial: i.Ledger.partial()}
+	check := &capCheck{amount: *i.Budget, limits: i.limits(), grade: weakestGrade(i.Ledger.Figures), partial: i.Ledger.partial()}
 	bases := map[string]bool{}
 	for _, figure := range i.Ledger.Figures {
 		if figure.Currency == budgetCurrency {
@@ -151,9 +153,9 @@ func (c *capCheck) held() string {
 // under or over the cap it is, so the difference never stands apart from the
 // basis of the cost it was taken from.
 func (c *capCheck) spent() string {
-	spent := " Cost: " + Money(budgetCurrency, c.cost.String()) + atList([]string{markedBasis(c.partial, budgetCurrency, c.basis)}) + ", "
+	spent := " Cost: " + c.limits.cents(budgetCurrency, c.cost.String()) + atList([]string{markedBasis(c.partial, budgetCurrency, c.basis)}) + ", "
 	if c.overshoot.Sign() == 0 {
-		return spent + Money(budgetCurrency, c.remainder.String()) + " under the cap."
+		return spent + c.limits.cents(budgetCurrency, c.remainder.String()) + " under the cap."
 	}
 	if !c.passed() {
 		return spent + c.over()
@@ -168,7 +170,7 @@ const whetherStopped = "If the cap stopped the agent before its work was done, i
 // over states how far the run went over the cap, in its currency and, when
 // the rows tell, in tokens.
 func (c *capCheck) over() string {
-	over := Money(budgetCurrency, c.overshoot.String())
+	over := c.limits.cents(budgetCurrency, c.overshoot.String())
 	if c.overshootTokens != nil {
 		over += fmt.Sprintf(" and %s tokens", c.overshootTokens)
 	}

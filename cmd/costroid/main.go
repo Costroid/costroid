@@ -528,7 +528,7 @@ const runCurrency = "USD"
 // warnings.
 func summarize(w io.Writer, flags runFlags, catalogVersion string, result run.Result, object string) {
 	report := result.Report
-	summarizeRows(w, flags.out, object, catalogVersion, result)
+	summarizeRows(w, flags.out, object, catalogVersion, result, flags.budget)
 	held := strings.TrimPrefix(result.Enforcement.Note, result.Enforcement.Grade+": ")
 	cli.Say(w, "costroid: cap %s (%s)\n", comment.Money(runCurrency, flags.budget.String()), held)
 	if result.Stopped {
@@ -537,7 +537,7 @@ func summarize(w io.Writer, flags runFlags, catalogVersion string, result run.Re
 		cli.Say(w, "costroid: %s stopped itself at the cap\n", result.Agent)
 	}
 	if over := result.ListTotal.Sub(flags.budget); over.Sign() > 0 {
-		cli.Say(w, "costroid: over the cap by %s\n", comment.Money(runCurrency, over.String()))
+		cli.Say(w, "costroid: over the cap by %s\n", comment.Cents(runCurrency, over.String()))
 	}
 	// The sheet's highest price can take a run to its cap that the model's own
 	// would not. The warning on that price says what to do.
@@ -553,7 +553,8 @@ func summarize(w io.Writer, flags runFlags, catalogVersion string, result run.Re
 
 // summarizeRows names every file the run left beside what it holds: the rows,
 // and object, the result object, unless it is empty because none was written.
-func summarizeRows(w io.Writer, out, object, catalogVersion string, result run.Result) {
+// The cost is drawn beside most, the cap the run had.
+func summarizeRows(w io.Writer, out, object, catalogVersion string, result run.Result, most ...decimal.Decimal) {
 	report := result.Report
 	// A run-grain entry is one model's total for the whole run, so the count is
 	// of models, never of runs.
@@ -569,9 +570,9 @@ func summarizeRows(w io.Writer, out, object, catalogVersion string, result run.R
 	}
 	// A run with no rows measured nothing, so it states no cost.
 	if result.Rows > 0 {
-		cli.Say(w, "costroid: %s at list (%s)\n", comment.Money(runCurrency, result.ListTotal.String()), comment.BasisLabel(string(report.CostBasis), result.UnpricedSearches > 0, result.PricedSearches))
+		cli.Say(w, "costroid: %s at list (%s)\n", comment.Cents(runCurrency, result.ListTotal.String(), most...), comment.BasisLabel(string(report.CostBasis), result.UnpricedSearches > 0, result.PricedSearches))
 	}
-	warnSearches(w, result)
+	warnSearches(w, result, most...)
 	for _, model := range result.FallbackModels {
 		warnFallback(w, catalogVersion, model)
 	}
@@ -579,10 +580,10 @@ func summarizeRows(w io.Writer, out, object, catalogVersion string, result run.R
 
 // warnSearches says how many web searches the run's cost leaves out, because
 // the catalog states no price for them. A warning, so --quiet keeps it.
-func warnSearches(w io.Writer, result run.Result) {
+func warnSearches(w io.Writer, result run.Result, most ...decimal.Decimal) {
 	if result.UnpricedSearches > 0 {
 		fmt.Fprintf(w, "costroid: warning: web searches left out of %s: %d, and the catalog states no price for them, so the run cost more than that\n",
-			comment.Money(runCurrency, result.ListTotal.String()), result.UnpricedSearches)
+			comment.Cents(runCurrency, result.ListTotal.String(), most...), result.UnpricedSearches)
 	}
 }
 

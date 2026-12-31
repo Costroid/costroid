@@ -166,7 +166,7 @@ func approvedTitles(t *testing.T, config string, private *bool) (approved scmtes
 // posts names the amount and the budget in its title, and that title is the
 // one the report gives the same approval when it runs again on the head.
 func TestAnApprovedFailureNamesItsAmountWhereAmountsShow(t *testing.T) {
-	want := "Over budget, approved by " + approver + ": this run cost USD " + realTotal + " at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit " + headCommit[:7] + " and ends with a new push."
+	want := "Over budget, approved by " + approver + ": this run cost USD " + realCost + " at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit " + headCommit[:7] + " and ends with a new push."
 	yes, no := true, false
 	for name, tc := range map[string]struct {
 		config  string
@@ -337,7 +337,7 @@ func TestReviewFlipsCheckWithoutPush(t *testing.T) {
 	if object.HeadSHA != headCommit || object.RowsSHA256 != objectOf(t, failed).RowsSHA256 || object.CheckRunID == nil || *object.CheckRunID != flipped.ID {
 		t.Errorf("the object is not the report's, named by its own check run: %+v", object)
 	}
-	approved := "Over budget, approved by reviewer: this run cost USD " + realTotal + " at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push."
+	approved := "Over budget, approved by reviewer: this run cost USD " + realCost + " at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push."
 	if flipped.Title != approved {
 		t.Errorf("the check's title reads %q", flipped.Title)
 	}
@@ -525,7 +525,7 @@ func TestReportCarriesAnApprovalOfItsHeadAlone(t *testing.T) {
 	repository.Reviews = []map[string]any{review(31, approver, "APPROVED", headCommit, time.Now().Add(-time.Hour))}
 	approved := reportOn(t, repository, headCommit)
 	body := repository.Comments[0].Body
-	sentence := "Over budget, approved by reviewer: this run cost USD " + realTotal + " at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push."
+	sentence := "Over budget, approved by reviewer: this run cost USD " + realCost + " at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push."
 	if approved.Conclusion != policy.Neutral || objectOf(t, approved).Policy.Conclusion != policy.Failure || approved.Title != sentence || !strings.Contains(body, "**"+sentence+"**\n\n`reviewer` approved commit `9f2c6e1`") {
 		t.Fatalf("check %s, comment:\n%s", approved.Conclusion, body)
 	}

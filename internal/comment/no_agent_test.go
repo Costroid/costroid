@@ -259,7 +259,7 @@ func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
 		if title := VerdictSentence(input); title != want {
 			t.Errorf("%s: the title is %q, want %q", name, title, want)
 		}
-		beside := input.Ledger.Infrastructure.openLines(true, false, "", input.unstatedUse())
+		beside := input.Ledger.Infrastructure.openLines(true, false, "", input.unstatedUse(), input.limits())
 		if first := strings.TrimSuffix(c.want, ". ") + ", from "; !strings.Contains(beside[0], first) || !strings.Contains(beside[0], "`. "+c.use) {
 			t.Errorf("%s: beside an agent's figure the comment says %q, want %q and %q", name, beside[0], first, c.use)
 		}
@@ -506,7 +506,7 @@ func TestThePlanLeadsWhereNothingIsLimited(t *testing.T) {
 		input Input
 		opens string
 	}{
-		"nothing limited": {both, "Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check."},
+		"nothing limited": {both, "Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.0016 at list (List-equivalent, not billed). No budget is set, so no rule decides this check."},
 		"past the cap":    {capped, "Over the cap: this run cost "},
 		"no settings":     {unread, "Not decided: "},
 		"a budget":        {hcpBudgetInput(t, "USD", "500", time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)), "Within budget, by the job's own figures: "},

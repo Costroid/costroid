@@ -70,7 +70,7 @@ func TestAPullRequestCountsTheRunItsIssueStarted(t *testing.T) {
 	if code != 0 || len(stub.Comments) != 1 {
 		t.Fatalf("exit %d, %d comments: %s", code, len(stub.Comments), stderr)
 	}
-	if body := stub.Comments[0].Body; !strings.Contains(body, "Across this pull request: USD 0.031850625 at list (List-equivalent, not billed), from 2 reports.") {
+	if body := stub.Comments[0].Body; !strings.Contains(body, "Across this pull request: USD 0.032 at list (List-equivalent, not billed), from 2 reports.") {
 		t.Errorf("the total is not the two runs':\n%s", body)
 	}
 }

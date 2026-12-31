@@ -66,7 +66,7 @@ func printReceiptCost(stated receipts.Receipt, lastUsed string, stdout, stderr i
 			requests += session.Requests
 		}
 		_, _, sessions := receipts.Days(one, nil)
-		table = append(table, fmt.Sprintf("| %s | %d | %d | %s |", model, sessions, requests, receiptAmount(priced)))
+		table = append(table, fmt.Sprintf("| %s | %d | %d | %s |", model, sessions, requests, receiptAmount(priced, comment.Money)))
 	}
 	first, last, sessions := receipts.Days(stated, nil)
 	days := "on " + first
@@ -74,7 +74,7 @@ func printReceiptCost(stated receipts.Receipt, lastUsed string, stdout, stderr i
 		days = "from " + first + " to " + last
 	}
 	texts := []string{
-		wrap(fmt.Sprintf("%s at list prices: %d Claude Code %s on branch %s, %s (UTC).", receiptAmount(all), sessions, plural("session", sessions), stated.Branch, days), terminalWidth),
+		wrap(fmt.Sprintf("%s at list prices: %d Claude Code %s on branch %s, %s (UTC).", receiptAmount(all, inSentence), sessions, plural("session", sessions), stated.Branch, days), terminalWidth),
 		alignedTable(table) + "\n",
 	}
 	if sessions > 1 {
@@ -84,7 +84,7 @@ func printReceiptCost(stated receipts.Receipt, lastUsed string, stdout, stderr i
 		if err != nil {
 			return err
 		}
-		texts = append(texts, wrap(fmt.Sprintf("The session used last cost %s.", receiptAmount(priced)), terminalWidth))
+		texts = append(texts, wrap(fmt.Sprintf("The session used last cost %s.", receiptAmount(priced, inSentence)), terminalWidth))
 	}
 	texts = append(texts,
 		wrap(fmt.Sprintf("The prices are those of catalog %s. A Claude subscription bills its own price in place of this amount.", prices.pinned.Version()), terminalWidth),
@@ -109,7 +109,7 @@ func sayReceiptCost(stated receipts.Receipt, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cli.Say(stderr, "costroid: these requests cost %s at list prices. The comment holds the counts and no amount\n", receiptAmount(priced))
+	cli.Say(stderr, "costroid: these requests cost %s at list prices. The comment holds the counts and no amount\n", receiptAmount(priced, inSentence))
 	prices.warn(stderr, priced)
 	return nil
 }
@@ -124,11 +124,15 @@ func receiptModels(stated receipts.Receipt) []string {
 	return slices.Compact(models)
 }
 
-// receiptAmount is the cost of a receipt's rows, one amount for each currency.
-func receiptAmount(priced receipts.Priced) string {
+// inSentence draws an amount as a sentence states it.
+func inSentence(currency, exact string) string { return comment.Cents(currency, exact) }
+
+// receiptAmount is the cost of a receipt's rows, one amount for each currency,
+// as draw draws it.
+func receiptAmount(priced receipts.Priced, draw func(currency, exact string) string) string {
 	var amounts []string
 	for _, figure := range receipts.Figures(priced) {
-		amounts = append(amounts, comment.Money(figure.Currency, figure.Cost.String()))
+		amounts = append(amounts, draw(figure.Currency, figure.Cost.String()))
 	}
-	return cmp.Or(strings.Join(amounts, " and "), comment.Money(runCurrency, "0"))
+	return cmp.Or(strings.Join(amounts, " and "), draw(runCurrency, "0"))
 }

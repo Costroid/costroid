@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**No budget set: this run cost USD 0.04974 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.05 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -9,7 +9,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.04974 | Measured | a cap of 10 AI credits that gh-aw checks, priced by gh-aw, not by Costroid |
+| USD 0.05 | Measured | a cap of 10 AI credits that gh-aw checks, priced by gh-aw, not by Costroid |
 
 gh-aw stated 7.47 AI credits for this run. Costroid does not convert credits.
 
@@ -27,7 +27,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 </details>
 
 <details>
-<summary>How USD 0.04974 at list (Measured) was computed</summary>
+<summary>How USD 0.05 at list (Measured) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -38,6 +38,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | `0.1.0` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 12 | USD 0.000006 |
 | `0.1.0` | `output` | `anthropic:claude-sonnet-5:global:standard:all:output` | USD 10.00 per million tokens | 693 | USD 0.00693 |
 | `0.1.0` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 64 | No amount: not priced |
+| Total at list (Measured) | | | | | USD 0.04974 |
 
 </details>
 

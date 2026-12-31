@@ -50,7 +50,7 @@ func (p pastSessions) headline() string {
 		return fmt.Sprintf("No amount: the catalog states no price for a model used on this machine %s.", p.days())
 	}
 	of := fmt.Sprintf("%d %s of %s on this machine, %s.", count, plural("session", count), agentsOf(p.agents), p.days())
-	amount := comment.Money(runCurrency, p.whole.cost.String())
+	amount := comment.Cents(runCurrency, p.whole.cost.String())
 	if all, _ := p.covered(); all {
 		return "Covered by your plan, as you say. By the API the same tokens cost " + amount + " at list prices: " + of
 	}
@@ -66,7 +66,7 @@ func (p pastSessions) paid() string {
 	case some:
 		var covered, open []string
 		for _, row := range p.agents {
-			amount := comment.Money(runCurrency, row.cost.String()) + " of " + agentWords(row.agent)
+			amount := comment.Cents(runCurrency, row.cost.String()) + " of " + agentWords(row.agent)
 			if p.asked.plan[row.agent] {
 				covered = append(covered, amount)
 			} else {

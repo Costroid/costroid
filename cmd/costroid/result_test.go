@@ -245,9 +245,9 @@ func TestStepSummaryWithholdsNothingWhereAmountsAreShown(t *testing.T) {
 	_, summaryPath := stepFiles(t)
 	execute(t, "report", "--rows", realRows, "--budget-usd", "5")
 	summary := readFile(t, summaryPath)
-	sentence := "**No budget set: this run cost USD " + realTotal + " at list (List-equivalent, not billed). No rule decides this check.**\n\n"
+	sentence := "**No budget set: this run cost USD " + realCost + " at list (List-equivalent, not billed). No rule decides this check.**\n\n"
 	table := "| Cost | Basis | Enforcement |\n| --- | --- | --- |\n" +
-		"| USD " + realTotal + " | List-equivalent, not billed | client-side estimate, can pass the cap |\n"
+		"| USD " + realCost + " | List-equivalent, not billed | client-side estimate, can pass the cap |\n"
 	if !strings.HasPrefix(summary, sentence) || !strings.Contains(summary, "\n### Costroid\n\n"+table) {
 		t.Errorf("the summary does not open on the sentence, or the table does not follow the reason:\n%s", summary)
 	}

@@ -349,12 +349,12 @@ GitHub counts `neutral` as passing: "Required status checks must have a `success
 One sentence says what is true of the run. It is the check's title, the first line of the comment and of the job summary, and the last line that `costroid policy` and `costroid demo` print. `costroid report --preview` prints it last too, on standard error, so its standard output is the comment alone. It opens with a state, then gives the figure with its currency and basis, the budget, and what was checked or what follows:
 
 ```text
-Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
-Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget.
-Over limit: this run cost USD 0.001619725 at list (List-equivalent, not billed), over 1.5 times the USD 0.0006 at list P95 of this agent's latest 20 runs.
-Over budget, demoted to a warning: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. After 2026-12-12 09:00 UTC this fails the check.
+Within budget, by the job's own figures: this run cost USD 0.0016 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget.
+Over limit: this run cost USD 0.0016 at list (List-equivalent, not billed), over 1.5 times the USD 0.0006 at list P95 of this agent's latest 20 runs.
+Over budget, demoted to a warning: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. After 2026-12-12 09:00 UTC this fails the check.
 No budget set: this run cost USD 0.10 at list (Measured). No rule decides this check.
-Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.0016 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 No figure (agent_error): the agent ended in an error before it reported usage, so the run wrote no rows. No rule ran.
 ```
 
@@ -391,7 +391,7 @@ When several rules ran, the sentence names one: the first, in the order of the t
 
 A rule of the pack's names the sentence after every failing rule of Costroid's: a pack rule that fails comes after a rule of Costroid's that fails and before one the warn-only period holds, and a pack rule that the period holds, then one that warns, come before a rule that cannot pass. The pack's results follow the sentence as a list, each with its rule, what it concluded, its reason and its message.
 
-An amount shows at least two decimal places and every digit, such as `USD 5.00` and `USD 0.001619725`. Where amounts are withheld, the sentence names none and ends "Amounts are withheld here."
+An amount is [written to the cent](bases.md#how-an-amount-is-written), and the verdict compares the exact amounts. Where amounts are withheld, the sentence names none and ends "Amounts are withheld here."
 
 The sentence is at most 255 characters. A longer one is cut in a fixed order: the figures after the first are counted, then what the change adds leaves the sentence on an infrastructure budget, then the last clause goes, then the budget. The state and the first figure are never cut.
 

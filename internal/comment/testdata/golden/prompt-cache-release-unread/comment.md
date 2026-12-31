@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**No budget set: this run cost USD 0.2822 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.28 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -9,7 +9,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.2822 | Measured | no cap held the run |
+| USD 0.28 | Measured | no cap held the run |
 
 Prompt cache, `gpt-5.5-pro`: not figured. No cache was read or written, and this release of Costroid does not carry catalog `0.4.7`, which says whether the model has a prompt cache.
 
@@ -41,7 +41,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.2822 at list (Measured) was computed</summary>
+<summary>How USD 0.28 at list (Measured) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -49,6 +49,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.7` | `input_uncached` | `openai:gpt-5.5-pro:global:standard:to-272000:input_uncached` | USD 30.00 per million tokens | 9000 | USD 0.27 |
 | `0.4.7` | `cache_read` | `anthropic:claude-opus-5-5:global:standard:all:cache_read` | USD 0.20 per million tokens | 1000 | USD 0.0002 |
 | `0.4.7` | `cache_write_5m` | `anthropic:claude-opus-5-5:global:standard:all:cache_write_5m` | USD 5.00 per million tokens | 2000 | USD 0.01 |
+| Total at list (Measured) | | | | | USD 0.2822 |
 
 </details>
 

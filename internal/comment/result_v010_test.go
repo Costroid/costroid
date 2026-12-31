@@ -458,7 +458,7 @@ func TestWithheldBlockCarriesNoEstimateAmount(t *testing.T) {
 	if err := resultSchemaErrors(compileSchemaFile(t, resultV010SchemaPath), copied); err != nil {
 		t.Errorf("the withheld copy breaks result/v0.10: %v", err)
 	}
-	for _, amount := range []string{"25.488", "1000"} {
+	for _, amount := range []string{"25.4", "1000"} {
 		if strings.Contains(body, amount) {
 			t.Errorf("the withheld comment states %s", amount)
 		}

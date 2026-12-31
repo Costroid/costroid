@@ -30,7 +30,7 @@ func TestTheRevertedLine(t *testing.T) {
 		"one in part":                {[]Reverted{reverted(1482, true, "USD 3.1")}, "Reverts #1482, whose recorded agent runs cost at least USD 3.10 at list prices."},
 		"one in two currencies":      {[]Reverted{reverted(1482, false, "EUR 1", "USD 3.1")}, "Reverts #1482, whose recorded agent runs cost EUR 1.00 and USD 3.10 at list prices."},
 		"three":                      {[]Reverted{reverted(1482, false, "USD 3.1"), reverted(1479, true, "USD 0.42"), reverted(1455, false, "USD 1")}, "Reverts #1482 (USD 3.10), #1479 (at least USD 0.42) and #1455 (USD 1.00), the cost of their recorded agent runs at list prices."},
-		"three too long for a line":  {[]Reverted{reverted(1482, true, "USD "+long), reverted(1479, true, "USD "+long), reverted(1455, true, "USD "+long)}, "Reverts 3 pull requests whose recorded agent runs cost at least USD 39.312825375 together at list prices."},
+		"three too long for a line":  {[]Reverted{reverted(1482, true, "USD "+long), reverted(1479, true, "USD "+long), reverted(1455, true, "USD "+long)}, "Reverts 3 pull requests whose recorded agent runs cost at least USD 39.31 together at list prices."},
 		"four in several currencies": {[]Reverted{reverted(4, false, "USD 1"), reverted(3, false, "EUR 2"), reverted(2, false, "EUR 0.5", "USD 1"), reverted(1, false, "GBP 1")}, "Reverts 4 pull requests whose recorded agent runs cost EUR 2.50, GBP 1.00 and USD 2.00 together at list prices."},
 	} {
 		if got := (Input{Reverted: c.pulls}).revertedLine(true); got != c.want {

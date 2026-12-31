@@ -1,10 +1,10 @@
 # Title
 
-Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
+Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.0016 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 
 # Summary
 
-**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.**
+**Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.0016 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -14,12 +14,12 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
-<summary>1 way to pay less, by USD 32.234375 a month at list price</summary>
+<summary>1 way to pay less, by USD 32.23 a month at list price</summary>
 
-`shop/Data1B2C3D4E` (construct `Shop/Data`) would cost USD 32.234375 a month less at list price with `Properties.VolumeType` set to `gp3`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)).
+`shop/Data1B2C3D4E` (construct `Shop/Data`) would cost USD 32.23 a month less at list price with `Properties.VolumeType` set to `gp3`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)).
 
 </details>
 
@@ -39,7 +39,7 @@ The agent figure and these infrastructure figures are not added together.
 <details>
 <summary>Cap, policy, agents, models and catalog</summary>
 
-Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.0016 at list (List-equivalent, not billed), USD 4.998 under the cap.
 
 No policy ran on this change.
 
@@ -50,7 +50,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -61,6 +61,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 

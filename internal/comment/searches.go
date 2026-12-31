@@ -107,7 +107,7 @@ const searchesUnread = "The budgets of this check do not count them."
 // catalog cannot price gets no total. It is empty when no figure leaves one
 // out. Withheld, it names no count: a count times the public price is an
 // amount.
-func (l Ledger) searchesParagraph(shown bool) string {
+func (l Ledger) searchesParagraph(shown bool, limits limitsBy) string {
 	var sentences []string
 	for _, figure := range l.Figures {
 		if !figure.SearchesLeft.ran() {
@@ -116,7 +116,7 @@ func (l Ledger) searchesParagraph(shown bool) string {
 		if !shown {
 			return "The figures leave out web searches that no row prices. " + searchesUnread
 		}
-		sentences = append(sentences, figure.SearchesLeft.leftOut(figure))
+		sentences = append(sentences, figure.SearchesLeft.leftOut(figure, limits))
 	}
 	if len(sentences) == 0 {
 		return ""
@@ -124,8 +124,8 @@ func (l Ledger) searchesParagraph(shown bool) string {
 	return strings.Join(sentences, " ") + " " + searchesUnread
 }
 
-func (s Searches) leftOut(figure Figure) string {
-	cost := Money(figure.Currency, figure.Cost.String())
+func (s Searches) leftOut(figure Figure, limits limitsBy) string {
+	cost := limits.cents(figure.Currency, figure.Cost.String())
 	none, costs, them := "no row prices them", "they cost ", "them"
 	if s.one() {
 		none, costs, them = "no row prices it", "it costs ", "it"
@@ -135,17 +135,17 @@ func (s Searches) leftOut(figure Figure) string {
 		return head + ", and the catalog states no price for " + them + ", so the run cost more than that."
 	}
 	return fmt.Sprintf("%s: %s. At list %s, so the run comes to %s with %s.",
-		head, none, costs+Money(figure.Currency, s.Cost.String()), Money(figure.Currency, figure.Cost.Add(s.Cost).String()), them)
+		head, none, costs+limits.cents(figure.Currency, s.Cost.String()), limits.cents(figure.Currency, figure.Cost.Add(s.Cost).String()), them)
 }
 
 // searchedLine says what part of the figures web searches are, a sentence for
 // each figure that holds one.
-func (l Ledger) searchedLine() string {
+func (l Ledger) searchedLine(limits limitsBy) string {
 	var sentences []string
 	for _, figure := range l.Figures {
 		if figure.Searched.ran() {
 			sentences = append(sentences, fmt.Sprintf("%s %s of %s%s.", figure.Searched.counted("web search is", "web searches are"),
-				Money(figure.Currency, figure.Searched.Cost.String()), Money(figure.Currency, figure.Cost.String()), atList([]string{figure.basis()})))
+				limits.cents(figure.Currency, figure.Searched.Cost.String()), limits.cents(figure.Currency, figure.Cost.String()), atList([]string{figure.basis()})))
 		}
 	}
 	return strings.Join(sentences, " ")
@@ -274,6 +274,10 @@ func costLimit(result policy.Result) (decimal.Decimal, bool) {
 		if of, ok := parsed(result.P95USD, result.LimitFactor); ok {
 			return of[0].Mul(of[1]), true
 		}
+	case policy.RuleInfrastructureBudget, policy.RuleInfrastructureIncrease:
+		if of, ok := parsed(result.LimitAmount); ok {
+			return of[0], true
+		}
 	}
 	return decimal.Decimal{}, false
 }
@@ -286,5 +290,5 @@ func tookOver(whose string) string {
 
 // tookOverAt is tookOver with their number and what they cost.
 func (s Searches) tookOverAt(whose string) string {
-	return fmt.Sprintf("%s's %s, which cost %s at list, took it over.", capital(whose), s.counted("web search", "web searches"), Money(budgetCurrency, s.Cost.String()))
+	return fmt.Sprintf("%s's %s, which cost %s at list, took it over.", capital(whose), s.counted("web search", "web searches"), Cents(budgetCurrency, s.Cost.String()))
 }

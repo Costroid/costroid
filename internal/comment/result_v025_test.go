@@ -163,7 +163,7 @@ func TestTheCommentNamesTheConstruct(t *testing.T) {
 		"stack-offer-withheld":    named + " is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would end that cost.",
 		"stack-acts-construct":    "This change ends Extended Support on " + named + ", which the opportunity",
 		"stack-named-construct":   "`shop/OrdersA9B65338` (construct `Shop/?b?Orders?/Resource`) is named by the opportunity",
-		"stack-cheaper-construct": "`shop/Data1B2C3D4E` (construct `Shop/Data`) would cost USD 32.234375 a month less at list price with `Properties.VolumeType` set to `gp3`.",
+		"stack-cheaper-construct": "`shop/Data1B2C3D4E` (construct `Shop/Data`) would cost USD 32.23 a month less at list price with `Properties.VolumeType` set to `gp3`.",
 
 		"opportunity-offer-on-a-default":          "Setting `engine_version` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). The figure takes a default for a value the plan does not state. Standard support for `15` ends on 2028-02-29.",
 		"opportunity-offer-on-a-default-withheld": "Setting `engine_version` to `15` would end that cost. Standard support for `15` ends on 2028-02-29.",

@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**No budget set: this run cost USD 0.00153317 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.0015 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -9,7 +9,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.00153317 | Measured | the wrapper stops the process at the cap |
+| USD 0.0015 | Measured | the wrapper stops the process at the cap |
 
 OpenCode stated USD 0.00153317 for this run by its own prices, which Costroid never adds to its own figures.
 
@@ -27,7 +27,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 </details>
 
 <details>
-<summary>How USD 0.00153317 at list (Measured) was computed</summary>
+<summary>How USD 0.0015 at list (Measured) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | `0.3.0` | `cache_read` | `anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read` | USD 0.01 per million tokens | 10532 | USD 0.00010532 |
 | `0.3.0` | `cache_write_5m` | `anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m` | USD 0.125 per million tokens | 10806 | USD 0.00135075 |
 | `0.3.0` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 153 | USD 0.0000765 |
+| Total at list (Measured) | | | | | USD 0.00153317 |
 
 </details>
 

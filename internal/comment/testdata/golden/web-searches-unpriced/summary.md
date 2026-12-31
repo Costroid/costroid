@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.0517 at list (List-equivalent, not billed, web searches left out). No rule decides this check.**
+**No budget set: this run cost USD 0.052 at list (List-equivalent, not billed, web searches left out). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -6,14 +6,14 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0517 | List-equivalent, not billed, web searches left out | the wrapper stops the process at the cap |
+| USD 0.052 | List-equivalent, not billed, web searches left out | the wrapper stops the process at the cap |
 
-1 web search is left out of USD 0.0517, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count them.
+1 web search is left out of USD 0.052, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count them.
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>
 
-Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 0.0517 at list (List-equivalent, not billed, web searches left out), USD 4.9483 under the cap.
+Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 0.052 at list (List-equivalent, not billed, web searches left out), USD 4.95 under the cap.
 
 No policy ran on this change.
 

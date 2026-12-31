@@ -31,7 +31,9 @@ const (
 	// 4450 × 0.20 + 272 × 0.50, per million tokens. Claude Code's own
 	// total_cost_usd in the recording is the same figure.
 	recordedTotal = "0.001619725"
-	recordedRows  = 19
+	// statedTotal is it as a sentence states it.
+	statedTotal  = "0.0016"
+	recordedRows = 19
 
 	fixtures = "../internal/adapter/claudecode/testdata/2.1.316/subagent"
 	session  = "00000000-0000-4000-8000-000000000002"
@@ -299,7 +301,7 @@ func runAgent(t *testing.T, job *workspace) {
 	if !strings.Contains(stdout, `"type":"result"`) {
 		t.Error("the agent's stream did not pass through")
 	}
-	if want := "USD " + recordedTotal + " at list"; !strings.Contains(stderr, want) {
+	if want := "USD " + statedTotal + " at list"; !strings.Contains(stderr, want) {
 		t.Errorf("costroid run: want %q in:\n%s", want, stderr)
 	}
 	attributes, err := os.ReadFile(job.attributes)

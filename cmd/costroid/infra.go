@@ -1032,7 +1032,7 @@ func monthMoves(before, after, apart decimal.Decimal, unpriced bool) (moves, res
 		if amount.Sign() < 0 {
 			amount = decimal.Decimal{}.Sub(amount)
 		}
-		return comment.Money("USD", amount.String())
+		return comment.Cents("USD", amount.String())
 	}
 	const oneSided = ", is of parts with a price on one side of the change only"
 	stood := size(before) + " before it"
@@ -1527,7 +1527,7 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		apart, unpriced := unknownMoves(r)
 		moves, rest := monthMoves(before, after, apart, unpriced)
 		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s: %s, from price bundle %s.%s\n",
-			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, moves, r.BundleID, rest)
+			comment.Cents("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, moves, r.BundleID, rest)
 	}
 	sayFromBill(stdout, r)
 	sayNoCharge(stdout, r)

@@ -108,10 +108,10 @@ func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 	const rds = "The instance class and the storage stay as they are ([page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html))."
 	const graviton = "The class has the same vCPUs and memory, and AWS says that the move needs no change of code ([page](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/))."
 	orders := "`module.db.aws_db_instance.orders` pays for Extended Support. PostgreSQL `15` would cost USD 297.60 a month less at list price. It is an upgrade to plan and test, and standard support for `15` ends on 2028-02-29. " + rds
-	pages := "`aws_elasticache_serverless_cache.pages` would cost USD 131.688 a month less at list price with `engine` set to `valkey`. The limits of the cache stay as they are ([page](https://aws.amazon.com/elasticache/faqs/)). Check first: the client works with Valkey. The figure rests on assumed usage."
+	pages := "`aws_elasticache_serverless_cache.pages` would cost USD 131.69 a month less at list price with `engine` set to `valkey`. The limits of the cache stay as they are ([page](https://aws.amazon.com/elasticache/faqs/)). Check first: the client works with Valkey. The figure rests on assumed usage."
 	want := map[string][]string{
 		"cheaper-settings": {orders, pages,
-			"2 of `aws_ebs_volume.data` would together cost USD 32.234375 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html))."},
+			"2 of `aws_ebs_volume.data` would together cost USD 32.23 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html))."},
 		"cheaper-settings-new": {
 			"`module.db.aws_db_instance.orders` would cost USD 297.60 a month less at list price with `engine_version` set to `15`. Standard support for `15` ends on 2028-02-29. " + rds + " Check first: the application and any parameter group fit the newer version. The figure takes a default for a value the plan does not state."},
 		"cheaper-settings-more": {orders,
@@ -119,7 +119,7 @@ func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 			pages + " The machine block counts 4 more like these."},
 		"cheaper-settings-class": {
 			"`aws_db_instance.stock` would cost USD 29.76 a month less at list price with `instance_class` set to `db.t4g.medium`. " + graviton + " The database is down while AWS changes its class, in its next maintenance window unless the change is applied immediately.",
-			"`aws_rds_cluster_instance.shop` would cost USD 27.528 a month less at list price with `instance_class` set to `db.r6g.large`. " + graviton},
+			"`aws_rds_cluster_instance.shop` would cost USD 27.53 a month less at list price with `instance_class` set to `db.r6g.large`. " + graviton},
 		"cheaper-settings-made": {
 			"The instances made from `aws_launch_template.web` would together cost USD 12.40 a month less at list price with `instance_type` set to `m5.large`. The newer type has the same vCPUs and at least the memory ([page](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)). Check first: the image needs the NVMe and ENA drivers.",
 			"The instances made from 2 of `aws_launch_template.pool` would together cost USD 9.50 a month less at list price with `instance_type` set to `i3.xlarge`. The newer type has the same vCPUs and memory, and more local storage ([page](https://aws.amazon.com/ec2/previous-generation/)). Check first: the image needs the NVMe and ENA drivers."},

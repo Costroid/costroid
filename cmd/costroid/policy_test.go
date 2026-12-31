@@ -85,7 +85,7 @@ func lastLine(printed string) string {
 // a second rule that could not run, and with no rule set. The lines above it
 // are the ones the sentence leaves unsaid.
 func TestPolicyEndsOnTheVerdictSentence(t *testing.T) {
-	figure := "this run cost USD " + realTotal + " at list (List-equivalent, not billed)"
+	figure := "this run cost USD " + realCost + " at list (List-equivalent, not billed)"
 	for name, tc := range map[string]struct{ config, sentence, above string }{
 		"over the budget": {overBudget, "Over budget, warn-only: " + figure + ", over the USD 0.001 run budget. After the warn-only period this fails the check.",
 			"Warn-only: for 7 days from the commit that adds the workflow to the base branch, a rule that fails warns, and no such commit is read here. Add enforce: true under policy in costroid.yml to enforce now.\n"},
@@ -164,12 +164,12 @@ func TestPolicyExitsOneOnFailure(t *testing.T) {
 	config := writeBaseConfig(t, overBudget)
 	code, stdout, stderr := execute(t, "policy", "--rows", realRows, "--config", config,
 		"--workflow-added", "2026-10-01T00:00:00Z", "--at", "2026-11-06T00:00:00Z")
-	if want := "Over budget: this run cost USD " + realTotal + " at list (List-equivalent, not billed), over the USD 0.001 run budget.\n"; code != exitRejected || stdout != want {
+	if want := "Over budget: this run cost USD " + realCost + " at list (List-equivalent, not billed), over the USD 0.001 run budget.\n"; code != exitRejected || stdout != want {
 		t.Fatalf("exit %d:\n%s%s", code, stdout, stderr)
 	}
 	code, stdout, _ = execute(t, "policy", "--rows", realRows, "--config", config,
 		"--workflow-added", "2026-11-05T00:00:00Z", "--at", "2026-11-06T00:00:00Z")
-	if code != 0 || !strings.HasPrefix(stdout, "Warn-only until 2026-11-12 00:00 UTC") || !strings.HasSuffix(stdout, "\nOver budget, warn-only: this run cost USD "+realTotal+" at list (List-equivalent, not billed), over the USD 0.001 run budget. After 2026-11-12 00:00 UTC this fails the check.\n") {
+	if code != 0 || !strings.HasPrefix(stdout, "Warn-only until 2026-11-12 00:00 UTC") || !strings.HasSuffix(stdout, "\nOver budget, warn-only: this run cost USD "+realCost+" at list (List-equivalent, not billed), over the USD 0.001 run budget. After 2026-11-12 00:00 UTC this fails the check.\n") {
 		t.Fatalf("exit %d:\n%s", code, stdout)
 	}
 }

@@ -25,7 +25,7 @@ const (
 	twoSubAccounts  = focusHeader + "EUR,2026-12-01T00:00:00Z,2027-01-01T00:00:00Z,25.488,aws_instance.web,Amazon EC2,example-account-a\n" + "EUR,2026-12-01T00:00:00Z,2027-01-01T00:00:00Z,9.52,aws_ebs_volume.data,Amazon EBS,example-account-b\n"
 	twoPeriods      = focusHeader + "EUR,2026-12-01T00:00:00Z,2027-01-01T00:00:00Z,25.488,aws_instance.web,Amazon EC2,example-account-a\n" + "EUR,2027-01-01T00:00:00Z,2027-02-01T00:00:00Z,25.488,aws_instance.web,Amazon EC2,example-account-a\n"
 	estimateSource  = "infrastructure"
-	estimatedLineEU = "Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`."
+	estimatedLineEU = "Infrastructure, estimated: EUR 25.49 for 2026-12, from `infrastructure`."
 )
 
 // estimateLines are the rows costroid ingest-run writes for a FOCUS cost file.
@@ -83,7 +83,7 @@ func TestInfrastructureFiguresStandByCurrency(t *testing.T) {
 			t.Errorf("the comment states %q %d times:\n%s", want, strings.Count(body, want), body)
 		}
 	}
-	for _, sum := range []string{"1025.488", "1004.998380275", "30.486380275"} {
+	for _, sum := range []string{"1025.4", "1004.9", "1005.00", "30.4"} {
 		if strings.Contains(body, sum) {
 			t.Errorf("the comment adds figures into %s", sum)
 		}
@@ -105,7 +105,7 @@ func TestEveryProjectInTheFileIsCounted(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"Infrastructure, estimated: EUR 35.008 for 2026-12, from `infrastructure`.",
+		"Infrastructure, estimated: EUR 35.01 for 2026-12, from `infrastructure`.",
 		"| `aws_instance.web` | `Amazon EC2` | 2026-12 | EUR 25.488 |",
 		"| `aws_ebs_volume.data` | `Amazon EBS` | 2026-12 | EUR 9.52 |",
 	} {
@@ -147,7 +147,7 @@ func TestCommentWithoutInfrastructureRowsIsUnchanged(t *testing.T) {
 	if compared < 50 {
 		t.Errorf("compared %d goldens, fewer than the 50 the states held before the section", compared)
 	}
-	if ledger := realLedger(t); len(ledger.Infrastructure.Figures) != 0 || ledger.Infrastructure.view(true, true, true, false) != nil {
+	if ledger := realLedger(t); len(ledger.Infrastructure.Figures) != 0 || ledger.Infrastructure.view(true, true, true, false, nil) != nil {
 		t.Error("the agent's rows read as infrastructure")
 	}
 }
@@ -159,7 +159,7 @@ func TestWithheldTheSectionNamesNoAmount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(body, "Infrastructure, estimated, in EUR for 2026-12, from `infrastructure`.") || strings.Contains(body, "25.488") || strings.Contains(body, "1000") {
+	if !strings.Contains(body, "Infrastructure, estimated, in EUR for 2026-12, from `infrastructure`.") || strings.Contains(body, "25.4") || strings.Contains(body, "1000") {
 		t.Errorf("the withheld section reads:\n%s", readable(body))
 	}
 }
@@ -523,10 +523,10 @@ func TestAPartWithNoPriceLeavesTheChangeUnknown(t *testing.T) {
 		"another part moves beside the last": {"50", "10; cost before the change of resources with no price after it 40; changed parts with no price 1", "the change adds USD 10.00 a month, to USD 60.00 for ", "Before the change the estimate was USD 90.00 a month. The rest of the difference, USD 40.00 a month, is of parts with a price on one side of the change only, so what the change does to their cost is not known."},
 	} {
 		figure := readStated(t, statedRow("aws_instance.db", "60", c.prior, c.change)).Figures[0]
-		if line := figure.line(true); !strings.Contains(line, ": "+c.line) {
+		if line := figure.line(true, nil); !strings.Contains(line, ": "+c.line) {
 			t.Errorf("%s: the line reads %q", name, line)
 		}
-		if stated := figure.statedLine(true); !strings.HasPrefix(stated, c.before+" ") {
+		if stated := figure.statedLine(true, nil); !strings.HasPrefix(stated, c.before+" ") {
 			t.Errorf("%s: the figures' paragraph reads %q", name, stated)
 		}
 	}
@@ -553,7 +553,7 @@ func TestTheResourcesTheChangeMovesMostComeFirst(t *testing.T) {
 	if len(read.Rows) != maxInfrastructureRows || read.RowsOmitted != 104-maxInfrastructureRows {
 		t.Fatalf("the table holds %d rows and leaves out %d", len(read.Rows), read.RowsOmitted)
 	}
-	table := read.view(true, true, true, false).Rows
+	table := read.view(true, true, true, false, nil).Rows
 	for n, want := range []infrastructureRowView{
 		{Resource: "`aws_instance.gone`", Amount: "USD 0.00", Change: "-USD 300.00"},
 		{Resource: "`aws_db_instance.grown`", Amount: "USD 90.00", Change: "+USD 50.00"},
@@ -567,7 +567,7 @@ func TestTheResourcesTheChangeMovesMostComeFirst(t *testing.T) {
 		}
 	}
 	want := "Infrastructure, estimated: the change takes USD 237.50 a month off, to USD 802.50 for 2026-12, from `infrastructure`."
-	if open := read.openLines(true, false, "", unstatedUse{}); len(open) != 1 || open[0] != want {
+	if open := read.openLines(true, false, "", unstatedUse{}, nil); len(open) != 1 || open[0] != want {
 		t.Errorf("the open lines read %q, want %q", open, want)
 	}
 }
@@ -589,7 +589,7 @@ func TestARowOfASKULeftTakesNoLineOfTheTable(t *testing.T) {
 	if len(read.Rows) != 2 || read.RowsOmitted != 0 {
 		t.Fatalf("the table holds %d rows and leaves out %d", len(read.Rows), read.RowsOmitted)
 	}
-	for n, row := range read.view(true, true, true, false).Rows {
+	for n, row := range read.view(true, true, true, false, nil).Rows {
 		want := []string{"`aws_instance.app` USD 60.00 -USD 15.00", "`aws_ebs_volume.old` USD 0.00 -USD 9.00"}[n]
 		if got := fmt.Sprintf("%s %s %s", row.Resource, row.Amount, row.Change); got != want {
 			t.Errorf("row %d reads %s, want %s", n+1, got, want)
@@ -605,7 +605,7 @@ func TestTheTableNamesThePartOfEachRow(t *testing.T) {
 		return strings.Replace(statedRow("aws_instance.db", "60", "", ""), `"ServiceName"`, `"SkuMeter":"`+meter+`","ServiceName"`, 1)
 	}
 	read := readStated(t, part("compute"), part("image volume io2 iops"), part(focusfile.NotStated), part("a|b"), part("provisioned iops, no longer used"), part("a|b, no longer used"), part(", no longer used"))
-	view := read.view(true, true, true, false)
+	view := read.view(true, true, true, false, nil)
 	if !view.ShowParts || len(view.Rows) != 7 {
 		t.Fatalf("the table holds %d rows and a column for the part: %v", len(view.Rows), view.ShowParts)
 	}
@@ -614,7 +614,7 @@ func TestTheTableNamesThePartOfEachRow(t *testing.T) {
 			t.Errorf("row %d names the part %s, want %s", n+1, got, want)
 		}
 	}
-	if view := readStated(t, part(focusfile.NotStated), statedRow("aws_instance.db", "1", "", "")).view(true, true, true, false); view.ShowParts {
+	if view := readStated(t, part(focusfile.NotStated), statedRow("aws_instance.db", "1", "", "")).view(true, true, true, false, nil); view.ShowParts {
 		t.Error("a table whose rows name no part has a column for it")
 	}
 }
@@ -633,7 +633,7 @@ func TestRowsThatStateNoChangeKeepTheirOrder(t *testing.T) {
 			t.Errorf("row %d is %s, want %s", n, row.Resource, want)
 		}
 	}
-	if view := read.view(true, true, true, false); view.ShowChanges || len(view.Rows) != maxInfrastructureRows {
+	if view := read.view(true, true, true, false, nil); view.ShowChanges || len(view.Rows) != maxInfrastructureRows {
 		t.Errorf("the table holds %d rows and a column for the change: %v", len(view.Rows), view.ShowChanges)
 	}
 }
@@ -647,11 +647,11 @@ func TestAFigureInTheOpenIsNotSaidTwice(t *testing.T) {
 		rows = append(rows, strings.ReplaceAll(row, `"infrastructure"`, fmt.Sprintf(`"estimator-%d"`, n)))
 	}
 	read := readStated(t, rows...)
-	open := read.openLines(true, false, "", unstatedUse{})
+	open := read.openLines(true, false, "", unstatedUse{}, nil)
 	if len(open) != 4 || open[3] != "1 more infrastructure figure is in the section below." {
 		t.Fatalf("the open lines read %q", open)
 	}
-	section := strings.Join(read.view(true, true, true, false).Lines, "\n")
+	section := strings.Join(read.view(true, true, true, false, nil).Lines, "\n")
 	for _, want := range []string{
 		"The USD figure for 2026-12, from `estimator-0`: Before the change the estimate was USD 0.50 a month. Rows by quality: complete 1.",
 		"Infrastructure, estimated: the change adds USD 0.50 a month, to USD 1.00 for 2026-12, from `estimator-3`.\nBefore the change the estimate was USD 0.50 a month. Rows by quality: complete 1.",
@@ -663,10 +663,10 @@ func TestAFigureInTheOpenIsNotSaidTwice(t *testing.T) {
 	if strings.Count(section, "the change adds") != 1 {
 		t.Errorf("the section says again what stands in the open:\n%s", section)
 	}
-	if lines := read.openLines(false, false, "", unstatedUse{}); lines != nil {
+	if lines := read.openLines(false, false, "", unstatedUse{}, nil); lines != nil {
 		t.Errorf("a comment that withholds amounts opens %q", lines)
 	}
-	if withheld := read.view(false, true, true, false).Lines; len(withheld) != 8 || !strings.HasPrefix(withheld[0], "Infrastructure, estimated, in USD for 2026-12, from `estimator-0`.") {
+	if withheld := read.view(false, true, true, false, nil).Lines; len(withheld) != 8 || !strings.HasPrefix(withheld[0], "Infrastructure, estimated, in USD for 2026-12, from `estimator-0`.") {
 		t.Errorf("the withheld section reads %q", withheld)
 	}
 }

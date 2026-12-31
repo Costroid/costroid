@@ -8,7 +8,7 @@ Newest release: [`__RELEASE_TAG__`](https://github.com/Costroid/costroid/release
 
 Each pull request gets one check, `costroid`, and one comment. The comment's first line states what the run cost and on what basis. For a recorded run of Claude Code 2.1.316 under `claude-code-action` on 2026-11-07, it reads:
 
-> Within budget, by the job's own figures: this run cost USD 0.0391529 at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+> Within budget, by the job's own figures: this run cost USD 0.039 at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
 
 A neutral check is grey and blocks no merge. It is never green, because the agent's own job wrote the figures. [The glossary](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/docs/glossary.md) explains the comment's words.
 

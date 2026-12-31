@@ -301,7 +301,7 @@ func (r *BlockCIRun) Repeats(before *BlockCIRun) bool {
 func (i Input) WithLastEstimate(last *LastEstimate, started bool) Input {
 	i.LastEstimate = last
 	switch {
-	case !started || last == nil || last.Held || last.Judged || last.figure(true) == "" || !vcs.IsCommit(last.Commit):
+	case !started || last == nil || last.Held || last.Judged || last.figure(true, nil) == "" || !vcs.IsCommit(last.Commit):
 		return i
 	case i.refused() || i.recorded() != nil || i.Verdict == nil || i.Verdict.WarnOnly.Active:
 		return i
@@ -433,7 +433,7 @@ func (i Input) earlierCommitFailure() string {
 		nouns = append(nouns, "the "+ruleNoun(rule, i.request()))
 	}
 	text := i.checkLink("The last infrastructure estimate", i.earlier.Failed) + " of this " + i.request() + ", on commit `" + i.earlier.FailedCommit[:shortCommitLength] + "`, failed on " + listed(nouns, 0) +
-		i.LastEstimate.figure(i.Amounts == AmountsShown) + ". " + capital(noEstimate) + ", and a push by an agent that a comment or a review started does not clear the failure."
+		i.LastEstimate.figure(i.Amounts == AmountsShown, i.limits()) + ". " + capital(noEstimate) + ", and a push by an agent that a comment or a review started does not clear the failure."
 	if !i.approved() {
 		text += " Run the plan on this commit, or have a reviewer approve it."
 	}
@@ -452,7 +452,7 @@ func (i Input) earlierEstimates(shown bool) []string {
 			continue
 		}
 		period, _ := estimate.period()
-		figure := ": " + Money(estimate.Currency, estimate.ListCost)
+		figure := ": " + i.limits().cents(estimate.Currency, estimate.ListCost)
 		if !shown {
 			figure = ", in " + estimate.Currency
 		}
@@ -504,7 +504,7 @@ func (i Input) lastEstimate(shown bool) string {
 	case i.EstimateNote != nil && (i.EstimateNote.Reason == focusfile.ReasonNoProject || i.EstimateNote.Reason == focusfile.ReasonUnchanged):
 		return ""
 	}
-	figure := last.figure(shown)
+	figure := last.figure(shown, i.limits())
 	if figure == "" {
 		return ""
 	}
@@ -522,14 +522,14 @@ func (i Input) lastEstimate(shown bool) string {
 
 // figure is the estimate's first figure and how many more there are, after the
 // words that name it. It is empty when it has none.
-func (l LastEstimate) figure(shown bool) string {
+func (l LastEstimate) figure(shown bool, limits limitsBy) string {
 	at := slices.IndexFunc(l.Estimates, func(estimate BlockEstimate) bool { return estimate.Reason == "" })
 	if at < 0 {
 		return ""
 	}
 	estimate := l.Estimates[at]
 	period, _ := estimate.period()
-	figure := ": " + Money(estimate.Currency, estimate.ListCost) + " estimated"
+	figure := ": " + limits.cents(estimate.Currency, estimate.ListCost) + " estimated"
 	if !shown {
 		figure = ", estimated in " + estimate.Currency
 	}

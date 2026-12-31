@@ -89,7 +89,7 @@ aws_nat_gateway.main  data processed                                            
 aws_nat_gateway.main  internet egress                                             left out
 aws_nat_gateway.main  other data transfer                                         left out
 
-USD 135.102 a month for 2026-12 (744 hours): the change adds USD 135.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
+USD 135.10 a month for 2026-12 (744 hours): the change adds USD 135.10 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
 QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, or the change takes it out, so a stated default stands in.
 4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json writes a usage file with a line for each.
@@ -116,7 +116,7 @@ The same `costroid infra estimate` then prices 500 GB through the gateway:
 
 ```text
 aws_nat_gateway.main  data processed       500 GB        USD 0.052    USD 26.00   defaulted_attribute
-USD 161.102 a month for 2026-12 (744 hours): the change adds USD 161.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
+USD 161.10 a month for 2026-12 (744 hours): the change adds USD 161.10 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 ```
 
 Where both places hold a file, the one in the directory you run the command from is read. Standard error names the file, and so does the comment on a pull request.
@@ -245,7 +245,7 @@ Plan against the state of what already runs, and the plan holds both sides. The 
 Nobody knows what the change does to a part that has a price on one side of it only, such as a server that moves to a type the price list does not hold. Neither line reads such a part as money added or saved. Both say what the change does to the rest, and where nothing else moves they say that it is not known:
 
 ```text
-USD 309.124 a month for 2026-12 (744 hours): what the change does to the USD 383.524 before it is not known, from price bundle 379f0e4c3e4e71a7. The difference, USD 74.40, is of parts with a price on one side of the change only.
+USD 309.12 a month for 2026-12 (744 hours): what the change does to the USD 383.52 before it is not known, from price bundle 379f0e4c3e4e71a7. The difference, USD 74.40, is of parts with a price on one side of the change only.
 ```
 
 Where a change leaves nothing in the plan with a price, the estimate has no row. The comment then says [what stood before the change](policy.md#nothing-has-a-price-after-the-change), and names the resources.
@@ -380,10 +380,10 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.568 to the USD 121.272 before it, from price bundle 379f0e4c3e4e71a7.
+USD 360.84 a month for 2026-12 (744 hours): the change adds USD 239.57 to the USD 121.27 before it, from price bundle 379f0e4c3e4e71a7.
 ```
 
-The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
+The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.57 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
 
 A resource is called by its type and its symbolic name in the file, and [the usage file](usage-file.md) takes the same name. A template with no symbolic names gives the type and the resource's own name, such as `Microsoft.Web/serverfarms/shop-plan`.
 
@@ -452,7 +452,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 379f0e4c3e4e71a7.
+USD 83.36 a month for 2026-12 (744 hours): the change adds USD 83.36 to the USD 0.00 before it, from price bundle 379f0e4c3e4e71a7.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -547,7 +547,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours): the change adds USD 83.364 to the USD 0.00 before it, from price bundle 379f0e4c3e4e71a7.
+USD 83.36 a month for 2026-12 (744 hours): the change adds USD 83.36 to the USD 0.00 before it, from price bundle 379f0e4c3e4e71a7.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
@@ -931,7 +931,7 @@ The comment never restates a figure to another period. A file that holds two mon
 Above the agent's table stands one line for each currency, basis, source and period, at most three. When the rows state the cost before the change, the line opens with what the change adds or takes off, or [says that it is not known](#what-a-change-adds). It also counts the resources and parts that are left out of the figure.
 
 ```markdown
-Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
+Infrastructure, estimated: EUR 25.49 for 2026-12, from `infrastructure`.
 
 Infrastructure, estimated: USD 1000.00 for 2026-12, from `infrastructure`.
 ```
@@ -2433,7 +2433,7 @@ Not decided, because another estimate is missing: an infrastructure estimate tak
 When a pull request adds or changes a resource that has a cheaper setting, the comment names the setting, what it would cost less and what stays the same. These lines stand in a fold whose label counts them and states the largest, such as `3 ways to pay less, the first by USD 297.60 a month at list price`:
 
 ```markdown
-2 of `aws_ebs_volume.data` would together cost USD 32.234375 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)).
+2 of `aws_ebs_volume.data` would together cost USD 32.23 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)).
 ```
 
 It needs no token, no bill and no Costroid Platform. The step that runs `costroid infra estimate --out` prices the planned resource a second time from the same bundle, with those settings changed, and leaves the difference in the note beside the rows, `costroid-rows.opportunities.json`. The figure is an estimate at list price for one month. It is in no total, and it is never a saving made. The check's verdict never reads it.

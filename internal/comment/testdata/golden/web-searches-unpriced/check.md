@@ -1,10 +1,10 @@
 # Title
 
-No budget set: this run cost USD 0.0517 at list (List-equivalent, not billed, web searches left out). No rule decides this check.
+No budget set: this run cost USD 0.052 at list (List-equivalent, not billed, web searches left out). No rule decides this check.
 
 # Summary
 
-**No budget set: this run cost USD 0.0517 at list (List-equivalent, not billed, web searches left out). No rule decides this check.**
+**No budget set: this run cost USD 0.052 at list (List-equivalent, not billed, web searches left out). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -12,14 +12,14 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0517 | List-equivalent, not billed, web searches left out | the wrapper stops the process at the cap |
+| USD 0.052 | List-equivalent, not billed, web searches left out | the wrapper stops the process at the cap |
 
-1 web search is left out of USD 0.0517, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count them.
+1 web search is left out of USD 0.052, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count them.
 
 <details>
 <summary>Cap, policy, agents, models and catalog</summary>
 
-Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 0.0517 at list (List-equivalent, not billed, web searches left out), USD 4.9483 under the cap.
+Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 0.052 at list (List-equivalent, not billed, web searches left out), USD 4.95 under the cap.
 
 No policy ran on this change.
 
@@ -30,11 +30,12 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 </details>
 
 <details>
-<summary>How USD 0.0517 at list (List-equivalent, not billed, web searches left out) was computed</summary>
+<summary>How USD 0.052 at list (List-equivalent, not billed, web searches left out) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `anthropic:claude-opus-5-5:global:standard:all:output` | USD 0.0517 per million tokens | 1000000 | USD 0.0517 |
+| Total at list (List-equivalent, not billed, web searches left out) | | | | | USD 0.0517 |
 
 </details>
 

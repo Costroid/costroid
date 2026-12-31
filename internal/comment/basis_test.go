@@ -123,7 +123,8 @@ var pricedRow = regexp.MustCompile(`\| ` + amountForm + ` per (?:(?:million|[0-9
 // unbasedAmounts lists every amount in text a person reads that states no
 // basis: in a sentence or a fold's label, none of basisForms beside it, and
 // in a table's row, no cell that names its basis and no unit price it was
-// computed from. Code spans and fenced blocks are left out: they are data,
+// computed from. The last row of a figure's arithmetic names it after its
+// label. Code spans and fenced blocks are left out: they are data,
 // not sentences.
 func unbasedAmounts(text string) []string {
 	whole, _ := basisNames()
@@ -131,7 +132,7 @@ func unbasedAmounts(text string) []string {
 	for _, basis := range basisOrder {
 		words = append(words, regexp.QuoteMeta(capital(basisWords[basis])))
 	}
-	basisCell := regexp.MustCompile(`\| (?:` + whole + `|` + strings.Join(words, "|") + `) \|`)
+	basisCell := regexp.MustCompile(`\| (?:` + whole + `|` + strings.Join(words, "|") + `|Total at list \((?:` + whole + `)\)) \|`)
 	forms := basisForms()
 	var unbased []string
 	fenced := false

@@ -123,7 +123,7 @@ costroid report --preview --rows rows.jsonl
 ```text
 costroid: rows.jsonl holds the demo's recorded run: no spend of yours
 Warn-only: for 7 days from the commit that adds the workflow to the base branch, a rule that fails warns, and no such commit is read here. Add enforce: true under policy in costroid.yml to enforce now.
-Over budget, warn-only: the recorded run cost USD 0.0391529 at list (Measured), over the USD 0.01 run budget. After the warn-only period this fails the check.
+Over budget, warn-only: the recorded run cost USD 0.039 at list (Measured), over the USD 0.01 run budget. After the warn-only period this fails the check.
 ```
 
 The first line is on standard error, and `--quiet` drops it. At a terminal each sentence is wrapped at 80 columns and stands a blank line from the next. `report --preview` prints the comment a pull request would get, with the same verdict sentence, and says under it that the figures are the demo's recorded run's. The result object in its machine block says so too: it states `rows_origin` `"recording"`, as [`docs/agents.md`](agents.md) describes.

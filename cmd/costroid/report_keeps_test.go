@@ -497,7 +497,7 @@ func TestTheTotalOutlastsAForcePush(t *testing.T) {
 		if code != 0 || len(stub.Comments) != 1 || stub.Checks[1].Conclusion != policy.Failure {
 			t.Fatalf("exit %d, %d checks: %s", code, len(stub.Checks), stderr)
 		}
-		if body := stub.Comments[0].Body; !strings.Contains(body, "Across this pull request: USD 0.003619725 at list (List-equivalent, not billed), from 2 reports") || strings.Contains(body, "force push") {
+		if body := stub.Comments[0].Body; !strings.Contains(body, "Across this pull request: USD 0.0036 at list (List-equivalent, not billed), from 2 reports") || strings.Contains(body, "force push") {
 			t.Errorf("the comment says\n%s", body)
 		}
 	})

@@ -49,8 +49,8 @@ func TestASubscriptionLoginSaysSoBesideItsFigure(t *testing.T) {
 		name, dir, figure string
 		marked            bool
 	}{
-		{"claude_code_oauth_token", "action-subscription", "USD 0.0302309", true},
-		{"an API key", "action-session", "USD 0.0391529", false},
+		{"claude_code_oauth_token", "action-subscription", "USD 0.03", true},
+		{"an API key", "action-session", "USD 0.039", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -595,7 +595,7 @@ func TestTheApproveButtonNamesTheAmountWhereTheCommentDoes(t *testing.T) {
 			if checks[0].Title != want.Title || checks[0].Summary != want.Summary {
 				t.Errorf("the button titles the check\n%s\nand costroid approve, under the same setting\n%s\nsummary:\n%s", checks[0].Title, want.Title, checks[0].Summary)
 			}
-			amount := "this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget."
+			amount := "this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget."
 			shown := tc.amounts == comment.AmountsShown
 			if strings.Contains(checks[0].Title, amount) != shown || strings.HasSuffix(checks[0].Title, " Amounts are withheld here.") == shown {
 				t.Errorf("amounts shown is %t, and the title reads\n%s", shown, checks[0].Title)

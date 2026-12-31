@@ -17,7 +17,7 @@ const (
 	earlierCommit = "4d9f1e2a63b57c80d2e4f6a8102c3d4e5f6a7b8c"
 	// lifetimeLine is the rows' own USD 0.001619725 and the earlier check
 	// run's synthetic USD 0.002, added up.
-	lifetimeLine = "Across this pull request: USD 0.003619725 at list (List-equivalent, not billed), from 2 reports, which may include a repeated report."
+	lifetimeLine = "Across this pull request: USD 0.0036 at list (List-equivalent, not billed), from 2 reports, which may include a repeated report."
 )
 
 // pullWithAnEarlierRun gives pull request 7 an earlier commit whose check run
@@ -65,7 +65,7 @@ func TestLifetimeWithheld(t *testing.T) {
 				t.Fatalf("exit %d, %d comments: %s", code, len(stub.Comments), stderr)
 			}
 			body := stub.Comments[0].Body
-			for _, held := range []string{"Across this pull request", "0.003619725", "USD 0.002"} {
+			for _, held := range []string{"Across this pull request", "0.0036", "USD 0.002"} {
 				if strings.Contains(body, held) {
 					t.Errorf("%q is out in the open:\n%s", held, body)
 				}

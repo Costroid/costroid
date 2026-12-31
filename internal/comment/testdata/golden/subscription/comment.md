@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**No budget set: this run cost USD 0.0302309 at list (List-equivalent, not billed). No rule decides this check.**
+**No budget set: this run cost USD 0.03 at list (List-equivalent, not billed). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -9,7 +9,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0302309, subscription | List-equivalent, not billed | no cap held the run |
+| USD 0.03, subscription | List-equivalent, not billed | no cap held the run |
 
 This run signed in on a subscription: list-equivalent, no provider report to reconcile.
 
@@ -27,7 +27,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 </details>
 
 <details>
-<summary>How USD 0.0302309 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.03 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -38,6 +38,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | `0.3.0` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 18 | USD 0.000009 |
 | `0.3.0` | `output` | `anthropic:claude-sonnet-5-5:global:standard:all:output` | USD 10.00 per million tokens | 184 | USD 0.00184 |
 | `0.3.0` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 28899 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.0302309 |
 
 </details>
 

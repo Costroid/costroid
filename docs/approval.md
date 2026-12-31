@@ -48,7 +48,7 @@ approval:
 When a review counts and the newest `costroid` check on the head concludes `failure`, `costroid approve` posts the check again on the same commit. The new check concludes `neutral`. Its title names the approver and the commit, in the sentence the report gives the same approval:
 
 ```text
-Over budget, approved by octocat: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
+Over budget, approved by octocat: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push.
 ```
 
 The title names the amount where the report's comment shows amounts. Where the comment withholds them, the title names none and ends "Amounts are withheld here." `costroid approve` decides it as the report does, from `comment.show_cost` at the head of the base branch and the repository's visibility. [`docs/configuration.md`](configuration.md) has the setting.

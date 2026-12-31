@@ -367,12 +367,12 @@ func plainText(text string) string {
 func alignedTable(lines []string) string {
 	var rows [][]string
 	for _, line := range lines {
-		cells := strings.Split(strings.Trim(line, "| "), " | ")
+		cells := strings.Split(strings.TrimSuffix(strings.TrimPrefix(line, "|"), "|"), "|")
 		if strings.Trim(strings.Join(cells, ""), "-: ") == "" {
 			continue
 		}
 		for column, cell := range cells {
-			cells[column] = plainText(cell)
+			cells[column] = plainText(strings.TrimSpace(cell))
 		}
 		rows = append(rows, cells)
 	}

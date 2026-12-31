@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**Not decided: the infrastructure budget could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).**
+**Not decided: the infrastructure budget could not be checked. This run cost USD 0.0016 at list (List-equivalent, not billed).**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -13,7 +13,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
 <summary>Infrastructure figures</summary>
@@ -31,7 +31,7 @@ The agent figure and these infrastructure figures are not added together.
 <details>
 <summary>Cap, policy, agents, models and catalog</summary>
 
-Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.0016 at list (List-equivalent, not billed), USD 4.998 under the cap.
 
 A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
@@ -42,7 +42,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 </details>
 
 <details>
-<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+<summary>How USD 0.0016 at list (List-equivalent, not billed) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -53,6 +53,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
 | `0.4.9` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+| Total at list (List-equivalent, not billed) | | | | | USD 0.001619725 |
 
 </details>
 

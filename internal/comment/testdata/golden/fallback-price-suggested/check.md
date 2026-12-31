@@ -36,6 +36,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:fallback:output` | USD 180.00 per million tokens | 1000000 | USD 180.00 |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | USD 0.10 per million tokens | 1000000 | USD 0.10 |
+| Total at list (Measured) | | | | | USD 180.10 |
 
 </details>
 

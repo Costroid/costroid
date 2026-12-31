@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.2822 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.28 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -6,7 +6,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.2822 | Measured | no cap held the run |
+| USD 0.28 | Measured | no cap held the run |
 
 Prompt cache, `gpt-5.5-pro`: not figured. No cache was read or written, and this release of Costroid does not carry catalog `0.4.7`, which says whether the model has a prompt cache.
 

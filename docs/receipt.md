@@ -100,7 +100,7 @@ costroid receipt --last
 It prices one session, the one of Claude Code or Codex used last, on any branch. In a git repository it looks at the sessions that ran in any of its worktrees. Elsewhere it looks at those that ran in the current directory or under it. A session that began in a directory above and came here later is one of them. Of a forked Claude Code session, the cost starts where the fork began: what came before is the first session's.
 
 ```text
-USD 0.029324 at list prices: the last Codex session in this directory.
+USD 0.029 at list prices: the last Codex session in this directory.
 
 Session 00000000-0000-4000-8000-000000000001 began 2026-11-07 13:28 UTC and was
 last used 2026-11-07 13:28 UTC.
@@ -173,7 +173,7 @@ A recorded run read the last editor on a public repository, with a token that ho
 The comment, the check run's summary and the job summary carry the same line right under the verdict, above the run's figures:
 
 ```text
-Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.
+Developer-machine sessions, unchecked: USD 11.46 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.
 ```
 
 Every figure, login, day and link in that line is an example.

@@ -121,13 +121,14 @@ func (i Input) projectTable(shown bool) *projectTable {
 	}
 	table := &projectTable{}
 	var rest []projectRow
+	limits := i.limits()
 	for n, lines := range linesOf(figures) {
 		figure := figures[n]
 		of := figure.apartFrom(figures)
 		line := func(project string, sum projectSum) projectRow {
-			amount := Money(figure.Currency, sum.cost.String()) + of
+			amount := limits.cents(figure.Currency, sum.cost.String()) + of
 			if sum.change != nil {
-				amount, table.ShowChanges = signedMoney(figure.Currency, *sum.change)+", to "+amount, true
+				amount, table.ShowChanges = limits.signed(figure.Currency, *sum.change)+", to "+amount, true
 			}
 			return projectRow{Project: project, Amount: amount, Basis: capital(basisWords[figure.Basis])}
 		}

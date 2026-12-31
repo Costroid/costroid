@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**No budget set: this run cost USD 0.0391529 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.039 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -9,7 +9,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0391529 | Measured | no cap held the run |
+| USD 0.039 | Measured | no cap held the run |
 
 Prompt cache, `claude-opus-5-5`: hit rate 82.8%, cost efficiency 74.4% at list prices (Measured, catalog `0.4.9`).
 
@@ -39,7 +39,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 </details>
 
 <details>
-<summary>How USD 0.0391529 at list (Measured) was computed</summary>
+<summary>How USD 0.039 at list (Measured) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -50,6 +50,7 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 | `0.4.9` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 17 | USD 0.0000085 |
 | `0.4.9` | `output` | `anthropic:claude-opus-5-5:global:standard:all:output` | USD 20.00 per million tokens | 173 | USD 0.00346 |
 | `0.4.9` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 28767 | No amount: not priced |
+| Total at list (Measured) | | | | | USD 0.0391529 |
 
 </details>
 

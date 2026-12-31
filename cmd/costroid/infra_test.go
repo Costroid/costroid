@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/focus"
@@ -48,11 +49,11 @@ func TestTheTablesTotalSaysWhatTheChangeMoves(t *testing.T) {
 		unpriced             bool
 		moves, rest          string
 	}{
-		{"712.296", "788.48", "0", false, "the change adds USD 76.184 to the USD 712.296 before it", ""},
-		{"788.48", "712.296", "0", false, "the change takes USD 76.184 off the USD 788.48 before it", ""},
+		{"712.296", "788.48", "0", false, "the change adds USD 76.18 to the USD 712.30 before it", ""},
+		{"788.48", "712.296", "0", false, "the change takes USD 76.18 off the USD 788.48 before it", ""},
 		{"712.296", "712.296", "0", false, "the change does not move the month", ""},
 		// It adds a part with no price, and nothing else.
-		{"712.296", "712.296", "0", true, "what the change does to the USD 712.296 before it is not known", ""},
+		{"712.296", "712.296", "0", true, "what the change does to the USD 712.30 before it is not known", ""},
 		// A machine of 74.40 moves to a type with no price.
 		{"278.68", "204.28", "-74.40", true, "what the change does to the USD 278.68 before it is not known", difference},
 		// The same beside a new disk of 10.00, and beside one of 30.00 that goes.
@@ -105,8 +106,8 @@ func runningPlan(t *testing.T, name, moved string) string {
 func TestWhatLosesItsPriceIsNoSaving(t *testing.T) {
 	bundle := estimatetest.Bundle(t)
 	for name, c := range map[string]struct{ plan, before, lost string }{
-		"a server's hours":      {runningPlan(t, "typical", "aws_instance.web"), "383.524", "74.40"},
-		"all of a server group": {runningPlan(t, "asg-typical", "aws_launch_template.web"), "572.0484375", "223.20"},
+		"a server's hours":      {runningPlan(t, "typical", "aws_instance.web"), "383.52", "74.40"},
+		"all of a server group": {runningPlan(t, "asg-typical", "aws_launch_template.web"), "572.05", "223.20"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			at := []string{"infra", "estimate", "--plan", c.plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z"}
@@ -152,7 +153,7 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 		"aws_ebs_volume.data   io2 iops             4000 IOPS-Months  USD 0.065   USD 260.00  complete\n",
 		"aws_eip.nat           address in use       744 Hours         USD 0.006   USD 4.464   complete\n",
 		"aws_instance.web      public ipv4 address                                            left out\n",
-		"USD 383.524 a month for 2026-12 (744 hours): the change adds USD 383.524 to the USD 0.00 before it, from price bundle ",
+		"USD 383.52 a month for 2026-12 (744 hours): the change adds USD 383.52 to the USD 0.00 before it, from price bundle ",
 		"6 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
@@ -289,10 +290,10 @@ func TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint(t *testing.T) {
 	}
 
 	sum := addUp(t, texts[0])
-	if !strings.Contains(texts[0], "\nUSD "+sum.String()+" a month for ") {
+	if !strings.Contains(texts[0], "\n"+comment.Cents("USD", sum.String())+" a month for ") {
 		t.Errorf("the page's lines add up to USD %s", sum)
 	}
-	if sum = sum.Add(addUp(t, added)); !strings.HasPrefix(total, "USD "+sum.String()+" a month for ") {
+	if sum = sum.Add(addUp(t, added)); !strings.HasPrefix(total, comment.Cents("USD", sum.String())+" a month for ") {
 		t.Errorf("with the usage file, the page's lines add up to USD %s", sum)
 	}
 }
@@ -404,7 +405,7 @@ func TestTheInfrastructureBudgetHoldsARunWithNoAgentRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ rows, budget, want string }{
-		{"rows.jsonl", "300", "an estimate of USD 383.524 for 2026-12, over the USD 300.00 infrastructure budget"},
+		{"rows.jsonl", "300", "an estimate of USD 383.52 for 2026-12, over the USD 300.00 infrastructure budget"},
 		{"rows.jsonl", "400", "\nInfrastructure budget: every estimate is within the USD 400.00 budget, by the job's own figures, so this rule stays neutral.\n"},
 		{"empty.jsonl", "300", "\nInfrastructure budget: the rows hold no infrastructure estimate, so the rule did not run.\n"},
 	} {

@@ -89,7 +89,7 @@ func TestEveryCommandThatReadsRowsReadsStandardInputForADash(t *testing.T) {
 		holdTheClock(t)
 		dir := besideADashFile(t, rows)
 		code, stdout, stderr := execute(t, "report", "--preview", "--rows", filepath.Join(dir, "rows.jsonl"))
-		if code != 0 || !strings.Contains(stdout, "USD "+realTotal) {
+		if code != 0 || !strings.Contains(stdout, "USD "+realCost) {
 			t.Fatalf("on the file: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 		}
 		piped, pipedOut, pipedErr := executeWith(t, rows, "report", "--preview", "--rows", "-")
@@ -108,7 +108,7 @@ func TestEveryCommandThatReadsRowsReadsStandardInputForADash(t *testing.T) {
 			t.Fatalf("on standard input: exit %d, %d checks: %s", code, len(stub.Checks), stderr)
 		}
 		file, piped := stub.Checks[0], stub.Checks[1]
-		if !strings.Contains(file.Title, "USD "+realTotal) || piped.Title != file.Title || piped.Conclusion != file.Conclusion || piped.Summary != file.Summary {
+		if !strings.Contains(file.Title, "USD "+realCost) || piped.Title != file.Title || piped.Conclusion != file.Conclusion || piped.Summary != file.Summary {
 			t.Errorf("standard input posts %q, %s; the file posts %q, %s", piped.Title, piped.Conclusion, file.Title, file.Conclusion)
 		}
 	})
@@ -123,7 +123,7 @@ func TestEveryCommandThatReadsRowsReadsStandardInputForADash(t *testing.T) {
 			t.Fatalf("on standard input: exit %d, %d checks: %s", code, len(stub.Checks), stderr)
 		}
 		file, piped := stub.Checks[0], stub.Checks[1]
-		if !strings.Contains(file.Title, "USD "+realTotal) || piped.Title != file.Title || piped.Conclusion != file.Conclusion || piped.Summary != file.Summary {
+		if !strings.Contains(file.Title, "USD "+realCost) || piped.Title != file.Title || piped.Conclusion != file.Conclusion || piped.Summary != file.Summary {
 			t.Errorf("standard input posts %q, %s; the file posts %q, %s", piped.Title, piped.Conclusion, file.Title, file.Conclusion)
 		}
 	})

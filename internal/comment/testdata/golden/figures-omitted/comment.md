@@ -14,7 +14,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | XAC 0.10 | Measured | the wrapper stops the process at the cap |
 | XAD 0.10 | Measured | the wrapper stops the process at the cap |
 | XAE 0.10 | Measured | the wrapper stops the process at the cap |
-| XAF 0.10 | Measured | the wrapper stops the process at the cap |
+| XAF 0.1 | Measured | the wrapper stops the process at the cap |
 | XAG 0.10 | Measured | the wrapper stops the process at the cap |
 | XAH 0.10 | Measured | the wrapper stops the process at the cap |
 | XAI 0.10 | Measured | the wrapper stops the process at the cap |
@@ -51,6 +51,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAA 0.10 per million tokens | 1000000 | XAA 0.10 |
+| Total at list (Measured) | | | | | XAA 0.10 |
 
 </details>
 
@@ -60,6 +61,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAB 0.10 per million tokens | 1000000 | XAB 0.10 |
+| Total at list (Measured) | | | | | XAB 0.10 |
 
 </details>
 
@@ -69,6 +71,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAC 0.10 per million tokens | 1000000 | XAC 0.10 |
+| Total at list (Measured) | | | | | XAC 0.10 |
 
 </details>
 
@@ -78,6 +81,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAD 0.10 per million tokens | 1000000 | XAD 0.10 |
+| Total at list (Measured) | | | | | XAD 0.10 |
 
 </details>
 
@@ -87,15 +91,17 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAE 0.10 per million tokens | 1000000 | XAE 0.10 |
+| Total at list (Measured) | | | | | XAE 0.10 |
 
 </details>
 
 <details>
-<summary>How XAF 0.10 at list (Measured) was computed</summary>
+<summary>How XAF 0.1 at list (Measured) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
-| `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAF 0.10 per million tokens | 1000000 | XAF 0.10 |
+| `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAF 0.1 per million tokens | 1000000 | XAF 0.1 |
+| Total at list (Measured) | | | | | XAF 0.1 |
 
 </details>
 
@@ -105,6 +111,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAG 0.10 per million tokens | 1000000 | XAG 0.10 |
+| Total at list (Measured) | | | | | XAG 0.10 |
 
 </details>
 
@@ -114,6 +121,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAH 0.10 per million tokens | 1000000 | XAH 0.10 |
+| Total at list (Measured) | | | | | XAH 0.10 |
 
 </details>
 
@@ -123,6 +131,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAI 0.10 per million tokens | 1000000 | XAI 0.10 |
+| Total at list (Measured) | | | | | XAI 0.10 |
 
 </details>
 
@@ -132,6 +141,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAJ 0.10 per million tokens | 1000000 | XAJ 0.10 |
+| Total at list (Measured) | | | | | XAJ 0.10 |
 
 </details>
 
@@ -141,6 +151,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAK 0.10 per million tokens | 1000000 | XAK 0.10 |
+| Total at list (Measured) | | | | | XAK 0.10 |
 
 </details>
 
@@ -150,6 +161,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAL 0.10 per million tokens | 1000000 | XAL 0.10 |
+| Total at list (Measured) | | | | | XAL 0.10 |
 
 </details>
 
@@ -159,6 +171,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAM 0.10 per million tokens | 1000000 | XAM 0.10 |
+| Total at list (Measured) | | | | | XAM 0.10 |
 
 </details>
 
@@ -168,6 +181,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAN 0.10 per million tokens | 1000000 | XAN 0.10 |
+| Total at list (Measured) | | | | | XAN 0.10 |
 
 </details>
 
@@ -177,6 +191,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAO 0.10 per million tokens | 1000000 | XAO 0.10 |
+| Total at list (Measured) | | | | | XAO 0.10 |
 
 </details>
 
@@ -186,6 +201,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAP 0.10 per million tokens | 1000000 | XAP 0.10 |
+| Total at list (Measured) | | | | | XAP 0.10 |
 
 </details>
 
@@ -195,6 +211,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAQ 0.10 per million tokens | 1000000 | XAQ 0.10 |
+| Total at list (Measured) | | | | | XAQ 0.10 |
 
 </details>
 
@@ -204,6 +221,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAR 0.10 per million tokens | 1000000 | XAR 0.10 |
+| Total at list (Measured) | | | | | XAR 0.10 |
 
 </details>
 
@@ -213,6 +231,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAS 0.10 per million tokens | 1000000 | XAS 0.10 |
+| Total at list (Measured) | | | | | XAS 0.10 |
 
 </details>
 
@@ -222,6 +241,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | XAT 0.10 per million tokens | 1000000 | XAT 0.10 |
+| Total at list (Measured) | | | | | XAT 0.10 |
 
 </details>
 

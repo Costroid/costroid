@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.04974 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.05 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -6,7 +6,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.04974 | Measured | a cap of 10 AI credits that gh-aw checks, priced by gh-aw, not by Costroid |
+| USD 0.05 | Measured | a cap of 10 AI credits that gh-aw checks, priced by gh-aw, not by Costroid |
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>

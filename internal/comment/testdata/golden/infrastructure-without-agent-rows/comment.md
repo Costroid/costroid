@@ -3,7 +3,7 @@
 
 ### Costroid
 
-Infrastructure, estimated: EUR 35.008 for 2026-12, from `infrastructure`.
+Infrastructure, estimated: EUR 35.01 for 2026-12, from `infrastructure`.
 
 <details>
 <summary>Infrastructure figures</summary>

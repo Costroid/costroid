@@ -1,14 +1,14 @@
 # Title
 
-Over budget: this run cost USD 0.0817 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.
+Over budget: this run cost USD 0.082 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.
 
 # Summary
 
-**Over budget: this run cost USD 0.0817 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.**
+**Over budget: this run cost USD 0.082 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
-Pull request budget: USD 0.1017 at list (Measured) over this pull request's runs is over the USD 0.08 budget. This run's web searches took it over.
+Pull request budget: USD 0.10 at list (Measured) over this pull request's runs is over the USD 0.08 budget. This run's web searches took it over.
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 
@@ -16,9 +16,9 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0817 | Measured | the wrapper stops the process at the cap |
+| USD 0.082 | Measured | the wrapper stops the process at the cap |
 
-Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.0817 at list (Measured), USD 0.0217 and 1000000 tokens over the cap. This run's web searches took it over. If the cap stopped the agent before its work was done, its job log says so.
+Cap: USD 0.06 (the wrapper stops the process at the cap). Cost: USD 0.082 at list (Measured), USD 0.022 and 1000000 tokens over the cap. This run's web searches took it over. If the cap stopped the agent before its work was done, its job log says so.
 
 <details>
 <summary>1 way to pay less</summary>
@@ -34,7 +34,7 @@ Run budget: USD 0.06, from `policy.run_budget_usd` in `costroid.yml`. The verdic
 
 A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-3 web searches are USD 0.03 of USD 0.0817 at list (Measured).
+3 web searches are USD 0.03 of USD 0.082 at list (Measured).
 
 Agents: `claude-code`. Models: `claude-opus-5-5`. 2 rows, catalog `0.1.0`, prices read 2026-11-01.
 
@@ -43,12 +43,13 @@ Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 o
 </details>
 
 <details>
-<summary>How USD 0.0817 at list (Measured) was computed</summary>
+<summary>How USD 0.082 at list (Measured) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `anthropic:claude-opus-5-5:global:standard:all:output` | USD 0.0517 per million tokens | 1000000 | USD 0.0517 |
 | `0.1.0` | `web_search` | `anthropic:fee:web-search` | USD 10.00 per 1000 searches | 3 searches | USD 0.03 |
+| Total at list (Measured) | | | | | USD 0.0817 |
 
 </details>
 

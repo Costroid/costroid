@@ -10,7 +10,7 @@ comment:
 The suggestion says what the change saves:
 
 ```markdown
-`type` set to `gp3`, `iops` to `3600` and `throughput` to `250` costs USD 16.1171875 a month less at list price. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)). The volume can stay in use. On an instance type of a previous generation AWS can need the instance stopped or the volume detached.
+`type` set to `gp3`, `iops` to `3600` and `throughput` to `250` costs USD 16.12 a month less at list price. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)). The volume can stay in use. On an instance type of a previous generation AWS can need the instance stopped or the volume detached.
 ```
 
 Under it stand the lines as they would read, in the form of `terraform fmt` where the file is in it already:

@@ -137,7 +137,7 @@ func TestTheBicepFigureOfTheDocsIsWhatTheCommandPrints(t *testing.T) {
 	if code != 0 || !strings.HasPrefix(stdout, texts[0]+"\n") {
 		t.Errorf("exit %d: the page shows\n%s\nand the command prints\n%s%s", code, texts[0], stdout, stderr)
 	}
-	if want := "The change adds USD 239.568 a month here"; !strings.Contains(readFile(t, filepath.Join(repositoryRoot, "docs", "infrastructure.md")), want) {
+	if want := "The change adds USD 239.57 a month here"; !strings.Contains(readFile(t, filepath.Join(repositoryRoot, "docs", "infrastructure.md")), want) {
 		t.Errorf("the page does not say %q", want)
 	}
 }

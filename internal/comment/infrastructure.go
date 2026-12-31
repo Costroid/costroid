@@ -486,7 +486,7 @@ const (
 // alone has a check run. agent is false where the workflow runs none, so there
 // is no agent's figure to keep these apart from, and projects is true of a
 // report of several.
-func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastructureView {
+func (i Infrastructure) view(shown, checkRuns, agent, projects bool, limits limitsBy) *infrastructureView {
 	if len(i.Figures) == 0 {
 		return nil
 	}
@@ -497,13 +497,13 @@ func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastruc
 	currencies := map[string]bool{}
 	for n, figure := range i.Figures {
 		currencies[figure.Currency] = true
-		stated := figure.statedLine(shown)
+		stated := figure.statedLine(shown, limits)
 		if !open(n) {
 			stated = strings.TrimSpace(stated + " " + figure.Stated.assumedImageSentence())
 		}
 		switch {
 		case !open(n):
-			section.Lines = append(section.Lines, figure.line(shown))
+			section.Lines = append(section.Lines, figure.line(shown, limits))
 		case stated != "" && len(i.Figures) > 1:
 			stated = fmt.Sprintf("The %s figure for %s, from %s: %s", figure.Currency, figure.Period, figure.Source.Code(), stated)
 		}
@@ -576,7 +576,7 @@ const maxOpenInfrastructure = 3
 // it is said here. sentence is that verdict sentence, and what it says of the
 // change under a limit is not said twice. use is what the note says of the use
 // left out.
-func (i Infrastructure) openLines(shown, titled bool, sentence string, use unstatedUse) []string {
+func (i Infrastructure) openLines(shown, titled bool, sentence string, use unstatedUse, limits limitsBy) []string {
 	switch {
 	case !shown:
 		return nil
@@ -589,10 +589,10 @@ func (i Infrastructure) openLines(shown, titled bool, sentence string, use unsta
 	}
 	var lines []string
 	for _, figure := range i.Figures[:min(len(i.Figures), maxOpenInfrastructure)] {
-		line := figure.line(true)
+		line := figure.line(true, limits)
 		if len(i.Figures) == 1 {
-			if change := figure.change(); change != "" && strings.Contains(sentence, change) {
-				line = strings.Replace(line, figure.lead(), "", 1)
+			if change := figure.change(limits); change != "" && strings.Contains(sentence, change) {
+				line = strings.Replace(line, figure.lead(limits), "", 1)
 			}
 			if of := figure.use(use); of != "" {
 				line += " " + of
@@ -615,11 +615,11 @@ func (i Infrastructure) openLines(shown, titled bool, sentence string, use unsta
 // line names the figure's basis, what the change moves in it, its amount, period
 // and source, what it holds when that is not every resource, and the currency in
 // place of the amounts when amounts are withheld.
-func (f InfrastructureFigure) line(shown bool) string {
+func (f InfrastructureFigure) line(shown bool, limits limitsBy) string {
 	if !shown {
 		return fmt.Sprintf("Infrastructure, %s, in %s for %s%s, from %s.", basisWords[f.Basis], f.Currency, f.Period, aside(f.Stated.Covers), f.Source.Code())
 	}
-	return fmt.Sprintf("Infrastructure, %s: %s%s for %s%s, from %s.", basisWords[f.Basis], f.lead(), Money(f.Currency, f.Cost.String()), f.Period, aside(f.Stated.Covers), f.Source.Code())
+	return fmt.Sprintf("Infrastructure, %s: %s%s for %s%s, from %s.", basisWords[f.Basis], f.lead(limits), limits.cents(f.Currency, f.Cost.String()), f.Period, aside(f.Stated.Covers), f.Source.Code())
 }
 
 // Covered says of which resources an estimate is that does not hold them all,
@@ -654,16 +654,16 @@ const notKnown = "what the change does to the month is not known"
 
 // change says what the change does to the cost of a month, after the words "the
 // change", or notKnown. It is empty when the rows do not say.
-func (f InfrastructureFigure) change() string {
+func (f InfrastructureFigure) change(limits limitsBy) string {
 	if f.Stated.Prior == nil || f.Stated.Change == nil {
 		return ""
 	}
 	change := *f.Stated.Change
 	switch change.Sign() {
 	case 1:
-		return "adds " + Money(f.Currency, change.String()) + " a month"
+		return "adds " + limits.cents(f.Currency, change.String()) + " a month"
 	case -1:
-		return "takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off"
+		return "takes " + limits.cents(f.Currency, unsigned(change).String()) + " a month off"
 	}
 	if f.Stated.unknown() {
 		return notKnown
@@ -673,8 +673,8 @@ func (f InfrastructureFigure) change() string {
 
 // lead is change before the amount of the month, because what a pull request
 // costs is what its reviewer asks first. It is empty when the rows do not say.
-func (f InfrastructureFigure) lead() string {
-	switch change := f.change(); {
+func (f InfrastructureFigure) lead(limits limitsBy) string {
+	switch change := f.change(limits); {
 	case change == "":
 		return ""
 	case change == notKnown:
@@ -692,7 +692,7 @@ func (f InfrastructureFigure) lead() string {
 // nothing that the use is left out.
 func (f InfrastructureFigure) use(use unstatedUse) string {
 	switch {
-	case f.change() == "":
+	case f.Stated.Prior == nil || f.Stated.Change == nil:
 		return ""
 	case use.prices != nil:
 		return capital(use.prices.Said()) + "."
@@ -756,33 +756,28 @@ func (s StatedNotes) assumedImageSentence() string {
 	return "The plan does not hold the image that ran before, so a change of operating system is not in this figure."
 }
 
-// signedMoney draws what a change moves, with its sign before the currency.
+// signedMoney draws what a change moves with every digit, its sign before the
+// currency.
 func signedMoney(currency string, change decimal.Decimal) string {
-	switch change.Sign() {
-	case 1:
-		return "+" + Money(currency, change.String())
-	case -1:
-		return "-" + Money(currency, decimal.Decimal{}.Sub(change).String())
-	}
-	return Money(currency, change.String())
+	return signOf(change) + Money(currency, unsigned(change).String())
 }
 
 // statedLine says what the figure's rows state beside their amounts, empty
 // when they state nothing more: that the workflow stated the currency, what
 // the change moves, and how many resources no price matched. Withheld, it
 // names no amount. What the change moves stands in the figure's own line.
-func (f InfrastructureFigure) statedLine(shown bool) string {
+func (f InfrastructureFigure) statedLine(shown bool, limits limitsBy) string {
 	var sentences []string
 	if f.Stated.CurrencyStated {
 		sentences = append(sentences, fmt.Sprintf("The estimate states no currency, so %s is the currency the workflow stated.", f.Currency))
 	}
 	if shown && f.Stated.Prior != nil && f.Stated.Change != nil {
-		sentences = append(sentences, "Before the change the estimate was "+Money(f.Currency, f.Stated.Prior.String())+" a month.")
+		sentences = append(sentences, "Before the change the estimate was "+limits.cents(f.Currency, f.Stated.Prior.String())+" a month.")
 		if apart := f.Stated.OneSided; apart.Sign() != 0 {
 			if apart.Sign() < 0 {
 				apart = decimal.Decimal{}.Sub(apart)
 			}
-			amount := Money(f.Currency, apart.String())
+			amount := limits.cents(f.Currency, apart.String())
 			if f.Stated.unknown() {
 				// The figure's own line says that what the change does is not known.
 				sentences = append(sentences, "The difference, "+amount+" a month, is of parts with a price on one side of the change only.")

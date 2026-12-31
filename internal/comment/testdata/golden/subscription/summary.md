@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.0302309 at list (List-equivalent, not billed). No rule decides this check.**
+**No budget set: this run cost USD 0.03 at list (List-equivalent, not billed). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -6,7 +6,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0302309, subscription | List-equivalent, not billed | no cap held the run |
+| USD 0.03, subscription | List-equivalent, not billed | no cap held the run |
 
 This run signed in on a subscription: list-equivalent, no provider report to reconcile.
 

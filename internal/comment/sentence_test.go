@@ -72,9 +72,9 @@ func TestVerdictSentenceIsOneStringOnEverySurface(t *testing.T) {
 	// against the budget it passed, as a rule the warn-only period holds
 	// does, and when the demotion ends. Withheld, it names no amount.
 	for name, want := range map[string]string{
-		"demoted-run-budget":              "Over budget, demoted to a warning: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. After 2026-12-12 09:00 UTC this fails the check.",
+		"demoted-run-budget":              "Over budget, demoted to a warning: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. After 2026-12-12 09:00 UTC this fails the check.",
 		"demoted-run-budget-withheld":     "Over budget, demoted to a warning: this run is over its run budget, priced at list (List-equivalent, not billed). After 2026-12-12 09:00 UTC this fails the check. Amounts are withheld here.",
-		"demoted-request-budget":          "Over budget, demoted to a warning: this pull request's runs cost USD 0.001619725 at list (every basis together), over the USD 0.001 pull request budget. After 2026-12-12 09:00 UTC this fails the check.",
+		"demoted-request-budget":          "Over budget, demoted to a warning: this pull request's runs cost USD 0.0016 at list (every basis together), over the USD 0.001 pull request budget. After 2026-12-12 09:00 UTC this fails the check.",
 		"demoted-request-budget-withheld": "Over budget, demoted to a warning: this pull request's runs are over the pull request budget, priced at list. After 2026-12-12 09:00 UTC this fails the check. Amounts are withheld here.",
 	} {
 		if got := VerdictSentence(states[name]); got != want {
@@ -102,10 +102,10 @@ func TestVerdictSentenceIsOneStringOnEverySurface(t *testing.T) {
 		state    string
 		want     string
 	}{
-		"approved, amounts shown":       {approval, AmountsShown, "approved-failure", "Over budget, approved by octocat: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push."},
+		"approved, amounts shown":       {approval, AmountsShown, "approved-failure", "Over budget, approved by octocat: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget. The approval covers commit 9f2c6e1 and ends with a new push."},
 		"approved, amounts off":         {approval, AmountsOff, "approved-failure-withheld", "Over budget, approved by octocat: this run is over its run budget, priced at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push. Amounts are withheld here."},
 		"approved, amounts unsettled":   {approval, AmountsUnsettled, "approved-failure-withheld", "Over budget, approved by octocat: this run is over its run budget, priced at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push. Amounts are withheld here."},
-		"no approval, amounts shown":    {nil, AmountsShown, "fail-shown", "Over budget: this run cost USD 0.001619725 at list (List-equivalent, not billed), over the USD 0.001 run budget."},
+		"no approval, amounts shown":    {nil, AmountsShown, "fail-shown", "Over budget: this run cost USD 0.0016 at list (List-equivalent, not billed), over the USD 0.001 run budget."},
 		"no approval, amounts withheld": {nil, AmountsOff, "fail-withheld", "Over budget: this run is over its run budget, priced at list (List-equivalent, not billed). Amounts are withheld here."},
 	} {
 		again, err := Reconclude(block, tc.approval, tc.amounts, exampleCheckRun)
@@ -315,7 +315,7 @@ func checkDemotedFitsWhole(t *testing.T, demotion *policy.Demoted) {
 			for _, input := range []Input{shown, asGitLab(shown)} {
 				sentence, whole := VerdictSentence(input), input.telling().sentenceAt(cuts[0])
 				// The figure, and after it the limit or the baseline it is held to.
-				figure, amounts := "USD "+tc.amount+" at list (", strings.Count(sentence, "USD "+tc.amount)
+				figure, amounts := input.limits().cents("USD", tc.amount)+" at list (", len(amountShown.FindAllString(sentence, -1))
 				if sentence != whole || !strings.Contains(sentence, figure) || amounts < 2 || !strings.HasSuffix(sentence, " After 2026-12-31 23:59 UTC this fails the check.") {
 					t.Errorf("%s demoted, each amount %d characters: the sentence is cut, or lost its figure, its limit or its closing:\n%s\nwhole, it is\n%s", rule, len(tc.amount), sentence, whole)
 				}
@@ -347,7 +347,7 @@ func TestVerdictSentenceNamesTheRuleThatDecides(t *testing.T) {
 	p95 := policy.Result{Rule: policy.RuleRunP95, Outcome: policy.Fail, Reason: policy.ReasonOverBaseline, CostUSD: realTotal, P95USD: "0.0006", LimitFactor: "1.5", BaselineRuns: &runs}
 	increase := policy.Result{Rule: policy.RuleRunIncrease, Outcome: policy.Fail, Reason: policy.ReasonOverBaseline, LimitUSD: "0.0001", CostUSD: realTotal, BaselineUSD: "0.001"}
 	overTotal := policy.Result{Rule: policy.RulePullRequestBudget, Outcome: policy.Fail, Reason: policy.ReasonOverLimit, LimitUSD: "0.001", CostUSD: realTotal}
-	figure := "this run cost USD " + realTotal + " at list (List-equivalent, not billed)"
+	figure := "this run cost USD " + realCost + " at list (List-equivalent, not billed)"
 	for _, tc := range []struct {
 		name       string
 		conclusion string
@@ -358,23 +358,23 @@ func TestVerdictSentenceNamesTheRuleThatDecides(t *testing.T) {
 		{"a rule that fails decides before one that could not pass", policy.Failure,
 			[]policy.Result{budget(policy.Unproven, policy.ReasonUnverifiedRows), limit(policy.Fail, policy.ReasonOverLimit)},
 			"Over limit: " + figure + ", over the USD 0.001 run cost limit.",
-			[]string{"Run budget: USD " + realTotal + " at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral."}, []string{"Run cost limit: "}},
+			[]string{"Run budget: USD " + realCost + " at list (List-equivalent, not billed) is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral."}, []string{"Run cost limit: "}},
 		{"of two rules that fail, the first the pack lists", policy.Failure,
 			[]policy.Result{budget(policy.Fail, policy.ReasonOverLimit), limit(policy.Fail, policy.ReasonOverLimit), models(policy.Fail, policy.ReasonOutsideAllowlist)},
 			"Over budget: " + figure + ", over the USD 5.00 run budget.",
-			[]string{"Run cost limit: USD " + realTotal + " at list (List-equivalent, not billed) is over the USD 0.001 limit.", "Model allowlist: the run used `claude-haiku-5-5`, which is not on the list."}, []string{"Run budget: "}},
+			[]string{"Run cost limit: USD " + realCost + " at list (List-equivalent, not billed) is over the USD 0.001 limit.", "Model allowlist: the run used `claude-haiku-5-5`, which is not on the list."}, []string{"Run budget: "}},
 		{"a rule that fails decides before one the warn-only period holds", policy.Failure,
 			[]policy.Result{limit(policy.Warn, policy.ReasonOverLimit), models(policy.Fail, policy.ReasonOutsideAllowlist)},
 			"Model not on the list: " + figure + " and used a model that is not on the list.",
-			[]string{"Run cost limit: USD " + realTotal + " at list (List-equivalent, not billed) is over the USD 0.001 limit.", "Model allowlist: the run used `claude-haiku-5-5`, which is not on the list."}, nil},
+			[]string{"Run cost limit: USD " + realCost + " at list (List-equivalent, not billed) is over the USD 0.001 limit.", "Model allowlist: the run used `claude-haiku-5-5`, which is not on the list."}, nil},
 		{"a rule the warn-only period holds decides before one that could not pass", policy.Neutral,
 			[]policy.Result{budget(policy.Unproven, policy.ReasonUnverifiedRows), limit(policy.Warn, policy.ReasonOverLimit)},
 			"Over limit, warn-only: " + figure + ", over the USD 0.001 run cost limit. After the warn-only period this fails the check.",
 			[]string{"is within the USD 5.00 budget, by the job's own figures, so this rule stays neutral."}, []string{"Run cost limit: "}},
 		{"a rule that could not pass decides before one that passed", policy.Neutral,
 			[]policy.Result{budget(policy.Pass, policy.ReasonWithinLimit), total},
-			"Not decided: the pull request budget could not be checked. This run cost USD " + realTotal + " at list (List-equivalent, not billed).",
-			[]string{"Run budget: USD " + realTotal + " at list (List-equivalent, not billed) is within the USD 5.00 budget.", "Pull request budget: this check read no total for the pull request's earlier runs, so the rule did not run."}, nil},
+			"Not decided: the pull request budget could not be checked. This run cost USD " + realCost + " at list (List-equivalent, not billed).",
+			[]string{"Run budget: USD " + realCost + " at list (List-equivalent, not billed) is within the USD 5.00 budget.", "Pull request budget: this check read no total for the pull request's earlier runs, so the rule did not run."}, nil},
 		{"of two rules that could not pass, the first the pack lists", policy.Neutral,
 			[]policy.Result{budget(policy.Unproven, policy.ReasonUnverifiedRows), total, attribution},
 			"Within budget, by the job's own figures: " + figure + " of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.",
@@ -382,15 +382,15 @@ func TestVerdictSentenceNamesTheRuleThatDecides(t *testing.T) {
 		{"of rules that fail, the P95 limit follows the increase rules", policy.Failure,
 			[]policy.Result{increase, p95},
 			"Over limit: " + figure + ", more than USD 0.0001 over the USD 0.001 at list median of earlier runs.",
-			[]string{"P95 limit: USD " + realTotal + " at list (List-equivalent, not billed) is over 1.5 times the USD 0.0006 at list P95 of this agent's latest 20 runs."}, []string{"Increase over baseline: "}},
+			[]string{"P95 limit: USD " + realCost + " at list (List-equivalent, not billed) is over 1.5 times the USD 0.0006 at list P95 of this agent's latest 20 runs."}, []string{"Increase over baseline: "}},
 		{"of rules that fail, the P95 limit comes before the pull request budget and the model list", policy.Failure,
 			[]policy.Result{p95, overTotal, models(policy.Fail, policy.ReasonOutsideAllowlist)},
 			"Over limit: " + figure + ", over 1.5 times the USD 0.0006 at list P95 of this agent's latest 20 runs.",
-			[]string{"Pull request budget: USD " + realTotal + " at list (every basis together) over this pull request's runs is over the USD 0.001 budget.", "Model allowlist: the run used `claude-haiku-5-5`, which is not on the list."}, []string{"P95 limit: "}},
+			[]string{"Pull request budget: USD " + realCost + " at list (every basis together) over this pull request's runs is over the USD 0.001 budget.", "Model allowlist: the run used `claude-haiku-5-5`, which is not on the list."}, []string{"P95 limit: "}},
 		{"a P95 limit that did not run decides only after every rule that fails or warns", policy.Neutral,
 			[]policy.Result{budget(policy.Pass, policy.ReasonWithinLimit), {Rule: policy.RuleRunP95, Outcome: policy.Unproven, Reason: policy.ReasonNoBaseline, LimitFactor: "1.5", BaselineRuns: new(7)}},
-			"Not decided: the P95 limit needs 20 earlier runs of this agent and 7 reached the check, so the rule did not run. This run cost USD " + realTotal + " at list (List-equivalent, not billed).",
-			[]string{"Run budget: USD " + realTotal + " at list (List-equivalent, not billed) is within the USD 5.00 budget."}, []string{"P95 limit: "}},
+			"Not decided: the P95 limit needs 20 earlier runs of this agent and 7 reached the check, so the rule did not run. This run cost USD " + realCost + " at list (List-equivalent, not billed).",
+			[]string{"Run budget: USD " + realCost + " at list (List-equivalent, not billed) is within the USD 5.00 budget."}, []string{"P95 limit: "}},
 		{"the attribution rule never decides alone", policy.Neutral,
 			[]policy.Result{attribution},
 			"No budget set: " + figure + ". No rule decides this check.",
@@ -456,11 +456,12 @@ func TestNoFigureSentenceSaysNoRuleRanOnlyWhenNoneDid(t *testing.T) {
 var amountShown = regexp.MustCompile(`\b[A-Z]{3} (-?[0-9]+)((?:\.[0-9]+)?)`)
 
 // TestAmountsShowTwoDecimalsAndEveryDigit holds every amount a person reads
-// to at least two decimal places and to every digit of the exact string: a
-// whole amount gains two zeros, one decimal place gains one, and nothing
-// longer changes. Each figure of every golden state is in its comment with
-// the digits its machine block states, and a token class that carries no
-// price states no amount.
+// to at least the decimal places of its currency. An amount of a fold's table
+// has every digit of the exact string: a whole amount gains two zeros, one
+// decimal place gains one, and nothing longer changes. Each figure of every
+// golden state is in its comment as a sentence states it, and in a table with
+// the digits its machine block states, and a token class that carries no price
+// states no amount.
 func TestAmountsShowTwoDecimalsAndEveryDigit(t *testing.T) {
 	for exact, want := range map[string]string{
 		"5": "5.00", "0": "0.00", "0.1": "0.10", "180.1": "180.10", "0.25": "0.25", "0.001619725": "0.001619725",
@@ -482,8 +483,8 @@ func TestAmountsShowTwoDecimalsAndEveryDigit(t *testing.T) {
 		}
 		for surface, text := range map[string]string{"comment": readable(r.comment), "check's summary": check.Summary, "job summary": r.summary} {
 			for _, amount := range amountShown.FindAllStringSubmatch(text, -1) {
-				if len(amount[2]) < 1+minPlaces {
-					t.Errorf("%s: the %s shows %q with fewer than %d decimal places", name, surface, amount[0], minPlaces)
+				if places := placesOf(amount[0][:3]); len(amount[2]) < 1+places && places > 0 {
+					t.Errorf("%s: the %s shows %q with fewer than %d decimal places", name, surface, amount[0], places)
 				}
 			}
 			if strings.Contains(text, "| USD 0.00 |") || strings.Contains(text, "| USD 0 |") {
@@ -498,8 +499,11 @@ func TestAmountsShowTwoDecimalsAndEveryDigit(t *testing.T) {
 			if !strings.Contains(r.comment, `"list_cost": "`+exact+`"`) {
 				t.Errorf("%s: the machine block lost the exact amount %s", name, exact)
 			}
-			if shown := figure.Currency + " " + Places(exact); !strings.Contains(readable(r.comment), "| "+shown) {
+			if shown := input.limits().cents(figure.Currency, exact); !strings.Contains(readable(r.comment), "| "+shown) {
 				t.Errorf("%s: the comment's table does not show %s", name, shown)
+			}
+			if whole := Money(figure.Currency, exact); !strings.Contains(readable(r.comment), " | "+whole+" |\n") {
+				t.Errorf("%s: no table of the comment holds every digit of %s", name, whole)
 			}
 		}
 	}
@@ -615,7 +619,7 @@ func TestTroubleshootingListsEveryNoFigureCode(t *testing.T) {
 // is not valid, and with amounts withheld. No such sentence says "this run".
 func TestRecordedRunSentenceNamesTheRecordedRun(t *testing.T) {
 	states := goldenStates(t)
-	figure := "USD " + realTotal + " at list (List-equivalent, not billed)"
+	figure := "USD " + realCost + " at list (List-equivalent, not billed)"
 	for name, tc := range map[string]struct {
 		input Input
 		want  string

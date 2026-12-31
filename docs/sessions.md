@@ -9,7 +9,7 @@ costroid sessions
 It reads the last eight weeks, the running one included:
 
 ```text
-USD 0.1097 at list prices: 4 sessions of Claude Code and Codex on this machine,
+USD 0.11 at list prices: 4 sessions of Claude Code and Codex on this machine,
 from 2026-10-26 to 2026-12-15 (Europe/Istanbul).
 
 This is what the tokens cost by the API. Whether a subscription covered them,

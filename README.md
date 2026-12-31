@@ -5,7 +5,7 @@ Costroid is the cost check for pull requests: it can [hold a merge](docs/require
 An agent's own figure is an estimate, so Costroid prices the run's tokens from a pinned, [dated catalog](docs/catalog.md). A recorded run on 2026-11-07:
 
 ```text
-Within budget, by the job's own figures: this run cost USD 0.0391529 at list
+Within budget, by the job's own figures: this run cost USD 0.039 at list
 (Measured) of the USD 5.00 run budget. Nothing outside the job checked the
 figures, so the check is neutral.
 ```
@@ -96,7 +96,7 @@ From a recorded subscription run:
 costroid: running claude-code under a cap of USD 5.00
 costroid: claude-code, 4 requests
 costroid: 19 rows in rows.jsonl, catalog 0.4.9, and the result object in rows.run.json
-costroid: USD 0.001619725 at list (List-equivalent, not billed)
+costroid: USD 0.0016 at list (List-equivalent, not billed)
 costroid: cap USD 5.00 (client-side estimate, can pass the cap)
 ```
 
@@ -113,7 +113,7 @@ costroid init github --agent none       # the same on each pull request, with no
 For [a server and NAT gateway](docs/infrastructure.md#a-first-figure), 2026-12-22:
 
 ```text
-USD 135.102 a month for 2026-12 (744 hours): the change adds USD 135.102 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
+USD 135.10 a month for 2026-12 (744 hours): the change adds USD 135.10 to the USD 0.00 before it, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
 ```
 

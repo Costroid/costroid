@@ -61,7 +61,7 @@ func TestGitLabReportPostsOneNoteWithTheSameComment(t *testing.T) {
 	}
 	body := stub.Notes[0].Body
 	for _, want := range []string{
-		"<!-- costroid:comment -->", "USD " + realTotal, "List-equivalent, not billed", "Cap: USD 5.00 (",
+		"<!-- costroid:comment -->", "USD " + realCost, "List-equivalent, not billed", "Cap: USD 5.00 (",
 		"agent-flag", "unattributed", `"head_sha": "` + headCommit + `"`,
 	} {
 		if !strings.Contains(body, want) {
@@ -125,7 +125,7 @@ func TestGitLabShowCostFalseOnAPrivateProjectPrintsTheAmount(t *testing.T) {
 			stub.Files[baseCommit] = map[string]string{configFile: showCostOff}
 			stub.Visibility = visibility
 			execute(t, "report", "--rows", realRows, "--budget-usd", "5")
-			if len(stub.Notes) != 1 || !strings.Contains(stub.Notes[0].Body, "USD "+realTotal) {
+			if len(stub.Notes) != 1 || !strings.Contains(stub.Notes[0].Body, "USD "+realCost) {
 				t.Errorf("no amount in %+v", stub.Notes)
 			}
 		})

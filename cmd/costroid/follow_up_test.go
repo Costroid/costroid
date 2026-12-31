@@ -265,7 +265,7 @@ func TestForkFollowUpLeavesANeutralVerdictAsItIs(t *testing.T) {
 // keeps what the policy found: the period, and a rule that warns.
 func TestAForksRowsOverABudgetNeverSayWarnOnly(t *testing.T) {
 	const closing = " A fork's rows are the fork's own claim, so the check is neutral."
-	shown := "Over budget, on a fork's own rows: this run cost USD " + realTotal + " at list (List-equivalent, not billed), over the USD 0.001 run budget." + closing
+	shown := "Over budget, on a fork's own rows: this run cost USD " + realCost + " at list (List-equivalent, not billed), over the USD 0.001 run budget." + closing
 	withheld := "Over budget, on a fork's own rows: this run is over its run budget, priced at list (List-equivalent, not billed)." + closing + " Amounts are withheld here."
 	for name, tc := range map[string]struct {
 		config  string
@@ -356,7 +356,7 @@ func TestAForksFollowUpNeverHoldsASuccess(t *testing.T) {
 // sentence in the form "Reason: `code`." is left.
 func TestAForksFailureHeldAtNeutralSaysSo(t *testing.T) {
 	const closing = " A fork's rows are the fork's own claim, so the check is neutral."
-	figure := "this run cost USD " + realTotal + " at list (List-equivalent, not billed)"
+	figure := "this run cost USD " + realCost + " at list (List-equivalent, not billed)"
 	for name, tc := range map[string]struct {
 		config string
 		public bool

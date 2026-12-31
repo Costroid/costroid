@@ -64,7 +64,7 @@ func (b telling) infrastructureAgainst(result policy.Result, said cut, over bool
 	if said.lead && b.lead != "" {
 		stated = b.lead + "an estimate of "
 	}
-	return stated + Money(estimate.Currency, estimate.ListCost) + " for " + period.String() + aside(estimate.Covers), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
+	return stated + b.limits().cents(estimate.Currency, estimate.ListCost) + " for " + period.String() + aside(estimate.Covers), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
 }
 
 // increaseAgainst is the verdict sentence's figure for the infrastructure
@@ -78,9 +78,9 @@ func (b telling) increaseAgainst(result policy.Result, over bool) (figure, limit
 	figure = "an infrastructure estimate adds nothing"
 	switch increase.Sign() {
 	case 1:
-		figure = "an infrastructure estimate adds " + Money(result.LimitCurrency, increase.String()) + " a month"
+		figure = "an infrastructure estimate adds " + b.limits().cents(result.LimitCurrency, increase.String()) + " a month"
 	case -1:
-		figure = "an infrastructure estimate takes " + Money(result.LimitCurrency, decimal.Decimal{}.Sub(increase).String()) + " a month off"
+		figure = "an infrastructure estimate takes " + b.limits().cents(result.LimitCurrency, decimal.Decimal{}.Sub(increase).String()) + " a month off"
 	}
 	if period, one := b.estimatedMonth(result.LimitCurrency); one {
 		figure += " for " + period.String()

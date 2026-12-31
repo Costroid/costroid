@@ -30,6 +30,7 @@ Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 o
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `anthropic:claude-sonnet-5:global:standard:all:output` | USD 0.10 per million tokens | 1000000 | USD 0.10 |
+| Total at list (Measured) | | | | | USD 0.10 |
 
 </details>
 

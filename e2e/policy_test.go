@@ -32,7 +32,7 @@ func TestAPolicyHoldsTheRecordedRunToItsBudget(t *testing.T) {
 	}{
 		{
 			name: "over the budget inside the period", budget: "0.001", added: 24 * time.Hour, conclusion: "neutral",
-			opens: "Over budget, warn-only: this run cost USD " + recordedTotal + " at list (",
+			opens: "Over budget, warn-only: this run cost USD " + statedTotal + " at list (",
 			says: []string{
 				", over the USD 0.001 run budget. After ",
 				"Warn-only until ",
@@ -41,13 +41,13 @@ func TestAPolicyHoldsTheRecordedRunToItsBudget(t *testing.T) {
 		},
 		{
 			name: "over the budget after the period", budget: "0.001", added: 8 * 24 * time.Hour, conclusion: "failure",
-			opens: "Over budget: this run cost USD " + recordedTotal + " at list (",
+			opens: "Over budget: this run cost USD " + statedTotal + " at list (",
 			says:  []string{", over the USD 0.001 run budget.**"},
 			omits: []string{"Warn-only", "warn-only"},
 		},
 		{
 			name: "under the budget", budget: "5", added: 8 * 24 * time.Hour, conclusion: "neutral",
-			opens: "Within budget, by the job's own figures: this run cost USD " + recordedTotal + " at list (",
+			opens: "Within budget, by the job's own figures: this run cost USD " + statedTotal + " at list (",
 			says:  []string{" of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**"},
 			omits: []string{"Warn-only", "warn-only"},
 		},

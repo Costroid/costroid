@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.**
+**No budget set: this run cost USD 0.0016 at list (List-equivalent, not billed). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -6,12 +6,12 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+| USD 0.0016 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>
 
-Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.0016 at list (List-equivalent, not billed), USD 4.998 under the cap.
 
 No rule applied: `costroid.yml` on the base branch sets no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget. Attribution: 19 rows name a credential, a pull request and a head commit, and stay unattributed until a ledger checks them against the job's OIDC token. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 

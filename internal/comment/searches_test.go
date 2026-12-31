@@ -91,12 +91,12 @@ func searchedReport(t *testing.T, rows ...rowFields) Input {
 // run whose rows leave web searches out: none names the basis Measured, each
 // says what is left out, and the copy that withholds amounts names no count.
 func TestNoSurfaceCallsACostWithoutItsSearchesMeasured(t *testing.T) {
-	const paragraph = "3 web searches are left out of USD 0.0517: no row prices them. At list they cost USD 0.03, so the run comes to USD 0.0817 with them. The budgets of this check do not count them."
+	const paragraph = "3 web searches are left out of USD 0.052: no row prices them. At list they cost USD 0.03, so the run comes to USD 0.082 with them. The budgets of this check do not count them."
 	for surface, text := range surfaceTexts(t, earlierSearchedInput(t)) {
 		if strings.Contains(text, "Measured") {
 			t.Errorf("%s calls the cost Measured:\n%s", surface, text)
 		}
-		if !strings.Contains(text, paragraph) || !strings.Contains(text, "USD 0.0517 at list (Tokens only, web searches left out)") {
+		if !strings.Contains(text, paragraph) || !strings.Contains(text, "USD 0.052 at list (Tokens only, web searches left out)") {
 			t.Errorf("%s does not say what is left out:\n%s", surface, text)
 		}
 	}
@@ -116,7 +116,7 @@ func TestAFigureWithoutSearchesKeepsItsBasis(t *testing.T) {
 	input := realInput(t)
 	input.Ledger = ledgerOf(t, euro, searchedFields("measured", focus.WebSearches{Count: 3, Each: &each}))
 	sentence := VerdictSentence(input)
-	if !strings.Contains(sentence, "EUR 0.10 at list (Measured)") || !strings.Contains(sentence, "USD 0.0517 at list (Tokens only, web searches left out)") {
+	if !strings.Contains(sentence, "EUR 0.10 at list (Measured)") || !strings.Contains(sentence, "USD 0.052 at list (Tokens only, web searches left out)") {
 		t.Error(sentence)
 	}
 }
@@ -146,11 +146,11 @@ func TestTheVerdictNamesTheSearchesThatTookARunOver(t *testing.T) {
 	)
 	input := searchedInput(t)
 	sentence := VerdictSentence(input)
-	if want := "Over budget: this run cost USD 0.0817 at list (Measured), over the USD 0.06 run budget. " + told; !strings.HasPrefix(sentence, want) {
+	if want := "Over budget: this run cost USD 0.082 at list (Measured), over the USD 0.06 run budget. " + told; !strings.HasPrefix(sentence, want) {
 		t.Errorf("the verdict reads %q", sentence)
 	}
 	for surface, text := range surfaceTexts(t, input) {
-		if strings.Contains(text, "left out") || !strings.Contains(text, "3 web searches are USD 0.03 of USD 0.0817 at list (Measured).") ||
+		if strings.Contains(text, "left out") || !strings.Contains(text, "3 web searches are USD 0.03 of USD 0.082 at list (Measured).") ||
 			!strings.Contains(text, "is over the USD 0.08 budget. "+briefly) || !strings.Contains(text, "over the cap. "+briefly) {
 			t.Errorf("%s:\n%s", surface, text)
 		}
@@ -200,7 +200,7 @@ func TestSearchesTakeARunOverEachLimitAtItsOwnReach(t *testing.T) {
 func TestACostWithSomeSearchesLeftOutSaysSo(t *testing.T) {
 	input := realInput(t)
 	input.Ledger = ledgerOf(t, searchedFields("measured", focus.WebSearches{Count: 2}), searchRow(3))
-	if sentence := VerdictSentence(input); !strings.Contains(sentence, "USD 0.0817 at list (Some web searches left out)") {
+	if sentence := VerdictSentence(input); !strings.Contains(sentence, "USD 0.082 at list (Some web searches left out)") {
 		t.Error(sentence)
 	}
 }

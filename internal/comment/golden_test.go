@@ -612,6 +612,12 @@ func buildGoldenStates(t *testing.T) map[string]Input {
 	// run cost limit, an increase over the baseline, the pull request budget,
 	// the monthly budget and the model list.
 	states["limit-over"] = withVerdict(t, rulesVerdict(t, settings("policy:\n  max_run_cost_usd: \"0.001\"\n"), afterPeriod, nil, nil))
+	// The run is over its budget, and its cap, by less than a sentence would
+	// show of it: the figure takes the digit that tells.
+	hair := withVerdict(t, rulesVerdict(t, settings("policy:\n  run_budget_usd: \"0.0016\"\n"), afterPeriod, nil, nil))
+	hairCap := decimal.MustParse("0.0016")
+	hair.Budget = &hairCap
+	states["run-budget-just-over"] = hair
 	baseline := &policy.Baseline{Runs: 12, MedianUSD: decimal.MustParse("0.0012"), P95USD: decimal.MustParse("0.002"), Trust: policy.Unverified}
 	states["increase-within"] = withVerdict(t, rulesVerdict(t, settings("policy:\n  max_increase_usd: \"0.01\"\n"), insidePeriod, baseline, nil))
 	overPullRequest := withVerdict(t, rulesVerdict(t, settings("policy:\n  pr_budget_usd: \"0.003\"\n"), afterPeriod, nil, &policy.Lifetime{USD: decimal.MustParse("0.001619725"), Trust: policy.Unverified}))

@@ -71,7 +71,7 @@ func (i Input) payLessSummary(ways int) string {
 	if ways > 1 {
 		by = ", the first by "
 	}
-	return label + by + Money(first.Currency, first.ListCostDecrease) + " a month at list price"
+	return label + by + Cents(first.Currency, first.ListCostDecrease) + " a month at list price"
 }
 
 func cheaperParagraph(entry opportunity.CheaperEntry) string {
@@ -83,7 +83,7 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 	if words.MadeFrom {
 		resource, together = "the instances made from "+resource, " together"
 	}
-	less := fmt.Sprintf("would%s cost %s a month less at list price", together, Money(change.Currency, change.ListCostDecrease))
+	less := fmt.Sprintf("would%s cost %s a month less at list price", together, Cents(change.Currency, change.ListCostDecrease))
 	last := settingText(entry.Settings[len(entry.Settings)-1].To)
 	until := ""
 	if words.Support && entry.Until != nil {

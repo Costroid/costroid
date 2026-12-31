@@ -110,7 +110,7 @@ func (b telling) estimated(said cut) string {
 	}
 	withheld := b.Amounts != amountsShown
 	first := figures[0]
-	figure := ": " + b.lead + Money(first.Currency, first.ListCost)
+	figure := ": " + b.lead + b.limits().cents(first.Currency, first.ListCost)
 	if withheld {
 		figure = " in " + first.Currency
 	}

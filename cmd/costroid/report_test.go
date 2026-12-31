@@ -15,6 +15,7 @@ import (
 const (
 	realRows   = "../../internal/comment/testdata/rows.jsonl"
 	realTotal  = "0.001619725"
+	realCost   = "0.0016" // as a sentence states it
 	headCommit = "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"
 	baseCommit = "1111111111111111111111111111111111111111"
 	mergeSHA   = "2222222222222222222222222222222222222222"
@@ -78,7 +79,7 @@ func TestReportPostsOneNeutralCheckAndOneComment(t *testing.T) {
 		t.Errorf("no block in the check:\n%s", check.Text)
 	}
 	body := stub.Comments[0].Body
-	for _, want := range []string{"USD " + realTotal, "List-equivalent, not billed", "Cap: USD 5.00 (", "agent-flag", "installation=github%3A58120394"} {
+	for _, want := range []string{"USD " + realCost, "List-equivalent, not billed", "Cap: USD 5.00 (", "agent-flag", "installation=github%3A58120394"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("no %q in\n%s", want, body)
 		}
@@ -300,7 +301,7 @@ func assertWithheld(t *testing.T, stub *scmtest.Stub) {
 
 func assertShown(t *testing.T, stub *scmtest.Stub) {
 	t.Helper()
-	if len(stub.Comments) != 1 || !strings.Contains(stub.Comments[0].Body, "USD "+realTotal) {
+	if len(stub.Comments) != 1 || !strings.Contains(stub.Comments[0].Body, "USD "+realCost) {
 		t.Errorf("no amount in %+v", stub.Comments)
 	}
 }

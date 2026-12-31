@@ -141,8 +141,8 @@ func readHCPTerraformEstimate(file io.Reader, flags ingestRunFlags, stderr io.Wr
 	}
 	currency := flags.estimate.currency
 	cli.Say(stderr, "costroid: HCP Terraform estimate %s: %s a month before the change and %s after it, a change of %s, in the currency --currency states. %s\n",
-		estimate.ID, comment.Money(currency, estimate.Prior.String()), comment.Money(currency, estimate.Proposed.String()),
-		comment.Money(currency, estimate.Change.String()), unmatchedSentence(estimate.Unmatched, estimate.Resources))
+		estimate.ID, comment.Cents(currency, estimate.Prior.String()), comment.Cents(currency, estimate.Proposed.String()),
+		comment.Cents(currency, estimate.Change.String()), unmatchedSentence(estimate.Unmatched, estimate.Resources))
 	if estimate.MatchesNothing() {
 		note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonNothingPriced)
 		return readEstimate{missing: &note}, nil
@@ -315,7 +315,7 @@ func summarizeEstimate(stderr io.Writer, path, out string, read readEstimate, ro
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
 	for _, figure := range ledger.Infrastructure.Figures {
-		cli.Say(stderr, "costroid: %s %s for %s, estimated, from %s, %d %s\n", figure.Currency, figure.Cost, figure.Period, figure.Source, figure.Rows, plural("row", figure.Rows))
+		cli.Say(stderr, "costroid: %s for %s, estimated, from %s, %d %s\n", comment.Cents(figure.Currency, figure.Cost.String()), figure.Period, figure.Source, figure.Rows, plural("row", figure.Rows))
 	}
 	if more := ledger.Infrastructure.FiguresOmitted; more > 0 {
 		cli.Say(stderr, "costroid: %d more %s\n", more, plural("figure", more))

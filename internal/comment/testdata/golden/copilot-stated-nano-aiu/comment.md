@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**No budget set: this run cost USD 0.00329423 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.0033 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -9,7 +9,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.00329423 | Measured | the wrapper stops the process at the cap |
+| USD 0.0033 | Measured | the wrapper stops the process at the cap |
 
 Copilot CLI stated 0 nano-AI units for this run, which Costroid never converts to dollars.
 
@@ -27,7 +27,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 </details>
 
 <details>
-<summary>How USD 0.00329423 at list (Measured) was computed</summary>
+<summary>How USD 0.0033 at list (Measured) was computed</summary>
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | `0.3.0` | `cache_write_5m` | `anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m` | USD 0.125 per million tokens | 21958 | USD 0.00274475 |
 | `0.3.0` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 229 | USD 0.0001145 |
 | `0.3.0` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 43418 | No amount: not priced |
+| Total at list (Measured) | | | | | USD 0.00329423 |
 
 </details>
 

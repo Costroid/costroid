@@ -48,7 +48,7 @@ var newcomersPath = []pathStep{
 Next: costroid init github --agent claude writes the workflow that posts this.
 With --agent none, that workflow prices a Terraform plan and runs no agent.
 
-Within budget, by the job's own figures: this run cost USD 0.0391529 at list
+Within budget, by the job's own figures: this run cost USD 0.039 at list
 (Measured) of the USD 5.00 run budget. Nothing outside the job checked the
 figures, so the check is neutral.
 `},
@@ -63,14 +63,14 @@ No rule applied: there is no costroid.yml in this directory, and the defaults
 set no budget and no limit. Set policy.run_budget_usd to hold each run to a
 budget.
 
-No budget set: the recorded run cost USD 0.0391529 at list (Measured). No rule
+No budget set: the recorded run cost USD 0.039 at list (Measured). No rule
 decides this check.
 `},
 	{args: []string{"report", "--preview", "--rows", "rows.jsonl"}, endsOn: true, shows: "\nExport to your FinOps platform or warehouse (https://docs.costroid.com/export)" + `
 
 costroid: rows.jsonl holds the demo's recorded run: no spend of yours
 
-No budget set: the recorded run cost USD 0.0391529 at list (Measured). No rule
+No budget set: the recorded run cost USD 0.039 at list (Measured). No rule
 decides this check.
 `},
 	{settings: "# policy:\n#   run_budget_usd: \"5\"\n", args: []string{"validate"}, shows: `costroid.yml: valid
@@ -85,7 +85,7 @@ Next: costroid policy --rows held.jsonl holds these rows to costroid.yml here.
 No rule applied: costroid.yml in this directory sets no budget and no limit. Set
 policy.run_budget_usd to hold each run to a budget.
 
-No budget set: the recorded run cost USD 0.0391529 at list (Measured). No rule
+No budget set: the recorded run cost USD 0.039 at list (Measured). No rule
 decides this check.
 `},
 	{settings: "policy:\n  run_budget_usd: \"0.01\"\n", args: []string{"policy", "--rows", "held.jsonl"}, shows: `costroid: held.jsonl holds the demo's recorded run: no spend of yours
@@ -94,24 +94,24 @@ Warn-only: for 7 days from the commit that adds the workflow to the base branch,
 a rule that fails warns, and no such commit is read here. Add enforce: true
 under policy in costroid.yml to enforce now.
 
-Over budget, warn-only: the recorded run cost USD 0.0391529 at list (Measured),
-over the USD 0.01 run budget. After the warn-only period this fails the check.
+Over budget, warn-only: the recorded run cost USD 0.039 at list (Measured), over
+the USD 0.01 run budget. After the warn-only period this fails the check.
 `},
 	{args: []string{"report", "--preview", "--rows", "held.jsonl"}, endsOn: true, shows: "\nExport to your FinOps platform or warehouse (https://docs.costroid.com/export)" + `
 
 costroid: held.jsonl holds the demo's recorded run: no spend of yours
 
-Over budget, warn-only: the recorded run cost USD 0.0391529 at list (Measured),
-over the USD 0.01 run budget. After the warn-only period this fails the check.
+Over budget, warn-only: the recorded run cost USD 0.039 at list (Measured), over
+the USD 0.01 run budget. After the warn-only period this fails the check.
 `},
 	{settings: "policy:\n  run_budget_usd: \"5\"\n", args: []string{"policy", "--rows", "held.jsonl"}, shows: `costroid: held.jsonl holds the demo's recorded run: no spend of yours
 
-Within budget, by the job's own figures: the recorded run cost USD 0.0391529 at
-list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the
+Within budget, by the job's own figures: the recorded run cost USD 0.039 at list
+(Measured) of the USD 5.00 run budget. Nothing outside the job checked the
 figures, so the check is neutral.
 `},
-	{args: []string{"policy", "--quiet", "--rows", "held.jsonl"}, shows: `Within budget, by the job's own figures: the recorded run cost USD 0.0391529 at
-list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the
+	{args: []string{"policy", "--quiet", "--rows", "held.jsonl"}, shows: `Within budget, by the job's own figures: the recorded run cost USD 0.039 at list
+(Measured) of the USD 5.00 run budget. Nothing outside the job checked the
 figures, so the check is neutral.
 `},
 }

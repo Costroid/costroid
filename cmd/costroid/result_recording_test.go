@@ -66,7 +66,7 @@ func TestAPullRequestsTotalAndABaselineLeaveOutARecordingsObject(t *testing.T) {
 	}
 	body := stub.Comments[0].Body
 	const unread = "1 check run is left out of these totals: this release cannot read or add up its result object."
-	if !strings.Contains(body, lifetimeLine) || !strings.Contains(body, unread) || strings.Contains(body, demoTotal) {
+	if !strings.Contains(body, lifetimeLine) || !strings.Contains(body, unread) || strings.Contains(body, demoCost) {
 		t.Errorf("the total reads the recording's object, or does not count it unread:\n%s", body)
 	}
 	if posted := checkBlock(t, stub.Checks[len(stub.Checks)-1].Text); !strings.Contains(posted, `"unread": 1`) || !strings.Contains(posted, `"list_cost": "0.003619725"`) {
@@ -106,7 +106,7 @@ func TestResultApproveAndPullResultRefuseARecordingsObject(t *testing.T) {
 
 	for _, args := range [][]string{{"result", "--pr", "7"}, {"result", "--pr", "7", "--json"}} {
 		code, stdout, stderr := execute(t, args...)
-		if code != exitFailure || stdout != "" || !strings.Contains(stderr, "costroid: "+refusal) || strings.Contains(stderr, demoTotal) {
+		if code != exitFailure || stdout != "" || !strings.Contains(stderr, "costroid: "+refusal) || strings.Contains(stderr, demoCost) {
 			t.Errorf("costroid %s: exit %d, stdout %q, stderr %q", strings.Join(args, " "), code, stdout, stderr)
 		}
 	}
@@ -121,7 +121,7 @@ func TestResultApproveAndPullResultRefuseARecordingsObject(t *testing.T) {
 			said = append(said, text.Text)
 		}
 	}
-	if text := strings.Join(said, "\n"); !answer.IsError || !strings.Contains(text, refusal) || strings.Contains(text, demoTotal) || answer.StructuredContent != nil {
+	if text := strings.Join(said, "\n"); !answer.IsError || !strings.Contains(text, refusal) || strings.Contains(text, demoCost) || answer.StructuredContent != nil {
 		t.Errorf("pull_result answered %q, an error %t, with %v", text, answer.IsError, answer.StructuredContent)
 	}
 
@@ -157,7 +157,7 @@ func TestPolicyLeavesARecordingsObjectOutOfAHistoryFile(t *testing.T) {
 	posted := writeObjects(t, filepath.Join(dir, "posted.jsonl"), append(slices.Clone(earlier), named))
 	_, with, stderr := execute(t, "policy", "--rows", realRows, "--config", budget, "--history", posted)
 	_, without, _ := execute(t, "policy", "--rows", realRows, "--config", budget, "--history", writeObjects(t, filepath.Join(dir, "earlier.jsonl"), earlier))
-	if with != without || !strings.Contains(with, "this pull request's runs cost USD 0.011619725 at list") || stderr != "" {
+	if with != without || !strings.Contains(with, "this pull request's runs cost USD 0.012 at list") || stderr != "" {
 		t.Errorf("--history beside a recording's object prints\n%s\nand without it\n%s\nstderr %q", with, without, stderr)
 	}
 	increase := filepath.Join(dir, "increase.yml")

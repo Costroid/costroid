@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.0391529 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.039 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -6,7 +6,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.0391529 | Measured | no cap held the run |
+| USD 0.039 | Measured | no cap held the run |
 
 Prompt cache, `claude-opus-5-5`: hit rate 82.8%, cost efficiency 74.4% at list prices (Measured, catalog `0.4.9`).
 

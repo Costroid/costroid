@@ -109,7 +109,7 @@ func offered(entry opportunity.Entry, shown bool) string {
 	case !shown:
 		text += setting + " end that cost."
 	default:
-		text += fmt.Sprintf("%s cost %s a month less at list price (%s).", setting, Money(change.Currency, change.ListCostDecrease), basisOf(entry))
+		text += fmt.Sprintf("%s cost %s a month less at list price (%s).", setting, Cents(change.Currency, change.ListCostDecrease), basisOf(entry))
 	}
 	if shown && entry.OnADefault() {
 		text += onADefault

@@ -6,7 +6,7 @@ No figure (empty_rows_file): the rows file holds no agent rows. Either the agent
 
 **No figure (empty_rows_file): the rows file holds no agent rows. Either the agent printed no usage or its job stopped before it wrote a row, and that job's log says which. No rule ran.**
 
-Infrastructure, estimated: EUR 35.008 for 2026-12, from `infrastructure`.
+Infrastructure, estimated: EUR 35.01 for 2026-12, from `infrastructure`.
 
 <details>
 <summary>Infrastructure figures</summary>

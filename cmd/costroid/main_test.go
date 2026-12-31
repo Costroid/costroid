@@ -258,7 +258,7 @@ func TestSummarySaysWhenAnAgentFlagRunPassedTheBudget(t *testing.T) {
 	claude := replayClaude(t)
 	out := filepath.Join(t.TempDir(), "rows.jsonl")
 	_, _, stderr := execute(t, "run", "--budget-usd", "0.0001", "--out", out, "--", claude, "-p", "work")
-	if !strings.Contains(stderr, "costroid: over the cap by USD 0.001519725\n") {
+	if !strings.Contains(stderr, "costroid: over the cap by USD 0.0015\n") {
 		t.Errorf("stderr: %s", stderr)
 	}
 }
@@ -277,7 +277,7 @@ func TestRunSummaryNamesTheCapAndShowsTwoDecimals(t *testing.T) {
 	}{
 		"a whole cap, within it":     {"5", []string{"costroid: cap USD 5.00 (client-side estimate, can pass the cap)\n"}},
 		"a cap of one decimal place": {"0.5", []string{"costroid: cap USD 0.50 (client-side estimate, can pass the cap)\n"}},
-		"a cap the run passed":       {"0.0001", []string{"costroid: cap USD 0.0001 (client-side estimate, can pass the cap)\n", "costroid: over the cap by USD 0.001519725\n"}},
+		"a cap the run passed":       {"0.0001", []string{"costroid: cap USD 0.0001 (client-side estimate, can pass the cap)\n", "costroid: over the cap by USD 0.0015\n"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			claude := replayClaude(t)
@@ -286,7 +286,7 @@ func TestRunSummaryNamesTheCapAndShowsTwoDecimals(t *testing.T) {
 			if code != 0 {
 				t.Fatalf("exit %d: %s", code, stderr)
 			}
-			for _, line := range append(tc.lines, "costroid: USD "+realTotal+" at list (List-equivalent, not billed)\n") {
+			for _, line := range append(tc.lines, "costroid: USD "+realCost+" at list (List-equivalent, not billed)\n") {
 				if !strings.Contains(stderr, line) {
 					t.Errorf("the summary has no line %q:\n%s", line, stderr)
 				}

@@ -66,7 +66,7 @@ func Suggestion(mark SuggestionMark, entry opportunity.CheaperEntry, lines []str
 		who = fmt.Sprintf("For the %d resources of this block together, ", entry.Instances)
 	}
 	text := fmt.Sprintf("%s%s costs %s a month less at list price. %s ([page](%s)).",
-		who, cheaperSettings(entry), Money(change.Currency, change.ListCostDecrease), strings.TrimSuffix(words.Keeps, "."), entry.Page)
+		who, cheaperSettings(entry), Cents(change.Currency, change.ListCostDecrease), strings.TrimSuffix(words.Keeps, "."), entry.Page)
 	if entry.AlreadyRuns {
 		text += " " + words.Does
 	}

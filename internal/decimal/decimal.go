@@ -234,6 +234,18 @@ func (d Decimal) Round(places int) Decimal {
 	return d.Quo(FromInt(1), places)
 }
 
+// RoundAway returns d rounded to places fractional digits, half away from zero,
+// as a person rounds an amount.
+func (d Decimal) RoundAway(places int) Decimal {
+	half := Decimal{coefficient: big.NewInt(5 * int64(d.Sign())), scale: places + 1}
+	n := d.Add(half)
+	if n.scale <= places {
+		return n
+	}
+	divisor := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n.scale-places)), nil)
+	return Decimal{coefficient: new(big.Int).Quo(n.int(), divisor), scale: places}.normal()
+}
+
 // Fixed writes the value with exactly places fractional digits. A value with
 // more digits than that is written as String writes it, so nothing is cut.
 func (d Decimal) Fixed(places int) string {

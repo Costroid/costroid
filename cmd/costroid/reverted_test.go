@@ -143,7 +143,7 @@ func TestAReportSaysWhatTheRevertedPullRequestCost(t *testing.T) {
 		"one revert": {body: reverts1482, setUp: one(ran(1, "a", "3.1", "3.1")),
 			want: "Reverts #1482, whose recorded agent runs cost USD 3.10 at list prices."},
 		"the total over every commit, not the last run alone": {body: reverts1482, setUp: one(ran(1, "a", "1.1", "3.100025")),
-			want: "Reverts #1482, whose recorded agent runs cost USD 3.100025 at list prices."},
+			want: "Reverts #1482, whose recorded agent runs cost USD 3.10 at list prices."},
 		"the newest of two reports": {body: reverts1482, setUp: one(ran(1, "a", "1", "1"), ran(2, "b", "2.1", "3.1 from 2")),
 			want: "Reverts #1482, whose recorded agent runs cost USD 3.10 at list prices."},
 		"a report posted again on the same rows": {body: reverts1482, setUp: one(ran(1, "a", "3.1", "3.1"), ran(2, "a", "3.1", "3.1")),
@@ -258,7 +258,7 @@ func TestTheLineSaysWhatTheRevertedPullRequestsReportSaid(t *testing.T) {
 	if code, _, stderr := execute(t, "report", "--rows", realRows); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	const total = "USD 0.003619725 at list"
+	const total = "USD 0.0036 at list"
 	if !strings.Contains(stub.Comments[0].Body, "Across this pull request: "+total) {
 		t.Fatalf("no total in\n%s", stub.Comments[0].Body)
 	}

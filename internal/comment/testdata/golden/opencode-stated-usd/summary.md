@@ -1,4 +1,4 @@
-**No budget set: this run cost USD 0.00153317 at list (Measured). No rule decides this check.**
+**No budget set: this run cost USD 0.0015 at list (Measured). No rule decides this check.**
 
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
@@ -6,7 +6,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
-| USD 0.00153317 | Measured | the wrapper stops the process at the cap |
+| USD 0.0015 | Measured | the wrapper stops the process at the cap |
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>

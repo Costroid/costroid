@@ -422,11 +422,13 @@ func noRuleApplied(config string, noFile bool) string {
 // total for the budget on it.
 type addedBases struct {
 	run, total []string
+	// limits are what the line's amounts are drawn beside.
+	limits limitsBy
 }
 
 // addedBases are the bases of this report's run and of its change's total.
 func (i Input) addedBases() addedBases {
-	return addedBases{run: i.runBases(), total: i.lifetimeBases()}
+	return addedBases{run: i.runBases(), total: i.lifetimeBases(), limits: i.limits()}
 }
 
 // runBases are the bases of the run's USD figures, which a rule on the run
@@ -463,24 +465,24 @@ func resultSentence(result policy.Result, joinable int, shown bool, bases addedB
 	case neutral != "" && result.CostUSD == "":
 		return label + ": " + neutralWithoutFigure(result.Reason)
 	case result.Rule == policy.RuleRunIncrease || result.Rule == policy.RuleRunIncreasePercent:
-		if sentence := increaseSentence(result, shown, bases.run); sentence != "" {
+		if sentence := increaseSentence(result, shown, bases); sentence != "" {
 			return label + ": " + sentence
 		}
 	case result.Rule == policy.RuleRunP95:
-		if sentence := p95Sentence(result, shown, bases.run); sentence != "" {
+		if sentence := p95Sentence(result, shown, bases); sentence != "" {
 			return label + ": " + sentence
 		}
 	case result.Rule == policy.RulePullRequestBudget:
-		if sentence := pullRequestSentence(result, shown, bases.total, request); sentence != "" {
+		if sentence := pullRequestSentence(result, shown, bases, request); sentence != "" {
 			return label + ": " + sentence
 		}
 	case result.Rule == policy.RuleMonthlyBudget:
-		if sentence := monthSentence(result, shown, request); sentence != "" {
+		if sentence := monthSentence(result, shown, bases.limits, request); sentence != "" {
 			return label + ": " + sentence
 		}
 	}
 	amounts := shown && result.CostUSD != "" && result.LimitUSD != ""
-	cost := Money(budgetCurrency, result.CostUSD) + atList(bases.run)
+	cost := bases.limits.cents(budgetCurrency, result.CostUSD) + atList(bases.run)
 	switch result.Reason {
 	case policy.ReasonOverLimit:
 		if amounts {
@@ -634,9 +636,8 @@ func allowlistSentence(result policy.Result) string {
 }
 
 // increaseSentence states a run against the median of earlier runs, or is
-// empty for a reason every rule states alike. run are the bases the run's
-// cost adds.
-func increaseSentence(result policy.Result, shown bool, run []string) string {
+// empty for a reason every rule states alike.
+func increaseSentence(result policy.Result, shown bool, bases addedBases) string {
 	allowed := "the allowed increase"
 	if result.LimitPercent != "" {
 		allowed = result.LimitPercent + "%"
@@ -648,12 +649,12 @@ func increaseSentence(result policy.Result, shown bool, run []string) string {
 	switch result.Reason {
 	case policy.ReasonOverBaseline:
 		if amounts {
-			return fmt.Sprintf("%s%s is more than %s over the %s median of earlier runs.", Money(budgetCurrency, result.CostUSD), atList(run), allowed, baselineFigure(result.BaselineUSD))
+			return fmt.Sprintf("%s%s is more than %s over the %s median of earlier runs.", bases.limits.cents(budgetCurrency, result.CostUSD), atList(bases.run), allowed, baselineFigure(result, result.BaselineUSD, bases.limits))
 		}
 		return fmt.Sprintf("the run is more than %s over the median of earlier runs.", allowed)
 	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
 		if amounts {
-			return fmt.Sprintf("%s%s is at most %s over the %s median of earlier runs%s.", Money(budgetCurrency, result.CostUSD), atList(run), allowed, baselineFigure(result.BaselineUSD), neutralClause(result.Reason))
+			return fmt.Sprintf("%s%s is at most %s over the %s median of earlier runs%s.", bases.limits.cents(budgetCurrency, result.CostUSD), atList(bases.run), allowed, baselineFigure(result, result.BaselineUSD, bases.limits), neutralClause(result.Reason))
 		}
 		return fmt.Sprintf("the run is at most %s over the median of earlier runs%s.", allowed, neutralClause(result.Reason))
 	case policy.ReasonNoBaseline:
@@ -663,17 +664,17 @@ func increaseSentence(result policy.Result, shown bool, run []string) string {
 }
 
 // p95Sentence states a run against its P95 limit, or is empty for a reason
-// every rule states alike. run are the bases the run's cost adds.
-func p95Sentence(result policy.Result, shown bool, run []string) string {
+// every rule states alike.
+func p95Sentence(result policy.Result, shown bool, bases addedBases) string {
 	cost := "the run"
 	if shown && result.CostUSD != "" && result.P95USD != "" {
-		cost = Money(budgetCurrency, result.CostUSD) + atList(run)
+		cost = bases.limits.cents(budgetCurrency, result.CostUSD) + atList(bases.run)
 	}
 	switch result.Reason {
 	case policy.ReasonOverBaseline:
-		return cost + " is over " + p95Limit(result, shown) + "."
+		return cost + " is over " + p95Limit(result, shown, bases.limits) + "."
 	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
-		return cost + " is within " + p95Limit(result, shown) + neutralClause(result.Reason) + "."
+		return cost + " is within " + p95Limit(result, shown, bases.limits) + neutralClause(result.Reason) + "."
 	case policy.ReasonNoBaseline:
 		return fmt.Sprintf("%d earlier runs of this agent reached this check, and the rule needs %d, so it did not run.", baselineRuns(result), policy.MinP95Runs)
 	}
@@ -684,20 +685,20 @@ func p95Sentence(result policy.Result, shown bool, run []string) string {
 // is empty for a reason every rule states alike. The total names the bases it
 // adds beside its amount, and in a sentence of their own where the amount is
 // withheld.
-func pullRequestSentence(result policy.Result, shown bool, bases []string, request string) string {
+func pullRequestSentence(result policy.Result, shown bool, bases addedBases, request string) string {
 	amounts := shown && result.CostUSD != "" && result.LimitUSD != ""
-	total := Money(budgetCurrency, result.CostUSD) + atList(bases)
+	total := bases.limits.cents(budgetCurrency, result.CostUSD) + atList(bases.total)
 	switch result.Reason {
 	case policy.ReasonOverLimit:
 		if amounts {
 			return fmt.Sprintf("%s over this %s's runs is over the %s budget.", total, request, Money(budgetCurrency, result.LimitUSD))
 		}
-		return "this " + request + "'s runs are over the budget. " + totalBases(bases)
+		return "this " + request + "'s runs are over the budget. " + totalBases(bases.total)
 	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
 		if amounts {
 			return fmt.Sprintf("%s over this %s's runs is within the %s budget%s.", total, request, Money(budgetCurrency, result.LimitUSD), neutralClause(result.Reason))
 		}
-		return "this " + request + "'s runs are within the budget" + neutralClause(result.Reason) + ". " + totalBases(bases)
+		return "this " + request + "'s runs are within the budget" + neutralClause(result.Reason) + ". " + totalBases(bases.total)
 	case policy.ReasonNoLifetime:
 		return "this check read no total for the " + request + "'s earlier runs, so the rule did not run."
 	case policy.ReasonRepeatPossible:
@@ -714,8 +715,8 @@ func monthRuns(request string) string {
 // monthCost is a month's total as a sentence states it. It adds every cost
 // basis, and it is the least the month can have cost where part of it was not
 // read.
-func monthCost(result policy.Result) string {
-	cost := Money(budgetCurrency, result.CostUSD) + atList(nil)
+func monthCost(result policy.Result, limits limitsBy) string {
+	cost := limits.cents(budgetCurrency, result.CostUSD) + atList(nil)
 	if result.InPart {
 		return "at least " + cost
 	}
@@ -724,23 +725,23 @@ func monthCost(result policy.Result) string {
 
 // monthSentence states the month's total against the monthly budget, or is
 // empty for a reason every rule states alike.
-func monthSentence(result policy.Result, shown bool, request string) string {
+func monthSentence(result policy.Result, shown bool, limits limitsBy, request string) string {
 	amounts := shown && result.CostUSD != "" && result.LimitUSD != ""
 	runs := monthRuns(request)
 	switch result.Reason {
 	case policy.ReasonOverLimit:
 		if amounts {
-			return fmt.Sprintf("%s over %s is over the %s budget.", monthCost(result), runs, Money(budgetCurrency, result.LimitUSD))
+			return fmt.Sprintf("%s over %s is over the %s budget.", monthCost(result, limits), runs, Money(budgetCurrency, result.LimitUSD))
 		}
 		return runs + " are over the budget. " + totalBases(nil)
 	case policy.ReasonWithinLimit, policy.ReasonUnverifiedRows, policy.ReasonUnattributedRows:
 		if amounts {
-			return fmt.Sprintf("%s over %s is within the %s budget%s.", monthCost(result), runs, Money(budgetCurrency, result.LimitUSD), neutralClause(result.Reason))
+			return fmt.Sprintf("%s over %s is within the %s budget%s.", monthCost(result, limits), runs, Money(budgetCurrency, result.LimitUSD), neutralClause(result.Reason))
 		}
 		return runs + " are within the budget" + neutralClause(result.Reason) + ". " + totalBases(nil)
 	case policy.ReasonMonthInPart:
 		if amounts {
-			return fmt.Sprintf("%s over %s is within the %s budget, but part of the month could not be read, so this rule cannot pass.", monthCost(result), runs, Money(budgetCurrency, result.LimitUSD))
+			return fmt.Sprintf("%s over %s is within the %s budget, but part of the month could not be read, so this rule cannot pass.", monthCost(result, limits), runs, Money(budgetCurrency, result.LimitUSD))
 		}
 		return "part of the month could not be read, so " + runs + " cannot show the budget kept."
 	case policy.ReasonNoMonth:

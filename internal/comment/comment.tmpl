@@ -312,8 +312,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 | --- | --- | --- | --- | --- | --- |
 {{range .Lines -}}
 | {{.Catalog}} | {{.Class}} | {{.PriceID}} | {{.UnitPrice}} | {{.Tokens}} | {{.Cost}} |
-{{end}}
-{{- else -}}
+{{end -}}
+| {{.TotalOf}} | | | | | {{.Total}} |
+{{else -}}
 | Catalog | Token class |
 | --- | --- |
 {{range .Lines -}}

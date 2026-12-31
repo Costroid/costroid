@@ -4,12 +4,21 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ## 1.0.0-alpha.80 (2027-01-02)
 
+### Before you move the pin
+
+- The sentences of the comment and of the terminal round their amounts. A script that reads an amount out of them reads fewer digits now. The rows, the outputs, the result object and `--json` keep every digit.
+
 ### Added
 
 - `costroid serve --github-host github.example.com` trusts the Actions tokens of a GitHub Enterprise Server, so a ledger of your own keeps the rows of that server's pull requests. `--bind github-owner:42@github.example.com` binds an owner there. An owner bound without a host stays github.com's. A token of one GitHub opens nothing of the other's. The keys are read at the address the server's discovery document names. Nobody has run it against a real server yet. [`docs/serve.md`](docs/serve.md#a-github-enterprise-server) has the steps.
 - `--github-host github.com=https://token.actions.githubusercontent.com/octo` trusts the tokens of an enterprise on github.com that has an issuer of its own. They were refused before. The common issuer is then trusted only where it is stated too.
 - `recipes/github-enterprise-server.yml` sends the priced rows to that ledger, in a job of its own, where `COSTROID_INGEST_URL` is set. The job asks for `id-token: write` and never fails a pull request.
 - A ledger can trust a certificate that your company's own authority signed. The chart takes a ConfigMap in `certificates`. Without it, the log names the cure where it said `x509` alone.
+
+### Changed
+
+- An amount in a sentence goes to the cent: `USD 16.12 a month less`, where it read `USD 16.1171875`. A small amount keeps its first two digits, so `USD 0.0016` never reads as zero, and a currency without cents shows none. Next to a budget or a limit an amount keeps the digits that show which side it is on, and the check still compares the exact amounts. [`docs/bases.md`](docs/bases.md#how-an-amount-is-written) says where every digit stands.
+- The table that computes a run's cost ends on a total with every digit.
 
 ## 1.0.0-alpha.79 (2027-01-01)
 

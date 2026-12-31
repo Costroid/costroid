@@ -195,14 +195,14 @@ func agreesWithComment(t *testing.T, answer mcpserver.CostAnswer) {
 		t.Errorf("the comment states %+v, and the tool %+v", block.Estimates, answer.Month)
 	}
 	sameLimits(t, "the comment", answer, block.Policy.Results)
-	for _, says := range []string{comment.Money("USD", answer.Month.Before), comment.Money("USD", answer.Month.After)} {
+	for _, says := range []string{comment.Cents("USD", answer.Month.Before), comment.Cents("USD", answer.Month.After)} {
 		if !strings.Contains(body, says) {
 			t.Errorf("the comment does not say %s:\n%s", says, body)
 		}
 	}
 	namesWhatTheCommentNames(t, answer, block.LeftOut)
 	for _, setting := range answer.CheaperSettings {
-		if less := "cost " + comment.Money(setting.Currency, setting.Less) + " a month less at list price"; !strings.Contains(body, less) {
+		if less := "cost " + comment.Cents(setting.Currency, setting.Less) + " a month less at list price"; !strings.Contains(body, less) {
 			t.Errorf("the comment does not say %q", less)
 		}
 	}
@@ -343,7 +343,7 @@ func TestChangeCostOpensNoConnection(t *testing.T) {
 		if (err == nil) != want {
 			t.Errorf("%d days after the estimate, change_cost says %v", days, err)
 		}
-		if want && (before == 0 || !strings.Contains(table, comment.Money("USD", answer.Month.After)) || answer.Prices.ReadOn == "") {
+		if want && (before == 0 || !strings.Contains(table, comment.Cents("USD", answer.Month.After)) || answer.Prices.ReadOn == "") {
 			t.Errorf("change_cost answers %+v from %+v, and infra estimate printed\n%s", answer.Month, answer.Prices, table)
 		}
 	}

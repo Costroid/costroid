@@ -32,7 +32,7 @@ A run read as one set of rows per model sums each model's requests, so the sum n
 A model provider can run a web search for the agent with its own tool. Anthropic and OpenAI each charge for the search itself, beside the tokens. A request that searched has one row more, of the class `web_search`, with the number of its searches at the price of the catalog's fee row. The cost, every budget and limit, the cap, the pull request's total and the action's `cost` output all count it. The comment's folded details say what part of the cost it is:
 
 ```text
-3 web searches are USD 0.03 of USD 0.0817 at list (Measured).
+3 web searches are USD 0.03 of USD 0.082 at list (Measured).
 ```
 
 A search is no token, so no token count holds one. The result object states a figure's searches apart, as `web_searches`.
@@ -40,7 +40,7 @@ A search is no token, so no token count holds one. The result object states a fi
 Where the tokens alone keep a limit and the searches break it, the verdict says so:
 
 ```text
-**Over budget: this run cost USD 0.0817 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.**
+**Over budget: this run cost USD 0.082 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.**
 ```
 
 Raise the limit in `costroid.yml` by what your runs spend on searches, or turn the search tool off in the agent.
@@ -58,6 +58,12 @@ Claude Code states how a run bills in `apiKeySource`. A value that names a key r
 ## Billed
 
 The provider's cost report states what it billed for a credential's day: `provider_effective` in the rows `costroid reconcile` writes, beside the ledger's own list amount. The reports carry the provider's freshness stamp where it gives one, as `data_refreshed_at`, and the provider can restate a day after the month ends. Rerun `costroid reconcile` through the eighth day after month end.
+
+## How an amount is written
+
+A sentence states an amount to the smallest unit of its currency, rounded half away from zero: USD 16.1171875 reads `USD 16.12`, and an amount in yen has no decimal places. It keeps the first two digits of a small amount, so USD 0.001619725 reads `USD 0.0016`, and only zero reads `USD 0.00`. Near a limit of the check it keeps the digits that show on which side it stands: USD 5.004 over a budget of USD 5.00 reads `USD 5.004`. The check compares the exact amounts, and a limit reads as `costroid.yml` states it.
+
+Every digit stands in the tables of the comment's folds and of the terminal, in the machine block, in the outputs and in the rows.
 
 ## Which key each recipe takes
 

@@ -577,7 +577,7 @@ func TestListingNamesEveryOutputOfTheAction(t *testing.T) {
 func TestReadmeAndListingQuoteTheDemoCommentsFirstLine(t *testing.T) {
 	body := demoComment(t, demoNeutral)
 	first := strings.Trim(lineWith(body, "**"), "*")
-	if !strings.Contains(first, "this run cost USD "+demoTotal+" at list (Measured)") {
+	if !strings.Contains(first, "this run cost USD "+demoCost+" at list (Measured)") {
 		t.Fatalf("the demo's comment does not open on what the run cost:\n%s", body)
 	}
 	_, printed, _ := execute(t, "demo")

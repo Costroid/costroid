@@ -590,7 +590,9 @@ type traceBlock struct {
 	Shown   bool
 	Summary string
 	Lines   []traceLine
-	Omitted int
+	// Total is the figure with every digit, after what TotalOf calls it.
+	TotalOf, Total string
+	Omitted        int
 	// Withheld says the counts are withheld and where they are kept.
 	Withheld string
 }
@@ -743,7 +745,7 @@ func (i Input) view() view {
 		FiguresOmitted: i.Ledger.FiguresOmitted,
 		Fallback:       fallbackSentence(i.Ledger),
 		Repriced:       i.Prices.repricedParagraph(),
-		Searches:       i.Ledger.searchesParagraph(shown),
+		Searches:       i.Ledger.searchesParagraph(shown, i.limits()),
 		Purpose:        purposeLine(i.request()),
 		Account:        i.accountLink(),
 		CheckRuns:      i.onGitHub(),
@@ -751,7 +753,7 @@ func (i Input) view() view {
 		CheckRunID:     i.CheckRunID,
 	}
 	projects := i.severalProjects()
-	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled(), sentence, i.unstatedUse())
+	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled(), sentence, i.unstatedUse(), i.limits())
 	if earlier := i.earlierEstimates(shown); shown {
 		result.InfrastructureLines = append(result.InfrastructureLines, earlier...)
 	} else {
@@ -764,7 +766,7 @@ func (i Input) view() view {
 	result.InfrastructureLines = append(result.InfrastructureLines, i.clusterLines(sentence)...)
 	result.Projects = i.projectTable(shown)
 	result.Clusters, result.Nodes = i.clusterViews()
-	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects)
+	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects, i.limits())
 	result.Infrastructure.withMissing(i.EstimateNote, shown, projects)
 	if result.Infrastructure != nil && i.EstimateNote != nil && i.EstimateNote.Unchanged != nil {
 		result.Infrastructure.Lines = append(result.Infrastructure.Lines, i.EstimateNote.Unchanged.Sentence(i.request()))
@@ -796,9 +798,10 @@ func (i Input) view() view {
 		result.Details = append(result.Details, result.Accuracy)
 	}
 	result.Reconciliations = reconciliationLines(i.Reconciliations)
+	limits := i.limits()
 	for index, figure := range i.Ledger.Figures {
 		line := figureLine{
-			Cost:  Money(figure.Currency, figure.Cost.String()),
+			Cost:  limits.cents(figure.Currency, figure.Cost.String()),
 			Basis: basisLabel(figure.basis()),
 			Note:  figureNote(figure, i.agentStated(), shown),
 		}
@@ -816,7 +819,7 @@ func (i Input) view() view {
 			columns["tokens_cache_write"] + " cache write", columns["tokens_output"] + " output",
 		}, 0)
 		result.Lines = append(result.Lines, line)
-		result.Traces = append(result.Traces, traceOf(figure, index+1, shown, result.CheckRuns))
+		result.Traces = append(result.Traces, traceOf(figure, index+1, line.Cost, shown, result.CheckRuns))
 	}
 	if !result.NoFigures {
 		result.CacheLines, result.Cache = cacheOf(i.Ledger, shown)
@@ -851,11 +854,11 @@ func (v view) BesideSummary() string {
 // traceOf lays out one figure's arithmetic. Withheld, it keeps only the
 // catalogs and the token classes: a count times the public catalog is the
 // amount, so counts are withheld with the amounts.
-func traceOf(figure Figure, number int, shown, checkRuns bool) traceBlock {
+func traceOf(figure Figure, number int, drawn string, shown, checkRuns bool) traceBlock {
 	if !shown {
 		return withheldTrace(figure, number, checkRuns)
 	}
-	block := traceBlock{Shown: true, Summary: "How " + Money(figure.Currency, figure.Cost.String()) + atList([]string{figure.basis()}) + " was computed", Omitted: figure.TraceOmitted}
+	block := traceBlock{Shown: true, Summary: "How " + drawn + atList([]string{figure.basis()}) + " was computed", TotalOf: "Total" + atList([]string{figure.basis()}), Total: Money(figure.Currency, figure.Cost.String()), Omitted: figure.TraceOmitted}
 	for _, trace := range figure.Trace {
 		block.Lines = append(block.Lines, traceLine{
 			Catalog:   catalogCell(trace.Catalog),
@@ -982,7 +985,7 @@ func (i Input) details(shown, withCap bool) (lines, holds []string) {
 	if notes := i.policyNotes(); notes != "" {
 		lines, holds = append(lines, notes), append(holds, "policy")
 	}
-	if searched := i.Ledger.searchedLine(); shown && searched != "" {
+	if searched := i.Ledger.searchedLine(i.limits()); shown && searched != "" {
 		lines, holds = append(lines, searched), append(holds, "web searches")
 	}
 	var run []string
@@ -1299,3 +1302,6 @@ func render(name string, data view) (string, error) {
 	}
 	return out.String(), nil
 }
+
+// limits are what the report's amounts are drawn beside.
+func (i Input) limits() limitsBy { return limitsOf(i.Verdict, i.Budget) }

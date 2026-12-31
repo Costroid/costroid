@@ -21,6 +21,7 @@ import (
 
 const (
 	realTotal  = "0.001619725"
+	realCost   = "0.0016" // as a sentence states it
 	sampleHead = "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"
 	// exampleCheckRun and exampleInstallation are the synthetic ids in
 	// docs/comment-example.md.
@@ -343,7 +344,7 @@ func TestEveryAmountSitsBesideItsCurrency(t *testing.T) {
 			t.Errorf("bare amount %q", found)
 		}
 	}
-	if !strings.Contains(body, "USD "+realTotal) {
+	if !strings.Contains(body, "USD "+realCost) {
 		t.Errorf("no figure in\n%s", body)
 	}
 	if folded := commentOf(t, realInput(t)); !strings.Contains(folded, "\nCap: USD 5.00 (") {
@@ -972,14 +973,14 @@ func TestFirstLineIsTheVerdictSentenceWithTheFigureAndItsBasis(t *testing.T) {
 		line, _, _ := strings.Cut(strings.TrimPrefix(body, Marker+"\n"), "\n")
 		return line
 	}
-	if got, want := first(commentOf(t, docsInput(t))), "**Within budget, by the job's own figures: this run cost USD "+demoTotal+" at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**"; got != want {
+	if got, want := first(commentOf(t, docsInput(t))), "**Within budget, by the job's own figures: this run cost USD 0.039 at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**"; got != want {
 		t.Errorf("first line %q, want %q", got, want)
 	}
-	unruled := "**No budget set: this run cost USD " + realTotal + " at list (List-equivalent, not billed). No rule decides this check.**"
+	unruled := "**No budget set: this run cost USD " + realCost + " at list (List-equivalent, not billed). No rule decides this check.**"
 	if got := first(commentOf(t, realInput(t))); got != unruled {
 		t.Errorf("first line %q, want %q", got, unruled)
 	}
-	if got, want := first(commentOf(t, capInput(codexStoppedLedger(t), "0.001"))), "**Over the cap: this run cost USD 0.0283136 at list (Measured), USD 0.0273136 over its USD 0.001 cap. No budget is set, so no rule decides this check.**"; got != want {
+	if got, want := first(commentOf(t, capInput(codexStoppedLedger(t), "0.001"))), "**Over the cap: this run cost USD 0.028 at list (Measured), USD 0.027 over its USD 0.001 cap. No budget is set, so no rule decides this check.**"; got != want {
 		t.Errorf("first line %q, want %q", got, want)
 	}
 	output, err := Check(realInput(t))
@@ -1213,7 +1214,7 @@ func TestPullRequestStringsAreLabelledAsDataInTheBlock(t *testing.T) {
 
 func assertNoAmount(t *testing.T, text string) {
 	t.Helper()
-	for _, amount := range []string{realTotal, "USD 5", `"list_cost"`, `"amount":`, "| Cost |"} {
+	for _, amount := range []string{realCost, "USD 5", `"list_cost"`, `"amount":`, "| Cost |"} {
 		if strings.Contains(text, amount) {
 			t.Errorf("%q is in\n%s", amount, text)
 		}
@@ -1529,7 +1530,7 @@ func TestTheTraceRecomputesTheFigureByHand(t *testing.T) {
 		}
 		total = total.Add(amount)
 	}
-	if total.String() != realTotal || !strings.Contains(body, "<summary>How USD "+realTotal+" at list (List-equivalent, not billed) was computed</summary>") {
+	if total.String() != realTotal || !strings.Contains(body, "\n| Total at list (List-equivalent, not billed) | | | | | USD "+realTotal+" |\n") || !strings.Contains(body, "<summary>How USD "+realCost+" at list (List-equivalent, not billed) was computed</summary>") {
 		t.Errorf("the trace sums to %s", total)
 	}
 }

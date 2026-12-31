@@ -170,7 +170,7 @@ func TestAReportInAJobRefusesTheDemosRecordedRun(t *testing.T) {
 				!strings.Contains(check.Summary, said) || !strings.Contains(check.Text, `"reason": "invalid_row"`) || !strings.Contains(check.Text, `"rows": 0`) {
 				t.Errorf("%s, %s posted %s, %q:\n%s\n%s", command, name, check.Conclusion, check.Title, check.Summary, check.Text)
 			}
-			if strings.Contains(posted, "USD") || strings.Contains(posted, demoTotal) {
+			if strings.Contains(posted, "USD") || strings.Contains(posted, demoCost) {
 				t.Errorf("%s, %s posted a figure of a file it refused:\n%s", command, name, posted)
 			}
 			if !strings.Contains(stderr, strings.TrimSuffix(refusalAt(file.line), "\n")[len("costroid: "):]) {

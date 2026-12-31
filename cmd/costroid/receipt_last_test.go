@@ -123,7 +123,7 @@ func TestLastTellsTwoAgentsOfOneDayApart(t *testing.T) {
 	if code != 0 || stderr != "" {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	mustHold(t, stdout, strings.Join(page, ""), "\nUSD 0.029324 at list prices: the last Codex session in this directory.\n",
+	mustHold(t, stdout, strings.Join(page, ""), "\nUSD 0.029 at list prices: the last Codex session in this directory.\n",
 		"gpt-6.1-sol  2 ", "A ChatGPT plan bills its own price")
 	if strings.Contains(stdout, lastClaude) {
 		t.Errorf("the other session is named:\n%s", stdout)

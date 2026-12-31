@@ -41,7 +41,7 @@ const (
 func (r Reverted) cost() string {
 	amounts := make([]string, len(r.Costs))
 	for index, cost := range r.Costs {
-		amounts[index] = Money(cost.Currency, cost.Cost.String())
+		amounts[index] = Cents(cost.Currency, cost.Cost.String())
 	}
 	if r.AtLeast {
 		return "at least " + listed(amounts, 0)

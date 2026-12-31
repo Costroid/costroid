@@ -120,7 +120,7 @@ func printSession(session adapter.LocalSession, here sessionGround, running stri
 		facts += wrap(state, terminalWidth)
 	}
 	for _, text := range []string{
-		wrap(fmt.Sprintf("%s at list prices: the last %s session in %s.", listAmount(whole), agentWords(session.Agent), here.name), terminalWidth),
+		wrap(fmt.Sprintf("%s at list prices: the last %s session in %s.", comment.Cents(runCurrency, whole.ListTotal.String()), agentWords(session.Agent), here.name), terminalWidth),
 		facts,
 		table,
 		wrap(fmt.Sprintf("The prices are those of catalog %s. %s bills its own price in place of this amount.", prices.pinned.Version(), plans[session.Agent]), terminalWidth),
@@ -177,13 +177,9 @@ func (p receiptPrices) byModel(session adapter.LocalSession, requests []adapter.
 		if err != nil {
 			return "", err
 		}
-		table = append(table, fmt.Sprintf("| %s | %d | %s |", cli.OneLine(model), len(own), listAmount(priced)))
+		table = append(table, fmt.Sprintf("| %s | %d | %s |", cli.OneLine(model), len(own), comment.Money(runCurrency, priced.ListTotal.String())))
 	}
 	return alignedTable(table) + "\n", nil
-}
-
-func listAmount(result run.Result) string {
-	return comment.Money(runCurrency, result.ListTotal.String())
 }
 
 // plans are the subscriptions that bill a session in place of its tokens.

@@ -31,6 +31,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | EUR 0.10 per million tokens | 1000000 | EUR 0.10 |
+| Total at list (Measured) | | | | | EUR 0.10 |
 
 </details>
 
@@ -40,6 +41,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:gpt-5.5:global:standard:output` | USD 0.10 per million tokens | 1000000 | USD 0.10 |
+| Total at list (Measured) | | | | | USD 0.10 |
 
 </details>
 

@@ -118,7 +118,7 @@ func (i Input) telling() telling {
 		// Where an estimate failed, a change that moves nothing here can be the
 		// change to that project.
 		if i.EstimateNote == nil || !i.EstimateNote.Failed() || figure.Stated.Change == nil || figure.Stated.Change.Sign() != 0 || use.prices != nil {
-			told.lead, told.use = figure.lead(), figure.use(use)
+			told.lead, told.use = figure.lead(i.limits()), figure.use(use)
 		}
 	}
 	return told
@@ -599,9 +599,9 @@ func (b telling) against(result policy.Result, said cut, over bool) (figure, lim
 		case result.BaselineUSD == "":
 			return b.runCost(said), ", " + reach + "median of earlier runs"
 		}
-		return b.runCost(said), ", " + reach + baselineFigure(result.BaselineUSD) + " median of earlier runs"
+		return b.runCost(said), ", " + reach + baselineFigure(result, result.BaselineUSD, b.limits()) + " median of earlier runs"
 	case policy.RuleRunP95:
-		held := standingWord(over) + " " + p95Limit(result, shown)
+		held := standingWord(over) + " " + p95Limit(result, shown, b.limits())
 		if !shown {
 			return b.subject() + " is " + held + b.priced(said), ""
 		}
@@ -610,13 +610,13 @@ func (b telling) against(result policy.Result, said cut, over bool) (figure, lim
 		if !shown || result.CostUSD == "" || result.LimitUSD == "" {
 			return "this " + b.request + "'s runs are " + standingWord(over) + " the " + noun + ", priced at list", ""
 		}
-		return "this " + b.request + "'s runs cost " + Money(budgetCurrency, result.CostUSD) + atList(b.totalBases()), heldTo(result.LimitUSD, noun, over)
+		return "this " + b.request + "'s runs cost " + b.limits().cents(budgetCurrency, result.CostUSD) + atList(b.totalBases()), heldTo(result.LimitUSD, noun, over)
 	case policy.RuleMonthlyBudget:
 		runs := monthRuns(b.request)
 		if !shown || result.CostUSD == "" || result.LimitUSD == "" {
 			return runs + " are " + standingWord(over) + " the " + noun + ", priced at list", ""
 		}
-		return runs + " cost " + monthCost(result), heldTo(result.LimitUSD, noun, over)
+		return runs + " cost " + monthCost(result, b.limits()), heldTo(result.LimitUSD, noun, over)
 	}
 	switch {
 	case !shown:
@@ -630,10 +630,10 @@ func (b telling) against(result policy.Result, said cut, over bool) (figure, lim
 // p95Limit names the limit run_p95 holds a run to: the factor times the P95 of
 // the baseline, with the P95's amount when amounts are shown. The rule
 // compares a run only with a baseline of MinP95Runs runs.
-func p95Limit(result policy.Result, shown bool) string {
+func p95Limit(result policy.Result, shown bool, limits limitsBy) string {
 	p95 := "P95"
 	if shown && result.P95USD != "" {
-		p95 = baselineFigure(result.P95USD) + " P95"
+		p95 = baselineFigure(result, result.P95USD, limits) + " P95"
 	}
 	return fmt.Sprintf("%s times the %s of this agent's latest %d runs", result.LimitFactor, p95, policy.MinP95Runs)
 }
@@ -642,8 +642,8 @@ func p95Limit(result policy.Result, shown bool) string {
 // its figures added up at list, over every basis, so the amount has no one
 // basis to name: it says at list, and the words after it say which runs it is
 // the median or the P95 of.
-func baselineFigure(exact string) string {
-	return Money(budgetCurrency, exact) + " at list"
+func baselineFigure(result policy.Result, exact string, limits limitsBy) string {
+	return limits.typical(result, exact) + " at list"
 }
 
 // baselineRuns is how many earlier runs run_p95's baseline held, 0 when the
@@ -753,7 +753,7 @@ func (b telling) figures(said cut) string {
 		clause := "at list (" + basisLabel(markedBasis(b.partial, figure.Currency, figure.CostBasis)) + ")"
 		switch {
 		case shown:
-			clause = Money(figure.Currency, figure.ListCost) + " " + clause
+			clause = b.limits().cents(figure.Currency, figure.ListCost) + " " + clause
 		case slices.Contains(clauses, clause):
 			continue
 		}
@@ -767,6 +767,17 @@ func (b telling) figures(said cut) string {
 	return listed(clauses[:named], len(clauses)-named+omitted)
 }
 
+// limits are what the title's amounts are drawn beside.
+func (b Block) limits() limitsBy {
+	var most *decimal.Decimal
+	if b.Cap != nil && b.Cap.Currency == budgetCurrency {
+		if amount, err := decimal.Parse(b.Cap.Amount); err == nil {
+			most = &amount
+		}
+	}
+	return limitsOf(b.Policy, most)
+}
+
 // overCap says how far past its cap a run went, when a grade held it to one
 // and one figure compares with it.
 func (b Block) overCap() string {
@@ -776,7 +787,7 @@ func (b Block) overCap() string {
 	if over, err := decimal.Parse(*b.Cap.Overshoot); err != nil || over.Sign() <= 0 {
 		return ""
 	}
-	return ", " + Money(b.Cap.Currency, *b.Cap.Overshoot) + " over its " + Money(b.Cap.Currency, b.Cap.Amount) + " cap"
+	return ", " + b.limits().cents(b.Cap.Currency, *b.Cap.Overshoot) + " over its " + Money(b.Cap.Currency, b.Cap.Amount) + " cap"
 }
 
 // noFigure is the sentence for a report with no figures: the typed reason and

@@ -37,6 +37,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
 | `0.1.0` | `output` | `openai:fallback:output` | USD 180.00 per million tokens | 1000000 | USD 180.00 |
+| Total at list (Measured) | | | | | USD 180.00 |
 
 </details>
 

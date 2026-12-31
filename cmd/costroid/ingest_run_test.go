@@ -29,7 +29,7 @@ func TestIngestRunWritesTheActionsRowsAtTheRecordedTotal(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	for _, want := range []string{"USD 0.001619725 at list", "List-equivalent, not billed", "not started by costroid"} {
+	for _, want := range []string{"USD 0.0016 at list", "List-equivalent, not billed", "not started by costroid"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("no %q in %s", want, stderr)
 		}
@@ -157,7 +157,7 @@ func TestIngestRunReadsARecordedActionRunWithTwoModels(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	for _, want := range []string{"claude-code, one run, 2 models", "USD 0.0516717 at list", "Measured"} {
+	for _, want := range []string{"claude-code, one run, 2 models", "USD 0.052 at list", "Measured"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("no %q in %s", want, stderr)
 		}
@@ -199,8 +199,8 @@ func TestIngestRunAliasesStillWork(t *testing.T) {
 		alias, table []string
 		want         string
 	}{
-		{"execution-file", []string{"--execution-file", executionFile}, []string{"--from", "execution-file=" + executionFile}, "USD 0.001619725 at list"},
-		{"codex-home", []string{"--codex-home", home, "--since", since}, []string{"--from", "codex-home=" + home, "--since", since}, "USD 0.029324"},
+		{"execution-file", []string{"--execution-file", executionFile}, []string{"--from", "execution-file=" + executionFile}, "USD 0.0016 at list"},
+		{"codex-home", []string{"--codex-home", home, "--since", since}, []string{"--from", "codex-home=" + home, "--since", since}, "USD 0.029"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()

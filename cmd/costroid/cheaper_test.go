@@ -87,13 +87,13 @@ func TestAPlansCheaperSettingsReachTheComment(t *testing.T) {
 			"The machine block counts 9 more like these.",
 		}, []string{disks}},
 		{"two left out", "cheaper-settings", "comment:\n  cheaper_settings:\n    except: [aws_instance.*, aws_memorydb_cluster.profiles, aws_ebs_volume.ledger, aws_elasticache_serverless_cache.pages, aws_elasticache_cluster.session, aws_db_instance.stock, aws_rds_cluster_instance.shop]\n", 3, 9, []string{
-			"2 of " + disks + " would together cost USD 32.234375 a month less",
+			"2 of " + disks + " would together cost USD 32.23 a month less",
 		}, []string{"aws_instance.index` would", "machine block counts"}},
 		{"off", "cheaper-settings", "comment:\n  cheaper_settings: false\n", 0, 13, nil, []string{"a month less at list price"}},
 		{"amounts off", "cheaper-settings", "comment:\n  show_cost: false\n", 12, 0, nil, []string{"a month less at list price"}},
 		{"running", "cheaper-settings-running", "", 4, 0, []string{
 			"`aws_db_instance.orders` pays for Extended Support. PostgreSQL `15` would cost USD 297.60 a month less at list price. It is an upgrade to plan and test, and standard support for `15` ends on 2028-02-29.",
-			"`aws_ebs_volume.data` would cost USD 16.1171875 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size",
+			"`aws_ebs_volume.data` would cost USD 16.12 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size",
 		}, []string{"aws_instance.web` would"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

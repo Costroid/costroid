@@ -134,7 +134,7 @@ func TestASuggestionStandsOnItsLineOnce(t *testing.T) {
 	if review := job.stub.Reviews[0]; review.State != "COMMENTED" || !strings.Contains(review.Body, "Costroid has a suggestion for a setting that costs less. It is optional, and") {
 		t.Errorf("the review reads %+v", review)
 	}
-	if !strings.Contains(job.stub.Comments[0].Body, "`aws_ebs_volume.data` would cost USD 16.1171875 a month less") {
+	if !strings.Contains(job.stub.Comments[0].Body, "`aws_ebs_volume.data` would cost USD 16.12 a month less") {
 		t.Errorf("the comment says nothing of it:\n%s", job.stub.Comments[0].Body)
 	}
 

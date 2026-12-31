@@ -48,7 +48,7 @@ func verdictOf(t *testing.T, conclusion string, results ...policy.Result) Input 
 // sentence opens the comment, the check run's summary and the GitLab note
 // alike.
 func TestSentenceStatesTheFigureAgainstTheBudget(t *testing.T) {
-	figure := "this run cost USD " + realTotal + " at list (List-equivalent, not billed)"
+	figure := "this run cost USD " + realCost + " at list (List-equivalent, not billed)"
 	under := "Within budget, by the job's own figures: " + figure + " of the USD 5.00 run budget."
 	neutral := neutralOnAgentRows(t)
 	gitlab := neutral
@@ -79,7 +79,7 @@ func TestSentenceStatesTheFigureAgainstTheBudget(t *testing.T) {
 		{"a pull request budget", policy.Neutral, policy.Result{Rule: policy.RulePullRequestBudget, Outcome: policy.Unproven, Reason: policy.ReasonUnverifiedRows, LimitUSD: "10", CostUSD: "3.25"},
 			"Within budget, by the job's own figures: this pull request's runs cost USD 3.25 at list (every basis together) of the USD 10.00 pull request budget.", ""},
 		{"unattributed rows", policy.Neutral, policy.Result{Rule: policy.RuleRunBudget, Outcome: policy.Unproven, Reason: policy.ReasonUnattributedRows, LimitUSD: "5", CostUSD: "1"},
-			"Not decided: the run budget could not be checked. This run cost USD " + realTotal + " at list (List-equivalent, not billed).",
+			"Not decided: the run budget could not be checked. This run cost USD " + realCost + " at list (List-equivalent, not billed).",
 			"Run budget: USD 1.00 at list (List-equivalent, not billed) is within the USD 5.00 budget, but a ledger did not attribute every row, so this rule stays neutral."},
 		{"over the budget", policy.Failure, policy.Result{Rule: policy.RuleRunBudget, Outcome: policy.Fail, Reason: policy.ReasonOverLimit, LimitUSD: "0.001", CostUSD: realTotal},
 			"Over budget: " + figure + ", over the USD 0.001 run budget.", ""},
@@ -453,7 +453,7 @@ func TestWhatAReviewerNeedsStaysAboveTheFold(t *testing.T) {
 	states := goldenStates(t)
 	for name, wants := range map[string][]string{
 		"warn-shown":                 {"Warn-only until 2026-11-09 09:00 UTC", ", over the USD 0.001 run budget."},
-		"fail-shown":                 {"**Over budget: this run cost USD " + realTotal + " at list (List-equivalent, not billed), over the USD 0.001 run budget.**"},
+		"fail-shown":                 {"**Over budget: this run cost USD " + realCost + " at list (List-equivalent, not billed), over the USD 0.001 run budget.**"},
 		"agent-error-beside-figures": {"The agent ended with `rate_limit`"},
 		"empty-run-agent_error":      {"No figure (agent_error): ", "It ended with `authentication_failed`: "},
 		"neutral-withheld":           {"Amounts are off on this public repository"},
@@ -461,11 +461,11 @@ func TestWhatAReviewerNeedsStaysAboveTheFold(t *testing.T) {
 		"no-figures-fork_no_rows":    {"No figure (fork_no_rows): this pull request comes from a fork, and its workflow run left no rows."},
 		"no-figures-agent_skipped":   {"No agent run: the workflow skipped the agent's job", "until a maintainer adds the label `costroid-agent`."},
 		"reconciliation":             {"Last reconciliation of `apikey_02Example`: 2026-11-05, a token class missed"},
-		"subscription":               {"| USD 0.0302309, subscription |", "This run signed in on a subscription: list-equivalent, no provider report to reconcile."},
+		"subscription":               {"| USD 0.03, subscription |", "This run signed in on a subscription: list-equivalent, no provider report to reconcile."},
 		"gh-aw-stated-credits":       {"gh-aw stated 7.47 AI credits for this run."},
 		"opencode-stated-usd":        {"OpenCode stated USD 0.00153317 for this run"},
 		"fallback-price":             {"Fallback price: `gpt-9-preview`", "USD 175.10 over its USD 5.00 cap.", "USD 175.10 and 1000000 tokens over the cap."},
-		"codex-stopped-overshoot":    {"USD 0.0273136 over its USD 0.001 cap.", "USD 0.0273136 and 16960 tokens over the cap."},
+		"codex-stopped-overshoot":    {"USD 0.027 over its USD 0.001 cap.", "USD 0.027 and 16960 tokens over the cap."},
 		"approved-failure":           {"`octocat` approved commit `9f2c6e1` at 2026-11-12 09:30 UTC, so the check concludes neutral."},
 		"artifact-refused":           {"The `costroid-rows` artifact held 2 entries besides the rows and the run object: `notes.txt` and `extra/rows.jsonl`."},
 		"two-rules-fail":             {"Model allowlist: the run used `claude-haiku-5-5`, which is not on the list.", "[The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check."},
