@@ -32,7 +32,7 @@ git grep -nE "Costroid/costroid/|COSTROID_(VERSION|COMMIT)"
 On GitHub, each line pins a commit and names its release in a comment. Elsewhere, `COSTROID_VERSION` is the release and `COSTROID_COMMIT` its commit. Change both, in every line, to the same release. This prints the commit of a release:
 
 ```sh
-git ls-remote https://github.com/Costroid/costroid 'refs/tags/v1.0.0-alpha.77^{}'
+git ls-remote https://github.com/Costroid/costroid 'refs/tags/v1.0.0-alpha.78^{}'
 ```
 
 A recipe can change between two releases in more than its pins, so compare yours with the one in [`recipes/`](../recipes) at the new release.

@@ -45,7 +45,7 @@ jobs:
         id: claude
       - name: Read what the run cost
         if: always() && steps.claude.outputs.execution_file != ''
-        uses: Costroid/costroid/action@356d93155edc5f82eed911af0dab421b4bf52cb4 # v1.0.0-alpha.77
+        uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
         with:
           stage: read
           execution-file: ${{ steps.claude.outputs.execution_file }}
@@ -63,7 +63,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@356d93155edc5f82eed911af0dab421b4bf52cb4 # v1.0.0-alpha.77
+      - uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
         with:
           stage: report
           budget-usd: "5"
@@ -86,7 +86,7 @@ On the workflow above, the job reads:
       checks: write
       contents: read
       pull-requests: write
-    uses: Costroid/costroid/.github/workflows/report.yml@356d93155edc5f82eed911af0dab421b4bf52cb4 # v1.0.0-alpha.77
+    uses: Costroid/costroid/.github/workflows/report.yml@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
     with:
       budget-usd: "5"
       agent-result: ${{ needs.review.result }}
@@ -149,7 +149,7 @@ A step that sets no `codex-home` gets one, as [`recipes/github-codex-action.yml`
 +        id: codex
 +      - name: Read what the run cost
 +        if: always() && steps.codex.outcome != 'skipped'
-+        uses: Costroid/costroid/action@356d93155edc5f82eed911af0dab421b4bf52cb4 # v1.0.0-alpha.77
++        uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
 +        with:
 +          stage: read
 +          codex-home: ${{ runner.temp }}/codex-home

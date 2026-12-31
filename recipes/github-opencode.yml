@@ -53,7 +53,7 @@ jobs:
           npm install --global --ignore-scripts opencode-ai@1.19.4
           node "$(npm root --global)/opencode-ai/postinstall.mjs"
       - name: Install costroid
-        uses: Costroid/costroid/action@356d93155edc5f82eed911af0dab421b4bf52cb4 # v1.0.0-alpha.77
+        uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
         with:
           stage: install
       - name: Check the agent's version
@@ -123,7 +123,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@356d93155edc5f82eed911af0dab421b4bf52cb4 # v1.0.0-alpha.77
+      - uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -145,7 +145,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@356d93155edc5f82eed911af0dab421b4bf52cb4 # v1.0.0-alpha.77
+      - uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
         with:
           stage: report
           # A skipped agent job then reads as skipped, not as a run with no rows.
