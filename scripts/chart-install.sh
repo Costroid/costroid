@@ -277,8 +277,10 @@ make_rows() {
     GITHUB_EVENT_PATH=$work/event.json COSTROID_INSTALLATION_ID='' COSTROID_CREDENTIAL=apikey_01ExampleChart \
     "$cli" run --budget-usd 5 --out "$rows" -- "$dir/claude" -p 'Fix the failing test.' >/dev/null 2>"$dir/run.log" ||
     { cat "$dir/run.log" >&2; fail "costroid run could not price the recorded run"; }
-  grep --quiet "USD $recorded_total at list" "$dir/run.log" ||
-    { cat "$dir/run.log" >&2; fail "costroid run did not state USD $recorded_total at list"; }
+  # A sentence rounds the amount, and the older release states every digit.
+  # read_total holds the ledger to the exact one.
+  grep --quiet --extended-regexp "USD ${recorded_total:0:6}[0-9]* at list" "$dir/run.log" ||
+    { cat "$dir/run.log" >&2; fail "costroid run did not state USD ${recorded_total:0:6} at list"; }
 }
 
 create_cluster() {

@@ -36,5 +36,5 @@ grep --quiet "$moved" "$log" || {
   echo "price-bite: the log does not show $moved" >&2
   exit 1
 }
-grep --extended-regexp "costroid run: want|per-PR view: want|comment: want|$moved at list" "$log"
+grep --extended-regexp "costroid run: want|per-PR view: want|comment: want|$moved" "$log"
 echo "price-bite: make e2e failed at all three steps with the moved price"
