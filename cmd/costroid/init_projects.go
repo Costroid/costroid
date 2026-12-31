@@ -51,6 +51,21 @@ type matrixEntry struct {
 	value         func(planJob) string
 }
 
+// ofEnvironment are the lines that give a plan its environment.
+var ofEnvironment = []matrixEntry{
+	{"environment", "", func(j planJob) string { return j.name }},
+	{"workspace", "TF_WORKSPACE", func(j planJob) string { return j.workspace }},
+	{"init", "TF_CLI_ARGS_init", func(j planJob) string { return strings.Join(j.init, " ") }},
+	{"plan", "TF_CLI_ARGS_plan", func(j planJob) string { return strings.Join(j.plan, " ") }},
+}
+
+// statedEntries are the ones that at least one of the plans has.
+func statedEntries(jobs []planJob, entries []matrixEntry) []matrixEntry {
+	return slices.DeleteFunc(slices.Clone(entries), func(e matrixEntry) bool {
+		return !slices.ContainsFunc(jobs, func(j planJob) bool { return e.value(j) != "" })
+	})
+}
+
 // projectLines are the lines of the recipe that change where it makes several
 // plans: a job for each, and one report that reads them all.
 func (s terraformSettings) projectLines() []recipeLine {
@@ -59,19 +74,14 @@ func (s terraformSettings) projectLines() []recipeLine {
 	}
 	states := func(of func(planJob) bool) bool { return slices.ContainsFunc(s.jobs, of) }
 	environments := states(func(j planJob) bool { return j.name != "" })
-	entries := slices.DeleteFunc([]matrixEntry{
-		{"environment", "", func(j planJob) string { return j.name }},
-		{"terraform", "", func(j planJob) string { return j.version }},
-		{"workspace", "", func(j planJob) string {
+	entries := statedEntries(s.jobs, slices.Insert(slices.Clone(ofEnvironment), 1,
+		matrixEntry{"terraform", "", func(j planJob) string { return j.version }},
+		matrixEntry{"workspace", "", func(j planJob) string {
 			if !s.hcp.plans {
 				return ""
 			}
 			return s.hcp.workspaceOf(j.directory)
-		}},
-		{"workspace", "TF_WORKSPACE", func(j planJob) string { return j.workspace }},
-		{"init", "TF_CLI_ARGS_init", func(j planJob) string { return strings.Join(j.init, " ") }},
-		{"plan", "TF_CLI_ARGS_plan", func(j planJob) string { return strings.Join(j.plan, " ") }},
-	}, func(e matrixEntry) bool { return !states(func(j planJob) bool { return e.value(j) != "" }) })
+		}}))
 	var matrix strings.Builder
 	matrix.WriteString("    strategy:\n      # A plan that fails leaves the others their figures.\n      fail-fast: false\n      matrix:\n")
 	list := entriesOf(s.jobs, entries)
@@ -348,9 +358,16 @@ func matrixDirectories(source []byte) []string {
 	if !fromMatrix.Match(source) {
 		return nil
 	}
+	return listDirectories(source)
+}
+
+// listDirectories are the directories the entries of a list name, each once.
+func listDirectories(source []byte) []string {
 	var directories []string
 	for _, match := range matrixDirectory.FindAllSubmatch(source, -1) {
-		directories = append(directories, strings.Trim(string(match[1]), `"'`))
+		if directory := strings.Trim(string(match[1]), `"'`); !slices.Contains(directories, directory) {
+			directories = append(directories, directory)
+		}
 	}
 	for _, list := range matrixList.FindAllSubmatch(source, -1) {
 		for _, item := range matrixListedItem.FindAllSubmatch(list[1], -1) {

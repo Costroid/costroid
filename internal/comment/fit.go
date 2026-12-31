@@ -273,6 +273,16 @@ var trims = []func(*Input) bool{
 		rows.Rows, rows.RowsOmitted = nil, rows.RowsOmitted+len(rows.Rows)
 		return true
 	},
+	func(i *Input) bool {
+		figures := slices.Clone(i.Ledger.Infrastructure.Figures)
+		held := false
+		for n := range figures {
+			held = held || figures[n].projects != nil
+			figures[n].projects = nil
+		}
+		i.Ledger.Infrastructure.Figures = figures
+		return held
+	},
 	// What is left is told elsewhere: a figure's arithmetic by the rows, and the
 	// comment's copy of the machine block by the check run or by --json.
 	func(i *Input) bool { return i.cutTrace(1) },

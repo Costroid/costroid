@@ -88,7 +88,11 @@ func serverWorkflowLines(root string, flows []workflow, templates []installTempl
 	}
 	for _, template := range templates {
 		if match := workflowDirectory.FindSubmatch(template.source); match != nil {
-			for directory := range strings.SplitSeq(strings.Trim(string(match[1]), `"'`), ",") {
+			directories := listDirectories(template.source)
+			if len(directories) == 0 {
+				directories = strings.Split(strings.Trim(string(match[1]), `"'`), ",")
+			}
+			for _, directory := range directories {
 				lines = append(lines, planSettingLines(root, template.path, map[string]string{"plan": terraformPlan, "TF_DIRECTORY": strings.TrimSpace(directory)})...)
 			}
 		}

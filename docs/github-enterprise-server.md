@@ -24,7 +24,7 @@ For a first figure with no cloud account, leave out step 2, save the `main.tf` o
 
 ## The runner
 
-GitHub hosts no runner for a server, so both jobs ask for one of yours by the labels `self-hosted`, `linux` and `x64`. The runner needs `bash`, `curl`, `unzip`, `sha256sum` and CA certificates. It uses the `terraform` or `tofu` it holds, or installs the one the workflow pins.
+GitHub hosts no runner for a server, so both jobs ask for one of yours by the labels `self-hosted`, `linux` and `x64`. The runner needs `bash`, `git`, `curl`, `unzip`, `sha256sum` and CA certificates. It uses the `terraform` or `tofu` it holds, or installs the one the workflow pins.
 
 A runner that keeps its disk keeps the public prices too, so the next pull request does not fetch them again. A plan runs the branch's code, and what that leaves on such a runner can wait for the job that holds the token. A runner that starts fresh for each job avoids that.
 
@@ -52,9 +52,35 @@ Your company's own authority may have signed the server's certificate. A runner 
 
 ## Several directories
 
-Put commas between them in `TF_DIRECTORY`, as in `network, shop`. `init` writes the ones that hold Terraform, ten at most. The job plans one after another, and one comment states the sum of them all and names the directory beside each resource. A plan that fails leaves the others their figures, and the comment names it.
+Put commas between them in `TF_DIRECTORY`, as in `network, shop`. `init` writes the ones that hold Terraform. The job plans one after another, and one comment states the sum of them all and names the directory beside each resource. A plan that fails leaves the others their figures, and the comment names it. From three directories on, the comment holds [a line for each](many-plans.md#a-line-for-each-project).
 
 The directories share one copy of each provider. A runner with a cache of its own in `TF_PLUGIN_CACHE_DIR` uses that one.
+
+### More than ten directories
+
+Set `PLANS` in place of `TF_DIRECTORY`. A pull request then plans the entries it changes, those of production first. `init` writes the list for a repository of more than ten plans, or of a directory with several environments:
+
+```yaml
+env:
+  TF_DIRECTORY: ""
+  PLANS: |
+    - directory: network
+    - directory: app
+      environment: prod
+      plan: -var-file=prod.tfvars
+    - directory: app
+      environment: dev
+      plan: -var-file=dev.tfvars
+```
+
+An entry can hold `init` and `plan`, the options of each command, and `workspace`. [`docs/many-plans.md`](many-plans.md#the-list) says which files change a plan, and [how an entry names one that Costroid does not see](many-plans.md#a-file-the-list-does-not-see). A directory you add to the repository needs a line in the list.
+
+- **Fifty at most.** The job makes 50 plans of the ones a pull request changes.
+- **Twenty minutes.** The job starts no plan once it has run for 20 minutes, and prices the ones it has. To give it longer, raise `COSTROID_PLAN_MINUTES`, and with it `timeout-minutes` of the `Plan` step, now 25, and of the `plan` job, now 30. The time holds for the directories in `TF_DIRECTORY` too.
+- **What it did not plan.** The comment names those plans, up to a hundred, and says which of the two it was: "the change reaches more plans than one run makes", or "the run had no time left to plan it". No limit counts as kept then.
+- **One credential for all.** The `Plan` step signs in once. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
+
+How many plans fit in 20 minutes depends on yours. With Terraform 1.17.3, AWS's provider and three new resources in each directory, 50 took 6 minutes and 29 seconds on four processors (measured 2026-12-31). No cloud was asked there. A plan of real resources asks yours about each one, and takes longer.
 
 ## The actions it uses
 
@@ -66,7 +92,7 @@ The workflow uses three actions, all GitHub's own, and a server ships each. They
 
 ## Another kind of plan
 
-The workflow runs `terraform` or `tofu`. `costroid infra estimate --plan` reads the plans of [Pulumi](infrastructure.md#estimate-a-pulumi-stack), [CloudFormation](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) and [Bicep](infrastructure.md#estimate-a-bicep-or-arm-deployment) too. In the `Plan` step, put the command in place of the loop, make the directory `$private/1` and leave the command's output there as `plan.json`.
+The workflow runs `terraform` or `tofu`. `costroid infra estimate --plan` reads the plans of [Pulumi](infrastructure.md#estimate-a-pulumi-stack), [CloudFormation](infrastructure.md#estimate-a-cloudformation-sam-or-cdk-stack) and [Bicep](infrastructure.md#estimate-a-bicep-or-arm-deployment) too. In the `Plan` step, put the command in place of `init`, `plan` and `show`, and leave its output as `$made/plan.json`.
 
 From a build system other than Actions, the server's pull requests take [the same two commands as github.com's](other-build-systems.md). For Jenkins, `costroid init --ci jenkins` writes the pipeline.
 
@@ -91,6 +117,8 @@ Tests in the repository run every step of the workflow with every change to Cost
 
 - One plan is priced, and the check and the comment stand on the server. The run asks for nothing outside the server and the mirror.
 - One of three plans fails. The other two are priced, and the comment names the third.
+- A pull request changes three plans of a list of five, then 52 of 52, then none.
+- The time runs out after two plans of four, and in the middle of a plan that never ends. What was planned is priced, and the comment names the rest.
 - The job does not trust the certificate. Nothing is posted, and one line says why.
 
 What a real server adds is its Actions service, its copies of the three actions and a runner. None of these was tried.

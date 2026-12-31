@@ -36,7 +36,7 @@ func TestThePlansAChangeReaches(t *testing.T) {
 	t.Chdir(root)
 	for file, text := range map[string]string{
 		"infra/main.tf": "module \"net\" {\n  source = \"../modules/net\"\n}\n" + vpc, "infra/dev.tfvars": "", "infra/prod.tfvars": "", "infra/all.tfvars": "", "infra/x.tpl": "",
-		"infra/dns/main.tf": vpc, "infra/.github/x": "", "modules/net/main.tf": vpc, "live/main.tf": vpc, "live/state/prod.conf": "",
+		"infra/dns/main.tf": vpc, "infra/.github/x": "", "policies/limits.json": "", "rules/a/b.rego": "", "modules/net/main.tf": vpc, "live/main.tf": vpc, "live/state/prod.conf": "",
 	} {
 		writeFile(t, filepath.FromSlash(file), text)
 	}
@@ -52,6 +52,7 @@ func TestThePlansAChangeReaches(t *testing.T) {
 - TF_DIRECTORY: live
   COSTROID_PROJECT: live eu
   TF_CLI_ARGS_init: -backend-config=state/prod.conf
+  reads: ../policies/limits.json ../rules/a/b.rego
 - directory: gone
 `
 	for file, want := range map[string]string{
@@ -67,6 +68,10 @@ func TestThePlansAChangeReaches(t *testing.T) {
 		"modules/network/main.tf":   "",
 		"live/state/prod.conf":      "live eu",
 		"live/.terraform.lock.hcl":  "live eu",
+		"policies/limits.json":      "live eu",
+		"policies/other.json":       "",
+		"rules/a/b.rego":            "live eu",
+		"rules/a/c.rego":            "",
 		"README.md":                 "",
 		"gone/main.tf":              "",
 		"modules":                   "infra prod, infra nonprod",
@@ -86,6 +91,35 @@ func TestThePlansAChangeReaches(t *testing.T) {
 	writeFile(t, filepath.FromSlash("live/broken.tf"), "resource {")
 	if got, said := changedPlans(t, list, nil, "README.md"); strings.Join(got, ", ") != "live eu" || !strings.Contains(said, "not every file that live reads could be read") {
 		t.Errorf("an unread plan: %q: %s", got, said)
+	}
+}
+
+// TestARunMakesAsManyPlansAsItIsTold gives a list of twelve and a number. The
+// file of each plan's variables names its directory and its project.
+func TestARunMakesAsManyPlansAsItIsTold(t *testing.T) {
+	t.Chdir(t.TempDir())
+	var list strings.Builder
+	for n := range 12 {
+		directory := fmt.Sprintf("app%02d", n)
+		writeFile(t, filepath.Join(directory, "main.tf"), vpc)
+		fmt.Fprintf(&list, "- directory: %s\n  environment: dev\n", directory)
+	}
+	for most, want := range map[string]int{"": 10, "3": 3, "50": 12} {
+		variables, args := t.TempDir(), []string{"--workflow", "w.yml", "--out", filepath.Join(t.TempDir(), "rows.jsonl")}
+		if most != "" {
+			args = append(args, "--most", most)
+		}
+		made, said := changedPlans(t, list.String(), append(args, "--variables", variables), "w.yml")
+		if len(made) != want {
+			t.Errorf("--most %q makes %d plans, want %d: %s", most, len(made), want, said)
+		}
+		note := readFile(t, estimateNotePath(args[3]))
+		if left := strings.Count(note, `"past_most"`); (left > 0) != (want < 12) || want == 3 && !strings.Contains(note, `"app11 dev"`) {
+			t.Errorf("--most %q: the note reads %s", most, note)
+		}
+		if first := readFile(t, filepath.Join(variables, "1.sh")); !strings.Contains(first, "TF_DIRECTORY='app00'") || !strings.Contains(first, "COSTROID_PROJECT='app00 dev'") {
+			t.Errorf("--most %q: the first plan's variables are %s", most, first)
+		}
 	}
 }
 
@@ -111,6 +145,7 @@ func TestInfraChangedRefusesAListItCannotRead(t *testing.T) {
 	}
 	for want, args := range map[string][]string{
 		"needs --plans":       {"--files", "files"},
+		"and not 0":           {"--plans", "a", "--files", "files", "--most", "0"},
 		"both read stdin":     {"--plans", "-", "--files", "-"},
 		"takes no arguments,": {"--plans", "a", "--files", "files", "infra"},
 	} {

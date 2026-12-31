@@ -146,12 +146,15 @@ func newServerRun(t *testing.T) *serverRun {
 	r.m.put("costroid-linux-amd64", string(serverBinary(t, version, commit)), 0o755)
 	r.m.put("SHA256SUMS", r.m.sum("costroid-linux-amd64")+"  costroid-linux-amd64\n", 0o644)
 	r.m.sign(version, commit)
-	r.m.tools("bash", "env", "curl", "mktemp", "rm", "mkdir", "mv", "cut", "cat", "grep", "sha256sum", "chmod", "install", "sed", "tr", "touch")
+	r.m.tools("bash", "env", "curl", "mktemp", "rm", "mkdir", "mv", "cut", "cat", "grep", "sha256sum", "chmod", "install", "sed", "tr", "touch", "date", "git")
 	// A terraform that plans what the directory holds, and fails in one that
-	// holds nothing.
+	// holds nothing. In one with a file named hang it ends the step, as a runner
+	// does with a step that is over its time.
 	r.m.stub("terraform", `case "$1" in
   init) [ -d "$TF_PLUGIN_CACHE_DIR" ] ;;
-  plan) [ -f plan.json ] || { echo "Error: no plan here" >&2; exit 1; }
+  plan) [ ! -f hang ] || { kill -9 "$(cut -d' ' -f4 "/proc/$PPID/stat")" "$PPID"; exit 1; }
+    [ -f plan.json ] || { echo "Error: no plan here" >&2; exit 1; }
+    echo "$TF_DIRECTORY${TF_CLI_ARGS_plan:+ $TF_CLI_ARGS_plan}" >>"$STUB_ROOT/planned"
     for a in "$@"; do case "$a" in -out=*) cp plan.json "${a#-out=}" ;; esac; done ;;
   show) cat "$3" ;;
 esac`)
@@ -250,7 +253,7 @@ func (r *serverRun) job(name, kept, planned string) string {
 		}
 		env := r.m.env("RUNNER_TEMP="+temp, "GITHUB_PATH="+added, "GITHUB_ACTIONS=true", "CI=true", "GITHUB_SERVER_URL="+r.g.url, "GITHUB_API_URL="+r.g.url+"/api/v3", "GITHUB_GRAPHQL_URL="+r.g.url+"/api/graphql",
 			"GITHUB_REPOSITORY=acme/widgets", "GITHUB_REPOSITORY_ID=1", "GITHUB_REPOSITORY_OWNER=acme", "GITHUB_REPOSITORY_OWNER_ID=9", "GITHUB_EVENT_NAME=pull_request", "GITHUB_EVENT_PATH="+event,
-			"GITHUB_SHA="+serverHead, "GITHUB_RUN_ID=19", "GITHUB_RUN_ATTEMPT=1", "GITHUB_BASE_REF=main", "GITHUB_HEAD_REF=change", "GITHUB_REF=refs/pull/7/merge", "RUNNER_ENVIRONMENT=self-hosted")
+			"GITHUB_SHA="+serverHead, "GITHUB_RUN_ID=19", "GITHUB_RUN_ATTEMPT=1", "GITHUB_BASE_REF=main", "GITHUB_HEAD_REF=change", "GITHUB_REF=refs/pull/7/merge", "GITHUB_WORKFLOW_REF=acme/widgets/.github/workflows/costroid.yml@refs/pull/7/merge", "RUNNER_ENVIRONMENT=self-hosted")
 		if r.trusted != "" {
 			env = append(env, "SSL_CERT_FILE="+r.trusted)
 		}
@@ -367,6 +370,184 @@ func TestTheServersWorkflowSaysWhichPlanFailed(t *testing.T) {
 		}
 	}
 	r.alone()
+}
+
+// planned are the directories the runs planned, in their order, each with what
+// the list gives its plan.
+func (r *serverRun) planned() []string {
+	r.t.Helper()
+	data, err := os.ReadFile(r.m.path("planned"))
+	if err != nil {
+		return nil
+	}
+	return strings.Split(strings.TrimSpace(string(data)), "\n")
+}
+
+// commit commits what the checkout holds.
+func (r *serverRun) commit() {
+	r.t.Helper()
+	for _, args := range [][]string{{"init", "--quiet"}, {"add", "--all"}, {"-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "--quiet", "--message", "x"}} {
+		command := exec.Command("git", args...)
+		command.Dir = r.checkout
+		if output, err := command.CombinedOutput(); err != nil {
+			r.t.Fatalf("git %v: %v: %s", args, err, output)
+		}
+	}
+}
+
+// comment is the one comment that stands on the server, as a person reads it.
+func (r *serverRun) comment() string {
+	r.t.Helper()
+	if len(r.g.comments) != 1 {
+		r.t.Fatalf("%d comments:\n%s", len(r.g.comments), r.output.String())
+	}
+	body, _, _ := strings.Cut(fmt.Sprint(r.g.comments[0]["body"]), "<summary>Machine")
+	return body
+}
+
+// holds reports each line that the comment does not hold.
+func (r *serverRun) holds(lines ...string) {
+	r.t.Helper()
+	body := r.comment()
+	for _, line := range lines {
+		if !strings.Contains(body, line) {
+			r.t.Errorf("the comment does not hold %q:\n%s", line, body)
+		}
+	}
+}
+
+// listed gives the workflow a list of plans, commits it, and then changes a
+// file in each directory named.
+func (r *serverRun) listed(list string, changed ...string) {
+	r.t.Helper()
+	r.file.Env["PLANS"] = list
+	r.commit()
+	for _, directory := range changed {
+		if err := os.WriteFile(filepath.Join(r.checkout, directory, "changed.tf"), nil, 0o644); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+	r.commit()
+}
+
+// inEach writes a file of Terraform into each directory, beside its plan.
+func (r *serverRun) inEach(directories ...string) {
+	r.t.Helper()
+	r.plans(directories...)
+	for _, directory := range directories {
+		if err := os.WriteFile(filepath.Join(r.checkout, directory, "main.tf"), []byte("resource \"aws_ebs_volume\" \"data\" {}\n"), 0o644); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+}
+
+// TestTheServersWorkflowPlansWhatAChangeReaches gives the workflow a list. It
+// plans the entries the pull request touches, production first, each with what
+// its entry states, and prices them in one command.
+func TestTheServersWorkflowPlansWhatAChangeReaches(t *testing.T) {
+	r := newServerRun(t)
+	r.inEach("network", "app", "it's", "data")
+	for _, environment := range []string{"dev", "prod"} {
+		if err := os.WriteFile(filepath.Join(r.checkout, "app", environment+".tfvars"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.listed("- directory: network\n- directory: app\n  environment: dev\n  terraform: \"1.10\"\n  plan: -var-file=dev.tfvars\n- directory: app\n  environment: prod\n  plan: -var-file=prod.tfvars\n- directory: it's\n- directory: data\n", "app", "it's")
+	plan, report, kept := r.run()
+	if plan != "success" || report != "success" {
+		t.Fatalf("plan %s, report %s:\n%s", plan, report, r.output.String())
+	}
+	if got, want := r.planned(), []string{"app -var-file=prod.tfvars", "app -var-file=dev.tfvars", "it's"}; !slices.Equal(got, want) {
+		t.Errorf("the job planned %q, want %q", got, want)
+	}
+	r.holds("| `app dev` | +USD 148.80, to USD 148.80 | Estimated |\n", "| `app prod` | +USD 148.80,", "| `it's` | +USD 148.80,", "the change adds USD 446.40 a month", "leaves out the 2 Terraform plans that the pull request does not change")
+	if want := []string{"changed.infrastructure.json", "changed.jsonl", "plans.infrastructure.json", "plans.jsonl", "plans.opportunities.json"}; len(kept) == 0 || slices.ContainsFunc(kept, func(name string) bool { return !slices.Contains(want, name) }) {
+		t.Errorf("one command that prices them all leaves %v, and the job handed on %v", want, kept)
+	}
+	r.alone()
+}
+
+// TestAChangeThatReachesNoPlanPlansNone changes a file no entry of the list
+// reads. The check says that there is nothing to price.
+func TestAChangeThatReachesNoPlanPlansNone(t *testing.T) {
+	r := newServerRun(t)
+	r.inEach("network", "app")
+	if err := os.Mkdir(filepath.Join(r.checkout, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.listed("- directory: network\n- directory: app\n", "docs")
+	if plan, report, _ := r.run(); plan != "success" || report != "success" || len(r.planned()) > 0 || len(r.g.comments) > 0 || len(r.g.checks) != 1 {
+		t.Fatalf("plan %s, report %s, planned %v, %d comments, %d checks:\n%s", plan, report, r.planned(), len(r.g.comments), len(r.g.checks), r.output.String())
+	}
+}
+
+// TestTheServersWorkflowMakesFiftyPlans touches 52 directories.
+func TestTheServersWorkflowMakesFiftyPlans(t *testing.T) {
+	r := newServerRun(t)
+	var directories []string
+	var list strings.Builder
+	for n := range 52 {
+		directory := fmt.Sprintf("live/app-%02d", n+1)
+		directories = append(directories, directory)
+		list.WriteString("- directory: " + directory + "\n")
+	}
+	r.inEach(directories...)
+	r.listed(list.String(), directories...)
+	if plan, report, _ := r.run(); plan != "success" || report != "success" || len(r.planned()) != 50 {
+		t.Fatalf("plan %s, report %s, %d planned:\n%s", plan, report, len(r.planned()), r.output.String())
+	}
+	r.holds("| `live/app-51` | Not planned |  |\n| `live/app-52` | Not planned |  |\n| 40 more projects | +USD 5952.00, to USD 5952.00 | Estimated |\n",
+		"not available for `live/app-51` and `live/app-52` (the change reaches more plans than one run makes)")
+}
+
+// TestTheServersWorkflowStopsPlanningInTime lets eight minutes pass with each
+// look at the clock. The two plans that start within twenty are priced, the job
+// succeeds, and the comment says of the others that no time was left.
+func TestTheServersWorkflowStopsPlanningInTime(t *testing.T) {
+	r := newServerRun(t)
+	r.m.stub("date", `now=$(($(cat "$STUB_ROOT/clock" 2>/dev/null || echo 0) + 480))
+echo "$now" | tee "$STUB_ROOT/clock"`)
+	r.m.tools("tee")
+	r.plans("a", "b", "c", "d")
+	r.file.Env["TF_DIRECTORY"] = "a, ./b/, c, d"
+	if plan, report, _ := r.run(); plan != "success" || report != "success" || !slices.Equal(r.planned(), []string{"a", "b"}) {
+		t.Fatalf("plan %s, report %s, planned %q:\n%s", plan, report, r.planned(), r.output.String())
+	}
+	r.holds("| `b` | +USD 148.80,", "| `c` | Not planned |  |\n| `d` | Not planned |  |\n", "not available for `c` and `d` (the run had no time left to plan it)")
+	if !strings.Contains(r.output.String(), "costroid: 20 minutes of the job are over, so it starts no more plans") {
+		t.Errorf("the log does not say why the job stopped:\n%s", r.output.String())
+	}
+}
+
+// TestAPlanThatNeverEndsCostsTheOthersNothing ends the step in the middle of the
+// second of three plans. The first keeps its figure.
+func TestAPlanThatNeverEndsCostsTheOthersNothing(t *testing.T) {
+	r := newServerRun(t)
+	r.plans("a", "b", "c")
+	if err := os.WriteFile(filepath.Join(r.checkout, "b", "hang"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.file.Env["TF_DIRECTORY"] = "a, b, c"
+	if plan, report, _ := r.run(); plan != "failure" || report != "success" {
+		t.Fatalf("plan %s, report %s:\n%s", plan, report, r.output.String())
+	}
+	r.holds("| `a` | +USD 148.80,", "| `b` | Plan failed |  |\n| `c` | Not planned |  |\n", "for `b` (the plan ended in an error,", "or for `c` (the run had no time left to plan it)")
+}
+
+// TestTheServersWorkflowRefusesNamesItCannotKeepApart gives two entries one
+// name, and names a directory outside the repository. Neither is planned.
+func TestTheServersWorkflowRefusesNamesItCannotKeepApart(t *testing.T) {
+	for directories, want := range map[string]string{
+		"a, b, a": "costroid: two plans have the name a: give each an environment of its own in PLANS\n",
+		"a, ../b": "costroid: ../b is no directory of the repository\n",
+	} {
+		r := newServerRun(t)
+		r.plans("a", "b")
+		r.file.Env["TF_DIRECTORY"] = directories
+		if plan, _, _ := r.run(); plan != "failure" || len(r.planned()) > 0 || !strings.Contains(r.output.String(), want) {
+			t.Errorf("%s: plan %s, planned %v, want %q:\n%s", directories, plan, r.planned(), want, r.output.String())
+		}
+	}
 }
 
 // TestAReportSaysOnceThatItDoesNotTrustTheServer runs the workflow with no

@@ -75,12 +75,11 @@ func Suggestion(mark SuggestionMark, entry opportunity.CheaperEntry, lines []str
 
 // Suggested is the text of the review that posts the suggestions of settings.
 func Suggested(settings []string) string {
-	offers := "a suggestion for a setting that costs less"
+	text := "Costroid has a suggestion for a setting that costs less. It is optional, and the check's verdict does not depend on it. Where the branch asks for resolved conversations, accept or resolve it before you merge."
 	if len(settings) > 1 {
-		offers = fmt.Sprintf("%d suggestions for settings that cost less", len(settings))
+		text = fmt.Sprintf("Costroid has %d suggestions for settings that cost less. They are optional, and the check's verdict does not depend on them. Where the branch asks for resolved conversations, accept or resolve each one before you merge.", len(settings))
 	}
-	return SuggestedMarker + strings.Join(settings, " ") + " -->\n" +
-		"Costroid has " + offers + ". Accept it or leave it: no limit asks for it. `comment.suggestions` in `costroid.yml` turns these off.\n"
+	return SuggestedMarker + strings.Join(settings, " ") + " -->\n" + text + " `comment.suggestions: false` in `costroid.yml` turns these off.\n"
 }
 
 // Withdrawn is what a suggestion says once it must not be accepted.

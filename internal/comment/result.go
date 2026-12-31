@@ -573,10 +573,27 @@ func (i Input) blockEstimates(shown bool) []BlockEstimate {
 		estimates = append(estimates, estimate)
 	}
 	if i.estimateUnavailable() != "" {
-		estimates = append(estimates, BlockEstimate{Source: Clean(i.EstimateNote.Source), Reason: i.EstimateNote.Reason,
-			Projects: i.EstimateNote.Projects, ProjectsOmitted: i.EstimateNote.ProjectsMore})
+		estimates = append(estimates, missingEntry(*i.EstimateNote))
 	}
 	return estimates
+}
+
+// missingEntry is the entry of an estimate that is missing. It names the first
+// focusfile.MaxMissing projects and counts the rest. A plan the run had no time
+// for is, in the words of the object's schema, one more than it makes.
+func missingEntry(note focusfile.EstimateNote) BlockEstimate {
+	published := func(reason string) string {
+		if reason == focusfile.ReasonNoTime {
+			return focusfile.ReasonPastMost
+		}
+		return reason
+	}
+	named := slices.Clone(note.Projects[:min(len(note.Projects), focusfile.MaxMissing)])
+	for n := range named {
+		named[n].Reason = published(named[n].Reason)
+	}
+	return BlockEstimate{Source: Clean(note.Source), Reason: published(note.Reason), Projects: named,
+		ProjectsOmitted: note.ProjectsMore + len(note.Projects) - len(named)}
 }
 
 // figured says that one of the estimates has a figure.

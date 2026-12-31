@@ -667,6 +667,9 @@ type view struct {
 	// InfrastructureLines state the infrastructure figures in the open, a
 	// paragraph each, with what the change moves.
 	InfrastructureLines []string
+	// Projects has a line for each project of several, nil for a report of one
+	// or two.
+	Projects *projectTable
 	// Clusters are what the change asks of each deployment's cluster, folded, and
 	// Nodes the line on when that moves the bill.
 	Clusters []clusterView
@@ -759,6 +762,7 @@ func (i Input) view() view {
 		result.InfrastructureLines = append(result.InfrastructureLines, last)
 	}
 	result.InfrastructureLines = append(result.InfrastructureLines, i.clusterLines(sentence)...)
+	result.Projects = i.projectTable(shown)
 	result.Clusters, result.Nodes = i.clusterViews()
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects)
 	result.Infrastructure.withMissing(i.EstimateNote, shown, projects)

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/Costroid/costroid/internal/cli"
@@ -19,9 +20,10 @@ const serverRecipe = "github-enterprise-server.yml"
 const serverInitCommand = "costroid init " + githubHost + " --agent " + noAgent
 
 // serverDirectory is the setting of the recipe that says where Terraform runs,
-// and serverPriceEnv the first variable of the step that prices the plan.
+// serverPlans the list that stands in its place, and serverPriceEnv the first variable of the step that prices the plan.
 var (
 	serverDirectory = regexp.MustCompile(`(?m)^( +TF_DIRECTORY: ).*$`)
+	serverPlans     = regexp.MustCompile(`(?m)^(  PLANS: )""$`)
 	serverPriceEnv  = regexp.MustCompile(`(?m)^( +)COSTROID_BILLING_ACCOUNT: .*$`)
 )
 
@@ -82,7 +84,14 @@ func initServer(repo repository, flags initFlags, build buildInfo, recipes fs.FS
 	}
 	found := findTerraform(repo.root)
 	signIn := planSignIns[readPlan(repo.root, found).cloud]
+	jobs, others := found.onServer()
 	settings, planned, left := found.inOnePlace(serverDirectory, func(value string) string { return value })
+	listed := len(jobs) > maxPlanJobs || slices.ContainsFunc(jobs, func(j planJob) bool { return j.name != "" })
+	if listed {
+		planned, left = jobs, others
+		list := listLines(entriesOf(jobs, statedEntries(jobs, ofEnvironment)), 4)
+		settings = append(settings, recipeLine{serverDirectory, `""`}, recipeLine{serverPlans, "|\n" + strings.TrimSuffix(strings.ReplaceAll(list, "$", "$$"), "\n")})
+	}
 	settings = append(settings, recipeLine{gitlabVersion, release.version}, recipeLine{gitlabCommit, release.commit})
 	if len(signIn.secrets) > 0 {
 		settings = append(settings, recipeLine{planCredential, readSecrets(signIn.secrets...)})
@@ -110,6 +119,8 @@ func initServer(repo repository, flags initFlags, build buildInfo, recipes fs.FS
 		needs = serverOther
 	case found.terragrunt:
 		needs = serverTerragrunt
+	case listed:
+		needs = found.named(serverListNeeds(shipped, planned, left))
 	case len(planned) > 1:
 		needs = found.named(inOnePlaceNeeds(shipped, planned, left))
 	}
@@ -128,6 +139,20 @@ func initServer(repo repository, flags initFlags, build buildInfo, recipes fs.FS
 	}
 	fmt.Fprintf(said, "\n%s\n", nextAfterInit)
 	return 0
+}
+
+// onServer are the plans of a list, which holds every one that init can write,
+// each with its environment, and the ones it cannot.
+func (f foundTerraform) onServer() (planned, left []planJob) {
+	f.host = githubHost
+	return f.jobs()
+}
+
+// serverListNeeds writes the note of the shipped directory for a file that
+// holds a list of plans.
+func serverListNeeds(shipped string, planned, left []planJob) string {
+	where := "in " + listedJobs(planned) + ". A pull request plans the ones of the list that it changes, production first and one after another: fifty at most, and as many as start in 20 minutes. One comment states them all. To leave one out, take it out of PLANS in the workflow."
+	return ownDirectory.ReplaceAllLiteralString(shipped, where+othersFound(planned, left))
 }
 
 // readSecrets reads each secret into a variable of its own name, one to a line,

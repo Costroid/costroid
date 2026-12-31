@@ -633,7 +633,8 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 `--plan` also takes a directory. Each plan's JSON in it is a project of its own, and one set of prices serves them all:
 
 - **Its name.** A `plan.json` or `tfplan.json` is named after the directory it lies in, and any other file after its own path. A plan at the top is `root`. Terragrunt puts the reference it planned at in front, as in `@HEAD/live/prod/app/tfplan.json`, and the name leaves it out. The comment names the project beside each resource, also where the directory holds one plan alone.
-- **Its usage file.** `--usage`, or `costroid-usage.yaml` in the working directory, holds for all of them. With neither, the one in the directory of the project's name is read.
+- **Its usage file.** `--usage`, or `costroid-usage.yaml` in the working directory, holds for all of them. With neither, the one in the directory of the project's name is read. A name can end with its environment, as in `app prod`.
+- **A plan that was not made.** A file `plan.reason` in place of the `plan.json` holds one word, and the note says why the project has no figure: `plan_failed`, `show_failed`, `past_most` for one more than a run makes, or `no_time` for one the run had no time left for.
 - **A plan that is missing.** Where the directory holds the JSON of [Terragrunt's run report](https://docs.terragrunt.com/features/stacks/run-report), a unit that failed is noted as missing. A report of no unit says that there was nothing to plan. A directory with neither a plan nor a report ends the command with 125, or adds no rows with `--optional`.
 - **A plan that cannot be read.** The others are priced, and the note names it. The command ends with 125, unless `--optional` is set.
 
@@ -935,7 +936,9 @@ Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
 Infrastructure, estimated: USD 1000.00 for 2026-12, from `infrastructure`.
 ```
 
-Below the table, the comment folds a section labelled `Infrastructure figures`. It says what the figures rest on and that they are not added together. The rows stand in it, in a table of at most 20:
+From three projects on, a table under those lines gives [each project a line](many-plans.md#a-line-for-each-project).
+
+Below the tables, the comment folds a section labelled `Infrastructure figures`. It says what the figures rest on and that they are not added together. The rows stand in it, in a table of at most 20:
 
 ```markdown
 | Resource | Service | Period | Amount | Basis |
@@ -1404,7 +1407,7 @@ You may give `terraform init` and `terraform plan` more than your files say: a v
 
 ### Several directories
 
-Many repositories hold a directory for each environment, or for each part of the system. `init` then writes a job for each. Of [more than ten](#more-than-ten-plans), a pull request runs the ones it changes. One comment states the sum of all of them, and its table names the directory beside each resource. The [limits you set](#the-policy) hold the sum. A directory in which every resource belongs to a service Costroid does not price is left out too, and `init` names it.
+Many repositories hold a directory for each environment, or for each part of the system. `init` then writes a job for each. Of [more than ten](#more-than-ten-plans), a pull request runs the ones it changes. One comment states the sum of all of them, and its table names the directory beside each resource. From three on it holds [a line for each](many-plans.md#a-line-for-each-project). The [limits you set](#the-policy) hold the sum. A directory in which every resource belongs to a service Costroid does not price is left out too, and `init` names it.
 
 To add a directory by hand, list yours under `matrix` in the `plan` job, and take out the `env` block at the top of the workflow:
 
@@ -1456,35 +1459,7 @@ In a report step of your own, `costroid report --rows <directory> --agent-result
 
 ### More than ten plans
 
-Each plan is a job on a runner at each push. In a repository of more than ten, `init` writes the list of them, on GitHub and [GitLab](gitlab-infrastructure.md#several-directories). A first job, `changed`, then starts the ones a pull request changes:
-
-```yaml
-env:
-  PLANS: |
-    - directory: network
-    - directory: app
-      environment: prod
-      plan: -var-file=prod.tfvars
-    - directory: app
-      environment: dev
-      plan: -var-file=dev.tfvars
-```
-
-An entry holds what an entry of the [matrix](#several-directories) does. The job checks out two levels of history and runs this command, which prints the entries for the matrix as JSON:
-
-```sh
-git diff --no-renames --name-only -z HEAD^1 HEAD |
-  costroid infra changed --plans plans.yml --files - --out costroid-rows.jsonl
-```
-
-With `--workflow` and the path of the workflow, a change to that file or to `costroid.yml` runs every plan of the list. `init` writes it, so the first pull request has a figure. With `--deployments` and a file that holds the lines of `DEPLOYMENTS`, the command also says [whether the change reaches a cluster](#beside-a-plan-or-an-agent), and writes `kubernetes.sh` into the directory of `--variables` where it does.
-
-- **What changes a plan.** A file of its directory, of a local module it calls, or a file its `init` and `plan` name. So does a file or a directory the Terraform names by its path, such as `file("${path.module}/../policy.json")`, and what a link leads to. A file of another plan's directory does not, nor one that only another environment is given.
-- **More than ten changed.** The run makes ten, those of production first. The comment names the first five of the others and counts the rest, the job's log names them all, and no limit counts as kept.
-- **None changed.** No plan runs, the check says so and passes. A comment that an earlier push left says so too, and a pull request with none gets none.
-- **What the sum is of.** The plans the pull request changes, and not the whole repository. The comment says how many plans the month leaves out. A budget for the month is held against that sum. While it is not over, the title says so of what the change reaches, and never that the budget is kept. A limit on [what a change adds](#hold-what-a-change-adds) is exact, because what the change does not reach adds nothing.
-- **A new directory.** Add it to the list. The job plans nothing that is not there. The list can hold 128 KB, as Linux allows one variable, which is about 800 plans.
-- **A plan it cannot read whole.** Where a file of Terraform does not parse, each pull request counts as a change of the plan, and the log says so.
+Each plan is a job on a runner at each push. In a repository of more than ten, `init` writes the list of them, on GitHub, [GitLab](gitlab-infrastructure.md#several-directories) and [a GitHub Enterprise Server](github-enterprise-server.md#more-than-ten-directories). A pull request then plans the ones it changes. [`docs/many-plans.md`](many-plans.md) shows the list and says what changes a plan.
 
 ### Terragrunt
 

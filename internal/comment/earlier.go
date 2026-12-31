@@ -175,8 +175,10 @@ func (b Block) ActsOn() []string {
 // wellFormed holds an estimate of a check run's object to what a report writes.
 func (e BlockEstimate) wellFormed() bool {
 	if e.Reason != "" {
-		return focusfile.EstimateNote{Reason: e.Reason}.Sentence() != "" && len(e.Projects) <= focusfile.MaxMissing && e.ProjectsOmitted >= 0 &&
-			!slices.ContainsFunc(e.Projects, func(project focusfile.MissingProject) bool { return project.Check() != nil })
+		return e.Reason != focusfile.ReasonNoTime && focusfile.EstimateNote{Reason: e.Reason}.Sentence() != "" && len(e.Projects) <= focusfile.MaxMissing && e.ProjectsOmitted >= 0 &&
+			!slices.ContainsFunc(e.Projects, func(project focusfile.MissingProject) bool {
+				return project.Reason == focusfile.ReasonNoTime || project.Check() != nil
+			})
 	}
 	_, err := decimal.Parse(e.ListCost)
 	_, timed := e.period()

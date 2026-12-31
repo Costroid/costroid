@@ -131,7 +131,7 @@ func TestASuggestionStandsOnItsLineOnce(t *testing.T) {
 	if _, shown, _ := strings.Cut(posted.Body, "\n"); shown != says+"\n\n```suggestion\n"+writes+"\n```\n" {
 		t.Errorf("the page does not show it:\n%s", shown)
 	}
-	if review := job.stub.Reviews[0]; review.State != "COMMENTED" || !strings.Contains(review.Body, "Costroid has a suggestion for a setting that costs less. Accept it or leave it") {
+	if review := job.stub.Reviews[0]; review.State != "COMMENTED" || !strings.Contains(review.Body, "Costroid has a suggestion for a setting that costs less. It is optional, and") {
 		t.Errorf("the review reads %+v", review)
 	}
 	if !strings.Contains(job.stub.Comments[0].Body, "`aws_ebs_volume.data` would cost USD 16.1171875 a month less") {
