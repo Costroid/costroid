@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The change reaches more than ten plans, and one run makes ten. Amounts are withheld here.**
+**Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The change reaches more plans than one run makes. Amounts are withheld here.**
 
 ### Costroid
 
@@ -15,7 +15,7 @@ Infrastructure, estimated, in USD for 2026-12, from `hcp-terraform`.
 
 The rows carry their amounts, and so does the check run's machine block.
 
-Another infrastructure estimate: not available for `app dev`, `data dev`, `dns dev`, `edge dev` and `jobs dev` (the change reaches more than ten plans, and one run makes ten), nor for 2 more.
+Another infrastructure estimate: not available for `app dev`, `data dev`, `dns dev`, `edge dev`, `jobs dev`, `log dev` and `web dev` (the change reaches more plans than one run makes).
 
 </details>
 

@@ -349,7 +349,7 @@ func readRows(source io.Reader, fromJob bool) (Ledger, error) {
 		notNamed:         newFallbackTally(),
 		stoodIn:          newFallbackTally(),
 		ended:            newFallbackTally(),
-		infrastructure:   infrastructureTally{figures: map[infrastructureKey]*InfrastructureFigure{}},
+		infrastructure:   infrastructureTally{figures: map[infrastructureKey]*InfrastructureFigure{}, projectSums: projectSums{sums: map[projectKey]*projectSum{}}},
 		cache:            map[cacheKey]*cacheTally{},
 	}
 	err := focus.EachLine(source, total.add)

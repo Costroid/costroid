@@ -1,9 +1,21 @@
 <!-- costroid:comment -->
-**Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more than ten plans, and one run makes ten.**
+**Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more plans than one run makes.**
 
 ### Costroid
 
 Infrastructure, estimated: USD 328.54 for 2026-12, from `hcp-terraform`.
+
+| Project | Change a month, and the month after it | Basis |
+| --- | --- | --- |
+| `web prod` | +USD 5.00, to USD 164.27 | Estimated |
+| `app prod` | +USD 2.00, to USD 164.27 | Estimated |
+| `app dev` | Not planned |  |
+| `data dev` | Not planned |  |
+| `dns dev` | Not planned |  |
+| `edge dev` | Not planned |  |
+| `jobs dev` | Not planned |  |
+| `log dev` | Not planned |  |
+| `web dev` | Not planned |  |
 
 <details>
 <summary>1 way to pay less</summary>
@@ -22,7 +34,7 @@ Before the change the estimate was USD 20.00 a month.
 | `web prod` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 5.00 | Estimated |
 | `app prod` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 2.00 | Estimated |
 
-Another infrastructure estimate: not available for `app dev`, `data dev`, `dns dev`, `edge dev` and `jobs dev` (the change reaches more than ten plans, and one run makes ten), nor for 2 more.
+Another infrastructure estimate: not available for `app dev`, `data dev`, `dns dev`, `edge dev`, `jobs dev`, `log dev` and `web dev` (the change reaches more plans than one run makes).
 
 </details>
 

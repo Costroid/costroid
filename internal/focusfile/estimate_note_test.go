@@ -232,7 +232,7 @@ func TestANoteNamesTheProjectsWithNoEstimate(t *testing.T) {
 		"parts left out before it":     {left.With(failed("net", ReasonPlanFailed)), "net:plan_failed"},
 		"one that says less is priced": {failed("net", ReasonNothingPriced).With(failed("shop", ReasonPlanFailed)), "shop:plan_failed"},
 		"no fault":                     {failed("net", ReasonUnchanged), ""},
-		"seven":                        {many, "a:plan_failed b:plan_failed c:plan_failed d:plan_failed e:plan_failed +2"},
+		"seven":                        {many, "a:plan_failed b:plan_failed c:plan_failed d:plan_failed e:plan_failed f:plan_failed g:plan_failed"},
 	} {
 		data, err := json.Marshal(c.note)
 		if err != nil {
@@ -258,7 +258,7 @@ func TestANoteNamesTheProjectsWithNoEstimate(t *testing.T) {
 		"no name":                `[{"reason":"plan_failed"}]`,
 		"words for a reason":     `[{"project":"net","reason":"it broke"}]`,
 		"a reason of no fault":   `[{"project":"net","reason":"no_project"}]`,
-		"more than a note names": "[" + strings.TrimSuffix(strings.Repeat(`{"project":"net","reason":"plan_failed"},`, MaxMissing+1), ",") + "]",
+		"more than a note names": "[" + strings.TrimSuffix(strings.Repeat(`{"project":"net","reason":"plan_failed"},`, MaxMissingProjects+1), ",") + "]",
 		"a count alone":          `[],"projects_more":2`,
 	} {
 		if _, err := ParseEstimateNote([]byte(`{"estimate":"not_available","reason":"plan_failed","source":"infrastructure","projects":` + text + `}`)); err == nil {

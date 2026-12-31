@@ -1,0 +1,1 @@
+**Not decided, because another estimate is missing: an infrastructure estimate takes USD 12.00 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The plan ended in an error, so it holds nothing to price, as the job log says.**

@@ -1,6 +1,7 @@
 package focusfile
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -71,11 +72,23 @@ func TestTwoNotesCountsAreAdded(t *testing.T) {
 		}
 		return note
 	}
-	if all := failed(3, "a", "b", "c", "d").With(failed(4, "d", "e", "f")); len(all.Projects) != MaxMissing || all.ProjectsMore != 8 {
+	if all := failed(3, "a", "b", "c", "d").With(failed(4, "d", "e", "f")); len(all.Projects) != 6 || all.ProjectsMore != 7 {
 		t.Errorf("of a to f with seven more, %d are named and %d counted", len(all.Projects), all.ProjectsMore)
 	}
-	if past := PastMost("a", []string{"a", "b", "c", "d", "e", "f", "g"}); len(past.Projects) != 5 || past.ProjectsMore != 2 || past.Projects[4] != (MissingProject{Project: "e", Reason: ReasonPastMost}) {
-		t.Errorf("seven projects past the most: %+v", past)
+	names := make([]string, MaxMissingProjects+2)
+	for n := range names {
+		names[n] = fmt.Sprintf("of %d", n)
+	}
+	past := PastMost("a", names)
+	if last := len(past.Projects) - 1; last != MaxMissingProjects-1 || past.ProjectsMore != 2 || past.Projects[last] != (MissingProject{Project: names[last], Reason: ReasonPastMost}) {
+		t.Errorf("two projects more than a note names, past the most: %+v", past)
+	}
+	late := NotAvailableFor("a", ReasonNoTime).OfProject("late")
+	broken := NotAvailableFor("a", ReasonPlanFailed).OfProject("broken")
+	for name, all := range map[string]EstimateNote{"in order": broken.With(late).With(past), "in the other order": past.With(late).With(broken)} {
+		if all.Reason != ReasonPlanFailed || all.Projects[0] != broken.Projects[0] || all.Projects[1] != late.Projects[0] || all.Projects[2] != past.Projects[0] || all.ProjectsMore != 4 {
+			t.Errorf("%s: of a plan that failed, one with no time left and those past the most, the note says %s of %v and counts %d", name, all.Reason, all.Projects[:3], all.ProjectsMore)
+		}
 	}
 }
 

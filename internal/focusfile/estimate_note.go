@@ -31,6 +31,9 @@ const (
 // the rest.
 const MaxMissing = 5
 
+// MaxMissingProjects bounds the projects with no estimate that a note names.
+const MaxMissingProjects = 100
+
 // The reasons an estimate is not available. ReasonNoFile is the file's or
 // the plan's absence; the others are the action's, for a plan it could not
 // read or price.
@@ -48,6 +51,9 @@ const (
 	// ReasonPastMost is of a plan the change reaches and the run left out,
 	// because it reaches more of them than one run makes.
 	ReasonPastMost = "past_most"
+	// ReasonNoTime is of a plan the run did not start, because the time it had
+	// for its plans was over.
+	ReasonNoTime = "no_time"
 	// ReasonOtherCommit is of an estimate that nothing shows to be of the
 	// commit under review, as one that a comment's run made of the default
 	// branch.
@@ -83,7 +89,8 @@ var reasonSentences = map[string]string{
 	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none" + forkNoKey,
 	ReasonNothingPriced:  "each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says",
-	ReasonPastMost:       "the change reaches more than ten plans, and one run makes ten",
+	ReasonPastMost:       "the change reaches more plans than one run makes",
+	ReasonNoTime:         "the run had no time left to plan it",
 	ReasonOtherCommit:    "nothing shows that the plan is of the newest commit, as the job log says",
 	ReasonUnchanged:      "the template changes nothing in the stack, so there is nothing to price",
 	ReasonNoProject:      "no project of this change was planned at this commit, so there is nothing to price",
@@ -106,7 +113,7 @@ type EstimateNote struct {
 	Estimate string `json:"estimate"`
 	Reason   string `json:"reason,omitempty"`
 	Source   string `json:"source"`
-	// Projects names the first MaxMissing projects whose estimate is not
+	// Projects names the first MaxMissingProjects projects whose estimate is not
 	// available, and ProjectsMore counts the rest. An estimate that names no
 	// project leaves both out, for a list with one name missing would read as
 	// the whole. An earlier release passes over both.
@@ -690,10 +697,10 @@ func NotAvailableFor(source, reason string) EstimateNote {
 }
 
 // PastMost is the note for the projects a run left out because the change
-// reaches more of them than it plans, the first MaxMissing of them named.
+// reaches more of them than it plans, the first MaxMissingProjects of them named.
 func PastMost(source string, projects []string) EstimateNote {
 	note := NotAvailableFor(source, ReasonPastMost)
-	named := projects[:min(len(projects), MaxMissing)]
+	named := projects[:min(len(projects), MaxMissingProjects)]
 	for _, project := range named {
 		note.Projects = append(note.Projects, MissingProject{Project: project, Reason: ReasonPastMost})
 	}
@@ -714,6 +721,9 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 		both.Projects, both.ProjectsMore = u.Projects, u.ProjectsMore
 	} else if u.weight() == later.weight() {
 		both.Projects, both.ProjectsMore = u.projectsWith(later)
+		if leftOut(u.Reason) < leftOut(later.Reason) {
+			both.Reason = u.Reason
+		}
 	}
 	both.Statement = u.statementWith(later)
 	both.Directory = u.Directory || later.Directory
@@ -760,7 +770,22 @@ func (u EstimateNote) projectsWith(later EstimateNote) ([]MissingProject, int) {
 	earlier := slices.DeleteFunc(slices.Clone(u.Projects), func(p MissingProject) bool {
 		return slices.ContainsFunc(later.Projects, func(q MissingProject) bool { return q.Project == p.Project })
 	})
-	return first(MaxMissing, earlier, later.Projects, u.ProjectsMore+later.ProjectsMore)
+	all := slices.Concat(earlier, later.Projects)
+	slices.SortStableFunc(all, func(a, b MissingProject) int { return cmp.Compare(leftOut(a.Reason), leftOut(b.Reason)) })
+	return first(MaxMissingProjects, all, nil, u.ProjectsMore+later.ProjectsMore)
+}
+
+// leftOut orders the reasons of projects with no estimate: one whose plan was
+// tried comes before one the run had no time for, and before one past the most
+// it makes.
+func leftOut(reason string) int {
+	switch reason {
+	case ReasonNoTime:
+		return 1
+	case ReasonPastMost:
+		return 2
+	}
+	return 0
 }
 
 // weight orders the notes by how little they leave known: no project, parts
@@ -826,7 +851,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if !own.empty() {
 			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
 		}
-		if len(note.Projects) > MaxMissing || len(note.Projects) == 0 && note.ProjectsMore != 0 || len(note.Projects) > 0 && !note.Failed() {
+		if len(note.Projects) > MaxMissingProjects || len(note.Projects) == 0 && note.ProjectsMore != 0 || len(note.Projects) > 0 && !note.Failed() {
 			return EstimateNote{}, errors.New("focusfile: the note's projects are not in their one form")
 		}
 		for _, project := range note.Projects {

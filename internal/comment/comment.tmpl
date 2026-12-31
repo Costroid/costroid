@@ -25,6 +25,9 @@
 {{.}}
 
 {{end -}}
+{{with .Projects -}}
+{{template "projects" .}}
+{{end -}}
 {{if .NoFigures -}}
 {{range .Opportunities -}}
 {{.}}
@@ -132,6 +135,14 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{template "trace" .}}
 {{- end}}
 {{- end}}
+{{- end -}}
+
+{{- define "projects" -}}
+| Project | {{if .ShowChanges}}Change a month, and the month after it{{else}}Amount{{end}} | Basis |
+| --- | --- | --- |
+{{range .Rows -}}
+| {{.Project}} | {{.Amount}} | {{.Basis}} |
+{{end}}
 {{- end -}}
 
 {{- define "less" -}}

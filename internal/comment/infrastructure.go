@@ -45,6 +45,9 @@ type InfrastructureFigure struct {
 	// Stated is what the figure's rows state beside their amounts, as an
 	// estimate such as HCP Terraform's states it.
 	Stated StatedNotes
+	// projects are what the figure is of each project, the ones the change
+	// moves most first.
+	projects []projectSum
 }
 
 // StatedNotes are the notes of a figure's rows, added up: the monthly cost
@@ -200,6 +203,7 @@ type infrastructureTally struct {
 	resources []infrastructureResource
 	count     int
 	projects  []string
+	projectSums
 }
 
 // add reads one row that is not an agent's. A row whose basis, amount or
@@ -243,6 +247,7 @@ func (t *infrastructureTally) add(parsed row) error {
 		return nil
 	}
 	figure.Stated.add(notes, quality)
+	t.projectSums.add(key, Data(notes.Project), cost, notes.Increase())
 	t.count++
 	if notes.Project != "" && len(t.projects) < maxProjects && !slices.Contains(t.projects, notes.Project) {
 		t.projects = append(t.projects, notes.Project)
@@ -358,6 +363,9 @@ func (t *infrastructureTally) infrastructure() Infrastructure {
 	}
 	rows = rows[:min(len(rows), maxInfrastructureRows)]
 	shown := min(len(figures), maxFigures)
+	for n, figure := range figures[:shown] {
+		figures[n].projects = t.ofFigure(infrastructureKey{figure.Currency, figure.Basis, figure.Source, figure.Period})
+	}
 	return Infrastructure{
 		Figures:        figures[:shown],
 		FiguresOmitted: len(figures) - shown,

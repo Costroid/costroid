@@ -711,6 +711,7 @@ cheaper-settings	5.00
 cheaper-settings	8
 cheaper-settings	9
 cheaper-settings	Estimate
+cheaper-settings	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 cheaper-settings	List-equivalent, not billed
 cheaper-settings	USD 0.0000008
 cheaper-settings	USD 0.000136
@@ -804,6 +805,7 @@ cheaper-settings-class	5.00
 cheaper-settings-class	8
 cheaper-settings-class	9
 cheaper-settings-class	Estimate
+cheaper-settings-class	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 cheaper-settings-class	List-equivalent, not billed
 cheaper-settings-class	USD 0.0000008
 cheaper-settings-class	USD 0.000136
@@ -887,6 +889,7 @@ cheaper-settings-made	8
 cheaper-settings-made	9
 cheaper-settings-made	9.50
 cheaper-settings-made	Estimate
+cheaper-settings-made	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 cheaper-settings-made	List-equivalent, not billed
 cheaper-settings-made	USD 0.0000008
 cheaper-settings-made	USD 0.000136
@@ -973,6 +976,7 @@ cheaper-settings-more	5.00
 cheaper-settings-more	8
 cheaper-settings-more	9
 cheaper-settings-more	Estimate
+cheaper-settings-more	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 cheaper-settings-more	List-equivalent, not billed
 cheaper-settings-more	USD 0.0000008
 cheaper-settings-more	USD 0.000136
@@ -1060,6 +1064,7 @@ cheaper-settings-new	5.00
 cheaper-settings-new	8
 cheaper-settings-new	9
 cheaper-settings-new	Estimate
+cheaper-settings-new	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 cheaper-settings-new	List-equivalent, not billed
 cheaper-settings-new	USD 0.0000008
 cheaper-settings-new	USD 0.000136
@@ -1137,6 +1142,7 @@ cheaper-settings-unknown	5.00
 cheaper-settings-unknown	8
 cheaper-settings-unknown	9
 cheaper-settings-unknown	Estimate
+cheaper-settings-unknown	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 cheaper-settings-unknown	List-equivalent, not billed
 cheaper-settings-unknown	USD 0.0000008
 cheaper-settings-unknown	USD 0.000136
@@ -1186,6 +1192,7 @@ cheaper-settings-withheld	19
 cheaper-settings-withheld	2026-12
 cheaper-settings-withheld	2026-12-23
 cheaper-settings-withheld	9
+cheaper-settings-withheld	Infrastructure, estimated in USD for 2026-12. The agent's run was priced at list (List-equivalent, not billed). No budget is set, so no rule decides this check. Amounts are withheld here.
 cheaper-settings-withheld	List-equivalent, not billed
 cheaper-settings-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 cheaper-settings-withheld	](https://docs.costroid.com/accuracy)
@@ -9305,6 +9312,92 @@ prices-unpriced	`openai:fallback:output`
 prices-unpriced	`output`
 prices-unpriced	`prices.models`
 prices-unpriced	| the wrapper stops the process at the cap |
+projects-many	0.50
+projects-many	1.00
+projects-many	1.50
+projects-many	10.00
+projects-many	11.00
+projects-many	12.00
+projects-many	120.00
+projects-many	164.27
+projects-many	1971.24
+projects-many	2
+projects-many	200.00
+projects-many	2026-12
+projects-many	3.00
+projects-many	328.54
+projects-many	40.00
+projects-many	6.00
+projects-many	7.00
+projects-many	8.50
+projects-many	9.00
+projects-many	90.00
+projects-many	Estimate
+projects-many	Not decided, because another estimate is missing: an infrastructure estimate takes USD 12.00 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The plan ended in an error, so it holds nothing to price, as the job log says.
+projects-many	USD 0.50
+projects-many	USD 1.00
+projects-many	USD 1.50
+projects-many	USD 10.00
+projects-many	USD 11.00
+projects-many	USD 12.00
+projects-many	USD 120.00
+projects-many	USD 164.27
+projects-many	USD 1971.24
+projects-many	USD 200.00
+projects-many	USD 3.00
+projects-many	USD 328.54
+projects-many	USD 40.00
+projects-many	USD 6.00
+projects-many	USD 7.00
+projects-many	USD 8.50
+projects-many	USD 9.00
+projects-many	USD 90.00
+projects-many	](https://app.costroid.com/?installation=github%3A58120394)
+projects-many	](https://docs.costroid.com/export)
+projects-many	](https://docs.costroid.com/policy)
+projects-many	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-many	`9f2c6e1`
+projects-many	`HCP Terraform cost estimation`
+projects-many	`app-01`
+projects-many	`app-02`
+projects-many	`app-03`
+projects-many	`app-04`
+projects-many	`app-05`
+projects-many	`app-06`
+projects-many	`app-07`
+projects-many	`app-08`
+projects-many	`app-09`
+projects-many	`app-10`
+projects-many	`app-11`
+projects-many	`app-12`
+projects-many	`aws_instance.web`
+projects-many	`broken`
+projects-many	`hcp-terraform`
+projects-many	`zone`
+projects-many-withheld	2026-12
+projects-many-withheld	Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The plan ended in an error, so it holds nothing to price, as the job log says. Amounts are withheld here.
+projects-many-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+projects-many-withheld	](https://docs.costroid.com/export)
+projects-many-withheld	](https://docs.costroid.com/policy)
+projects-many-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-many-withheld	`9f2c6e1`
+projects-many-withheld	`HCP Terraform cost estimation`
+projects-many-withheld	`app-01`
+projects-many-withheld	`app-02`
+projects-many-withheld	`app-03`
+projects-many-withheld	`app-04`
+projects-many-withheld	`app-05`
+projects-many-withheld	`app-06`
+projects-many-withheld	`app-07`
+projects-many-withheld	`app-08`
+projects-many-withheld	`app-09`
+projects-many-withheld	`app-10`
+projects-many-withheld	`app-11`
+projects-many-withheld	`app-12`
+projects-many-withheld	`aws_instance.web`
+projects-many-withheld	`broken`
+projects-many-withheld	`hcp-terraform`
+projects-many-withheld	`zone`
 projects-none	No infrastructure estimate: no project of this change was planned at this commit, so there is nothing to price.
 projects-none	](https://app.costroid.com/?installation=github%3A58120394)
 projects-none	](https://docs.costroid.com/export)
@@ -9371,6 +9464,67 @@ projects-none-with-an-agent	`input_uncached`
 projects-none-with-an-agent	`output`
 projects-none-with-an-agent	`reasoning_output`
 projects-none-with-an-agent	| client-side estimate, can pass the cap |
+projects-out-of-time	0.50
+projects-out-of-time	1.00
+projects-out-of-time	1.50
+projects-out-of-time	10.00
+projects-out-of-time	11.00
+projects-out-of-time	12.00
+projects-out-of-time	120.00
+projects-out-of-time	164.27
+projects-out-of-time	1971.24
+projects-out-of-time	2
+projects-out-of-time	200.00
+projects-out-of-time	2026-12
+projects-out-of-time	3.00
+projects-out-of-time	328.54
+projects-out-of-time	40.00
+projects-out-of-time	6.00
+projects-out-of-time	7.00
+projects-out-of-time	8.50
+projects-out-of-time	9.00
+projects-out-of-time	90.00
+projects-out-of-time	Estimate
+projects-out-of-time	Not decided, because another estimate is missing: an infrastructure estimate takes USD 12.00 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The run had no time left to plan it.
+projects-out-of-time	USD 0.50
+projects-out-of-time	USD 1.00
+projects-out-of-time	USD 1.50
+projects-out-of-time	USD 10.00
+projects-out-of-time	USD 11.00
+projects-out-of-time	USD 12.00
+projects-out-of-time	USD 120.00
+projects-out-of-time	USD 164.27
+projects-out-of-time	USD 1971.24
+projects-out-of-time	USD 200.00
+projects-out-of-time	USD 3.00
+projects-out-of-time	USD 328.54
+projects-out-of-time	USD 40.00
+projects-out-of-time	USD 6.00
+projects-out-of-time	USD 7.00
+projects-out-of-time	USD 8.50
+projects-out-of-time	USD 9.00
+projects-out-of-time	USD 90.00
+projects-out-of-time	](https://app.costroid.com/?installation=github%3A58120394)
+projects-out-of-time	](https://docs.costroid.com/export)
+projects-out-of-time	](https://docs.costroid.com/policy)
+projects-out-of-time	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-out-of-time	`9f2c6e1`
+projects-out-of-time	`HCP Terraform cost estimation`
+projects-out-of-time	`app-01`
+projects-out-of-time	`app-02`
+projects-out-of-time	`app-03`
+projects-out-of-time	`app-04`
+projects-out-of-time	`app-05`
+projects-out-of-time	`app-06`
+projects-out-of-time	`app-07`
+projects-out-of-time	`app-08`
+projects-out-of-time	`app-09`
+projects-out-of-time	`app-10`
+projects-out-of-time	`app-11`
+projects-out-of-time	`app-12`
+projects-out-of-time	`aws_instance.web`
+projects-out-of-time	`hcp-terraform`
+projects-out-of-time	`zone`
 projects-past-the-most	164.27
 projects-past-the-most	2
 projects-past-the-most	2.00
@@ -9381,7 +9535,7 @@ projects-past-the-most	328.54
 projects-past-the-most	5.00
 projects-past-the-most	7.00
 projects-past-the-most	Estimate
-projects-past-the-most	Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more than ten plans, and one run makes ten.
+projects-past-the-most	Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more plans than one run makes.
 projects-past-the-most	USD 164.27
 projects-past-the-most	USD 2.00
 projects-past-the-most	USD 20.00
@@ -9403,6 +9557,8 @@ projects-past-the-most	`dns dev`
 projects-past-the-most	`edge dev`
 projects-past-the-most	`hcp-terraform`
 projects-past-the-most	`jobs dev`
+projects-past-the-most	`log dev`
+projects-past-the-most	`web dev`
 projects-past-the-most	`web prod`
 projects-past-the-most-beside-an-avoidable-charge	0.052
 projects-past-the-most-beside-an-avoidable-charge	164.27
@@ -9415,7 +9571,7 @@ projects-past-the-most-beside-an-avoidable-charge	328.54
 projects-past-the-most-beside-an-avoidable-charge	5.00
 projects-past-the-most-beside-an-avoidable-charge	7.00
 projects-past-the-most-beside-an-avoidable-charge	Estimate
-projects-past-the-most-beside-an-avoidable-charge	Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more than ten plans, and one run makes ten.
+projects-past-the-most-beside-an-avoidable-charge	Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more plans than one run makes.
 projects-past-the-most-beside-an-avoidable-charge	USD 0.052
 projects-past-the-most-beside-an-avoidable-charge	USD 164.27
 projects-past-the-most-beside-an-avoidable-charge	USD 2.00
@@ -9440,10 +9596,12 @@ projects-past-the-most-beside-an-avoidable-charge	`dns dev`
 projects-past-the-most-beside-an-avoidable-charge	`edge dev`
 projects-past-the-most-beside-an-avoidable-charge	`hcp-terraform`
 projects-past-the-most-beside-an-avoidable-charge	`jobs dev`
+projects-past-the-most-beside-an-avoidable-charge	`log dev`
+projects-past-the-most-beside-an-avoidable-charge	`web dev`
 projects-past-the-most-beside-an-avoidable-charge	`web prod`
 projects-past-the-most-withheld	2
 projects-past-the-most-withheld	2026-12
-projects-past-the-most-withheld	Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The change reaches more than ten plans, and one run makes ten. Amounts are withheld here.
+projects-past-the-most-withheld	Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The change reaches more plans than one run makes. Amounts are withheld here.
 projects-past-the-most-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 projects-past-the-most-withheld	](https://docs.costroid.com/export)
 projects-past-the-most-withheld	](https://docs.costroid.com/policy)
@@ -9458,6 +9616,8 @@ projects-past-the-most-withheld	`dns dev`
 projects-past-the-most-withheld	`edge dev`
 projects-past-the-most-withheld	`hcp-terraform`
 projects-past-the-most-withheld	`jobs dev`
+projects-past-the-most-withheld	`log dev`
+projects-past-the-most-withheld	`web dev`
 projects-past-the-most-withheld	`web prod`
 projects-several	0.052
 projects-several	12.40
@@ -10576,6 +10736,7 @@ stack-cheaper-construct	5.00
 stack-cheaper-construct	8
 stack-cheaper-construct	9
 stack-cheaper-construct	Estimate
+stack-cheaper-construct	Infrastructure, estimated: the change adds USD 45.85 a month, to USD 164.27 for 2026-12. The agent's run cost USD 0.001619725 at list (List-equivalent, not billed). No budget is set, so no rule decides this check.
 stack-cheaper-construct	List-equivalent, not billed
 stack-cheaper-construct	USD 0.0000008
 stack-cheaper-construct	USD 0.000136

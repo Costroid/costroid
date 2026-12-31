@@ -62,6 +62,9 @@ type telling struct {
 	// lost says what stood before a change that leaves nothing with a price,
 	// empty where that is not the one thing the report knows of the plan.
 	lost string
+	// outOfTime says that the plans the object counts as past the most a run
+	// makes are ones it had no time for, which the object has no word for.
+	outOfTime bool
 	// unreadAlone says that what has no estimate are deployments whose manifests
 	// could not be read, and nothing else.
 	unreadAlone bool
@@ -99,6 +102,7 @@ func (i Input) telling() telling {
 		searches:        i.searches(),
 		cluster:         i.clusterTitle(),
 		lost:            i.lostTitle(),
+		outOfTime:       i.EstimateNote != nil && i.EstimateNote.Reason == focusfile.ReasonNoTime,
 		unreadAlone:     i.lacksUnreadAlone(),
 		noPrice:         i.budgetNoPrice(),
 		ownBranch:       i.OwnBranch,

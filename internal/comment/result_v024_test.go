@@ -121,7 +121,7 @@ func TestPlansPastTheMostAreWrittenAsV024(t *testing.T) {
 // TestTheCommentNamesThePlansPastTheMost reads what the comment says of the
 // plans left out. The ones the run made do not show that a limit is kept.
 func TestTheCommentNamesThePlansPastTheMost(t *testing.T) {
-	const want = "for `app dev`, `data dev`, `dns dev`, `edge dev` and `jobs dev` (the change reaches more than ten plans, and one run makes ten), nor for 2 more"
+	const want = "for `app dev`, `data dev`, `dns dev`, `edge dev`, `jobs dev`, `log dev` and `web dev` (the change reaches more plans than one run makes)"
 	for name, input := range pastMostStates(t) {
 		body, err := Comment(input)
 		if err != nil {

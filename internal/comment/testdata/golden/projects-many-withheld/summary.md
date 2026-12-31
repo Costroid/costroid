@@ -1,0 +1,1 @@
+**Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The plan ended in an error, so it holds nothing to price, as the job log says. Amounts are withheld here.**

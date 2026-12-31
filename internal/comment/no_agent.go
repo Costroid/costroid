@@ -158,7 +158,12 @@ const noBudget = "No budget is set, so no rule decides this check."
 
 // why is a reason's sentence. On a branch of the repository itself it names no
 // fork as a cause.
-func (b telling) why(reason string) string { return whyMissing(reason, b.ownBranch) }
+func (b telling) why(reason string) string {
+	if reason == focusfile.ReasonPastMost && b.outOfTime {
+		reason = focusfile.ReasonNoTime
+	}
+	return whyMissing(reason, b.ownBranch)
+}
 
 func whyMissing(reason string, ownBranch bool) string {
 	sentence := focusfile.EstimateNote{Reason: reason}.Sentence()
