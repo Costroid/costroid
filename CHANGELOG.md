@@ -20,6 +20,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Changed
 
 - Where a run leaves out plans, the comment names up to a hundred of them. It named five and counted the rest. The machine block still names five.
+- The review that posts suggestions for cheaper settings says that they are optional and that the check's verdict does not depend on them. Where the branch asks for resolved conversations, it says to accept or resolve each one before the merge.
 - On Jenkins, the directories of one build share one copy of each provider. Each unpacked its own before, 777 MB for AWS's.
 
 ### Fixed
