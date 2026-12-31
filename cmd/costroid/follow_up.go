@@ -105,7 +105,7 @@ func followUpCommand(ctx context.Context, args []string, std stdio) int {
 	input := followUpInput(flags, fork, stderr)
 	input.HeadSHA, input.RunURL = head, finishedRunURL(run.ID)
 	pull := pullContext{head: head, base: os.Getenv("GITHUB_SHA")}
-	host, err := hostFromEnvironment(pull)
+	host, err := hostFromEnvironment(ctx, pull)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
 		publish(input, false, stdout, stderr)

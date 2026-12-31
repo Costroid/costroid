@@ -1269,7 +1269,7 @@ func TestInitReadsTheHostFromTheRemote(t *testing.T) {
 		{[][2]string{{"origin", "https://github.com/example/widgets.git"}}, nil, githubHost},
 		{[][2]string{{"origin", "git@gitlab.com:example/widgets.git"}}, nil, gitlabHost},
 		{[][2]string{{"origin", "ssh://git@gitlab.example.com:2222/widgets.git"}}, nil, gitlabHost},
-		{[][2]string{{"upstream", "git@github.example.com:widgets.git"}}, nil, githubHost},
+		{[][2]string{{"upstream", "git@github.example.com:widgets.git"}}, []string{"--force"}, "github.example.com is a GitHub Enterprise Server"},
 		{[][2]string{{"fork", "https://gitlab.com/a/b"}, {"origin", "https://github.com/a/b"}}, nil, githubHost},
 		{[][2]string{{"origin", "https://github.com/example/widgets.git"}}, []string{"--host", "gitlab"}, gitlabHost},
 		{[][2]string{{"origin", "https://github.com/example/widgets.git"}}, []string{"gitlab"}, gitlabHost},
@@ -2398,6 +2398,12 @@ func TestInitPRAsksForNoKeyWhereNobodyCanAnswer(t *testing.T) {
 		}
 		return lines
 	}
+	// beside is the calls without the reads of the remote.
+	beside := func(calls []string) []string {
+		return slices.DeleteFunc(calls, func(call string) bool {
+			return strings.HasPrefix(call, "git -C ") && strings.Contains(call, " remote")
+		})
+	}
 	for name, refusal := range map[string]struct {
 		fails, want string
 	}{
@@ -2415,10 +2421,10 @@ func TestInitPRAsksForNoKeyWhereNobodyCanAnswer(t *testing.T) {
 			if written := tree(t, root); len(written) != 0 {
 				t.Errorf("init wrote %d files before it refused", len(written))
 			}
-			// Beside the list, init asks git for the remote's name, which
-			// changes nothing.
-			if calls := ran(fake); len(calls) != 2 || !strings.HasSuffix(calls[0], " remote") || calls[1] != listed {
-				t.Errorf("init ran %q, want the remote's name and the list of secrets alone", calls)
+			// Beside the list, init asks git for the remote and its address,
+			// which changes nothing.
+			if calls := beside(ran(fake)); !slices.Equal(calls, []string{listed}) {
+				t.Errorf("init ran %q, want the list of secrets alone", calls)
 			}
 		})
 	}
@@ -2426,8 +2432,8 @@ func TestInitPRAsksForNoKeyWhereNobodyCanAnswer(t *testing.T) {
 		fake := installFakes(t)
 		t.Setenv("FAKE_SECRETS", `[{"name":"ANTHROPIC_API_KEY"}]`)
 		code, output := runPR(t, t.TempDir(), unattended(t), "github", "--agent", "claude", "--pr")
-		calls := ran(fake)
-		if code != 0 || calls[1] != listed || slices.Index(calls[2:], listed) >= 0 || strings.Index(output, "$ "+listed) > strings.Index(output, "costroid: wrote") {
+		calls := beside(ran(fake))
+		if code != 0 || calls[0] != listed || slices.Index(calls[1:], listed) >= 0 || strings.Index(output, "$ "+listed) > strings.Index(output, "costroid: wrote") {
 			t.Errorf("exit %d, and init does not list the secrets once, before it writes: %q\n%s", code, calls, output)
 		}
 	})

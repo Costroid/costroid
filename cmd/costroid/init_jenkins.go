@@ -57,6 +57,15 @@ func (f initFlags) checkCI() error {
 	case f.agent != "" && f.agent != noAgent:
 		return errors.New("--ci jenkins writes a pipeline that runs no agent, so --agent does not apply")
 	}
+	if other := f.ofOtherWorkflows(); other != "" {
+		return fmt.Errorf("--ci jenkins takes --out and --force, and %s does not apply", other)
+	}
+	return nil
+}
+
+// ofOtherWorkflows names a flag given that a file which runs no agent and none
+// of Costroid's actions has no use for, or nothing.
+func (f initFlags) ofOtherWorkflows() string {
 	for _, other := range []struct {
 		name  string
 		given bool
@@ -75,10 +84,10 @@ func (f initFlags) checkCI() error {
 		{"--report-workflow", f.reportWorkflow},
 	} {
 		if other.given {
-			return fmt.Errorf("--ci jenkins takes --out and --force, and %s does not apply", other.name)
+			return other.name
 		}
 	}
-	return nil
+	return ""
 }
 
 // initJenkins writes the pipeline for Jenkins, pinned to the release, and
@@ -93,54 +102,24 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	if err != nil {
 		return cli.Fail(stderr, fmt.Errorf("read the shipped recipe: %w", err))
 	}
-	settings := []recipeLine{{jenkinsVersion, "'" + release.version + "'"}, {jenkinsCommit, "'" + release.commit + "'"}}
 	found := findTerraform(repo.root)
-	// The pipeline gives a plan no environment of these yet.
-	found.environments = nil
-	if directory := found.directory(); directory != "" {
-		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + directory + "'"})
-	}
-	planned, left := found.jobs()
-	if len(planned) > 1 {
-		directories := make([]string, len(planned))
-		for i, job := range planned {
-			directories[i] = job.directory
-		}
-		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + strings.Join(directories, ", ") + "'"})
-	}
+	settings, planned, left := found.inOnePlace(jenkinsPlanDirectory, func(value string) string { return "'" + value + "'" })
+	settings = append(settings, recipeLine{jenkinsVersion, "'" + release.version + "'"}, recipeLine{jenkinsCommit, "'" + release.commit + "'"})
 	if found.terragrunt {
 		settings = append(settings, recipeLine{jenkinsPlan, "'" + terragruntPlan + "'"})
-	}
-	if found.opentofu {
-		settings = append(settings, recipeLine{planDistribution, "opentofu"})
 	}
 	if source, err = setLines(jenkinsRecipe, source, settings); err != nil {
 		return cli.Fail(stderr, err)
 	}
-	out, err := repo.place(cmp.Or(flags.out, filepath.Join(repo.root, jenkinsOut)))
-	if err != nil {
-		return cli.Fail(stderr, fmt.Errorf("--out %w", err))
-	}
-	shown := filepath.ToSlash(out)
-	switch err := createFile(repo.file(out), dropCopyInstruction(source), flags.force); {
-	case errors.Is(err, fs.ErrExist):
-		return cli.Fail(stderr, fmt.Errorf("%s exists: pass --force to replace it", shown))
-	case err != nil:
-		return cli.Fail(stderr, err)
-	}
 	said := cli.NotesFor(stderr)
-	fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", shown, jenkinsRecipe, release)
-	changed := []string{shown}
-	wrote, err := writeSettings(repo, release, nil, false, said)
+	changed, wrote, err := writePipeline(repo, flags, jenkinsRecipe, jenkinsOut, source, release, said)
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	if wrote {
-		changed = append(changed, configFile)
-	}
+	shown := changed[0]
 	needs := found.needsOf(jenkinsNeeds)
 	if len(planned) > 1 {
-		needs = found.named(jenkinsProjectNeeds(planned, left))
+		needs = found.named(inOnePlaceNeeds(jenkinsNeeds, planned, left))
 	}
 	if deployedWith(repo.root) != "" {
 		needs = jenkinsOther
@@ -170,10 +149,53 @@ func headerMark(recipe []byte) string {
 	return "#"
 }
 
-// jenkinsProjectNeeds writes the note of the shipped directory for a pipeline
-// that plans several, one after another in one stage.
-func jenkinsProjectNeeds(planned, left []planJob) string {
+// inOnePlace is where a file that makes every plan in one job runs Terraform or
+// OpenTofu: one directory, or several with commas between them. planned are the
+// plans it makes, and left the ones it does not.
+func (f *foundTerraform) inOnePlace(line *regexp.Regexp, quoted func(string) string) (settings []recipeLine, planned, left []planJob) {
+	// Such a file gives a plan no environment of these yet.
+	f.environments = nil
+	planned, left = f.jobs()
+	directories := make([]string, len(planned))
+	for i, job := range planned {
+		directories[i] = job.directory
+	}
+	if len(planned) > 0 {
+		settings = append(settings, recipeLine{line, quoted(strings.Join(directories, ", "))})
+	}
+	if f.opentofu {
+		settings = append(settings, recipeLine{planDistribution, "opentofu"})
+	}
+	return settings, planned, left
+}
+
+// writePipeline writes such a file, pinned to the release, and costroid.yml
+// where the repository has none. changed are the files it wrote, the pipeline
+// first, and settings says that costroid.yml is one of them.
+func writePipeline(repo repository, flags initFlags, name, at string, source []byte, release pin, said io.Writer) (changed []string, settings bool, err error) {
+	out, err := repo.place(cmp.Or(flags.out, filepath.Join(repo.root, at)))
+	if err != nil {
+		return nil, false, fmt.Errorf("--out %w", err)
+	}
+	shown := filepath.ToSlash(out)
+	switch err := createFile(repo.file(out), dropCopyInstruction(source), flags.force); {
+	case errors.Is(err, fs.ErrExist):
+		return nil, false, fmt.Errorf("%s exists: pass --force to replace it", shown)
+	case err != nil:
+		return nil, false, err
+	}
+	fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", shown, name, release)
+	changed = []string{shown}
+	if settings, err = writeSettings(repo, release, nil, false, said); settings {
+		changed = append(changed, configFile)
+	}
+	return changed, settings, err
+}
+
+// inOnePlaceNeeds writes the note of the shipped directory for a file that
+// plans several, one after another in one job.
+func inOnePlaceNeeds(shipped string, planned, left []planJob) string {
 	where := "in " + listedJobs(planned) + ", one after another, and one comment states them all. To leave one out, take it out of TF_DIRECTORY."
 	where += othersFound(planned, left)
-	return ownDirectory.ReplaceAllLiteralString(jenkinsNeeds, where)
+	return ownDirectory.ReplaceAllLiteralString(shipped, where)
 }

@@ -202,6 +202,12 @@ gh-aw compiles its own workflow, so Costroid runs after it. [`recipes/github-gh-
 
 `costroid lint-recipes` holds the file to a rule of its own beside the others: `pipeline-token`. The build's token stands in the step that runs `costroid report` and in no other, and the checkout sets `persistCredentials: false`, so no step finds the token in git's configuration.
 
+## GitHub Enterprise Server with no agent
+
+[`recipes/github-enterprise-server.yml`](../recipes/github-enterprise-server.yml) prices the Terraform plan of a pull request on a GitHub Enterprise Server your company runs. It runs no agent. `costroid init --agent none` writes it in a clone from such a server, and [`docs/github-enterprise-server.md`](github-enterprise-server.md) goes from there to the first figure. No other recipe for GitHub runs on a server.
+
+`costroid lint-recipes` lets this file name GitHub's own checkout and artifact actions by their major version, because a server ships them. It lets no file do so whose jobs could run on github.com.
+
 ## Jenkins and Atlantis with no agent
 
 [`recipes/Jenkinsfile`](../recipes/Jenkinsfile) prices the Terraform plan of a pull request from Jenkins, and [`recipes/atlantis.yaml`](../recipes/atlantis.yaml) every plan of a pull request from an Atlantis server. Neither runs an agent. `costroid init --ci jenkins` writes the first. [`docs/other-build-systems.md`](other-build-systems.md) goes from an empty project to the first figure on each, and says what any other build system runs.

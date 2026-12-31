@@ -97,6 +97,8 @@ costroid init gitlab --agent codex
 
 `costroid init azure --agent none` writes `.azuredevops/costroid.yml`, a pipeline that [prices the infrastructure of each pull request in Azure Repos](azure-devops.md).
 
+In a clone from a GitHub Enterprise Server, `costroid init --agent none` writes a workflow that [prices the infrastructure of each pull request there](github-enterprise-server.md). It runs no agent.
+
 `costroid init --ci jenkins` writes `costroid.jenkinsfile`, a pipeline that [prices the infrastructure of each pull request from Jenkins](other-build-systems.md#jenkins).
 
 `init` also writes `costroid.yml` at the root when the repository has none. Each key a check reads is in it, commented out under its description, so the file sets nothing until you remove a `#`. A key with a default shows it. `policy.run_budget_usd` has none and shows `"5"`, the budget `costroid demo` holds its run to: remove the `#` before `policy:` and before it to hold each run to it. The check reads the file from the base branch, so the budget applies once the file is merged, and the first pull request's comment reads `No budget set`. Its first line names the schema at the release `init` pins. [`docs/configuration.md`](configuration.md) describes the keys.

@@ -102,6 +102,9 @@ func statedTarget(ctx context.Context, stated statedPull, flags reportFlags) (re
 	defer cancel()
 	pull, err := host.ReadPull(ctx, stated.pull.Number)
 	if err != nil {
+		if stated.pull.Product == vcs.GitHub {
+			err = certificateError(err, server)
+		}
 		return target, err
 	}
 	noun := comment.RequestNoun(target.accountHost)

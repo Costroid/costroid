@@ -120,7 +120,7 @@ func approveCommand(ctx context.Context, args []string, stdout, stderr io.Writer
 		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
 		return 0
 	}
-	reporter, err := hostFromEnvironment(pull)
+	reporter, err := hostFromEnvironment(ctx, pull)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
 		return 0

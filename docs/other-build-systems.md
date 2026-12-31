@@ -10,7 +10,7 @@ Nobody has run this on a Jenkins server yet. It ran on a real Atlantis server, w
 - [The token](#the-token) lists the least right on each host.
 - [What the comment says](#what-the-comment-says) lists what you read, and the exit code beside it.
 
-On GitHub Actions, GitLab CI and Azure Pipelines, use their own recipes: [GitHub's](infrastructure.md#price-a-plan-with-no-agent), [GitLab's](gitlab-infrastructure.md) and [Azure DevOps's](azure-devops.md).
+On GitHub Actions, GitLab CI and Azure Pipelines, use their own recipes: [GitHub's](infrastructure.md#price-a-plan-with-no-agent), [that of a GitHub Enterprise Server](github-enterprise-server.md), [GitLab's](gitlab-infrastructure.md) and [Azure DevOps's](azure-devops.md).
 
 ## Jenkins
 

@@ -495,7 +495,7 @@ func reportRecordedOnFork(ctx context.Context, flags reportFlags, stdout, stderr
 	pull := pullContext{head: head, base: os.Getenv("GITHUB_SHA"), baseBranch: os.Getenv("GITHUB_REF_NAME")}
 	var host scm.Reporter
 	if err == nil {
-		host, err = hostFromEnvironment(pull)
+		host, err = hostFromEnvironment(ctx, pull)
 	}
 	if err == nil {
 		pull.pullRequest, err = confirmForkPull(ctx, host, finished, repository)
