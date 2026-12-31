@@ -73,6 +73,14 @@ func TestRecipesSendToThePlatform(t *testing.T) {
 	for _, path := range names {
 		name := filepath.Base(path)
 		file := readWorkflow(t, name)
+		if name == serverRecipe {
+			// No ledger takes a token that a server of a company's own signed, so
+			// its workflow sends nothing on.
+			if _, found := file.Jobs["ingest"]; found {
+				t.Errorf("%s sends its rows to a ledger", name)
+			}
+			continue
+		}
 		if !keepsRows(file) {
 			withoutRows = append(withoutRows, name)
 			continue

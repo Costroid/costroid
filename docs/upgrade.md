@@ -19,7 +19,7 @@ If you [host a ledger](ledger.md), [move it first](#move-the-ledger). A ledger t
 4. Run `costroid doctor`. It compares each pin with the commit of its release.
 5. Open the pull request. It runs the newer release already.
 
-The command writes the same file on each system: `costroid init gitlab`, `costroid init azure --agent none` and `costroid init --ci jenkins`.
+The command writes the same file on each system: `costroid init gitlab`, `costroid init azure --agent none` and `costroid init --ci jenkins`. In a clone from a GitHub Enterprise Server, it is `costroid init --agent none`.
 
 ### Move the pins by hand
 

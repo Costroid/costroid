@@ -138,6 +138,8 @@ var gitHubGuards = []string{
 }
 
 func (l *linter) workflow(root *yaml.Node) {
+	l.server = serverWorkflow(root)
+	defer func() { l.server = false }()
 	l.events(field(root, "on"), startsAgent(root))
 	if isFollowUp(field(root, "on")) {
 		l.followUp(root)
@@ -397,7 +399,7 @@ func allowedEndpoints(value string) []string {
 func (l *linter) uses(holder, uses *yaml.Node) {
 	ref := uses.Value
 	switch {
-	case digestPin.MatchString(ref):
+	case digestPin.MatchString(ref), l.server && shippedWithServer(ref):
 		return
 	case !shaPin.MatchString(ref):
 		l.add(uses, RuleUnpinned, "%s is not pinned to a full commit SHA", ref)

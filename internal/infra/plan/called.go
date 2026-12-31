@@ -36,7 +36,7 @@ func (p *Plan) called(r Resource, path, resourceType string) (found Resource, ok
 	if !set || value.State != Known || !isText || name == "" {
 		return Resource{}, false
 	}
-	for _, other := range p.ofType[resourceType] {
+	for _, other := range p.holding(resourceType, attribute, name) {
 		own, err := other.After.Get(attribute)
 		if err != nil || own.State != Known || own.Raw != name || !p.beside(r, other) {
 			continue

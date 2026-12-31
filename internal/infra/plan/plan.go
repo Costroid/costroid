@@ -75,6 +75,8 @@ type Plan struct {
 	// a type, so that a plan of thousands of them is not read once for each.
 	answering sync.Mutex
 	answers   map[question]*answer
+	// index finds resources by what they hold.
+	index index
 	// gone are the ids that no resource has after the change, read when first
 	// asked for.
 	gone map[string]bool
@@ -402,6 +404,14 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 // a module's files that lie elsewhere are not read. An empty within bounds
 // nothing.
 func ParseWithin(data []byte, directory, within string) (*Plan, error) {
+	p, err := parseWithin(data, directory, within)
+	if p != nil {
+		p.finish()
+	}
+	return p, err
+}
+
+func parseWithin(data []byte, directory, within string) (*Plan, error) {
 	if len(data) > MaxBytes {
 		return nil, fmt.Errorf("the plan is over %d bytes", MaxBytes)
 	}
@@ -1679,7 +1689,7 @@ func (p *Plan) stating(r Resource, path, resourceType string) (found Resource, o
 	if err != nil || value.State != Known || value.Sensitive || text == "" || r.Azure != nil || p.links[r.n].told(path) {
 		return Resource{}, false
 	}
-	for _, other := range p.ofType[resourceType] {
+	for _, other := range p.holding(resourceType, "id", plainID(text)) {
 		id, err := other.After.Get("id")
 		own, _ := id.Raw.(string)
 		if err != nil || id.State != Known || plainID(own) != plainID(text) {
@@ -2520,25 +2530,6 @@ func (p *Plan) Zones() []string {
 		}
 	}
 	return slices.Sorted(maps.Keys(found))
-}
-
-// subnetByID answers the zone of a subnet the plan or its prior state holds,
-// found by its id.
-func (p *Plan) subnetByID(id string) (string, bool) {
-	for _, r := range p.ofType["aws_subnet"] {
-		for _, side := range []Object{r.Before, r.After} {
-			if value, err := side.Get("id"); err == nil && value.State == Known && value.Raw == id {
-				return zoneIn(side)
-			}
-		}
-	}
-	for _, read := range p.read {
-		if read.kind == "aws_subnet" && read.values["id"] == id {
-			zone, ok := read.values["availability_zone"].(string)
-			return zone, ok && zone != ""
-		}
-	}
-	return "", false
 }
 
 // subnetIDs answers the subnet ids an attribute or a block's attribute

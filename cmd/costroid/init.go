@@ -137,6 +137,13 @@ runs no agent. It is no YAML, so lint-recipes does not read it. init names the
 steps left in Jenkins.
 https://docs.costroid.com/other-build-systems has them, and what Atlantis and
 any other build system run.`)}},
+		{Heading: "On GitHub Enterprise Server", Body: []cli.Block{cli.Text(`In a clone from a GitHub Enterprise Server, init --agent none writes the workflow
+for a server, and so does init with no agent named. It prices the Terraform plan
+of each pull request. init knows a server by the remote's address, and where
+that has no github in it, name the host: costroid init github --agent none.
+Beside these it takes --out and --force, and no other flag.
+https://docs.costroid.com/github-enterprise-server has the runner, a mirror and
+a certificate of your own.`)}},
 		{Heading: "A workflow you already run", Body: []cli.Block{cli.Text(`With no --agent, a workflow that already runs anthropics/claude-code-action or
 openai/codex-action switches init to --existing, and init says so. Of several,
 init takes the one a pull request starts, when there is just one. --existing
@@ -522,6 +529,9 @@ func initRepository(find locate, build buildInfo, recipes fs.FS, pr prSettings, 
 	}
 	if flags.ci == jenkinsCI {
 		return initJenkins(repo, flags, build, recipes, stderr)
+	}
+	if server := onServer(repo, flags); server != "" {
+		return initServer(repo, flags, build, recipes, server, stderr)
 	}
 	flags, switched, err := resolveTarget(repo, flags, recipes)
 	if err != nil {

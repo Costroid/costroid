@@ -312,6 +312,8 @@ type linter struct {
 	report Report
 	// pricing is what the job in hand prices, for the hosts its steps reach.
 	pricing pricingJob
+	// server is set in a workflow that runs on GitHub Enterprise Server alone.
+	server bool
 }
 
 func (l *linter) add(node *yaml.Node, rule, format string, args ...any) {

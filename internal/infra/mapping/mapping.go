@@ -560,6 +560,9 @@ type Set struct {
 	named map[string]string
 	// Avoidable are the rules of AvoidableRules, in the file's order.
 	Avoidable []Avoidable
+	// waiting makes the mappings of a type ready to price, by the type, for
+	// Ready. It is nil in a set that Load read.
+	waiting map[string][]func() error
 }
 
 // Lookup answers the mapping of a provider's resource type. Google's beta
@@ -655,6 +658,27 @@ var (
 	unitKinds   = []string{"number", "text"}
 )
 
+// Open reads the mappings and makes none of them ready to price: Ready does,
+// for the types of one plan after another. To read a schema of thousands of
+// types for each plan of a directory takes longer than to price a small one.
+func Open(files fs.FS) (*Set, error) {
+	return readSet(files, []string{})
+}
+
+// Ready makes the mappings of the types named ready to price, where they are
+// not yet. It is for a set that Open answered.
+func (s *Set) Ready(types []string) error {
+	for _, resourceType := range types {
+		for _, compile := range s.waiting[resourceType] {
+			if err := compile(); err != nil {
+				return err
+			}
+		}
+		delete(s.waiting, resourceType)
+	}
+	return nil
+}
+
 // Load reads the mappings of the resource types named, each provider's shared
 // tables first, and makes them ready to price, or every mapping of files where
 // types is nil. The set knows every type and usage key either way, and Lookup
@@ -662,7 +686,17 @@ var (
 // their expressions takes longer than to price a plan that uses ten of them. A
 // mapping's file is named after its type.
 func Load(files fs.FS, types []string) (*Set, error) {
-	set := &Set{files: files, byType: map[string]*Mapping{}, free: map[string]Free{}, logical: map[string]Free{}, named: map[string]string{}}
+	set, err := readSet(files, types)
+	if err != nil {
+		return nil, err
+	}
+	// What waits holds the schemas, which nothing asks for again.
+	set.waiting = nil
+	return set, nil
+}
+
+func readSet(files fs.FS, types []string) (*Set, error) {
+	set := &Set{files: files, byType: map[string]*Mapping{}, free: map[string]Free{}, logical: map[string]Free{}, named: map[string]string{}, waiting: map[string][]func() error{}}
 	if err := set.readLogical(files); err != nil {
 		return nil, err
 	}
@@ -826,14 +860,20 @@ func (s *Set) readMappings(files fs.FS, of directory, types []string) (schemaFil
 			Type: strings.TrimSuffix(strings.TrimPrefix(name, of.path+"/"), ".yaml"),
 		}
 		s.byType[cmp.Or(of.provider, m.Provider)+" "+m.Type] = m
+		compile := func() error {
+			ready, err := parse(files, name, schema, of.tables, of.cheaper[m.Type])
+			if err == nil {
+				*m = *ready
+			}
+			return err
+		}
 		if types != nil && !slices.Contains(types, m.Type) {
+			s.waiting[m.Type] = append(s.waiting[m.Type], compile)
 			continue
 		}
-		ready, err := parse(files, name, schema, of.tables, of.cheaper[m.Type])
-		if err != nil {
+		if err := compile(); err != nil {
 			return schema, err
 		}
-		*m = *ready
 	}
 	return schema, nil
 }

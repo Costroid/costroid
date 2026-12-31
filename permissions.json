@@ -2827,6 +2827,75 @@
       }
     },
     {
+      "name": "github-enterprise-server.yml, job plan",
+      "file": "recipes/github-enterprise-server.yml",
+      "job": "plan",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "actions/checkout"
+      ],
+      "permissions": {
+        "contents": {
+          "level": "read",
+          "calls": [],
+          "steps": [
+            "actions/checkout"
+          ]
+        }
+      }
+    },
+    {
+      "name": "github-enterprise-server.yml, job report",
+      "file": "recipes/github-enterprise-server.yml",
+      "job": "report",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "costroid report"
+      ],
+      "permissions": {
+        "checks": {
+          "level": "write",
+          "calls": [
+            "create-check-run",
+            "update-check-run",
+            "list-check-runs",
+            "read-comment-editor"
+          ],
+          "steps": []
+        },
+        "contents": {
+          "level": "read",
+          "calls": [
+            "list-commits",
+            "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
+            "read-file"
+          ],
+          "steps": []
+        },
+        "pull-requests": {
+          "level": "write",
+          "calls": [
+            "list-comments",
+            "create-comment",
+            "update-comment",
+            "get-pull-request",
+            "list-pull-requests",
+            "list-pull-commits",
+            "list-pull-files",
+            "read-comment-editor",
+            "list-reviews",
+            "list-line-comments",
+            "create-review",
+            "update-line-comment",
+            "list-commit-pulls"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
       "name": "github-follow-up.yml, job report",
       "file": "recipes/github-follow-up.yml",
       "job": "report",

@@ -877,6 +877,9 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 	if err != nil {
 		return nil, fmt.Errorf("--for-plan: %w", err)
 	}
+	if ask.mappings, err = mapping.Open(mappings.Files); err != nil {
+		return nil, err
+	}
 	return found.neededBy(ask, stderr), nil
 }
 
@@ -895,7 +898,7 @@ func needsOf(ask estimateAsk, stderr io.Writer) ([]estimate.Need, error) {
 	if err != nil {
 		return nil, err
 	}
-	set, err := mapping.Load(mappings.Files, p.Types())
+	set, err := ask.mappingsFor(p)
 	if err != nil {
 		return nil, err
 	}

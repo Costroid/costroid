@@ -33,8 +33,18 @@ const azurePage = "https://docs.costroid.com/azure-devops"
 // a workflow calls Costroid's action, Azure DevOps when a pipeline installs it
 // or the remote origin is there, GitLab as onGitLab finds it, and GitHub for
 // any other. Where none of their files installs it and a Jenkinsfile does, it
-// answers Jenkins, whichever host the repository is on.
+// answers Jenkins, whichever host the repository is on. A workflow that installs
+// Costroid itself is that of a GitHub Enterprise Server, and so is any where the
+// remote origin is on one.
 func templatesOn(ctx context.Context, root string, host doctorHost, flows []workflow) ([]installTemplate, string, error) {
+	address := originAddress(ctx, root, host)
+	installing, err := serverTemplates(root, flows, address)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(installing) > 0 {
+		return installing, serverHost, nil
+	}
 	templates, err := readGitLabTemplates(root)
 	if err != nil {
 		return nil, "", err
@@ -53,7 +63,7 @@ func templatesOn(ctx context.Context, root string, host doctorHost, flows []work
 				on = jenkinsCI
 			}
 		}
-		if len(pipelines) > 0 || onAzure(originAddress(ctx, root, host)) {
+		if len(pipelines) > 0 || onAzure(address) {
 			for index := range pipelines {
 				pipelines[index].agent = noAgent
 			}
@@ -62,6 +72,9 @@ func templatesOn(ctx context.Context, root string, host doctorHost, flows []work
 	}
 	if onGitLab(ctx, root, host, flows, templates) {
 		return templates, gitlabHost, nil
+	}
+	if onServerOf(address, flows) {
+		return templates, serverHost, nil
 	}
 	return templates, githubHost, nil
 }

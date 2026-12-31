@@ -192,6 +192,8 @@ func templatePinLines(template installTemplate, on string) []finding {
 		command = azureInitCommand
 	case jenkinsCI:
 		command = jenkinsInitCommand
+	case serverHost:
+		command = serverInitCommand
 	}
 	fix := "set COSTROID_VERSION to a release and COSTROID_COMMIT to the full commit SHA its tag names, as " + command + " writes them"
 	version, commit := template.version, template.commit

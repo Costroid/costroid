@@ -62,6 +62,10 @@ under a name that starts azure-pipelines, with its pins and the settings that
 are not yours yet. It reads nothing in the project there, and names what the
 project needs.
 
+In a clone from a GitHub Enterprise Server it names what a workflow asks for
+that a server does not have, and asks the server for its version with no token,
+to see whether this machine trusts its certificate.
+
 Where none of these installs Costroid and a Jenkinsfile does, it checks that
 file the same way: costroid.jenkinsfile, or one it finds at the root, in jenkins
 or in .jenkins. It reads nothing on the Jenkins server.`)}},
@@ -309,6 +313,11 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 		}
 		lines = append(lines, models...)
 	}
+	address := ""
+	if on == serverHost {
+		address = originAddress(ctx, root, host)
+		lines = append(lines, serverWorkflowLines(root, flows, templates, address)...)
+	}
 	lines = append(lines, templateLines(root, templates, on)...)
 	lines = append(lines, installHostsLine(flows, templates, on)...)
 	agents := agentsRun(flows, templates)
@@ -320,6 +329,9 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 		lines = append(lines, azureSettingLines(root, templates)...)
 	case jenkinsCI:
 		lines = append(lines, jenkinsLines(root, templates)...)
+	case serverHost:
+		lines = append(lines, serverLines(ctx, host, address)...)
+		lines = append(lines, repositoryLines(ctx, root, host, flows)...)
 	default:
 		lines = append(lines, repositoryLines(ctx, root, host, flows)...)
 	}
@@ -374,6 +386,9 @@ type workflow struct {
 	// action is the agent's own action the file calls, by the name init's
 	// --agent takes, or empty.
 	action string
+	// installs is set when the file installs Costroid itself, as the workflow for
+	// a GitHub Enterprise Server does.
+	installs bool
 }
 
 type costroidRef struct {
@@ -438,6 +453,7 @@ func readWorkflow(name string, source []byte) workflow {
 			flow.costroid = append(flow.costroid, pin)
 		}
 	})
+	flow.installs = len(flow.costroid) == 0 && installsVersion.Match(source) && installsCommit.Match(source)
 	return flow
 }
 
@@ -841,7 +857,7 @@ func remoteLines(ctx context.Context, root string, host doctorHost) []finding {
 func secretsNeeded(flows []workflow) []string {
 	var names []string
 	for _, flow := range flows {
-		if len(flow.costroid) == 0 && !flow.agent {
+		if len(flow.costroid) == 0 && !flow.agent && !flow.installs {
 			continue
 		}
 		for _, name := range secretNames(flow.source) {
@@ -981,7 +997,7 @@ type workflowJob struct {
 func secretReaders(flows []workflow) []workflowJob {
 	var jobs []workflowJob
 	for _, flow := range flows {
-		if len(flow.costroid) == 0 && !flow.agent || flow.root == nil {
+		if len(flow.costroid) == 0 && !flow.agent && !flow.installs || flow.root == nil {
 			continue
 		}
 		inherited := referencedSecrets(recipelint.Field(flow.root, "env"))
@@ -1160,6 +1176,9 @@ func platformLines(ctx context.Context, root string, host doctorHost, on string)
 	}
 	if on == azureHost {
 		return []finding{ok("%s is set in this shell, and the pipeline on Azure DevOps sends nothing to Costroid Platform, so doctor did not ask it", platformVariable)}
+	}
+	if on == serverHost {
+		return []finding{ok("%s is set in this shell, and the workflow on a GitHub Enterprise Server sends nothing to Costroid Platform, so doctor did not ask it", platformVariable)}
 	}
 	if on == jenkinsCI {
 		return []finding{ok("%s is set in this shell, and the pipeline on Jenkins sends nothing to Costroid Platform, so doctor did not ask it", platformVariable)}

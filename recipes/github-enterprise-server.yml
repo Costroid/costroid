@@ -1,0 +1,343 @@
+# Prices the Terraform plan of a pull request on GitHub Enterprise Server, then
+# states on the pull request what the month will cost and what the change adds.
+# It runs no coding agent and reads no model key. Copy to
+# .github/workflows/costroid.yml, then set TF_DIRECTORY to the directory of your
+# configuration, and the secrets of the plan step to a credential that can only
+# read. Only the plan step gets them. A pull request from a fork gets no secret, so
+# it gets no plan and no comment. This one is for a server of your own: on
+# github.com, take github-terraform-plan.yml.
+# https://docs.costroid.com/github-enterprise-server says what it needs.
+name: costroid
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+env:
+  # Terraform or OpenTofu: the directory it runs in, from the repository's root, or
+  # several with commas between them, which are planned one after another.
+  TF_DIRECTORY: infra
+  # A bundle costroid prices build wrote, by its path in the repository. Empty, the
+  # job builds the prices from the clouds' public price lists.
+  COSTROID_PRICES: ""
+  # The release to install, and the commit its tag names. Its binary is checked
+  # against the release's SHA256SUMS, once cosign shows Costroid's release
+  # workflow signed that file at this tag and this commit. Change both together.
+  COSTROID_VERSION: 1.0.0-alpha.78
+  COSTROID_COMMIT: 200e78cf4ba728a23b19ea9120f4bcc59a400cae
+  # An https URL that holds a folder for each release, named by its tag, with the
+  # release's files, cosign and Sigstore's trusted root. Set, the install reads
+  # every file from there and reaches no other host.
+  # https://docs.costroid.com/mirror has the list.
+  COSTROID_MIRROR: ""
+  # cosign as sigstore/cosign-installer v4.1.2 pins it.
+  COSIGN_VERSION: v3.0.6
+  COSIGN_SHA256: c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
+  # Sigstore's trusted root, as version 14 of the targets.json of Sigstore's TUF
+  # repository lists it. cosign checks the signature against it from a mirror, and
+  # where the job cannot read it from Sigstore's own host.
+  SIGSTORE_TRUSTED_ROOT_SHA256: 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
+
+concurrency:
+  group: costroid-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+# The actions here are GitHub's own, which a server ships, and stand by their
+# major version. A commit that your server does not hold would stop the first run,
+# and only your administrators can change what a version names there. To pin one,
+# open the repository actions/checkout on your server and take the commit its tag
+# names. upload-artifact and download-artifact stay at v3: no later one runs on a
+# server.
+jobs:
+  plan:
+    # Same-repository branches only: a plan runs the providers and the data
+    # sources the branch names, and the job holds your cloud's credential.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    # A runner of your own: Linux on x86-64 with bash, curl, CA certificates,
+    # sha256sum and unzip.
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Costroid
+        id: install
+        run: |
+          set -euo pipefail
+          fail() { echo "costroid: $1" >&2; exit 1; }
+          fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+          release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+          cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+          from=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+            release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+            cosign_release=$release
+            from=" from $release"
+          fi
+          scratch=$(mktemp -d "$RUNNER_TEMP/install.XXXXXX")
+          fetch cosign-linux-amd64 "$cosign_release" ||
+            fail "could not download cosign ${COSIGN_VERSION}$from"
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
+            fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+          chmod 0755 "$scratch/cosign-linux-amd64"
+          fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+          fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+          # signed runs cosign on SHA256SUMS. With no --trusted-root, cosign reads
+          # Sigstore's from Sigstore's own host.
+          signed() {
+            "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+              --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >"$scratch/cosign.log" 2>&1
+          }
+          refused() {
+            cat "$scratch/cosign.log" >&2
+            fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+          }
+          root=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+            root="$scratch/trusted_root.json"
+          elif ! signed; then
+            grep -q "trusted root is required" "$scratch/cosign.log" || refused
+            unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
+            fetch trusted_root.json "$release" 2>/dev/null ||
+              fail "$unread, and v${COSTROID_VERSION} carries no copy of it, so its signature was not checked and nothing was installed: let the job reach that host, or name a mirror in COSTROID_MIRROR"
+            echo "costroid: $unread, so it checks the signature with the copy v${COSTROID_VERSION} carries, at its pinned SHA-256" >&2
+            root="$scratch/trusted_root.json"
+          fi
+          if [ -n "$root" ]; then
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $root" | sha256sum -c >/dev/null 2>&1 ||
+              fail "trusted_root.json$from does not match its pinned SHA-256"
+            signed --trusted-root "$root" || refused
+          fi
+          cat "$scratch/cosign.log" >&2
+          fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
+            fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 0755 "$scratch/costroid-linux-amd64" "$RUNNER_TEMP/bin/costroid"
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+          rm -rf "$scratch"
+          echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+      # The plan reads your state, so it holds the resources before the change
+      # and after it. This step alone gets the credential. It takes no lock and
+      # writes no state, and the plan stays on the runner, out of the log.
+      - name: Plan
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # What plans: terraform, or opentofu. The first takes a tofu where there is
+          # no terraform.
+          TERRAFORM_DISTRIBUTION: terraform
+          # Installed when the runner does not hold it.
+          TERRAFORM_VERSION: 1.17.3
+          TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+          OPENTOFU_VERSION: 1.13.13
+          OPENTOFU_SHA256: fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          set -eu
+          umask 077
+          private="$RUNNER_TEMP/costroid"
+          rm -rf "$private"
+          mkdir "$private"
+          # One line for each directory. Plan number n is made in n.
+          printf '%s\n' "$TF_DIRECTORY" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d' >"$private/directories"
+          case "$TERRAFORM_DISTRIBUTION" in
+            terraform)
+              tool=terraform release=$TERRAFORM_VERSION sum=$TERRAFORM_SHA256
+              from="https://releases.hashicorp.com/terraform/${release}/terraform_${release}_linux_amd64.zip" ;;
+            opentofu)
+              tool=tofu release=$OPENTOFU_VERSION sum=$OPENTOFU_SHA256
+              from="https://github.com/opentofu/opentofu/releases/download/v${release}/tofu_${release}_linux_amd64.zip" ;;
+            *) { echo "costroid: TERRAFORM_DISTRIBUTION is terraform or opentofu, not $TERRAFORM_DISTRIBUTION" >&2; exit 1; } ;;
+          esac
+          terraform=$(command -v "$tool" || command -v tofu || true)
+          if [ -z "$terraform" ]; then
+            curl --fail --silent --show-error --location --proto '=https' --output "$private/$tool.zip" "$from"
+            echo "$sum  $private/$tool.zip" | sha256sum -c >/dev/null 2>&1 ||
+              { echo "costroid: $tool $release does not match its pinned SHA-256" >&2; exit 1; }
+            unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
+            terraform="$private/bin/$tool"
+          fi
+          # The directories share one copy of each provider, or the runner's own cache.
+          export TF_PLUGIN_CACHE_DIR="${TF_PLUGIN_CACHE_DIR:-$private/plugins}"
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          failed=0
+          number=0
+          while IFS= read -r directory; do
+            number=$((number + 1))
+            mkdir "$private/$number"
+            echo plan_failed >"$private/$number/reason"
+            # A plan that fails leaves the next one its turn.
+            set +e
+            (
+              set -e
+              export TF_DATA_DIR="$private/$number/terraform"
+              cd "$directory"
+              # It reads your state, takes no lock and writes no state.
+              "$terraform" init -input=false
+              "$terraform" plan -input=false -lock=false -out="$private/$number/plan.tfplan" >/dev/null
+              echo show_failed >"$private/$number/reason"
+              "$terraform" show -json "$private/$number/plan.tfplan" >"$private/$number/answer.json"
+              mv "$private/$number/answer.json" "$private/$number/plan.json"
+            ) </dev/null
+            code=$?
+            set -e
+            if [ "$code" -ne 0 ]; then
+              echo "costroid: the plan of $directory failed, as the lines above say" >&2
+              failed=$code
+            fi
+          done <"$private/directories"
+          exit "$failed"
+      # Runs when the plan failed too, and then leaves the note that says why. A plan
+      # that could not be priced does not fail the job. A runner that keeps its disk
+      # keeps the public prices in its user's cache for the next pull request.
+      - name: Estimate
+        if: always() && steps.install.outcome == 'success'
+        env:
+          COSTROID_BILLING_ACCOUNT: ${{ github.repository_owner }}
+        run: |
+          set -eu
+          private="$RUNNER_TEMP/costroid"
+          kept="$RUNNER_TEMP/costroid-rows"
+          trap 'rm -rf "$private"' EXIT
+          rm -rf "$kept"
+          mkdir "$kept"
+          several=$(sed -n 2p "$private/directories")
+          number=0
+          while IFS= read -r directory; do
+            number=$((number + 1))
+            rows="$kept/costroid-rows.jsonl"
+            project=
+            if [ -n "$several" ]; then
+              rows="$kept/$number.jsonl"
+              project=$directory
+              [ "$project" != . ] || project=root
+            fi
+            # The usage file at the root is read, or else the one beside the plan.
+            usage=
+            if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
+              usage="$directory/costroid-usage.yaml"
+            fi
+            plan="$private/$number/plan.json"
+            if [ -e "$plan" ]; then
+              costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows" ||
+                echo "costroid: the plan was not priced, and the comment says why" >&2
+            else
+              reason=plan_failed
+              [ ! -f "$private/$number/reason" ] || reason=$(cat "$private/$number/reason")
+              costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows"
+            fi
+          done <"$private/directories"
+      # The priced rows and two notes for the report, and nothing of the plan.
+      - name: Keep the rows
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@v3
+        with:
+          name: costroid-rows
+          path: ${{ runner.temp }}/costroid-rows
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Holds the token that can comment, no cloud credential and nothing of the branch.
+  report:
+    needs: plan
+    # Posts when the plan failed too, and then says that there is no estimate.
+    if: always() && needs.plan.result != 'skipped'
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 5
+    permissions:
+      checks: write
+      # Reads costroid.yml at the base commit.
+      contents: read
+      pull-requests: write
+    steps:
+      # The rows come first, into a directory of their own, and Costroid after them.
+      - name: Fetch the rows
+        continue-on-error: true
+        uses: actions/download-artifact@v3
+        with:
+          name: costroid-rows
+          path: ${{ runner.temp }}/costroid-rows
+      - name: Install Costroid
+        run: |
+          set -euo pipefail
+          fail() { echo "costroid: $1" >&2; exit 1; }
+          fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+          release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+          cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+          from=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+            release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+            cosign_release=$release
+            from=" from $release"
+          fi
+          scratch=$(mktemp -d "$RUNNER_TEMP/install.XXXXXX")
+          fetch cosign-linux-amd64 "$cosign_release" ||
+            fail "could not download cosign ${COSIGN_VERSION}$from"
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
+            fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+          chmod 0755 "$scratch/cosign-linux-amd64"
+          fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+          fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+          # signed runs cosign on SHA256SUMS. With no --trusted-root, cosign reads
+          # Sigstore's from Sigstore's own host.
+          signed() {
+            "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+              --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >"$scratch/cosign.log" 2>&1
+          }
+          refused() {
+            cat "$scratch/cosign.log" >&2
+            fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+          }
+          root=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+            root="$scratch/trusted_root.json"
+          elif ! signed; then
+            grep -q "trusted root is required" "$scratch/cosign.log" || refused
+            unread="cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev"
+            fetch trusted_root.json "$release" 2>/dev/null ||
+              fail "$unread, and v${COSTROID_VERSION} carries no copy of it, so its signature was not checked and nothing was installed: let the job reach that host, or name a mirror in COSTROID_MIRROR"
+            echo "costroid: $unread, so it checks the signature with the copy v${COSTROID_VERSION} carries, at its pinned SHA-256" >&2
+            root="$scratch/trusted_root.json"
+          fi
+          if [ -n "$root" ]; then
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $root" | sha256sum -c >/dev/null 2>&1 ||
+              fail "trusted_root.json$from does not match its pinned SHA-256"
+            signed --trusted-root "$root" || refused
+          fi
+          cat "$scratch/cosign.log" >&2
+          fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
+            fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 0755 "$scratch/costroid-linux-amd64" "$RUNNER_TEMP/bin/costroid"
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+          rm -rf "$scratch"
+          echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+      - name: Report on the pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COSTROID_AGENT_RESULT: none
+          # A plan that ended before it left a note is still named as missing.
+          COSTROID_PLAN_RESULT: ${{ needs.plan.result }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/costroid-rows"
+          rows="$RUNNER_TEMP/costroid-rows/costroid-rows.jsonl"
+          # Several plans each left a file of rows.
+          for file in "$RUNNER_TEMP"/costroid-rows/1.*; do [ ! -f "$file" ] || rows="$RUNNER_TEMP/costroid-rows"; done
+          [ -d "$rows" ] || touch "$rows"
+          costroid report --rows "$rows"

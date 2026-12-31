@@ -40,6 +40,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`gitlab.md`](gitlab.md): fail a merge request's pipeline on its cost.
 - [`gitlab-infrastructure.md`](gitlab-infrastructure.md): price the infrastructure each merge request changes, with no agent.
 - [`azure-devops.md`](azure-devops.md): price the infrastructure each pull request in Azure Repos changes, with no agent.
+- [`github-enterprise-server.md`](github-enterprise-server.md): price the infrastructure each pull request changes on a server your company runs, with no agent.
 - [`other-build-systems.md`](other-build-systems.md): price the infrastructure of each pull request from Jenkins, Atlantis or any other build system.
 
 ## Cap a run

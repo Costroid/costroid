@@ -2,6 +2,23 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## 1.0.0-alpha.79 (2027-01-01)
+
+### Before you move the pin
+
+- In a clone from a GitHub Enterprise Server, `costroid init` writes the workflow for a server and refuses `--agent claude` and the other agents. It wrote github.com's workflow before, which cannot run there.
+- On such a server, a report that does not trust the server's certificate asks the server for nothing and prints one line in place of several.
+
+### Added
+
+- `recipes/github-enterprise-server.yml` prices the Terraform plan of each pull request on a GitHub Enterprise Server of version 3.20 or later, and posts the comment and the check there. It runs on your own runner, calls no action of Costroid's and no workflow on github.com, and installs from a mirror where the runner cannot reach github.com. `costroid init` writes it, with the directories and the cloud's credential it found. It ran against a stand-in for a server, and nobody has tried it on a real one yet. [`docs/github-enterprise-server.md`](docs/github-enterprise-server.md) goes from there to the first figure.
+- `costroid doctor` names what a workflow asks for that a server does not have: Costroid's action, a later version of the artifact actions, a runner that GitHub hosts. It asks the server for its version, with no token, and says whether this machine trusts its certificate.
+
+### Fixed
+
+- A report on a server whose certificate the job does not trust. The job stayed green, nothing was posted, and the log held nine lines about x509. It now says once that the certificate is the cause, and names `SSL_CERT_FILE` and the runner's own store as the ways to cure it.
+- The time a large plan takes. A plan of 10,010 new resources with 3,640 autoscaling groups did not end in 100 seconds, because each resource searched the whole plan for the ones that name it. It takes 9.5 seconds on two processors now, and no figure of any plan changes. 200 plans in one run take 14 seconds, where they took 51.
+
 ## 1.0.0-alpha.78 (2026-12-31)
 
 ### Before you move the pin

@@ -243,8 +243,10 @@ const (
 // TestOnlyTheReportWorkflowMayUseTheJobsWorkflowCommit holds job.workflow_sha
 // and job.workflow_ref to the report workflow, and the lint's leave to use
 // them there to the narrowest form: one actionlint command for that file alone,
-// whose two ignores match those two messages and no other. No other command,
-// file or setting ignores an actionlint finding.
+// whose two ignores match those two messages and no other. The recipe for a
+// GitHub Enterprise Server has a command of its own too, whose one ignore
+// matches what actionlint says of version 3 of the artifact actions, the last a
+// server takes. No other command, file or setting ignores a finding.
 func TestOnlyTheReportWorkflowMayUseTheJobsWorkflowCommit(t *testing.T) {
 	expression := regexp.MustCompile(`\bjob\.workflow_(?:sha|ref)\b`)
 	var users []string
@@ -281,39 +283,72 @@ func TestOnlyTheReportWorkflowMayUseTheJobsWorkflowCommit(t *testing.T) {
 			commands = append(commands, line)
 		}
 	}
-	if len(commands) != 2 {
-		t.Fatalf("the Makefile runs actionlint %d times, want 2:\n%s", len(commands), strings.Join(commands, "\n"))
+	if len(commands) != 3 {
+		t.Fatalf("the Makefile runs actionlint %d times, want 3:\n%s", len(commands), strings.Join(commands, "\n"))
 	}
-	rest, alone := commands[0], commands[1]
+	rest, alone, server := commands[0], commands[1], commands[2]
 	if strings.Contains(rest, "-ignore") || !strings.Contains(rest, "$(filter-out $(REPORT_WORKFLOW),$(wildcard .github/workflows/*.yml))") {
 		t.Errorf("the command for every other workflow ignores a finding, or lints the report workflow too:\n%s", rest)
 	}
 	if !strings.HasSuffix(alone, " $(REPORT_WORKFLOW)") {
 		t.Errorf("the command that ignores lints more than the report workflow:\n%s", alone)
 	}
-	if strings.Count(makefile, "-ignore ") != 2 {
-		t.Errorf("the Makefile ignores %d actionlint findings, want 2", strings.Count(makefile, "-ignore "))
+	if !strings.Contains(makefile, "\nSERVER_RECIPE = recipes/"+serverRecipe+"\n") {
+		t.Errorf("the Makefile does not name recipes/%s as SERVER_RECIPE", serverRecipe)
 	}
+	if !strings.HasSuffix(rest, " $(filter-out $(SERVER_RECIPE),$(wildcard recipes/github-*.yml))") {
+		t.Errorf("the command for every other workflow leaves out more recipes than the server's:\n%s", rest)
+	}
+	if !strings.HasSuffix(server, " $(SERVER_RECIPE)") || strings.Count(server, "$(") != 3 {
+		t.Errorf("the command that ignores version 3 of the artifact actions lints more than the server's recipe:\n%s", server)
+	}
+	if strings.Count(makefile, "-ignore ") != 3 {
+		t.Errorf("the Makefile ignores %d actionlint findings, want 3", strings.Count(makefile, "-ignore "))
+	}
+	ignoresOnly(t, alone, []string{workflowSHAMessage, workflowRefMessage}, []string{
+		`property "workflow_shas" is not defined in object type {check_run_id: number; `,
+		`property "workflow_sha" is not defined in object type string`,
+		`property "workflow_ref" is not defined`,
+		`"job.workflow_sha" is not defined in object type {check_run_id: number; `,
+		tooOld("actions/upload-artifact@v3"),
+	}, 2)
+	ignoresOnly(t, server, []string{tooOld("actions/upload-artifact@v3"), tooOld("actions/download-artifact@v3")}, []string{
+		tooOld("actions/checkout@v3"),
+		tooOld("actions/cache@v3"),
+		tooOld("actions/upload-artifact@v2"),
+		tooOld("actions/upload-artifact@v3.1"),
+		tooOld("actions/upload-artifact/merge@v3"),
+		tooOld("example/upload-artifact@v3"),
+		`missing input "path" which is required by action "actions/upload-artifact@v3"`,
+		workflowSHAMessage,
+	}, 1)
+}
+
+// tooOld is what actionlint v1.7.12 prints for an action github.com refuses.
+func tooOld(action string) string {
+	return `the runner of "` + action + `" action is too old to run on GitHub Actions. update the action's version to fix this issue`
+}
+
+// ignoresOnly holds an actionlint command to a number of ignores, which match
+// each message it may leave out and none of the others.
+func ignoresOnly(t *testing.T, command string, messages, others []string, count int) {
+	t.Helper()
 	var ignores []*regexp.Regexp
-	for _, match := range regexp.MustCompile(`-ignore '([^']*)'`).FindAllStringSubmatch(alone, -1) {
+	for _, match := range regexp.MustCompile(`-ignore '([^']*)'`).FindAllStringSubmatch(command, -1) {
 		ignores = append(ignores, regexp.MustCompile(match[1]))
 	}
-	if len(ignores) != 2 {
-		t.Fatalf("the report workflow's command ignores %d findings, want 2:\n%s", len(ignores), alone)
+	if len(ignores) != count {
+		t.Fatalf("the command ignores %d findings, want %d:\n%s", len(ignores), count, command)
 	}
-	for _, message := range []string{workflowSHAMessage, workflowRefMessage} {
+	for _, message := range messages {
 		if !slices.ContainsFunc(ignores, func(ignore *regexp.Regexp) bool { return ignore.MatchString(message) }) {
 			t.Errorf("no ignore matches %q", message)
 		}
 	}
-	for _, other := range []string{
-		`property "workflow_shas" is not defined in object type {check_run_id: number; `,
-		`property "workflow_sha" is not defined in object type string`,
-		`property "workflow_ref" is not defined`,
+	for _, other := range append(others,
 		`undefined variable "jobs"`,
 		`shellcheck reported issue in this script: SC2086:info:1:6: Double quote to prevent globbing and word splitting`,
-		`"job.workflow_sha" is not defined in object type {check_run_id: number; `,
-	} {
+	) {
 		for _, ignore := range ignores {
 			if ignore.MatchString(other) {
 				t.Errorf("the ignore %s also matches %q", ignore, other)

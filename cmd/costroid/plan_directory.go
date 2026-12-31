@@ -18,6 +18,8 @@ import (
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate"
+	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/mappings"
 )
 
 // plannedProject is a project of a directory of plans. Its file is empty where
@@ -191,6 +193,9 @@ func estimatePlans(ctx context.Context, ask estimateAsk, flags ingestRunFlags, s
 		return nil
 	case len(found.projects) == 0:
 		return sayNothingToPrice(focusfile.NotAvailableFor(source, focusfile.ReasonNoProject), flags, stderr)
+	}
+	if ask.mappings, err = mapping.Open(mappings.Files); err != nil {
+		return err
 	}
 	if ask.pricesDir == "" {
 		needs := found.neededBy(ask, io.Discard)

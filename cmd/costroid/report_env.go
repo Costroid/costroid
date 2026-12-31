@@ -205,7 +205,7 @@ func targetFromEnvironment(ctx context.Context, system cicontext.System, flags r
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
-	host, err := hostFromEnvironment(pull)
+	host, err := hostFromEnvironment(ctx, pull)
 	return reportTarget{
 		host:          host,
 		pull:          pull,
@@ -239,8 +239,9 @@ func ciRunFromEnvironment(getenv func(string) string) *comment.BlockCIRun {
 }
 
 // hostFromEnvironment runs in the customer's CI, outside the service's egress
-// allowlist, so its client is a plain one.
-func hostFromEnvironment(pull pullContext) (scm.Reporter, error) {
+// allowlist, so its client is a plain one. A server's certificate is tried
+// before anything is asked of it.
+func hostFromEnvironment(ctx context.Context, pull pullContext) (scm.Reporter, error) {
 	token := os.Getenv("GITHUB_TOKEN")
 	if token == "" {
 		return nil, errors.New("GITHUB_TOKEN is not set")
@@ -248,12 +249,20 @@ func hostFromEnvironment(pull pullContext) (scm.Reporter, error) {
 	if !vcs.IsCommit(pull.head) {
 		return nil, errors.New("no head commit: GITHUB_SHA and the event file name none")
 	}
-	return scm.NewGitHub(scm.GitHubOptions{
-		API:        os.Getenv("GITHUB_API_URL"),
+	api, client := os.Getenv("GITHUB_API_URL"), &http.Client{}
+	host, err := scm.NewGitHub(scm.GitHubOptions{
+		API:        api,
 		Repository: os.Getenv("GITHUB_REPOSITORY"),
 		Tokens:     scm.StaticToken(token),
-		Client:     &http.Client{},
+		Client:     client,
 	})
+	if err != nil {
+		return nil, err
+	}
+	if err := trustsServer(ctx, client, api); err != nil {
+		return nil, err
+	}
+	return host, nil
 }
 
 // gitLabTarget reads a merge request pipeline in the customer's CI, outside the

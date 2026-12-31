@@ -459,7 +459,7 @@ var errNoRules = errors.New("no rules")
 func countListedReview(t *testing.T, head string) error {
 	t.Helper()
 	ctx := context.Background()
-	reporter, err := hostFromEnvironment(pullContext{head: head})
+	reporter, err := hostFromEnvironment(t.Context(), pullContext{head: head})
 	if err != nil {
 		t.Fatal(err)
 	}
