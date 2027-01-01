@@ -35,6 +35,7 @@
 #               other_currency, unattributed, true when the ledger attributed
 #               not every row of it, and unmeasured, true when neither a
 #               gateway's count nor a provider's report stands behind them all.
+#               no_rows, true when the ledger holds no row of the month yet.
 #   warn_only   true while a rule that fails must warn instead.
 package costroid
 
@@ -137,6 +138,8 @@ month(limit) := {"outcome": "unproven", "reason": "no_month"} if {
 	input.rows == 0
 } else := broken("over_limit") if {
 	costroid.compare_decimal(input.month.total_usd, limit) > 0
+} else := {"outcome": "unproven", "reason": "no_rows"} if {
+	input.month.no_rows
 } else := {"outcome": "unproven", "reason": "month_in_part"} if {
 	input.month.in_part
 } else := {"outcome": "unproven", "reason": "other_currency"} if {

@@ -84,6 +84,9 @@ type Month struct {
 	// stands behind them all. Only a ledger says either, and with one of them
 	// the month cannot show that the repository stayed within its budget.
 	Unattributed, Unmeasured bool
+	// NoRows says that the ledger holds no row of the month yet, so there is
+	// none to vouch for.
+	NoRows bool
 }
 
 // baselineInput is the baseline as the pack reads it: its trust, its runs,
@@ -141,6 +144,7 @@ func monthInput(month *Month) map[string]any {
 		"other_currency": month.OtherCurrency,
 		"unattributed":   month.Unattributed,
 		"unmeasured":     month.Unmeasured,
+		"no_rows":        month.NoRows,
 	}
 }
 

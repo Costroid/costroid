@@ -8,6 +8,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - [`docs/permissions.md`](docs/permissions.md#calls-without-a-token) lists the calls Costroid makes to GitHub and GitLab without a token, and `permissions.json` holds them under `calls_without_token`. Among them is `GET /meta`, which `costroid report`, `costroid follow-up`, `costroid approve` and `costroid doctor` ask a GitHub Enterprise Server to see whether this machine trusts its certificate. The pages named it for `doctor` alone.
 
+### Fixed
+
+- `costroid serve` answered a question about a month's budget with the reason `unverified_rows` while its ledger held no row of the month, as early on the 1st. The reason is `no_rows` now. The verdict stays `unproven`, and a gateway's count over the budget still fails it.
+
 ## 1.0.0-alpha.80 (2027-01-02)
 
 ### Before you move the pin

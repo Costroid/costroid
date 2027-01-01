@@ -284,6 +284,9 @@ func TestThreeTriggers(t *testing.T) {
 			"a row nobody attributed":       {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "2"), Trust: TokenVerified, Unattributed: true}, Unproven, ReasonUnattributedRows, "2"},
 			"a row nobody measured":         {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "2"), Trust: TokenVerified, Unmeasured: true}, Unproven, ReasonUnmeasuredSpend, "2"},
 			"over, though nobody measured":  {run, TokenVerified, AgentCounts, &Month{USD: mustAmount(t, "8"), Unattributed: true, Unmeasured: true}, Fail, ReasonOverLimit, "8"},
+			"no row yet":                    {run, TokenVerified, GatewayMeasured, &Month{NoRows: true, Unmeasured: true}, Unproven, ReasonNoRows, "0"},
+			"no row yet, and a count under": {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "3"), NoRows: true}, Unproven, ReasonNoRows, "3"},
+			"no row yet, and a count over":  {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "9"), NoRows: true}, Fail, ReasonOverLimit, "9"},
 			"nothing read":                  {run, TokenVerified, GatewayMeasured, nil, Unproven, ReasonNoMonth, ""},
 			"a total below zero":            {run, TokenVerified, GatewayMeasured, &Month{USD: mustAmount(t, "1").Sub(mustAmount(t, "2"))}, Unproven, ReasonNoMonth, ""},
 		} {

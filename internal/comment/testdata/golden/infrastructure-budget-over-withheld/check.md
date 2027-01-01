@@ -148,7 +148,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "607cf834f754152df00d7fa66bf2e12705255b04c89246a55378d747f45adfe1",
+    "pack_sha256": "13e2bda3ea976b4dc61e07ae86316503abbd966cfbb8b7ed838404f8ad5661bf",
     "config_sha256": "7629f5a5ad0e0859893aed0dc6a45f73279276502d22f55c74d1a8ae8736162c",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

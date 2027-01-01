@@ -529,6 +529,7 @@ func (m *LedgerMonth) month() *Month {
 		Trust:         verifiedLines(m.Lines),
 		Unattributed:  slices.ContainsFunc(m.Lines, func(line LedgerLine) bool { return !line.Attributed }),
 		Unmeasured:    m.Evidence != GatewayMeasured && m.Evidence != Reconciled,
+		NoRows:        len(m.Lines) == 0,
 	}
 }
 

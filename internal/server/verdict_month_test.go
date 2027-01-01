@@ -75,6 +75,21 @@ func TestTheMonthToDateHoldsEveryPullRequest(t *testing.T) {
 	})
 }
 
+// TestAMonthWithNoRowYetSaysSo asks on 2 November for the verdict on a pull
+// request whose one row is of October, before any row of November arrived.
+// Nothing of the month is unverified, so the reason says that it holds no row.
+func TestAMonthWithNoRowYetSaysSo(t *testing.T) {
+	onBothSpendWorlds(t, func(t *testing.T, open func(*testing.T) *world) {
+		w := open(t)
+		readsTheBase(t, w, monthlyBudget)
+		otherPullCounted(t, w, "6.5", time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
+		answer := w.verdictOf(t, otherPull, w.otherToken(), monthlyBudget)
+		if got := ruleOf(t, answer.Policy, policy.RuleMonthlyBudget); got.Outcome != policy.Unproven || got.Reason != policy.ReasonNoRows || got.CostUSD != "0" || answer.Policy.Conclusion != policy.Neutral {
+			t.Errorf("%s: %+v, want unproven for no_rows at USD 0", answer.Policy.Conclusion, got)
+		}
+	})
+}
+
 // refusesTheMonth is a ledger that cannot read the month to date.
 type refusesTheMonth struct {
 	Ledger
