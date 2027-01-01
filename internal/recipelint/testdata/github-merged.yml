@@ -36,7 +36,7 @@ jobs:
       # audience, which names the run and the pushed commit.
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
+      - uses: Costroid/costroid/action@318ebf82767f6f7eafbea6ae05eee1b8aa20ce9e # v1.0.0-alpha.79
         with:
           stage: install
       - name: Send the merge facts and the closures

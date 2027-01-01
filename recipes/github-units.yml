@@ -55,7 +55,7 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             app.costroid.com:443
             database.example.com:5432
-      - uses: Costroid/costroid/action@200e78cf4ba728a23b19ea9120f4bcc59a400cae # v1.0.0-alpha.78
+      - uses: Costroid/costroid/action@318ebf82767f6f7eafbea6ae05eee1b8aa20ce9e # v1.0.0-alpha.79
         with:
           stage: install
       # Set the query to your own: one line for each day and product. A run
