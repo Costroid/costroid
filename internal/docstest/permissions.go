@@ -17,10 +17,11 @@ import (
 )
 
 // Manifest is permissions.json: every call Costroid makes to a host under a
-// token, the steps of other publishers that need a permission, and what each
+// token, those it makes with none, the steps of other publishers that need a permission, and what each
 // recipe's job and the GitHub App ask of their tokens.
 type Manifest struct {
 	Calls  []Call  `json:"calls"`
+	Open   []Open  `json:"calls_without_token"`
 	Steps  []Step  `json:"steps"`
 	Local  []Local `json:"local_commands"`
 	Held   []Held  `json:"held"`
@@ -90,6 +91,19 @@ type Call struct {
 	// this file quotes states them.
 	Source     *Source `json:"source,omitempty"`
 	Unverified string  `json:"unverified,omitempty"`
+}
+
+// Open is one method and path sent to a host with no token. By is the function
+// that builds the request, after its package's directory.
+type Open struct {
+	ID       string   `json:"id"`
+	Host     string   `json:"host"`
+	Base     string   `json:"base"`
+	Method   string   `json:"method"`
+	Path     string   `json:"path"`
+	Why      string   `json:"why"`
+	By       string   `json:"by"`
+	Commands []string `json:"commands"`
 }
 
 // Step is a step from another publisher that a recipe or the report workflow

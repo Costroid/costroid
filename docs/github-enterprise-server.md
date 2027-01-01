@@ -20,7 +20,7 @@ You need a server of version 3.20 or later with GitHub Actions on, a runner of y
 
 For a first figure with no cloud account, leave out step 2, save the `main.tf` of [the infrastructure guide](infrastructure.md#a-first-figure) as `infra/main.tf` and set `TF_DIRECTORY` to `infra`.
 
-`costroid doctor` reads the workflow in your clone. It names what a server does not have, a directory your repository does not hold and a pin that is no release. It then asks the server for its version, with no token, and says whether this machine trusts the certificate.
+`costroid doctor` reads the workflow in your clone. It names what a server does not have, a directory your repository does not hold and a pin that is no release. It then asks the server for its version (`GET /meta`), with no token, and says whether this machine trusts the certificate. The report asks the same before anything else, so that a certificate the runner does not trust ends it with one line.
 
 ## The runner
 

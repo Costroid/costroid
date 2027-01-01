@@ -535,6 +535,98 @@ func TestScopeManifest(t *testing.T) {
 	holdTheApp(t, manifest, w.sent)
 	holdLocalCommands(t, manifest)
 	holdBases(t, manifest)
+	holdBuilders(t, manifest)
+}
+
+// walkedBuilders are the functions that build the requests the walks record, and
+// otherHosts those whose requests reach no GitHub, GitLab or Azure DevOps, with
+// what they reach.
+var (
+	walkedBuilders = []string{"internal/scm.exchangeOnce", "internal/gateway.ActionsToken", "internal/gateway.Artifacts.get"}
+	otherHosts     = map[string]string{
+		"cmd/costroid.platform.request":     "Costroid Platform",
+		"internal/adminapi.Endpoint.Get":    "a model provider's usage reports",
+		"internal/gateway.Client.Readiness": "the LiteLLM you host",
+		"internal/gateway.Client.call":      "the LiteLLM you host",
+		"internal/gateway.post":             "the ledger you host",
+		"internal/mcpserver.Ledger.Pull":    "the ledger you host",
+		"internal/otlpemit.Emitter.post":    "the OpenTelemetry collector you name",
+		"internal/prices/aws.body.resume":   "AWS's price files",
+		"internal/prices/aws.build.get":     "AWS's price files",
+		"internal/prices/azure.build.get":   "Azure's price list",
+		"internal/prices/google.build.get":  "Google Cloud's price list",
+		"internal/scm.KMS.call":             "AWS KMS",
+	}
+)
+
+// holdBuilders holds each function under cmd/ and internal/ that builds an HTTP
+// request to one of three: a walk records it, it reaches another kind of host,
+// or calls_without_token names it. A function of the last kind sets no
+// Authorization header, and its package holds the path the entry states.
+func holdBuilders(t *testing.T, manifest docstest.Manifest) {
+	t.Helper()
+	packages, builders := requestBuilders(t)
+	open := map[string]bool{}
+	for _, call := range manifest.Open {
+		open[call.By] = true
+		if strings.Contains(builders[call.By], "Authorization") {
+			t.Errorf("%s is under calls_without_token, and %s sets a token", call.ID, call.By)
+		}
+		directory, _, _ := strings.Cut(call.By, ".")
+		for _, part := range regexp.MustCompile(`\{[a-z]+\}`).Split(call.Path, -1) {
+			if !strings.Contains(packages[directory], part) {
+				t.Errorf("%s states the path %s, and %s holds no %s", call.ID, call.Path, directory, part)
+			}
+		}
+	}
+	known := slices.Concat(walkedBuilders, slices.Collect(maps.Keys(otherHosts)), slices.Collect(maps.Keys(open)))
+	for _, name := range known {
+		if _, found := builders[name]; !found {
+			t.Errorf("%s is known to build a request, and it builds none", name)
+		}
+	}
+	for name := range builders {
+		if !slices.Contains(known, name) {
+			t.Errorf("%s builds an HTTP request: walk it, or name it under calls_without_token of %s, or in otherHosts where it reaches no GitHub, GitLab or Azure DevOps", name, docstest.ManifestFile)
+		}
+	}
+}
+
+// requestBuilders are the functions that build or send an HTTP request by
+// net/http's own means, each with its text, and the text of their packages.
+func requestBuilders(t *testing.T) (packages, builders map[string]string) {
+	t.Helper()
+	builds := regexp.MustCompile(`\bhttp\.(NewRequest|NewRequestWithContext|Get|Head|Post|PostForm)\(|[cC]lient(\(\))?\.(Get|Head|Post|PostForm)\(`)
+	function := regexp.MustCompile(`(?m)^func (?:\(\w+ \*?(\w+)\) )?(\w+)\(`)
+	packages, builders = map[string]string{}, map[string]string{}
+	for _, tree := range []string{"cmd", "internal"} {
+		err := filepath.WalkDir(filepath.Join(repositoryDir, tree), func(path string, entry os.DirEntry, err error) error {
+			if err != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.HasSuffix(filepath.Dir(path), "test") {
+				return err
+			}
+			text := string(read(t, path))
+			directory := strings.TrimPrefix(filepath.ToSlash(filepath.Dir(path)), repositoryDir+"/")
+			packages[directory] += text
+			starts := function.FindAllStringIndex(text, -1)
+			for at, start := range starts {
+				end := len(text)
+				if at+1 < len(starts) {
+					end = starts[at+1][0]
+				}
+				body := text[start[0]:end]
+				if !builds.MatchString(body) {
+					continue
+				}
+				name := function.FindStringSubmatch(body)
+				builders[strings.ReplaceAll(strings.Join([]string{directory, name[1], name[2]}, "."), "..", ".")] = body
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return packages, builders
 }
 
 // graphQLPath is where GitHub's GraphQL API answers, below the REST API's root.

@@ -2,6 +2,12 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one. The releases before 1.0.0-alpha.60 are on [a page of their own](CHANGELOG-before-alpha.60.md).
 
+## Unreleased
+
+### Added
+
+- [`docs/permissions.md`](docs/permissions.md#calls-without-a-token) lists the calls Costroid makes to GitHub and GitLab without a token, and `permissions.json` holds them under `calls_without_token`. Among them is `GET /meta`, which `costroid report`, `costroid follow-up`, `costroid approve` and `costroid doctor` ask a GitHub Enterprise Server to see whether this machine trusts its certificate. The pages named it for `doctor` alone.
+
 ## 1.0.0-alpha.80 (2027-01-02)
 
 ### Before you move the pin

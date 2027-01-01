@@ -1567,6 +1567,71 @@
       }
     }
   ],
+  "calls_without_token": [
+    {
+      "id": "get-server-version",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/meta",
+      "why": "Shows whether this machine reaches a GitHub Enterprise Server and trusts its certificate. The three commands that post to a pull request ask it once, before anything else, where `GITHUB_API_URL` names another GitHub than github.com. `costroid report --pull-request` does not. Doctor asks where the clone's remote or `GITHUB_API_URL` names a server. github.com is never asked.",
+      "by": "cmd/costroid.tryServer",
+      "commands": [
+        "costroid report",
+        "costroid follow-up",
+        "costroid approve",
+        "costroid doctor"
+      ]
+    },
+    {
+      "id": "convert-app-manifest",
+      "host": "github",
+      "base": "api",
+      "method": "POST",
+      "path": "/app-manifests/{code}/conversions",
+      "why": "Takes the App you have just created in the browser, with its key. The one-time code GitHub gave the browser stands in the path.",
+      "by": "cmd/costroid.convertManifest",
+      "commands": [
+        "costroid app create"
+      ]
+    },
+    {
+      "id": "read-signing-keys",
+      "host": "github",
+      "base": "issuer",
+      "method": "GET",
+      "path": "/.well-known/jwks",
+      "why": "Reads the public keys that sign github.com's OIDC tokens, to check the token a job sends its rows under.",
+      "by": "internal/oidc.issuerKeys.get",
+      "commands": [
+        "costroid serve"
+      ]
+    },
+    {
+      "id": "read-issuer-document",
+      "host": "github",
+      "base": "issuer",
+      "method": "GET",
+      "path": "/.well-known/openid-configuration",
+      "why": "Reads where an issuer that `--github-host` names keeps those keys, and then reads them at the address the answer states.",
+      "by": "internal/oidc.issuerKeys.get",
+      "commands": [
+        "costroid serve --github-host"
+      ]
+    },
+    {
+      "id": "gitlab-read-signing-keys",
+      "host": "gitlab",
+      "base": "issuer",
+      "method": "GET",
+      "path": "/oauth/discovery/keys",
+      "why": "Reads the public keys that sign a GitLab instance's OIDC tokens, for the same check.",
+      "by": "internal/oidc.issuerKeys.get",
+      "commands": [
+        "costroid serve"
+      ]
+    }
+  ],
   "steps": [
     {
       "uses": "actions/checkout",

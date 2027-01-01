@@ -147,6 +147,16 @@ func renderPermissions(m Manifest) string {
 		rows = append(rows, []string{callName(call), hostName(call.Host), callNeeds(call), codeList(call.Commands), call.Why, basis(call.Source, call.Unverified)})
 	}
 	writeTable(&out, rows)
+	out.WriteString("## Calls without a token\n\n")
+	rows = [][]string{{"Call", "Host", "Made by", "When and why"}}
+	for _, call := range m.Open {
+		base := ""
+		if call.Base == "issuer" {
+			base = "{issuer}"
+		}
+		rows = append(rows, []string{fmt.Sprintf("`%s %s%s`", call.Method, base, call.Path), hostName(call.Host), codeList(call.Commands), call.Why})
+	}
+	writeTable(&out, rows)
 	out.WriteString("## Steps of other publishers\n\n")
 	rows = [][]string{{"Step", "Needs", "Why", "Basis"}}
 	for _, step := range m.Steps {
